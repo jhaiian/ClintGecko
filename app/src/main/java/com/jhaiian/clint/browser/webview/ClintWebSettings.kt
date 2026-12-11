@@ -19,12 +19,24 @@ class ClintWebSettings(private val view: ClintWebView) {
     var userAgentString: String = ClintGecko.defaultUserAgent()
         set(value) {
             field = value
-            view.applyDesktopMode(value.isNotEmpty() && !value.contains("Mobile", ignoreCase = true))
-            view.applyUserAgentOverride(if (value.isEmpty() || value == ClintGecko.nativeUserAgent()) null else value)
+            applyUserAgent()
         }
 
-    fun setSupportMultipleWindows(enabled: Boolean) {}
-    fun setSupportZoom(enabled: Boolean) {}
-    fun setBuiltInZoomControls(enabled: Boolean) {}
-    fun setDisplayZoomControls(enabled: Boolean) {}
+    var customUserAgent: String? = null
+        set(value) {
+            field = value
+            applyUserAgent()
+        }
+
+    private fun applyUserAgent() {
+        val agent = customUserAgent ?: userAgentString
+        view.applyUserAgentOverride(if (agent.isEmpty() || agent == ClintGecko.nativeUserAgent()) null else agent)
+    }
+
+    var desktopMode: Boolean = false
+        set(value) {
+            field = value
+            view.applyDesktopMode(value)
+            userAgentString = ClintGecko.userAgent(value)
+        }
 }

@@ -1,9 +1,9 @@
 package com.jhaiian.clint.browser.home
 
+import com.jhaiian.clint.ui.ClintDropdownMenu
 import android.graphics.Bitmap
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,7 +22,6 @@ import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Public
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -52,20 +51,16 @@ import com.jhaiian.clint.ui.ClintDialog
 import com.jhaiian.clint.ui.ClintDialogActionFooter
 import com.jhaiian.clint.ui.ClintOutlinedTextField
 import com.jhaiian.clint.ui.listscreen.ListMenuItem
-import com.jhaiian.clint.ui.listscreen.PopupShape
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import androidx.compose.ui.graphics.Color
 
 internal class HomeMenuEntry(val icon: ImageVector, val label: String, val onClick: () -> Unit)
 
 @Composable
 internal fun HomeTileMenu(entries: List<HomeMenuEntry>, onDismiss: () -> Unit) {
-    val colors = LocalClintColors.current
-    DropdownMenu(
+    ClintDropdownMenu(
         expanded = true,
-        onDismissRequest = onDismiss,
-        shape = PopupShape,
-        containerColor = colors.popupBackground,
-        border = BorderStroke(1.dp, colors.popupStroke)
+        onDismissRequest = onDismiss
     ) {
         entries.forEach { entry ->
             ListMenuItem(entry.icon, entry.label, checked = false) {
@@ -83,8 +78,6 @@ internal fun HomeSiteEditDialog(
     activity: MainActivity,
     request: HomeEditRequest,
     iconVersion: Int,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onDismiss: () -> Unit,
     onSave: (url: String, title: String, customIcon: Bitmap?, resetIcon: Boolean) -> Unit
 ) {
@@ -104,8 +97,6 @@ internal fun HomeSiteEditDialog(
 
     ClintDialog(
         title = stringResource(if (site == null) R.string.home_tile_add_title else R.string.home_tile_edit_title),
-        hideStatusBar = hideStatusBar,
-        hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
             ClintDialogActionFooter(
@@ -224,8 +215,6 @@ internal fun HomeSiteEditDialog(
 internal fun HomeFolderDialog(
     folder: HomeFolderTile,
     iconVersion: Int,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onDismiss: () -> Unit,
     onOpen: (HomeSiteTile) -> Unit,
     onReorder: (List<HomeSiteTile>) -> Unit,
@@ -235,8 +224,6 @@ internal fun HomeFolderDialog(
     val colors = LocalClintColors.current
     ClintDialog(
         title = folder.name.ifBlank { stringResource(R.string.home_folder_default_name) },
-        hideStatusBar = hideStatusBar,
-        hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
             Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) {
@@ -273,16 +260,12 @@ internal fun HomeFolderDialog(
 @Composable
 internal fun HomeFolderNameDialog(
     initialName: String,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onDismiss: () -> Unit,
     onSave: (String) -> Unit
 ) {
     var name by remember { mutableStateOf(initialName) }
     ClintDialog(
         title = stringResource(R.string.home_folder_rename),
-        hideStatusBar = hideStatusBar,
-        hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
             ClintDialogActionFooter(
@@ -309,16 +292,12 @@ internal fun HomeFolderNameDialog(
 @Composable
 internal fun HomeMoveToFolderDialog(
     folders: List<HomeFolderTile>,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onDismiss: () -> Unit,
     onPick: (folderId: String?) -> Unit
 ) {
     val colors = LocalClintColors.current
     ClintDialog(
         title = stringResource(R.string.home_tile_move_to_folder),
-        hideStatusBar = hideStatusBar,
-        hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss
     ) {
         folders.forEach { folder ->
@@ -338,7 +317,7 @@ internal fun HomeMoveToFolderDialog(
 private fun HomeFolderRow(
     icon: ImageVector,
     label: String,
-    textColor: androidx.compose.ui.graphics.Color = LocalClintColors.current.onSurface,
+    textColor: Color = LocalClintColors.current.onSurface,
     onClick: () -> Unit
 ) {
     val colors = LocalClintColors.current

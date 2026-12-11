@@ -42,7 +42,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -87,6 +86,7 @@ import java.util.Calendar
 import java.util.Locale
 import kotlin.math.abs
 import kotlinx.coroutines.launch
+import java.time.LocalTime
 
 private val CalendarRowHeight = 40.dp
 private val CalendarBodyHeight = CalendarRowHeight * 7
@@ -99,8 +99,6 @@ private const val MaxYear = 9999
 
 @Composable
 internal fun ClintPickerDialogShell(
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
     expandable: Boolean = false,
@@ -111,7 +109,7 @@ internal fun ClintPickerDialogShell(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        ClintDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
+        ClintDialogStatusBarEffect()
         BoxWithConstraints(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 24.dp),
             contentAlignment = Alignment.Center
@@ -126,16 +124,9 @@ internal fun ClintPickerDialogShell(
                     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                         content(wide)
                     }
-                    Row(
-                        Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        TextButton(onClick = onDismiss) {
-                            Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                        }
-                        TextButton(onClick = onConfirm) {
-                            Text(stringResource(R.string.action_ok), color = colors.primary, fontWeight = FontWeight.Medium)
-                        }
+                    ClintDialogFooter {
+                        ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+                        ClintDialogButton(stringResource(R.string.action_ok), onClick = onConfirm)
                     }
                 }
             }
@@ -497,8 +488,6 @@ private fun weekRangeText(context: Context, monday: LocalDate): String {
 @Composable
 fun ClintMonthPickerDialog(
     initial: YearMonth,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onDismiss: () -> Unit,
     onPicked: (YearMonth) -> Unit
 ) {
@@ -516,8 +505,6 @@ fun ClintMonthPickerDialog(
     }
 
     ClintPickerDialogShell(
-        hideStatusBar = hideStatusBar,
-        hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         onConfirm = {
             onPicked(YearMonth.of(year, month))
@@ -592,8 +579,6 @@ fun ClintMonthPickerDialog(
 @Composable
 fun ClintWeekPickerDialog(
     initial: LocalDate,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onDismiss: () -> Unit,
     onPicked: (monday: LocalDate) -> Unit
 ) {
@@ -610,8 +595,6 @@ fun ClintWeekPickerDialog(
     val range = remember(selected) { weekRangeText(context, selected) }
 
     ClintPickerDialogShell(
-        hideStatusBar = hideStatusBar,
-        hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         onConfirm = {
             onPicked(selected)
@@ -635,8 +618,6 @@ fun ClintWeekPickerDialog(
 @Composable
 fun ClintDateTimeLocalPickerDialog(
     initial: LocalDateTime,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onDismiss: () -> Unit,
     onPicked: (LocalDateTime) -> Unit
 ) {
@@ -660,11 +641,9 @@ fun ClintDateTimeLocalPickerDialog(
     }
 
     ClintPickerDialogShell(
-        hideStatusBar = hideStatusBar,
-        hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         onConfirm = {
-            onPicked(LocalDateTime.of(date, java.time.LocalTime.of(hour, minute)))
+            onPicked(LocalDateTime.of(date, LocalTime.of(hour, minute)))
             onDismiss()
         },
         expandable = true

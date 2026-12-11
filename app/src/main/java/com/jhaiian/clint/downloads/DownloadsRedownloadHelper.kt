@@ -1,28 +1,24 @@
 package com.jhaiian.clint.downloads
 
 import android.net.Uri
-import android.widget.Toast
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
 import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
 import com.jhaiian.clint.ui.showClintSnackbar
 import com.jhaiian.clint.ui.theme.ClintComposeTheme
+import com.jhaiian.clint.util.get
+import com.jhaiian.clint.util.copyToClipboard
 
 internal fun DownloadsActivity.showRedownloadDialog(item: DownloadItem) {
     val prefs = PreferenceManager.getDefaultSharedPreferences(this)
     val (initialSpeedLimitAmount, initialSpeedLimitUnit) = speedLimitBytesToAmountAndUnit(this, item.speedLimitBytesPerSec)
 
-    val theme = prefs.getString("app_theme", "system") ?: "system"
-    val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
-    val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
-
     val dismiss: () -> Unit = { overlayContent = null }
     val displayUrl = item.mega?.link?.takeIf { it.isNotBlank() } ?: item.url
 
     overlayContent = {
-        ClintComposeTheme(theme = theme) {
+        ClintComposeTheme {
             DownloadRequestDialog(
-                hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                 url = displayUrl,
                 onCopyLink = { copyRedownloadLink(displayUrl) },
                 initialFilename = item.filename,
@@ -32,7 +28,7 @@ internal fun DownloadsActivity.showRedownloadDialog(item: DownloadItem) {
                 showSchedule = false,
                 showStorageInfo = false,
                 initialLocationMode = item.locationMode.ifBlank {
-                    prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_LOCATION_MODE, DownloadSettingsKeys.MODE_DEFAULT) ?: DownloadSettingsKeys.MODE_DEFAULT
+                    prefs[DownloadSettingsKeys.DOWNLOAD_LOCATION_MODE]
                 },
                 initialCustomUri = (item.customLocationUri ?: prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_CUSTOM_URI, null))?.let { Uri.parse(it) },
                 initialCategorizeEnabled = item.categorizeEnabled,
@@ -79,11 +75,7 @@ internal fun DownloadsActivity.showRedownloadDialog(item: DownloadItem) {
 }
 
 private fun DownloadsActivity.copyRedownloadLink(url: String) {
-    val clipboard = getSystemService(android.content.ClipboardManager::class.java)
-    clipboard.setPrimaryClip(android.content.ClipData.newPlainText(getString(R.string.download_dialog_link_clip_label), url))
-    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
-        Toast.makeText(this, getString(R.string.download_dialog_link_copied), Toast.LENGTH_SHORT).show()
-    }
+    copyToClipboard(getString(R.string.download_dialog_link_clip_label), url, getString(R.string.download_dialog_link_copied))
 }
 
 private fun DownloadsActivity.performRedownload(

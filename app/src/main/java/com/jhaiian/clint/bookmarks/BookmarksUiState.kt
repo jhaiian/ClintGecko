@@ -1,5 +1,6 @@
 package com.jhaiian.clint.bookmarks
 
+import com.jhaiian.clint.ui.listscreen.SelectionState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -14,7 +15,7 @@ sealed class BookmarkEntryKey {
     data class Item(val url: String) : BookmarkEntryKey()
 }
 
-class BookmarksUiState {
+class BookmarksUiState : SelectionState<BookmarkEntryKey>() {
     var allBookmarks by mutableStateOf<List<Bookmark>>(emptyList())
     var allFolders by mutableStateOf<List<BookmarkFolder>>(emptyList())
     var currentFolderId by mutableStateOf<Long?>(null)
@@ -24,9 +25,6 @@ class BookmarksUiState {
     var isSearchMode by mutableStateOf(false)
     var sortKey by mutableStateOf(BookmarksSortKey.LAST_VISIT)
     var sortOrder by mutableStateOf(ListSortOrder.DESCENDING)
-
-    var selectedKeys by mutableStateOf<Set<BookmarkEntryKey>>(emptySet())
-    var isInSelectionMode by mutableStateOf(false)
 
     var sortMenuOpen by mutableStateOf(false)
     var selectionOptionsMenuOpen by mutableStateOf(false)
@@ -43,41 +41,8 @@ class BookmarksUiState {
 
     var deleteConfirm by mutableStateOf<ConfirmDialogConfig?>(null)
 
-    val selectedCount get() = selectedKeys.size
-
     val selectedFolderIds get() = selectedKeys.filterIsInstance<BookmarkEntryKey.Folder>().map { it.id }.toSet()
     val selectedItemUrls get() = selectedKeys.filterIsInstance<BookmarkEntryKey.Item>().map { it.url }.toSet()
-
-    fun toggleSelection(key: BookmarkEntryKey) {
-        selectedKeys = if (key in selectedKeys) selectedKeys - key else selectedKeys + key
-    }
-
-    fun enterSelectionWith(key: BookmarkEntryKey) {
-        isInSelectionMode = true
-        selectedKeys = selectedKeys + key
-    }
-
-    fun selectAll(displayedFolders: List<BookmarkFolder>, displayedItems: List<Bookmark>) {
-        selectedKeys = selectedKeys + displayedFolders.map { BookmarkEntryKey.Folder(it.id) } +
-            displayedItems.map { BookmarkEntryKey.Item(it.url) }
-    }
-
-    fun invertSelection(displayedFolders: List<BookmarkFolder>, displayedItems: List<Bookmark>) {
-        val displayedKeys = (displayedFolders.map { BookmarkEntryKey.Folder(it.id) } +
-            displayedItems.map { BookmarkEntryKey.Item(it.url) }).toSet()
-        val keptOutsideView = selectedKeys - displayedKeys
-        val invertedWithinView = displayedKeys - selectedKeys
-        selectedKeys = keptOutsideView + invertedWithinView
-    }
-
-    fun deselectAll() {
-        selectedKeys = emptySet()
-    }
-
-    fun exitSelectionMode() {
-        isInSelectionMode = false
-        selectedKeys = emptySet()
-    }
 
     fun navigateUp() {
         val current = currentFolderId ?: return

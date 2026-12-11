@@ -3,6 +3,7 @@ package com.jhaiian.clint.privacy
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.preference.PreferenceManager
+import com.jhaiian.clint.util.ignoreErrors
 import org.mozilla.geckoview.GeckoPreferenceController
 
 object PrivacyPrefs {
@@ -21,6 +22,7 @@ object PrivacyPrefs {
     const val WEBRTC_PROTECTION = "webrtc_protection"
     const val GLOBAL_PRIVACY_CONTROL = "global_privacy_control"
     const val FINGERPRINTING_PROTECTION = "fingerprinting_protection"
+    const val DO_NOT_TRACK = "do_not_track"
     const val STRICT_CERTIFICATES = "strict_certificates"
     const val EXIT_CLEAR_PENDING = "exit_clear_pending"
     const val COOKIE_POLICY = "cookie_policy"
@@ -49,6 +51,7 @@ object PrivacyPrefs {
     const val DEFAULT_WEBRTC_PROTECTION = true
     const val DEFAULT_GLOBAL_PRIVACY_CONTROL = true
     const val DEFAULT_FINGERPRINTING_PROTECTION = true
+    const val DEFAULT_DO_NOT_TRACK = true
     const val DEFAULT_STRICT_CERTIFICATES = false
     const val DEFAULT_COOKIE_POLICY = COOKIE_POLICY_ISOLATE
     const val DEFAULT_ETP_LEVEL = ETP_LEVEL_STANDARD
@@ -87,9 +90,14 @@ object PrivacyPrefs {
         setBoolean("media.peerconnection.ice.no_host", webrtc)
         setBoolean("privacy.globalprivacycontrol.enabled", gpc)
         setBoolean("privacy.globalprivacycontrol.functionality.enabled", gpc)
+        applyDoNotTrack(prefs)
+    }
+
+    fun applyDoNotTrack(prefs: SharedPreferences) {
+        setBoolean("privacy.donottrackheader.enabled", prefs.getBoolean(DO_NOT_TRACK, DEFAULT_DO_NOT_TRACK))
     }
 
     private fun setBoolean(pref: String, value: Boolean) {
-        runCatching { GeckoPreferenceController.setGeckoPref(pref, value, GeckoPreferenceController.PREF_BRANCH_USER) }
+        ignoreErrors { GeckoPreferenceController.setGeckoPref(pref, value, GeckoPreferenceController.PREF_BRANCH_USER) }
     }
 }

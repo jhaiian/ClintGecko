@@ -2,6 +2,7 @@ package com.jhaiian.clint.bookmarks
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import com.jhaiian.clint.profiles.ActiveProfile
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
@@ -103,8 +104,20 @@ object BookmarksHtmlFormat {
 object BookmarksSqliteFormat {
 
     fun export(context: Context, out: OutputStream) {
-        val dbFile = BookmarkManager.checkpointAndGetDatabaseFile(context)
-        dbFile.inputStream().use { input -> input.copyTo(out) }
+        val profileId = ActiveProfile.id(context)
+        val copy = File.createTempFile("bookmarks_export", ".db", context.cacheDir)
+        try {
+            BookmarkManager.checkpointAndGetDatabaseFile(context).copyTo(copy, overwrite = true)
+            SQLiteDatabase.openDatabase(copy.absolutePath, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+                db.delete(BookmarkDatabase.TABLE, "${BookmarkDatabase.COL_PROFILE_ID} != ?", arrayOf(profileId))
+                db.delete(BookmarkDatabase.FOLDER_TABLE, "${BookmarkDatabase.COL_FOLDER_PROFILE_ID} != ?", arrayOf(profileId))
+                db.execSQL("VACUUM")
+            }
+            copy.inputStream().use { input -> input.copyTo(out) }
+        } finally {
+            copy.delete()
+            File(copy.path + "-journal").delete()
+        }
     }
 
     fun import(context: Context, input: InputStream): Int {

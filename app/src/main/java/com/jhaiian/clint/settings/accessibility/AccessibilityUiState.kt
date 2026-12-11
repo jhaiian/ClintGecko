@@ -9,10 +9,12 @@ class AccessibilityUiState(
     initialAutoFontSize: Boolean,
     initialFontSizePercent: Int,
     initialForceZoom: Boolean,
-    initialColorFilter: String
+    initialColorFilter: String,
+    initialColorFilterKeepImages: Boolean
 ) {
     var autoFontSize by mutableStateOf(initialAutoFontSize)
     var fontSizePercent by mutableIntStateOf(initialFontSizePercent)
     var forceZoom by mutableStateOf(initialForceZoom)
     var colorFilter by mutableStateOf(initialColorFilter)
+    var colorFilterKeepImages by mutableStateOf(initialColorFilterKeepImages)
 }

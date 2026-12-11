@@ -3,6 +3,7 @@ package com.jhaiian.clint.translation
 import android.content.Context
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.browser.webview.ClintWebView
+import com.jhaiian.clint.util.ignoreErrors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,6 +15,7 @@ import org.mozilla.geckoview.TranslationsController.RuntimeTranslation
 import org.mozilla.geckoview.TranslationsController.SessionTranslation
 import java.util.Locale
 import kotlin.coroutines.resume
+import org.mozilla.geckoview.TranslationsController
 
 const val PREF_TRANSLATION_OFFER = "translation_offer"
 const val PREF_TRANSLATION_SHOW_BUTTON = "translation_show_button"
@@ -130,10 +132,10 @@ object ClintTranslations {
 
     fun applyPrefs(context: Context) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        runCatching {
+        ignoreErrors {
             GeckoPreferenceController.setGeckoPref("browser.translations.enable", true, GeckoPreferenceController.PREF_BRANCH_USER)
         }
-        runCatching {
+        ignoreErrors {
             GeckoPreferenceController.setGeckoPref(
                 "browser.translations.automaticallyPopup",
                 prefs.getBoolean(PREF_TRANSLATION_OFFER, true),
@@ -183,7 +185,7 @@ object ClintTranslations {
 
     suspend fun supportedLanguages(locale: Locale): TranslationLanguageSupport? {
         val support = runCatching { RuntimeTranslation.listSupportedLanguages() }.getOrNull()?.awaitResult()?.getOrNull() ?: return null
-        fun map(list: List<org.mozilla.geckoview.TranslationsController.Language>?): List<TranslationLanguage> =
+        fun map(list: List<TranslationsController.Language>?): List<TranslationLanguage> =
             list.orEmpty()
                 .map { TranslationLanguage(it.code, displayName(it.code, locale, it.localizedDisplayName)) }
                 .distinctBy { it.code }

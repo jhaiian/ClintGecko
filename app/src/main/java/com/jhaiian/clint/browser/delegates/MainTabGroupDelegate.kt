@@ -13,6 +13,7 @@ import com.jhaiian.clint.tabs.TabGroupPrefs
 import com.jhaiian.clint.tabs.TabSessionManager
 import com.jhaiian.clint.ui.UNDO_SNACKBAR_TIMEOUT_MS
 import com.jhaiian.clint.ui.showClintSnackbar
+import java.util.UUID
 
 private data class ClosedTabSnapshot(
     val url: String,
@@ -66,17 +67,14 @@ internal fun MainActivity.createTabGroupWithNewTab(name: String, color: Int, isI
 }
 
 internal fun MainActivity.closeTabsWithUndo(ids: List<String>, message: String) {
-    val targets = ids.distinct().mapNotNull { id -> tabManager.tabs.firstOrNull { it.id == id } }
+    val targets = ids.distinct().mapNotNull { tabManager.find(it) }
     if (targets.isEmpty()) return
     val previousActiveId = tabManager.activeTab?.id
     val closingAll = targets.map { it.id }.toSet().containsAll(tabManager.previews().map { it.id })
     val snapshots = targets
-        .filter { !it.isIncognito && !it.isRefreshLinkTab && !tabManager.isGhostTab(it) }
+        .filter { !it.isIncognito && tabManager.isRegularTab(it) }
         .mapNotNull { tab ->
-            val url = tab.pendingUrl?.takeIf { it.isNotEmpty() && it != "about:blank" }
-                ?: tab.webView.url?.takeIf { it.isNotEmpty() && it != "about:blank" }
-                ?: tab.url.takeIf { it.isNotEmpty() && it != "about:blank" }
-                ?: return@mapNotNull null
+            val url = tab.restorableUrl ?: return@mapNotNull null
             ClosedTabSnapshot(url, tab.title, tab.profileId, tab.groupId, tabManager.tabs.indexOf(tab), tab.isPinned)
         }
         .sortedBy { it.index }
@@ -84,10 +82,7 @@ internal fun MainActivity.closeTabsWithUndo(ids: List<String>, message: String) 
     val activeWasClosed = targets.any { it.id == previousActiveId }
     val closedAt = System.currentTimeMillis()
     recordClosedTabs(targets, closedAt)
-    targets.forEach { tab ->
-        val index = tabManager.tabs.indexOfFirst { it.id == tab.id }
-        if (index >= 0) onTabClosed(index)
-    }
+    targets.forEach { onTabClosed(it.id) }
     val placeholderTabId = if (closingAll) tabManager.activeTab?.id else null
     onTabGroupsChanged()
     if (snapshots.isEmpty()) return
@@ -99,12 +94,9 @@ internal fun MainActivity.closeTabsWithUndo(ids: List<String>, message: String) 
 
 private fun MainActivity.closedTabEntries(tabs: List<BrowserTab>, closedAt: Long): List<ClosedTab> =
     tabs
-        .filter { !it.isIncognito && !it.isRefreshLinkTab && !tabManager.isGhostTab(it) }
+        .filter { !it.isIncognito && tabManager.isRegularTab(it) }
         .mapNotNull { tab ->
-            val url = tab.pendingUrl?.takeIf { it.isNotEmpty() && it != "about:blank" }
-                ?: tab.webView.url?.takeIf { it.isNotEmpty() && it != "about:blank" }
-                ?: tab.url.takeIf { it.isNotEmpty() && it != "about:blank" }
-                ?: return@mapNotNull null
+            val url = tab.restorableUrl ?: return@mapNotNull null
             if (isClintHomeUrl(url)) return@mapNotNull null
             val group = tabManager.group(tab.groupId)
             tabManager.tabs.indexOf(tab) to ClosedTab(
@@ -155,7 +147,7 @@ private fun MainActivity.reopenClosedTabs(
     if (groupsEnabled) groups.forEach { tabManager.restoreGroup(it) }
     val currentActiveId = tabManager.activeTab?.id
     val reopenedIds = snapshots.map { snapshot ->
-        val id = java.util.UUID.randomUUID().toString()
+        val id = UUID.randomUUID().toString()
         openNewTabSilent(
             snapshot.url,
             id = id,
@@ -171,18 +163,15 @@ private fun MainActivity.reopenClosedTabs(
     snapshots.zip(reopenedIds).forEach { (snapshot, id) -> order.add(snapshot.index.coerceIn(0, order.size), id) }
     tabManager.reorderTo(order)
     tabManager.normalizeGroups()
-    val placeholder = placeholderTabId?.let { id -> tabManager.tabs.firstOrNull { it.id == id } }
-    val placeholderUntouched = placeholder != null && isClintHomeUrl(placeholder.webView.url ?: placeholder.url) && !placeholder.webView.canGoBack()
-    if (placeholderUntouched) {
-        tabManager.closeTab(tabManager.tabs.indexOf(placeholder))
-    }
+    val placeholder = tabManager.find(placeholderTabId)
+        ?.takeIf { isClintHomeUrl(it.webView.url ?: it.url) && !it.webView.canGoBack() }
+    val placeholderUntouched = placeholder != null
+    if (placeholder != null) discardTab(placeholder)
     val targetId = when {
         keepActiveId != null && tabManager.tabs.any { it.id == keepActiveId } -> keepActiveId
         placeholderUntouched || keepActiveId == null -> reopenedIds.first()
         else -> currentActiveId
     }
-    val targetIndex = tabManager.tabs.indexOfFirst { it.id == targetId }
-    if (targetIndex >= 0) tabManager.switchTo(targetIndex)
-    attachActiveWebView()
+    if (targetId == null || !activateTab(targetId)) attachActiveWebView()
     onTabGroupsChanged()
 }

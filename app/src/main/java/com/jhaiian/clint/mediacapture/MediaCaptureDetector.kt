@@ -3,6 +3,7 @@ package com.jhaiian.clint.mediacapture
 import android.net.Uri
 import com.jhaiian.clint.browser.webview.ClintRequest
 import com.jhaiian.clint.downloads.ClintDownloadManager
+import com.jhaiian.clint.util.ignoreErrors
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
@@ -14,6 +15,7 @@ import kotlinx.coroutines.sync.withPermit
 import com.jhaiian.clint.mediacapture.download.HlsPlaylistFetcher
 import com.jhaiian.clint.mediacapture.download.TrackKind
 import okhttp3.Request
+import com.jhaiian.clint.profiles.WebProfiles
 
 object MediaCaptureDetector {
 
@@ -101,7 +103,7 @@ object MediaCaptureDetector {
         if (!knownMediaExtension(ext)) {
             extensionFromQuery(uri)?.let { ext = it }
         }
-        val headers = com.jhaiian.clint.profiles.WebProfiles.withMarker(request.requestHeaders, com.jhaiian.clint.profiles.WebProfiles.profileOfTab(tabId))
+        val headers = WebProfiles.withMarker(request.requestHeaders, WebProfiles.profileOfTab(tabId))
         val dest = headers.entries
             .firstOrNull { it.key.equals("Sec-Fetch-Dest", ignoreCase = true) }
             ?.value?.lowercase() ?: ""
@@ -162,7 +164,7 @@ object MediaCaptureDetector {
         val baseHeaders = LinkedHashMap<String, String>()
         if (!userAgent.isNullOrBlank()) baseHeaders["User-Agent"] = userAgent
         if (referer.isNotEmpty()) baseHeaders["Referer"] = referer
-        val headers = com.jhaiian.clint.profiles.WebProfiles.withMarker(baseHeaders, com.jhaiian.clint.profiles.WebProfiles.profileOfTab(tabId))
+        val headers = WebProfiles.withMarker(baseHeaders, WebProfiles.profileOfTab(tabId))
         for (candidate in candidates) {
             val uri = runCatching { Uri.parse(candidate.url) }.getOrNull() ?: continue
             val scheme = uri.scheme?.lowercase()
@@ -200,18 +202,18 @@ object MediaCaptureDetector {
 
     private fun applyHeaders(builder: Request.Builder, original: Map<String, String>?, url: String, refererUrl: String? = null) {
         original?.forEach { (key, value) ->
-            if (!key.equals("Range", ignoreCase = true) && !key.equals("Accept-Encoding", ignoreCase = true) && !key.equals(com.jhaiian.clint.profiles.WebProfiles.PROFILE_HEADER, ignoreCase = true)) {
-                runCatching { builder.header(key, value) }
+            if (!key.equals("Range", ignoreCase = true) && !key.equals("Accept-Encoding", ignoreCase = true) && !key.equals(WebProfiles.PROFILE_HEADER, ignoreCase = true)) {
+                ignoreErrors { builder.header(key, value) }
             }
         }
         val hasCookie = original?.keys?.any { it.equals("Cookie", ignoreCase = true) } == true
         if (!hasCookie) {
-            val cookie = com.jhaiian.clint.profiles.WebProfiles.cookieForHeaders(original, url)
-            if (cookie.isNotBlank()) runCatching { builder.header("Cookie", cookie) }
+            val cookie = WebProfiles.cookieForHeaders(original, url)
+            if (cookie.isNotBlank()) ignoreErrors { builder.header("Cookie", cookie) }
         }
         val hasReferer = original?.keys?.any { it.equals("Referer", ignoreCase = true) } == true
         if (!hasReferer && !refererUrl.isNullOrBlank()) {
-            runCatching { builder.header("Referer", refererUrl) }
+            ignoreErrors { builder.header("Referer", refererUrl) }
         }
     }
 

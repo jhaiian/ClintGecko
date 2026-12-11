@@ -10,6 +10,10 @@ import com.jhaiian.clint.mediacapture.download.StreamContainerFormat
 import com.jhaiian.clint.mediacapture.download.StreamDownloadRequest
 import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
 import java.io.File
+import android.net.ConnectivityManager
+import android.os.PowerManager
+import android.provider.Settings
+import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
 
 internal fun resolveFilename(url: String, contentDisposition: String, contentType: String): String =
     DownloadFilenameResolver.resolve(url, contentDisposition, contentType)
@@ -25,16 +29,16 @@ internal fun DownloadsActivity.performManualDownload(
         return
     }
     val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-    val pm = getSystemService(android.os.PowerManager::class.java)
+    val pm = getSystemService(PowerManager::class.java)
     if (!prefs.getBoolean(PREF_BATTERY_OPT_ASKED, false) && !pm.isIgnoringBatteryOptimizations(packageName)) {
         prefs.edit().putBoolean(PREF_BATTERY_OPT_ASKED, true).apply()
-        uiState.confirmDialogConfig = com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig(
+        uiState.confirmDialogConfig = ConfirmDialogConfig(
             title = getString(R.string.battery_opt_rationale_title),
             message = getString(R.string.battery_opt_rationale_message),
             cancelable = false,
             positiveLabel = getString(R.string.action_allow),
             onPositive = {
-                val intent = Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
                     data = Uri.parse("package:$packageName")
                 }
                 startActivity(intent)
@@ -54,10 +58,10 @@ internal fun DownloadsActivity.confirmMeteredWarningThenProceed(
     unmeteredOnly: Boolean,
     onDecided: (effectiveUnmeteredOnly: Boolean) -> Unit
 ) {
-    val cm = getSystemService(android.net.ConnectivityManager::class.java)
+    val cm = getSystemService(ConnectivityManager::class.java)
     val isMetered = cm?.isActiveNetworkMetered ?: false
     if (unmeteredOnly && isMetered) {
-        uiState.confirmDialogConfig = com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig(
+        uiState.confirmDialogConfig = ConfirmDialogConfig(
             title = getString(R.string.download_metered_warning_title),
             message = getString(R.string.download_metered_warning_message),
             positiveLabel = getString(R.string.action_yes),
@@ -90,7 +94,7 @@ private fun DownloadsActivity.checkConflictAndEnqueueManual(
 ) {
     val existing = ClintDownloadManager.findActiveDownloadForUrl(submission.url)
     if (existing != null) {
-        uiState.confirmDialogConfig = com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig(
+        uiState.confirmDialogConfig = ConfirmDialogConfig(
             title = getString(R.string.download_already_active_title),
             message = getString(R.string.download_already_active_message, existing.filename),
             positiveLabel = getString(R.string.action_download_anyway),
@@ -137,6 +141,9 @@ private fun DownloadsActivity.enqueueManualDownload(
             locationMode = submission.locationMode,
             customLocationUri = submission.customLocationUri,
             categorizeEnabled = submission.categorizeEnabled,
+            retryEnabled = submission.retryEnabled,
+            unmeteredOnly = submission.unmeteredOnly,
+            scheduledStartAtMillis = submission.scheduledStartAtMillis,
             startPaused = submission.startPaused
         )
         return

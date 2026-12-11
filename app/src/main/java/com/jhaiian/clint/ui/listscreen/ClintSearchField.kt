@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
 import com.jhaiian.clint.ui.rememberSyncedTextFieldState
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import androidx.compose.material.icons.Icons
 
 @Composable
 fun RowScope.ClintSearchField(
@@ -65,7 +66,7 @@ fun RowScope.ClintSearchField(
     )
     IconButton(onClick = onClose) {
         Icon(
-            androidx.compose.material.icons.Icons.Filled.Close,
+            Icons.Filled.Close,
             contentDescription = stringResource(R.string.action_close_search),
             tint = colors.iconTint
         )

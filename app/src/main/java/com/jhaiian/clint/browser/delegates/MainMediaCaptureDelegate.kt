@@ -2,19 +2,13 @@ package com.jhaiian.clint.browser.delegates
 
 import android.Manifest
 import android.content.ActivityNotFoundException
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import android.widget.Toast
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.MainActivity
-import com.jhaiian.clint.browser.dialogs.RefreshLinkDialogRequest
 import com.jhaiian.clint.downloads.ClintDownloadManager
 import com.jhaiian.clint.downloads.DownloadConflictDialogRequest
 import com.jhaiian.clint.downloads.DownloadFileHelper
@@ -23,14 +17,13 @@ import com.jhaiian.clint.downloads.DownloadRequestSubmission
 import com.jhaiian.clint.downloads.DownloadStatus
 import com.jhaiian.clint.downloads.DownloadsActivity
 import com.jhaiian.clint.mediacapture.DetectedMedia
-import com.jhaiian.clint.mediacapture.MEDIA_CAPTURE_CONVERT_TS_TO_MP4_DEFAULT
-import com.jhaiian.clint.mediacapture.MEDIA_CAPTURE_CONVERT_TS_TO_MP4_PREF
 import com.jhaiian.clint.mediacapture.MediaCaptureDialog
 import com.jhaiian.clint.mediacapture.MediaCaptureEntry
 import com.jhaiian.clint.mediacapture.MediaKind
 import com.jhaiian.clint.mediacapture.download.HlsSubtitleResolver
 import com.jhaiian.clint.mediacapture.download.StreamContainerFormat
 import com.jhaiian.clint.mediacapture.download.StreamDownloadRequest
+import com.jhaiian.clint.mediacapture.download.StreamOutputNaming
 import com.jhaiian.clint.mediacapture.isMediaCaptureManifestBased
 import com.jhaiian.clint.mediacapture.audioTrackName
 import com.jhaiian.clint.mediacapture.compatibleAudioTracks
@@ -46,6 +39,14 @@ import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.jhaiian.clint.browser.webview.ClintGecko
+import com.jhaiian.clint.browser.webview.TabMediaControl
+import com.jhaiian.clint.downloads.resolveDownloadConflict
+import com.jhaiian.clint.lucky.LuckyHandoff
+import com.jhaiian.clint.profiles.WebProfiles
+import com.jhaiian.clint.util.get
+import com.jhaiian.clint.util.copyToClipboard
+import com.jhaiian.clint.mediacapture.MediaCapturePrefs
 
 internal fun MainActivity.mountMediaCaptureDialog() {
     val tabId = tabManager.activeTab?.id ?: return
@@ -53,30 +54,29 @@ internal fun MainActivity.mountMediaCaptureDialog() {
     val isYouTube = isYouTubeUrl(pageUrl)
     if (isYouTube && openInYtdlnis(pageUrl)) return
     val pageTitle = tabManager.activeTab?.title?.takeIf { it.isNotBlank() } ?: pageUrl
-    val theme = prefs.getString("app_theme", "system") ?: "system"
-    val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
-    val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
     tabManager.activeTab?.webView?.rescanMedia()
 
     overlayContent = {
-        ClintComposeTheme(theme = theme) {
+        ClintComposeTheme {
             MediaCaptureDialog(
                 tabId = tabId,
-                hideStatusBar = hideStatusBar,
-                hideSystemNavigation = hideSystemNavigation,
                 onDismiss = { overlayContent = null },
                 onCopyLink = { text -> copyMediaCaptureLink(text) },
                 onPreviewMediaStarted = {
-                    tabManager.activeTab?.webView?.evaluateJavascript(com.jhaiian.clint.browser.webview.TabMediaControl.PAUSE_SCRIPT, null)
+                    tabManager.activeTab?.webView?.evaluateJavascript(TabMediaControl.PAUSE_SCRIPT, null)
                 },
                 onDownload = { media, audio, allItems, estimatedBytes, containerExtension ->
                     val proceed = { showMediaCaptureDownloadDialog(media, audio, pageUrl, pageTitle, allItems, estimatedBytes, containerExtension) }
-                    if (!offerRefreshLinkUpdate(media, audio, pageUrl, proceed)) proceed()
+                    if (!offerMediaRefreshLinkUpdate(media, audio, pageUrl, proceed)) proceed()
                 },
                 onDownloadSelected = { entries, allItems ->
                     downloadMediaCaptureSelection(entries, allItems, pageUrl, pageTitle)
                 },
                 isYouTube = isYouTube,
+                onPlayWithLucky = { media, audio ->
+                    tabManager.activeTab?.webView?.evaluateJavascript(TabMediaControl.PAUSE_SCRIPT, null)
+                    LuckyHandoff.playMedia(this, media, audio, pageTitle)
+                },
                 onGetYtdlnis = {
                     overlayContent = null
                     handleLinkOpenInNewTab(YTDLNIS_DOWNLOAD_URL)
@@ -115,20 +115,18 @@ private fun MainActivity.openInYtdlnis(url: String): Boolean {
     }
 }
 
-private fun MainActivity.offerRefreshLinkUpdate(
+private fun MainActivity.offerMediaRefreshLinkUpdate(
     media: DetectedMedia,
     audio: DetectedMedia?,
     pageUrl: String,
     onAddNew: () -> Unit
 ): Boolean {
-    val session = refreshLinkSession ?: return false
-    if (tabManager.activeTab?.isRefreshLinkTab != true) return false
-    val existing = ClintDownloadManager.downloadsFlow.value.firstOrNull { it.id == session.downloadId } ?: return false
+    val target = refreshLinkTargetFor(media.url, pageUrl) ?: return false
+    val existing = ClintDownloadManager.downloadsFlow.value.firstOrNull { it.id == target.downloadId } ?: return false
     if (existing.isStream != isMediaCaptureManifestBased(media)) return false
-    if (!isRelatedToSession(media.url, pageUrl, session)) return false
-    uiState.refreshLinkDialogRequest = RefreshLinkDialogRequest(
-        existingFilename = session.filename,
-        onUpdateExisting = {
+    offerRefreshLinkUpdate(
+        target,
+        onUpdate = {
             if (existing.isStream) {
                 ClintDownloadManager.updateStreamUrls(existing.id, media.url, audio?.takeIf { media.kind != MediaKind.AUDIO }?.url)
             } else {
@@ -141,8 +139,6 @@ private fun MainActivity.offerRefreshLinkUpdate(
                 )
             }
             overlayContent = null
-            Toast.makeText(this, getString(R.string.refresh_link_updated_toast, session.filename), Toast.LENGTH_SHORT).show()
-            refreshLinkSession = null
         },
         onAddNew = onAddNew
     )
@@ -150,11 +146,7 @@ private fun MainActivity.offerRefreshLinkUpdate(
 }
 
 private fun MainActivity.copyMediaCaptureLink(text: String) {
-    val clipboard = getSystemService(ClipboardManager::class.java)
-    clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.media_capture_link_clip_label), text))
-    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
-        Toast.makeText(this, getString(R.string.media_capture_link_copied), Toast.LENGTH_SHORT).show()
-    }
+    copyToClipboard(getString(R.string.media_capture_link_clip_label), text, getString(R.string.media_capture_link_copied))
 }
 
 private fun MainActivity.downloadMediaCaptureSelection(
@@ -191,8 +183,8 @@ private fun MainActivity.showMediaCaptureBatchDialog(
     pageTitle: String
 ) {
     val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-    val userAgent = com.jhaiian.clint.browser.webview.ClintGecko.defaultUserAgent()
-    val convertTsToMp4 = prefs.getBoolean(MEDIA_CAPTURE_CONVERT_TS_TO_MP4_PREF, MEDIA_CAPTURE_CONVERT_TS_TO_MP4_DEFAULT)
+    val userAgent = ClintGecko.defaultUserAgent()
+    val convertTsToMp4 = prefs[MediaCapturePrefs.CONVERT_TS_TO_MP4]
     val sizes = entries.map { mediaCaptureEntryBytes(it) ?: 0L }
     val totalBytes = sizes.sum()
     val hasManifestJobs = entries.any { isMediaCaptureManifestBased(it.media) }
@@ -212,15 +204,15 @@ private fun MainActivity.showMediaCaptureBatchDialog(
         showStorageInfo = true,
         showSplitAndMultithreading = hasFileJobs,
         showConcurrentSegments = hasManifestJobs,
-        initialConcurrentSegments = prefs.getInt(DownloadSettingsKeys.PREF_STREAM_CONCURRENT_SEGMENTS, DownloadSettingsKeys.DEFAULT_STREAM_CONCURRENT_SEGMENTS),
-        initialLocationMode = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_LOCATION_MODE, DownloadSettingsKeys.MODE_DEFAULT) ?: DownloadSettingsKeys.MODE_DEFAULT,
+        initialConcurrentSegments = prefs[DownloadSettingsKeys.STREAM_CONCURRENT_SEGMENTS],
+        initialLocationMode = prefs[DownloadSettingsKeys.DOWNLOAD_LOCATION_MODE],
         initialCustomUri = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_CUSTOM_URI, null)?.let { Uri.parse(it) },
-        initialRetryEnabled = prefs.getBoolean(DownloadSettingsKeys.PREF_RETRY_ENABLED, DownloadSettingsKeys.DEFAULT_RETRY_ENABLED),
-        initialUnmeteredOnly = prefs.getBoolean(DownloadSettingsKeys.PREF_UNMETERED_ONLY, DownloadSettingsKeys.DEFAULT_UNMETERED_ONLY),
-        initialSplitParts = prefs.getInt(DownloadSettingsKeys.PREF_SPLIT_PARTS, DownloadSettingsKeys.DEFAULT_SPLIT_PARTS),
-        initialMultithreadingParts = prefs.getInt(DownloadSettingsKeys.PREF_MULTITHREADING_PARTS, DownloadSettingsKeys.DEFAULT_MULTITHREADING_PARTS),
-        initialSpeedLimitAmount = prefs.getInt(DownloadSettingsKeys.PREF_SPEED_LIMIT_AMOUNT, DownloadSettingsKeys.DEFAULT_SPEED_LIMIT_AMOUNT),
-        initialSpeedLimitUnit = prefs.getString(DownloadSettingsKeys.PREF_SPEED_LIMIT_UNIT, com.jhaiian.clint.downloads.DEFAULT_SPEED_LIMIT_UNIT) ?: com.jhaiian.clint.downloads.DEFAULT_SPEED_LIMIT_UNIT,
+        initialRetryEnabled = prefs[DownloadSettingsKeys.RETRY_ENABLED],
+        initialUnmeteredOnly = prefs[DownloadSettingsKeys.UNMETERED_ONLY],
+        initialSplitParts = prefs[DownloadSettingsKeys.SPLIT_PARTS],
+        initialMultithreadingParts = prefs[DownloadSettingsKeys.MULTITHREADING_PARTS],
+        initialSpeedLimitAmount = prefs[DownloadSettingsKeys.SPEED_LIMIT_AMOUNT],
+        initialSpeedLimitUnit = prefs[DownloadSettingsKeys.SPEED_LIMIT_UNIT],
         batchCount = entries.size,
         largestFileBytes = sizes.max(),
         onSubmit = { submission, dismissDialog, _ ->
@@ -243,15 +235,16 @@ private fun MainActivity.showMediaCaptureBatchDialog(
 private fun MainActivity.startMediaCaptureBatch(batch: MediaCaptureBatch) {
     val hasFileJobs = batch.entries.any { !isMediaCaptureManifestBased(it.media) }
     if (hasFileJobs && Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
-        ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+        !isSystemPermissionGranted(Manifest.permission.WRITE_EXTERNAL_STORAGE)
     ) {
         uiState.confirmDialogConfig = ConfirmDialogConfig(
             title = getString(R.string.download_storage_permission_title),
             message = getString(R.string.download_storage_permission_message),
             positiveLabel = getString(R.string.action_allow),
             onPositive = {
-                pendingStoragePermissionAction = { resolveMediaCaptureBatchNetwork(batch, hasFileJobs) }
-                storagePermissionActionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                requestSystemPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) { granted ->
+                    if (granted) resolveMediaCaptureBatchNetwork(batch, hasFileJobs)
+                }
             },
             negativeLabel = getString(R.string.action_cancel)
         )
@@ -364,7 +357,7 @@ private fun MainActivity.resolveMediaCaptureSubtitle(
     onResolved: (DetectedMedia) -> Unit
 ) {
     if (media.kind == MediaKind.SUBTITLE && !media.isHlsPlaylist && media.cueCount == null) {
-        val userAgent = com.jhaiian.clint.browser.webview.ClintGecko.defaultUserAgent()
+        val userAgent = ClintGecko.defaultUserAgent()
         lifecycleScope.launch {
             val isPlaylist = withContext(Dispatchers.IO) {
                 HlsSubtitleResolver.sniffPlaylist(media.url, pageUrl, userAgent, media.requestHeaders)
@@ -400,19 +393,10 @@ private fun mediaCaptureTargetFilename(
     containerExtension: String?,
     convertTsToMp4: Boolean
 ): String {
-    val isManifestBased = isMediaCaptureManifestBased(media)
-    val isAudioPrimary = media.kind == MediaKind.AUDIO
-    val realExtension = if (isManifestBased) {
-        when {
-            pairedAudio != null -> "mp4"
-            isAudioPrimary -> when (containerExtension) {
-                "mp4" -> "m4a"
-                "ts", null -> if (convertTsToMp4) "aac" else "ts"
-                else -> containerExtension
-            }
-            containerExtension == null || containerExtension == "mp4" || convertTsToMp4 -> "mp4"
-            else -> containerExtension
-        }
+    val realExtension = if (isMediaCaptureManifestBased(media)) {
+        StreamOutputNaming.suggestedExtension(
+            containerExtension, media.format.equals("DASH", true), pairedAudio != null, media.kind == MediaKind.AUDIO, convertTsToMp4
+        )
     } else null
     val baseFilename = suggestMediaCaptureFilename(media, pageTitle, realExtension)
     return if (pairedAudio != null && compatibleAudioTracks(media, allItems).size > 1) {
@@ -433,12 +417,12 @@ private fun MainActivity.showMediaCaptureDownloadDialogReady(
     onDone: () -> Unit
 ) {
     val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-    val userAgent = com.jhaiian.clint.browser.webview.ClintGecko.defaultUserAgent()
+    val userAgent = ClintGecko.defaultUserAgent()
     val isManifestBased = isMediaCaptureManifestBased(media)
     val isHlsSubtitle = media.kind == MediaKind.SUBTITLE && media.isHlsPlaylist
     val isStreamJob = isManifestBased || isHlsSubtitle
     val isAudioPrimary = media.kind == MediaKind.AUDIO
-    val convertTsToMp4 = prefs.getBoolean(MEDIA_CAPTURE_CONVERT_TS_TO_MP4_PREF, MEDIA_CAPTURE_CONVERT_TS_TO_MP4_DEFAULT)
+    val convertTsToMp4 = prefs[MediaCapturePrefs.CONVERT_TS_TO_MP4]
     val pairedAudio = if (isManifestBased && !isAudioPrimary) audio else null
     val filename = mediaCaptureTargetFilename(media, pairedAudio, allItems, pageTitle, containerExtension, convertTsToMp4)
     val knownLengthBytes = media.sizeBytes?.takeIf { it > 0L }
@@ -460,15 +444,15 @@ private fun MainActivity.showMediaCaptureDownloadDialogReady(
         showStorageInfo = true,
         showSplitAndMultithreading = !isStreamJob,
         showConcurrentSegments = isManifestBased,
-        initialConcurrentSegments = prefs.getInt(DownloadSettingsKeys.PREF_STREAM_CONCURRENT_SEGMENTS, DownloadSettingsKeys.DEFAULT_STREAM_CONCURRENT_SEGMENTS),
-        initialLocationMode = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_LOCATION_MODE, DownloadSettingsKeys.MODE_DEFAULT) ?: DownloadSettingsKeys.MODE_DEFAULT,
+        initialConcurrentSegments = prefs[DownloadSettingsKeys.STREAM_CONCURRENT_SEGMENTS],
+        initialLocationMode = prefs[DownloadSettingsKeys.DOWNLOAD_LOCATION_MODE],
         initialCustomUri = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_CUSTOM_URI, null)?.let { Uri.parse(it) },
-        initialRetryEnabled = prefs.getBoolean(DownloadSettingsKeys.PREF_RETRY_ENABLED, DownloadSettingsKeys.DEFAULT_RETRY_ENABLED),
-        initialUnmeteredOnly = prefs.getBoolean(DownloadSettingsKeys.PREF_UNMETERED_ONLY, DownloadSettingsKeys.DEFAULT_UNMETERED_ONLY),
-        initialSplitParts = prefs.getInt(DownloadSettingsKeys.PREF_SPLIT_PARTS, DownloadSettingsKeys.DEFAULT_SPLIT_PARTS),
-        initialMultithreadingParts = prefs.getInt(DownloadSettingsKeys.PREF_MULTITHREADING_PARTS, DownloadSettingsKeys.DEFAULT_MULTITHREADING_PARTS),
-        initialSpeedLimitAmount = prefs.getInt(DownloadSettingsKeys.PREF_SPEED_LIMIT_AMOUNT, DownloadSettingsKeys.DEFAULT_SPEED_LIMIT_AMOUNT),
-        initialSpeedLimitUnit = prefs.getString(DownloadSettingsKeys.PREF_SPEED_LIMIT_UNIT, com.jhaiian.clint.downloads.DEFAULT_SPEED_LIMIT_UNIT) ?: com.jhaiian.clint.downloads.DEFAULT_SPEED_LIMIT_UNIT,
+        initialRetryEnabled = prefs[DownloadSettingsKeys.RETRY_ENABLED],
+        initialUnmeteredOnly = prefs[DownloadSettingsKeys.UNMETERED_ONLY],
+        initialSplitParts = prefs[DownloadSettingsKeys.SPLIT_PARTS],
+        initialMultithreadingParts = prefs[DownloadSettingsKeys.MULTITHREADING_PARTS],
+        initialSpeedLimitAmount = prefs[DownloadSettingsKeys.SPEED_LIMIT_AMOUNT],
+        initialSpeedLimitUnit = prefs[DownloadSettingsKeys.SPEED_LIMIT_UNIT],
         onSubmit = { submission, dismissDialog, onRename ->
             var finished = false
             val dismiss = {
@@ -560,7 +544,7 @@ private fun MainActivity.submitMediaCaptureDownload(
     val existing = findExistingMediaCaptureDownload(media, pairedAudio)
     if (existing != null) {
         val isPending = existing.status in DownloadStatus.NOT_FINISHED
-        uiState.conflictDialogRequest = com.jhaiian.clint.downloads.resolveDownloadConflict(this, !isPending, DownloadConflictDialogRequest(
+        uiState.conflictDialogRequest = resolveDownloadConflict(this, !isPending, DownloadConflictDialogRequest(
             onAddDuplicate = { proceed() },
             onOverride = {
                 ClintDownloadManager.remove(this, existing.id, deleteFile = true)
@@ -622,7 +606,6 @@ private fun MainActivity.enqueueMediaCaptureStream(
         estimatedTotalBytes = estimatedTotalBytes,
         speedLimitBytesPerSec = submission.speedLimitBytesPerSec,
         concurrentSegments = submission.concurrentSegments,
-        noAudio = !isAudioPrimary && media.hasAudio == false && audio == null,
         isLive = media.isLive,
         convertTsToMp4 = convertTsToMp4
     )
@@ -641,6 +624,9 @@ private fun MainActivity.enqueueMediaCaptureStream(
         audioRepresentationId = audio?.representationId ?: (if (isAudioPrimary) media.representationId else null),
         audioLanguage = (audio ?: media.takeIf { isAudioPrimary })?.language,
         audioLabel = audio?.let { audioTrackName(it) },
+        retryEnabled = submission.retryEnabled,
+        unmeteredOnly = submission.unmeteredOnly,
+        scheduledStartAtMillis = submission.scheduledStartAtMillis,
         startPaused = submission.startPaused
     )
 }
@@ -676,6 +662,9 @@ private fun MainActivity.enqueueMediaCaptureHlsSubtitle(
         locationMode = submission.locationMode,
         customLocationUri = submission.customLocationUri,
         categorizeEnabled = submission.categorizeEnabled,
+        retryEnabled = submission.retryEnabled,
+        unmeteredOnly = submission.unmeteredOnly,
+        scheduledStartAtMillis = submission.scheduledStartAtMillis,
         startPaused = submission.startPaused
     )
 }
@@ -687,4 +676,4 @@ private fun mediaCaptureRequestHeader(media: DetectedMedia, name: String): Strin
         ?.takeIf { it.isNotBlank() }
 
 private fun mediaCaptureCookies(media: DetectedMedia): String =
-    com.jhaiian.clint.profiles.WebProfiles.cookieForHeaders(media.requestHeaders, media.url)
+    WebProfiles.cookieForHeaders(media.requestHeaders, media.url)

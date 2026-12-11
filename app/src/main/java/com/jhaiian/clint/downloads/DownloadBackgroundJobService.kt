@@ -41,7 +41,7 @@ class DownloadBackgroundJobService : JobService() {
 
     override fun onStartJob(params: JobParameters): Boolean {
         scope.launch {
-            ClintDownloadManager.resumeSystemPaused(applicationContext)
+            DownloadLifecycle.resumeSystemPaused(applicationContext)
             ClintDownloadManager.tryDequeueNext(applicationContext)
             while (true) {
                 ClintDownloadManager.downloadsFlow.first { list -> list.none { it.status in DownloadStatus.ACTIVELY_WORKING } }
@@ -58,10 +58,7 @@ class DownloadBackgroundJobService : JobService() {
         val paused = ClintDownloadManager.downloadsFlow.value
             .filter { it.status in DownloadStatus.ACTIVELY_WORKING && it.resumable }
         DownloadLog.w(DownloadLog.GLOBAL_ID, "SYSTEM") { "Background download job stopped by the system; pausing ${paused.size} download(s) until it runs again" }
-        paused.forEach {
-            ClintDownloadManager.timeoutPausedIds.add(it.id)
-            ClintDownloadManager.pause(applicationContext, it.id)
-        }
+        paused.forEach { DownloadLifecycle.pause(applicationContext, it.id, DownloadWait.SYSTEM) }
         val unresumableLeft = DownloadForegroundService.hasUnresumableTransfer() &&
             !DownloadForegroundService.startService(applicationContext)
         return paused.isNotEmpty() || unresumableLeft

@@ -1,12 +1,10 @@
 package com.jhaiian.clint.settings.privacy
 
-import androidx.compose.foundation.layout.Arrangement
+import com.jhaiian.clint.ui.ClintDialogButton
+import com.jhaiian.clint.ui.ClintDialogFooter
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,8 +19,8 @@ import com.jhaiian.clint.R
 import com.jhaiian.clint.privacy.PrivacyPrefs
 import com.jhaiian.clint.settings.common.SettingsPickerOptionBottomSpacing
 import com.jhaiian.clint.settings.common.SettingsPickerOptionContentPadding
-import com.jhaiian.clint.setup.DefaultChip
-import com.jhaiian.clint.setup.SelectableCard
+import com.jhaiian.clint.ui.DefaultChip
+import com.jhaiian.clint.ui.SelectableCard
 import com.jhaiian.clint.ui.ClintCheckbox
 import com.jhaiian.clint.ui.ClintDialog
 import com.jhaiian.clint.ui.ClintRadioButton
@@ -59,8 +57,6 @@ private data class DescribedOption(val key: String, val titleRes: Int, val descR
 @Composable
 internal fun CookiePolicyDialog(
     current: String,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -73,7 +69,6 @@ internal fun CookiePolicyDialog(
         ),
         defaultKey = PrivacyPrefs.DEFAULT_COOKIE_POLICY,
         current = current,
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onConfirm = onConfirm,
         onDismiss = onDismiss
     )
@@ -82,8 +77,6 @@ internal fun CookiePolicyDialog(
 @Composable
 internal fun EtpLevelDialog(
     current: String,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -96,7 +89,6 @@ internal fun EtpLevelDialog(
         ),
         defaultKey = PrivacyPrefs.DEFAULT_ETP_LEVEL,
         current = current,
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onConfirm = onConfirm,
         onDismiss = onDismiss
     )
@@ -108,8 +100,6 @@ private fun DescribedChoiceDialog(
     options: List<DescribedOption>,
     defaultKey: String,
     current: String,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -118,16 +108,11 @@ private fun DescribedChoiceDialog(
 
     ClintDialog(
         title = title,
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(android.R.string.cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(onClick = { onConfirm(selected) }) {
-                    Text(stringResource(android.R.string.ok), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+                ClintDialogButton(stringResource(R.string.action_ok)) { onConfirm(selected) }
             }
         }
     ) {
@@ -155,8 +140,6 @@ internal fun PrivacyChoiceDialog(
     values: List<Int>,
     labelFor: (Int) -> Int,
     current: Int,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onConfirm: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -165,16 +148,11 @@ internal fun PrivacyChoiceDialog(
 
     ClintDialog(
         title = title,
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(android.R.string.cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(onClick = { onConfirm(selected) }) {
-                    Text(stringResource(android.R.string.ok), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+                ClintDialogButton(stringResource(R.string.action_ok)) { onConfirm(selected) }
             }
         }
     ) {
@@ -202,12 +180,9 @@ internal fun ClearOnExitDialog(
     cookies: Boolean,
     cache: Boolean,
     tabs: Boolean,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onConfirm: (history: Boolean, cookies: Boolean, cache: Boolean, tabs: Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
     var historyChecked by remember(history) { mutableStateOf(history) }
     var cookiesChecked by remember(cookies) { mutableStateOf(cookies) }
     var cacheChecked by remember(cache) { mutableStateOf(cache) }
@@ -215,16 +190,11 @@ internal fun ClearOnExitDialog(
 
     ClintDialog(
         title = stringResource(R.string.clear_on_exit_items_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(android.R.string.cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(onClick = { onConfirm(historyChecked, cookiesChecked, cacheChecked, tabsChecked) }) {
-                    Text(stringResource(android.R.string.ok), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+                ClintDialogButton(stringResource(R.string.action_ok)) { onConfirm(historyChecked, cookiesChecked, cacheChecked, tabsChecked) }
             }
         }
     ) {

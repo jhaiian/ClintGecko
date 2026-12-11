@@ -1,4 +1,7 @@
 package com.jhaiian.clint.settings.browser
+import com.jhaiian.clint.ui.ClintDialogButton
+import com.jhaiian.clint.ui.ClintDialogFooter
+import com.jhaiian.clint.browser.BuiltInSearchEngine
 import com.jhaiian.clint.browser.home.HOMEPAGE_SEARCH_ENGINE
 import com.jhaiian.clint.tabs.InactiveTabsPolicy
 import com.jhaiian.clint.browser.home.HOMEPAGE_CLINT
@@ -14,14 +17,11 @@ import com.jhaiian.clint.browser.home.HOMEPAGE_DESIGN_SOLID
 import com.jhaiian.clint.browser.home.HOMEPAGE_DESIGN_IMAGE
 import com.jhaiian.clint.browser.home.HOMEPAGE_DESIGN_PLAIN
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import com.jhaiian.clint.ui.ClintRadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,9 +36,21 @@ import com.jhaiian.clint.R
 import com.jhaiian.clint.ui.ClintDialog
 import com.jhaiian.clint.settings.common.SettingsPickerOptionBottomSpacing
 import com.jhaiian.clint.settings.common.SettingsPickerOptionContentPadding
-import com.jhaiian.clint.setup.DefaultChip
-import com.jhaiian.clint.setup.SelectableCard
+import com.jhaiian.clint.ui.DefaultChip
+import com.jhaiian.clint.ui.SelectableCard
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import androidx.compose.ui.platform.LocalContext
+import androidx.preference.PreferenceManager
+import com.jhaiian.clint.browser.CustomSearchEngine
+import com.jhaiian.clint.browser.DefaultSearchEngine
+import com.jhaiian.clint.browser.DefaultSearchSuggestionsApi
+import com.jhaiian.clint.browser.SameAsNormalMode
+import com.jhaiian.clint.browser.customSearchEngines
+import com.jhaiian.clint.browser.removeCustomSearchEngineRole
+import com.jhaiian.clint.browser.saveCustomSearchEngine
+import com.jhaiian.clint.browser.video.VideoButton
+import com.jhaiian.clint.browser.video.VideoPlayerSettings
+import com.jhaiian.clint.ui.ClintCheckbox
 
 @Composable
 private fun SameAsNormalOption(selected: Boolean, descRes: Int, onClick: () -> Unit) {
@@ -60,7 +72,6 @@ private fun SameAsNormalOption(selected: Boolean, descRes: Int, onClick: () -> U
 @Composable
 fun SearchEngineDialog(
     current: String,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
     titleRes: Int = R.string.choose_search_engine,
@@ -68,21 +79,20 @@ fun SearchEngineDialog(
 ) {
     val colors = LocalClintColors.current
     var selected by remember(current) { mutableStateOf(current) }
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val prefs = remember { androidx.preference.PreferenceManager.getDefaultSharedPreferences(context) }
-    var customEngines by remember { mutableStateOf(com.jhaiian.clint.browser.customSearchEngines(prefs)) }
-    var editorTarget by remember { mutableStateOf<com.jhaiian.clint.browser.CustomSearchEngine?>(null) }
+    val context = LocalContext.current
+    val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
+    var customEngines by remember { mutableStateOf(customSearchEngines(prefs)) }
+    var editorTarget by remember { mutableStateOf<CustomSearchEngine?>(null) }
     var customEditorOpen by remember { mutableStateOf(false) }
-    val fallback = if (showSameAsNormal) com.jhaiian.clint.browser.SameAsNormalMode else com.jhaiian.clint.browser.DefaultSearchEngine
+    val fallback = if (showSameAsNormal) SameAsNormalMode else DefaultSearchEngine
 
     if (customEditorOpen) {
         CustomEngineEditorDialog(
             initial = editorTarget,
             forSuggestions = false,
-            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
             onSave = { engine ->
-                com.jhaiian.clint.browser.saveCustomSearchEngine(prefs, engine)
-                customEngines = com.jhaiian.clint.browser.customSearchEngines(prefs)
+                saveCustomSearchEngine(prefs, engine)
+                customEngines = customSearchEngines(prefs)
                 selected = engine.key
                 customEditorOpen = false
             },
@@ -92,33 +102,22 @@ fun SearchEngineDialog(
 
     ClintDialog(
         title = stringResource(titleRes),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(android.R.string.cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(onClick = { onConfirm(selected) }) {
-                    Text(stringResource(android.R.string.ok), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+                ClintDialogButton(stringResource(R.string.action_ok)) { onConfirm(selected) }
             }
         }
     ) {
         if (showSameAsNormal) {
             SameAsNormalOption(
-                selected = selected == com.jhaiian.clint.browser.SameAsNormalMode,
+                selected = selected == SameAsNormalMode,
                 descRes = R.string.search_engine_same_as_normal_desc,
-                onClick = { selected = com.jhaiian.clint.browser.SameAsNormalMode }
+                onClick = { selected = SameAsNormalMode }
             )
         }
-        data class EngineOption(val key: String, val titleRes: Int, val descRes: Int, val showDefault: Boolean)
-        listOf(
-            EngineOption("duckduckgo", R.string.engine_duckduckgo, R.string.engine_duckduckgo_desc, true),
-            EngineOption("brave", R.string.engine_brave, R.string.engine_brave_desc, false),
-            EngineOption("ecosia", R.string.engine_ecosia, R.string.engine_ecosia_desc, false),
-            EngineOption("google", R.string.engine_google, R.string.engine_google_desc, false)
-        ).forEach { option ->
+        BuiltInSearchEngine.entries.forEach { option ->
             val sel = selected == option.key
             SelectableCard(
                 selected = sel, onClick = { selected = option.key },
@@ -130,7 +129,7 @@ fun SearchEngineDialog(
                     Text(stringResource(option.titleRes), color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                     Text(stringResource(option.descRes), color = colors.secondaryText, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
                 }
-                if (option.showDefault && !showSameAsNormal) DefaultChip(stringResource(R.string.default_label), colors.primary)
+                if (option.isDefault && !showSameAsNormal) DefaultChip(stringResource(R.string.default_label), colors.primary)
             }
         }
         CustomEngineOptions(
@@ -140,8 +139,8 @@ fun SearchEngineDialog(
             onSelect = { selected = it },
             onEdit = { editorTarget = it; customEditorOpen = true },
             onDelete = { engine ->
-                com.jhaiian.clint.browser.removeCustomSearchEngineRole(prefs, engine, suggestions = false)
-                customEngines = com.jhaiian.clint.browser.customSearchEngines(prefs)
+                removeCustomSearchEngineRole(prefs, engine, suggestions = false)
+                customEngines = customSearchEngines(prefs)
                 if (selected == engine.key) selected = fallback
             },
             onAdd = { editorTarget = null; customEditorOpen = true }
@@ -152,7 +151,6 @@ fun SearchEngineDialog(
 @Composable
 fun SearchSuggestionsApiDialog(
     current: String,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
     titleRes: Int = R.string.choose_search_suggestions_api,
@@ -160,21 +158,20 @@ fun SearchSuggestionsApiDialog(
 ) {
     val colors = LocalClintColors.current
     var selected by remember(current) { mutableStateOf(current) }
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val prefs = remember { androidx.preference.PreferenceManager.getDefaultSharedPreferences(context) }
-    var customEngines by remember { mutableStateOf(com.jhaiian.clint.browser.customSearchEngines(prefs)) }
-    var editorTarget by remember { mutableStateOf<com.jhaiian.clint.browser.CustomSearchEngine?>(null) }
+    val context = LocalContext.current
+    val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
+    var customEngines by remember { mutableStateOf(customSearchEngines(prefs)) }
+    var editorTarget by remember { mutableStateOf<CustomSearchEngine?>(null) }
     var customEditorOpen by remember { mutableStateOf(false) }
-    val fallback = if (showSameAsNormal) com.jhaiian.clint.browser.SameAsNormalMode else com.jhaiian.clint.browser.DefaultSearchSuggestionsApi
+    val fallback = if (showSameAsNormal) SameAsNormalMode else DefaultSearchSuggestionsApi
 
     if (customEditorOpen) {
         CustomEngineEditorDialog(
             initial = editorTarget,
             forSuggestions = true,
-            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
             onSave = { engine ->
-                com.jhaiian.clint.browser.saveCustomSearchEngine(prefs, engine)
-                customEngines = com.jhaiian.clint.browser.customSearchEngines(prefs)
+                saveCustomSearchEngine(prefs, engine)
+                customEngines = customSearchEngines(prefs)
                 selected = engine.key
                 customEditorOpen = false
             },
@@ -184,24 +181,19 @@ fun SearchSuggestionsApiDialog(
 
     ClintDialog(
         title = stringResource(titleRes),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(android.R.string.cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(onClick = { onConfirm(selected) }) {
-                    Text(stringResource(android.R.string.ok), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+                ClintDialogButton(stringResource(R.string.action_ok)) { onConfirm(selected) }
             }
         }
     ) {
         if (showSameAsNormal) {
             SameAsNormalOption(
-                selected = selected == com.jhaiian.clint.browser.SameAsNormalMode,
+                selected = selected == SameAsNormalMode,
                 descRes = R.string.suggestions_api_same_as_normal_desc,
-                onClick = { selected = com.jhaiian.clint.browser.SameAsNormalMode }
+                onClick = { selected = SameAsNormalMode }
             )
         }
         data class SuggestionsApiOption(val key: String, val titleRes: Int, val descRes: Int, val showDefault: Boolean)
@@ -231,8 +223,8 @@ fun SearchSuggestionsApiDialog(
             onSelect = { selected = it },
             onEdit = { editorTarget = it; customEditorOpen = true },
             onDelete = { engine ->
-                com.jhaiian.clint.browser.removeCustomSearchEngineRole(prefs, engine, suggestions = true)
-                customEngines = com.jhaiian.clint.browser.customSearchEngines(prefs)
+                removeCustomSearchEngineRole(prefs, engine, suggestions = true)
+                customEngines = customSearchEngines(prefs)
                 if (selected == engine.key) selected = fallback
             },
             onAdd = { editorTarget = null; customEditorOpen = true }
@@ -244,7 +236,6 @@ fun SearchSuggestionsApiDialog(
 fun HomepageDialog(
     current: String,
     currentCustomUrl: String,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onConfirm: (String, String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -255,24 +246,17 @@ fun HomepageDialog(
 
     ClintDialog(
         title = stringResource(R.string.choose_homepage),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(android.R.string.cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(
-                    onClick = {
-                        if (selected == HOMEPAGE_CUSTOM) {
-                            val normalized = normalizeCustomHomepageUrl(customUrl)
-                            if (normalized == null) customUrlError = true else onConfirm(selected, normalized)
-                        } else {
-                            onConfirm(selected, currentCustomUrl)
-                        }
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+                ClintDialogButton(stringResource(R.string.action_ok)) {
+                    if (selected == HOMEPAGE_CUSTOM) {
+                        val normalized = normalizeCustomHomepageUrl(customUrl)
+                        if (normalized == null) customUrlError = true else onConfirm(selected, normalized)
+                    } else {
+                        onConfirm(selected, currentCustomUrl)
                     }
-                ) {
-                    Text(stringResource(android.R.string.ok), color = colors.primary, fontWeight = FontWeight.Medium)
                 }
             }
         }
@@ -321,7 +305,6 @@ fun HomepageDialog(
 @Composable
 fun VideoSkipDialog(
     current: Int,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onConfirm: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -330,20 +313,15 @@ fun VideoSkipDialog(
 
     ClintDialog(
         title = stringResource(R.string.video_player_skip_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(android.R.string.cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(onClick = { onConfirm(selected) }) {
-                    Text(stringResource(android.R.string.ok), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+                ClintDialogButton(stringResource(R.string.action_ok)) { onConfirm(selected) }
             }
         }
     ) {
-        com.jhaiian.clint.browser.video.VideoPlayerSettings.SKIP_OPTIONS.forEach { seconds ->
+        VideoPlayerSettings.SKIP_OPTIONS.forEach { seconds ->
             val sel = selected == seconds
             SelectableCard(
                 selected = sel, onClick = { selected = seconds },
@@ -354,7 +332,7 @@ fun VideoSkipDialog(
                 Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
                     Text(stringResource(R.string.video_player_skip_value, seconds), color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                 }
-                if (seconds == com.jhaiian.clint.browser.video.VideoPlayerSettings.DEFAULT_SKIP_SECONDS) DefaultChip(stringResource(R.string.default_label), colors.primary)
+                if (seconds == VideoPlayerSettings.DEFAULT_SKIP_SECONDS) DefaultChip(stringResource(R.string.default_label), colors.primary)
             }
         }
     }
@@ -363,7 +341,6 @@ fun VideoSkipDialog(
 @Composable
 fun VideoButtonsDialog(
     current: Set<String>,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onConfirm: (Set<String>) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -372,20 +349,15 @@ fun VideoButtonsDialog(
 
     ClintDialog(
         title = stringResource(R.string.video_player_buttons_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(android.R.string.cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(onClick = { onConfirm(selected) }) {
-                    Text(stringResource(android.R.string.ok), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+                ClintDialogButton(stringResource(R.string.action_ok)) { onConfirm(selected) }
             }
         }
     ) {
-        com.jhaiian.clint.browser.video.VideoButton.entries.forEach { button ->
+        VideoButton.entries.forEach { button ->
             val shown = button.key !in selected
             val toggle = { selected = if (shown) selected + button.key else selected - button.key }
             SelectableCard(
@@ -393,7 +365,7 @@ fun VideoButtonsDialog(
                 cardBackground = colors.surfaceVariant, primary = colors.primary,
                 contentPadding = SettingsPickerOptionContentPadding, bottomSpacing = SettingsPickerOptionBottomSpacing
             ) {
-                com.jhaiian.clint.ui.ClintCheckbox(checked = shown, onCheckedChange = { toggle() })
+                ClintCheckbox(checked = shown, onCheckedChange = { toggle() })
                 Text(stringResource(button.label), color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f).padding(start = 12.dp, end = 8.dp))
             }
         }
@@ -406,7 +378,6 @@ fun VideoChoiceDialog(
     options: List<Pair<String, String>>,
     defaultKey: String,
     current: String,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -415,16 +386,11 @@ fun VideoChoiceDialog(
 
     ClintDialog(
         title = title,
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(android.R.string.cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(onClick = { onConfirm(selected) }) {
-                    Text(stringResource(android.R.string.ok), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+                ClintDialogButton(stringResource(R.string.action_ok)) { onConfirm(selected) }
             }
         }
     ) {
@@ -448,7 +414,6 @@ fun VideoChoiceDialog(
 @Composable
 fun InactiveTabsDialog(
     current: String,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -457,16 +422,11 @@ fun InactiveTabsDialog(
 
     ClintDialog(
         title = stringResource(R.string.delete_inactive_tabs_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(android.R.string.cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(onClick = { onConfirm(selected) }) {
-                    Text(stringResource(android.R.string.ok), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+                ClintDialogButton(stringResource(R.string.action_ok)) { onConfirm(selected) }
             }
         }
     ) {
@@ -501,7 +461,6 @@ fun InactiveTabsDialog(
 @Composable
 fun HomepageDesignDialog(
     current: String,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -510,16 +469,11 @@ fun HomepageDesignDialog(
 
     ClintDialog(
         title = stringResource(R.string.choose_homepage_design),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(android.R.string.cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(onClick = { onConfirm(selected) }) {
-                    Text(stringResource(android.R.string.ok), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+                ClintDialogButton(stringResource(R.string.action_ok)) { onConfirm(selected) }
             }
         }
     ) {

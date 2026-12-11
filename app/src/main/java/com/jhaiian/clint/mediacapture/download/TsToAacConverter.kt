@@ -1,5 +1,6 @@
 package com.jhaiian.clint.mediacapture.download
 
+import com.jhaiian.clint.util.ignoreErrors
 import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -18,7 +19,7 @@ object TsToAacConverter {
         } catch (_: Exception) {
         } catch (_: OutOfMemoryError) {
         } finally {
-            if (!success) runCatching { output.delete() }
+            if (!success) ignoreErrors { output.delete() }
         }
         return success
     }

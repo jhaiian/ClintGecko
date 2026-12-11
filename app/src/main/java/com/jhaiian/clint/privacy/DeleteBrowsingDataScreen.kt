@@ -1,8 +1,8 @@
 package com.jhaiian.clint.privacy
 
+import com.jhaiian.clint.ui.ClintDropdownMenu
 import android.text.format.Formatter
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -35,7 +35,6 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -62,7 +61,6 @@ import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
 import com.jhaiian.clint.ui.ClintCheckbox
 import com.jhaiian.clint.ui.listscreen.ListMenuItem
-import com.jhaiian.clint.ui.listscreen.PopupShape
 import com.jhaiian.clint.ui.theme.LocalClintColors
 
 private val TileOuterRadius = 24.dp
@@ -217,12 +215,9 @@ private fun TimeRangeRow(range: BrowsingDataRange, enabled: Boolean, onRangeChan
                 )
                 Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = colors.primary)
             }
-            DropdownMenu(
+            ClintDropdownMenu(
                 expanded = menuOpen,
-                onDismissRequest = { menuOpen = false },
-                shape = PopupShape,
-                containerColor = colors.popupBackground,
-                border = BorderStroke(1.dp, colors.popupStroke)
+                onDismissRequest = { menuOpen = false }
             ) {
                 BrowsingDataRange.entries.forEach { option ->
                     ListMenuItem(Icons.Filled.Schedule, stringResource(rangeLabelRes(option)), checked = option == range) {

@@ -13,6 +13,8 @@ import com.jhaiian.clint.R
 import com.jhaiian.clint.base.ClintActivity
 import com.jhaiian.clint.ui.rememberMaxContentWidth
 import com.jhaiian.clint.ui.theme.ClintComposeTheme
+import com.jhaiian.clint.ui.theme.AppearancePrefs
+import com.jhaiian.clint.util.get
 
 class CustomThemesActivity : ClintActivity() {
 
@@ -24,14 +26,10 @@ class CustomThemesActivity : ClintActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        val appTheme = prefs.getString("app_theme", "system") ?: "system"
-        val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
-        val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
         reload()
 
         setContent {
-            ClintComposeTheme(theme = appTheme) {
+            ClintComposeTheme {
                 val maxContentWidth = rememberMaxContentWidth(this@CustomThemesActivity)
                 var session by remember { mutableStateOf<EditorSession?>(null) }
                 val current = session
@@ -41,8 +39,6 @@ class CustomThemesActivity : ClintActivity() {
                         themes = themes,
                         activeAccent = activeAccent,
                         maxContentWidth = maxContentWidth,
-                        hideStatusBar = hideStatusBar,
-                        hideSystemNavigation = hideSystemNavigation,
                         onExit = { finish() },
                         onCreate = {
                             var index = themes.size + 1
@@ -66,8 +62,6 @@ class CustomThemesActivity : ClintActivity() {
                         initial = current.theme,
                         isNew = current.isNew,
                         maxContentWidth = maxContentWidth,
-                        hideStatusBar = hideStatusBar,
-                        hideSystemNavigation = hideSystemNavigation,
                         takenNames = themes.filter { it.id != current.theme.id }.map { it.name },
                         onSave = { saved ->
                             if (!CustomThemeRepository.save(this@CustomThemesActivity, saved)) return@CustomThemeEditorScreen
@@ -88,8 +82,7 @@ class CustomThemesActivity : ClintActivity() {
     private fun reload() {
         themes.clear()
         themes.addAll(CustomThemeRepository.all(this))
-        activeAccent = PreferenceManager.getDefaultSharedPreferences(this)
-            .getString("accent_color", "material_you") ?: "material_you"
+        activeAccent = PreferenceManager.getDefaultSharedPreferences(this)[AppearancePrefs.ACCENT]
     }
 
     private fun duplicate(theme: CustomTheme) {

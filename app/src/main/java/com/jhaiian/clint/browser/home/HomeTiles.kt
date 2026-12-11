@@ -19,8 +19,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.preference.PreferenceManager
 import com.caverock.androidsvg.SVG
 import com.jhaiian.clint.bookmarks.BookmarkManager
-import com.jhaiian.clint.settings.datasaver.DataSaverMode
 import com.jhaiian.clint.ui.rememberClintFavicon
+import com.jhaiian.clint.util.ignoreErrors
+import com.jhaiian.clint.widget.BookmarksWidgetUpdater
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
@@ -34,6 +35,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import com.jhaiian.clint.settings.datasaver.DataSaverMode
+import java.net.URLEncoder
+import java.util.Locale
 
 internal sealed class HomeTile {
     abstract val id: String
@@ -182,6 +186,7 @@ internal object HomeTileStore {
         writer.execute {
             icon?.let { saveIcon(appContext, it.first, it.second) }
             save(appContext, tiles, profileId)
+            BookmarksWidgetUpdater.refresh(appContext)
             onDone?.let { mainHandler.post(it) }
         }
     }
@@ -191,7 +196,7 @@ internal object HomeTileStore {
 
     @Synchronized
     private fun save(context: Context, tiles: List<HomeTile>, profileId: String?) {
-        runCatching {
+        ignoreErrors {
             val dir = homepageImageDir(context)
             dir.mkdirs()
             val target = dataFile(context, profileId)
@@ -204,7 +209,7 @@ internal object HomeTileStore {
             val keep = HashSet(customIconNames(tiles))
             dir.listFiles()?.forEach { other ->
                 if (other.name.startsWith("home_tiles") && other.name.endsWith(".json") && other != target) {
-                    runCatching { keep.addAll(customIconNames(parse(JSONArray(other.readText())))) }
+                    ignoreErrors { keep.addAll(customIconNames(parse(JSONArray(other.readText())))) }
                 }
             }
             dir.listFiles()?.forEach { if (it.name.startsWith(ICON_PREFIX) && it.name !in keep) it.delete() }
@@ -292,6 +297,7 @@ internal object HomeTileStore {
 internal object HomeTileIconFetcher {
     private const val MIN_SIDE = 96
     private const val MAX_SIDE = 256
+    private const val APP_ICON_SIDE = 432
     private const val PAGE_LIMIT = 512 * 1024
     private const val MANIFEST_LIMIT = 128 * 1024
     private const val IMAGE_LIMIT = 2 * 1024 * 1024
@@ -324,7 +330,7 @@ internal object HomeTileIconFetcher {
 
     private fun isNetworkBlocked(context: Context): Boolean {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        return DataSaverMode.isActive(prefs) && prefs.getBoolean("data_saver_disable_favicons", true)
+        return DataSaverMode.isActive(prefs, DataSaverMode.DISABLE_FAVICONS)
     }
 
     fun cached(pageUrl: String): Bitmap? = originOf(pageUrl)?.let { memory.get(keyFor(it)) }
@@ -350,7 +356,7 @@ internal object HomeTileIconFetcher {
             memory.put(key, bitmap)
             if (minOf(bitmap.width, bitmap.height) >= MIN_SIDE) {
                 misses.remove(key)
-                runCatching { file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+                ignoreErrors { file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }
             } else {
                 misses[key] = SystemClock.elapsedRealtime()
             }
@@ -360,6 +366,10 @@ internal object HomeTileIconFetcher {
         bitmap
     }
 
+    suspend fun loadAppIcon(url: String): Bitmap? = withContext(Dispatchers.IO) {
+        fetchImage(url, APP_ICON_SIDE)
+    }
+
     private fun open(url: String): HttpURLConnection? = runCatching {
         val conn = URL(url).openConnection() as HttpURLConnection
         conn.connectTimeout = 6000
@@ -367,7 +377,7 @@ internal object HomeTileIconFetcher {
         conn.instanceFollowRedirects = true
         conn.setRequestProperty("User-Agent", USER_AGENT)
         conn.setRequestProperty("Accept", "text/html,application/xhtml+xml,application/manifest+json,image/avif,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5")
-        conn.setRequestProperty("Accept-Language", java.util.Locale.getDefault().toLanguageTag())
+        conn.setRequestProperty("Accept-Language", Locale.getDefault().toLanguageTag())
         if (conn.responseCode !in 200..299) {
             conn.disconnect()
             null
@@ -477,7 +487,7 @@ internal object HomeTileIconFetcher {
         }
         val host = runCatching { URL(origin).host }.getOrNull()
         if (host != null) {
-            val encoded = java.net.URLEncoder.encode(origin, "UTF-8")
+            val encoded = URLEncoder.encode(origin, "UTF-8")
             val services = listOf(
                 "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=$encoded&size=256",
                 "https://icons.duckduckgo.com/ip3/$host.ico"
@@ -505,30 +515,30 @@ internal object HomeTileIconFetcher {
         return result
     }
 
-    private fun fetchImage(url: String): Bitmap? {
+    private fun fetchImage(url: String, maxSide: Int = MAX_SIDE): Bitmap? {
         val conn = open(url) ?: return null
         val bytes = runCatching { conn.inputStream.use { readLimited(it, IMAGE_LIMIT) } }.getOrNull()
         conn.disconnect()
         if (bytes == null || bytes.isEmpty()) return null
-        return decodeRaster(bytes) ?: decodeVector(bytes)
+        return decodeRaster(bytes, maxSide) ?: decodeVector(bytes, maxSide)
     }
 
-    private fun decodeRaster(bytes: ByteArray): Bitmap? = runCatching {
+    private fun decodeRaster(bytes: ByteArray, maxSide: Int): Bitmap? = runCatching {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
         var sample = 1
-        while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_SIDE) sample *= 2
+        while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
         val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
             ?: return@runCatching null
         val side = minOf(decoded.width, decoded.height)
-        if (side > MAX_SIDE) {
-            val scale = MAX_SIDE.toFloat() / side
+        if (side > maxSide) {
+            val scale = maxSide.toFloat() / side
             Bitmap.createScaledBitmap(decoded, (decoded.width * scale).toInt(), (decoded.height * scale).toInt(), true)
         } else decoded
     }.getOrNull()
 
-    private fun decodeVector(bytes: ByteArray): Bitmap? = runCatching {
+    private fun decodeVector(bytes: ByteArray, maxSide: Int): Bitmap? = runCatching {
         val text = String(bytes, Charsets.UTF_8)
         if (!text.contains("<svg", ignoreCase = true)) return@runCatching null
         val svg = SVG.getFromString(text)
@@ -538,9 +548,9 @@ internal object HomeTileIconFetcher {
             if (width <= 0f || height <= 0f) return@runCatching null
             svg.setDocumentViewBox(0f, 0f, width, height)
         }
-        svg.setDocumentWidth(MAX_SIDE.toFloat())
-        svg.setDocumentHeight(MAX_SIDE.toFloat())
-        val bitmap = Bitmap.createBitmap(MAX_SIDE, MAX_SIDE, Bitmap.Config.ARGB_8888)
+        svg.setDocumentWidth(maxSide.toFloat())
+        svg.setDocumentHeight(maxSide.toFloat())
+        val bitmap = Bitmap.createBitmap(maxSide, maxSide, Bitmap.Config.ARGB_8888)
         svg.renderToCanvas(Canvas(bitmap))
         bitmap
     }.getOrNull()

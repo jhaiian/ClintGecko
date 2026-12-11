@@ -96,8 +96,11 @@ import com.jhaiian.clint.privacy.IncognitoKeyboard
 import com.jhaiian.clint.privacy.IncognitoKeyboardScope
 import com.jhaiian.clint.ui.rememberSyncedTextFieldState
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import com.jhaiian.clint.util.ignoreErrors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 
 private val FindBarMaxWidth = 640.dp
 private val FindBarShape = RoundedCornerShape(18.dp)
@@ -124,8 +127,8 @@ internal fun FindBar(activity: MainActivity, state: MainUiState, tabSwitcherOpen
 
     Box(Modifier.fillMaxSize()) {
         if (visible && find.showScrollMarkers && find.ticks.isNotEmpty()) {
-            val markerColor = androidx.compose.ui.graphics.Color((0xFF shl 24) or FIND_MATCH_RGB)
-            val currentColor = androidx.compose.ui.graphics.Color((0xFF shl 24) or FIND_CURRENT_RGB)
+            val markerColor = Color((0xFF shl 24) or FIND_MATCH_RGB)
+            val currentColor = Color((0xFF shl 24) or FIND_CURRENT_RGB)
             val currentIndex = find.current - 1
             Canvas(
                 Modifier
@@ -210,9 +213,9 @@ private fun FindBarContent(activity: MainActivity, state: MainUiState) {
     LaunchedEffect(Unit) {
         if (find.query.isEmpty()) {
             delay(150)
-            runCatching { focusRequester.requestFocus() }
+            ignoreErrors { focusRequester.requestFocus() }
             keyboardController?.show()
-            runCatching { WindowCompat.getInsetsController(activity.window, view).show(WindowInsetsCompat.Type.ime()) }
+            ignoreErrors { WindowCompat.getInsetsController(activity.window, view).show(WindowInsetsCompat.Type.ime()) }
         }
     }
 
@@ -390,7 +393,7 @@ private fun FindIconButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     size: Int = 40,
-    tint: androidx.compose.ui.graphics.Color = LocalClintColors.current.iconTint,
+    tint: Color = LocalClintColors.current.iconTint,
     onClick: () -> Unit
 ) {
     Box(
@@ -399,7 +402,7 @@ private fun FindIconButton(
             .size(size.dp)
             .clip(CircleShape)
             .alpha(if (enabled) 1f else 0.38f)
-            .clickable(enabled = enabled, onClickLabel = description, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, onClickLabel = description, role = Role.Button, onClick = onClick)
     ) {
         Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size(22.dp))
     }
@@ -419,9 +422,9 @@ private fun FindChip(
     val background = if (active) colors.primary.copy(alpha = 0.16f) else colors.surfaceVariant
     val foreground = if (active) colors.primary else colors.onSurface
     val interaction = if (selected == null) {
-        Modifier.clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+        Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
     } else {
-        Modifier.toggleable(value = selected, enabled = enabled, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = { onClick() })
+        Modifier.toggleable(value = selected, enabled = enabled, role = Role.Switch, onValueChange = { onClick() })
     }
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -481,7 +484,7 @@ private fun FindResultsPanel(activity: MainActivity, state: MainUiState) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
-                                .background(if (selected) colors.primary.copy(alpha = 0.12f) else androidx.compose.ui.graphics.Color.Transparent)
+                                .background(if (selected) colors.primary.copy(alpha = 0.12f) else Color.Transparent)
                                 .clickable { activity.findJumpTo(index) }
                                 .padding(horizontal = 16.dp, vertical = 8.dp)
                         ) {

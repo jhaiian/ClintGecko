@@ -8,6 +8,7 @@ import com.jhaiian.clint.mediacapture.download.HlsAesDecryptor
 import com.jhaiian.clint.mediacapture.download.ResolvedTrack
 import com.jhaiian.clint.mediacapture.download.SegmentSpec
 import com.jhaiian.clint.mediacapture.download.StreamRequestHeaders
+import com.jhaiian.clint.util.ignoreErrors
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.TimeUnit
 import okhttp3.Request
@@ -103,7 +104,7 @@ object HlsResolutionProbe {
             }
         } catch (_: Exception) {
         } finally {
-            runCatching { extractor.release() }
+            ignoreErrors { extractor.release() }
         }
         return result
     }

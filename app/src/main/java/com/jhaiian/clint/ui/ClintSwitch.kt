@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import com.jhaiian.clint.R
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import androidx.compose.material.icons.Icons
 
 @Composable
 fun ClintSwitch(checked: Boolean, modifier: Modifier = Modifier) {
@@ -22,7 +23,7 @@ fun ClintSwitch(checked: Boolean, modifier: Modifier = Modifier) {
         thumbContent = if (checked) {
             {
                 Icon(
-                    imageVector = androidx.compose.material.icons.Icons.Filled.Check,
+                    imageVector = Icons.Filled.Check,
                     contentDescription = null,
                     modifier = Modifier.size(SwitchDefaults.IconSize)
                 )

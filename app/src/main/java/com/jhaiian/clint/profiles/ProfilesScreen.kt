@@ -1,9 +1,10 @@
 package com.jhaiian.clint.profiles
 
-import androidx.compose.foundation.BorderStroke
+import com.jhaiian.clint.ui.ClintDropdownMenu
+import com.jhaiian.clint.ui.ClintDialogButton
+import com.jhaiian.clint.ui.ClintDialogFooter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -30,13 +30,11 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -62,8 +60,9 @@ import com.jhaiian.clint.ui.ClintDialog
 import com.jhaiian.clint.ui.ClintDialogActionFooter
 import com.jhaiian.clint.ui.ClintOutlinedTextField
 import com.jhaiian.clint.ui.listscreen.ListMenuItem
-import com.jhaiian.clint.ui.listscreen.PopupShape
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import com.jhaiian.clint.ui.ClintCheckbox
+import com.jhaiian.clint.ui.ClintColorSwatchGrid
 
 @Composable
 internal fun ProfileAvatar(name: String, color: Int, sizeDp: Int) {
@@ -85,8 +84,6 @@ fun ProfilesScreen(
     profiles: List<BrowserProfile>,
     supported: Boolean,
     maxContentWidth: Dp?,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onExit: () -> Unit,
     onCreate: (String, Int, Boolean) -> Unit,
     onUpdate: (String, String, Int, Boolean) -> Unit,
@@ -224,8 +221,6 @@ fun ProfilesScreen(
             initialName = "",
             initialColor = ProfileRepository.palette[profiles.size % ProfileRepository.palette.size],
             initialTemporary = false,
-            hideStatusBar = hideStatusBar,
-            hideSystemNavigation = hideSystemNavigation,
             onDismiss = { showCreate = false },
             onConfirm = { name, color, temporary -> showCreate = false; onCreate(name, color, temporary) }
         )
@@ -238,8 +233,6 @@ fun ProfilesScreen(
             initialName = target.name,
             initialColor = target.color,
             initialTemporary = target.temporary,
-            hideStatusBar = hideStatusBar,
-            hideSystemNavigation = hideSystemNavigation,
             onDismiss = { editing = null },
             onConfirm = { name, color, temporary -> editing = null; onUpdate(target.id, name, color, temporary) }
         )
@@ -250,8 +243,6 @@ fun ProfilesScreen(
             title = stringResource(R.string.profiles_clear_title),
             message = stringResource(R.string.profiles_clear_message, target.name),
             positiveLabel = stringResource(R.string.profiles_menu_clear_data),
-            hideStatusBar = hideStatusBar,
-            hideSystemNavigation = hideSystemNavigation,
             onDismiss = { clearing = null },
             onConfirm = { clearing = null; onClearData(target) }
         )
@@ -262,8 +253,6 @@ fun ProfilesScreen(
             title = stringResource(R.string.profiles_delete_title),
             message = stringResource(R.string.profiles_delete_message, target.name),
             positiveLabel = stringResource(R.string.action_delete),
-            hideStatusBar = hideStatusBar,
-            hideSystemNavigation = hideSystemNavigation,
             onDismiss = { deleting = null },
             onConfirm = {
                 deleting = null
@@ -277,8 +266,6 @@ fun ProfilesScreen(
             title = stringResource(R.string.profiles_in_use_title),
             message = stringResource(R.string.profiles_in_use_message, target.name),
             positiveLabel = null,
-            hideStatusBar = hideStatusBar,
-            hideSystemNavigation = hideSystemNavigation,
             onDismiss = { inUse = null },
             onConfirm = { inUse = null }
         )
@@ -338,12 +325,9 @@ private fun ProfileMenu(onEdit: () -> Unit, onClear: () -> Unit, onDelete: () ->
         IconButton(onClick = { expanded = true }) {
             Icon(Icons.Filled.MoreVert, contentDescription = null, tint = colors.iconTint)
         }
-        DropdownMenu(
+        ClintDropdownMenu(
             expanded = expanded,
-            onDismissRequest = { expanded = false },
-            shape = PopupShape,
-            containerColor = colors.popupBackground,
-            border = BorderStroke(1.dp, colors.popupStroke)
+            onDismissRequest = { expanded = false }
         ) {
             ListMenuItem(Icons.Filled.Edit, stringResource(R.string.action_edit), checked = false) {
                 expanded = false; onEdit()
@@ -365,8 +349,6 @@ private fun ProfileEditorDialog(
     initialName: String,
     initialColor: Int,
     initialTemporary: Boolean,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onDismiss: () -> Unit,
     onConfirm: (String, Int, Boolean) -> Unit
 ) {
@@ -376,8 +358,6 @@ private fun ProfileEditorDialog(
     var temporary by remember { mutableStateOf(initialTemporary) }
     ClintDialog(
         title = title,
-        hideStatusBar = hideStatusBar,
-        hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
             ClintDialogActionFooter(
@@ -402,11 +382,9 @@ private fun ProfileEditorDialog(
                 fontSize = 13.sp,
                 modifier = Modifier.padding(top = 16.dp, bottom = 10.dp)
             )
-            com.jhaiian.clint.ui.ClintColorSwatchGrid(
+            ClintColorSwatchGrid(
                 presets = ProfileRepository.palette,
                 selected = color,
-                hideStatusBar = hideStatusBar,
-                hideSystemNavigation = hideSystemNavigation,
                 onSelect = { color = it }
             )
             Row(
@@ -416,7 +394,7 @@ private fun ProfileEditorDialog(
                     .padding(top = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                com.jhaiian.clint.ui.ClintCheckbox(checked = temporary, onCheckedChange = { temporary = it })
+                ClintCheckbox(checked = temporary, onCheckedChange = { temporary = it })
                 Column(Modifier.weight(1f).padding(start = 8.dp)) {
                     Text(
                         stringResource(R.string.profiles_temporary_title),
@@ -440,25 +418,19 @@ private fun ProfileMessageDialog(
     title: String,
     message: String,
     positiveLabel: String?,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
     val colors = LocalClintColors.current
     ClintDialog(
         title = title,
-        hideStatusBar = hideStatusBar,
-        hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
             if (positiveLabel != null) {
                 ClintDialogActionFooter(onCancel = onDismiss, positiveLabel = positiveLabel, onPositive = onConfirm)
             } else {
-                Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onConfirm) {
-                        Text(stringResource(R.string.action_ok), color = colors.primary, fontWeight = FontWeight.Medium)
-                    }
+                ClintDialogFooter {
+                    ClintDialogButton(stringResource(R.string.action_ok), onClick = onConfirm)
                 }
             }
         }

@@ -19,6 +19,8 @@ import com.jhaiian.clint.ui.theme.resolveClintColors
 import com.jhaiian.clint.util.LocaleHelper
 import org.json.JSONObject
 import org.mozilla.geckoview.WebRequestError
+import com.jhaiian.clint.ui.theme.AppearancePrefs
+import com.jhaiian.clint.util.get
 
 internal object ClintErrorPage {
 
@@ -242,9 +244,9 @@ internal object ClintErrorPage {
 
     fun themeStyle(context: Context): ThemeStyle {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        val theme = prefs.getString("app_theme", ThemeMode.SYSTEM) ?: ThemeMode.SYSTEM
-        val accent = prefs.getString("accent_color", "material_you") ?: "material_you"
-        val intensity = prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint"
+        val theme = prefs[AppearancePrefs.THEME]
+        val accent = prefs[AppearancePrefs.ACCENT]
+        val intensity = prefs[AppearancePrefs.INTENSITY]
         val palette = when (theme) {
             ThemeMode.LIGHT -> ":root{${cssVars(resolveClintColors(context, true, accent, intensity))}}"
             ThemeMode.DARK -> ":root{${cssVars(resolveClintColors(context, false, accent, intensity))}}"

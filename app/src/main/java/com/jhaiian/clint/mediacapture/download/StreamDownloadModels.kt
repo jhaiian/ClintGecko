@@ -1,6 +1,11 @@
 package com.jhaiian.clint.mediacapture.download
 
+import com.jhaiian.clint.util.ignoreErrors
 import okhttp3.Request
+import com.jhaiian.clint.downloads.DownloadAutoTuner
+import com.jhaiian.clint.downloads.DownloadItem
+import com.jhaiian.clint.downloads.DownloadRetryPolicy
+import com.jhaiian.clint.profiles.WebProfiles
 
 enum class TrackKind { VIDEO, AUDIO }
 
@@ -45,8 +50,7 @@ data class StreamDownloadRequest(
     val headers: Map<String, String> = emptyMap(),
     val estimatedTotalBytes: Long = 0L,
     val speedLimitBytesPerSec: Long = 0L,
-    val concurrentSegments: Int = com.jhaiian.clint.downloads.DownloadAutoTuner.AUTO,
-    val noAudio: Boolean = false,
+    val concurrentSegments: Int = DownloadAutoTuner.AUTO,
     val isLive: Boolean = false,
     val convertTsToMp4: Boolean = false,
     val subtitleOnly: Boolean = false,
@@ -55,15 +59,23 @@ data class StreamDownloadRequest(
 )
 
 object StreamBackoff {
+    private const val BASE_MS = 250L
+    private const val MAX_MS = 8000L
+
     suspend fun wait(attempt: Int, isCancelled: () -> Boolean) {
         if (isCancelled()) return
-        val base = (250L shl attempt.coerceIn(0, 5)).coerceAtMost(8000L)
-        val jitter = (0..(base / 4).coerceAtLeast(1)).random()
-        kotlinx.coroutines.delay(base + jitter)
+        kotlinx.coroutines.delay(DownloadRetryPolicy.backoffMillis(BASE_MS, attempt + 1, MAX_MS))
     }
 }
 
 object StreamRequestHeaders {
+    fun of(item: DownloadItem): Map<String, String> = buildMap {
+        if (item.referer.isNotBlank()) put("Referer", item.referer)
+        if (item.cookies.isNotBlank()) put("Cookie", item.cookies)
+        keys.removeAll { name -> item.streamHeaders.keys.any { it.equals(name, ignoreCase = true) } }
+        putAll(item.streamHeaders)
+    }
+
     fun apply(
         builder: Request.Builder,
         url: String,
@@ -73,7 +85,7 @@ object StreamRequestHeaders {
         extraHeaders: Map<String, String>
     ) {
         buildMap(url, referer, cookies, userAgent, extraHeaders).forEach { (key, value) ->
-            runCatching { builder.header(key, value) }
+            ignoreErrors { builder.header(key, value) }
         }
     }
 
@@ -88,11 +100,11 @@ object StreamRequestHeaders {
         if (userAgent.isNotBlank()) result["User-Agent"] = userAgent
         if (referer.isNotBlank()) result["Referer"] = referer
         val cookieHeader = cookies.ifBlank {
-            com.jhaiian.clint.profiles.WebProfiles.cookieForHeaders(extraHeaders, url)
+            WebProfiles.cookieForHeaders(extraHeaders, url)
         }
         if (cookieHeader.isNotBlank()) result["Cookie"] = cookieHeader
         extraHeaders.forEach { (key, value) ->
-            if (!key.equals(com.jhaiian.clint.profiles.WebProfiles.PROFILE_HEADER, ignoreCase = true)) result[key] = value
+            if (!key.equals(WebProfiles.PROFILE_HEADER, ignoreCase = true)) result[key] = value
         }
         return result
     }

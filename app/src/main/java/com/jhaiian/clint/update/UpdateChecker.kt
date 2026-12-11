@@ -3,12 +3,13 @@ package com.jhaiian.clint.update
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import androidx.core.content.FileProvider
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
-import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
 import com.jhaiian.clint.ui.OverlayHostActivity
 import com.jhaiian.clint.ui.theme.ClintComposeTheme
@@ -23,6 +24,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
 import java.util.zip.ZipFile
 
 object UpdateChecker {
@@ -47,10 +49,8 @@ object UpdateChecker {
 
     private fun mountFlow(activity: Activity): UpdateFlowState {
         val host = activity as? OverlayHostActivity
-            ?: return UpdateFlowState(hideStatusBar = false, hideSystemNavigation = false)
-        val prefs = PreferenceManager.getDefaultSharedPreferences(activity)
-        val theme = prefs.getString("app_theme", "system") ?: "system"
-        val state = UpdateFlowState(hideStatusBar = prefs.getBoolean("hide_status_bar", false), hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false))
+            ?: return UpdateFlowState()
+        val state = UpdateFlowState()
 
         val dismiss: () -> Unit = {
             state.step = UpdateFlowStep.None
@@ -58,7 +58,7 @@ object UpdateChecker {
         }
 
         host.overlayContent = {
-            ClintComposeTheme(theme = theme) {
+            ClintComposeTheme {
                 UpdateFlowHost(
                     state = state,
                     onDismiss = dismiss,
@@ -210,7 +210,7 @@ object UpdateChecker {
         val prefs = activity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val cachedVersionCode = prefs.getLong(KEY_CACHED_APK_VERSION_CODE, -1L)
 
-        if (apkFile.exists() && apkFile.length() > 0 && cachedVersionCode == remoteVersionCode) {
+        if (cachedVersionCode == remoteVersionCode && isInstallableApk(activity, apkFile)) {
             dismiss()
             installApk(activity, apkFile)
             return
@@ -233,6 +233,7 @@ object UpdateChecker {
                     currentCoroutineContext()[Job]?.invokeOnCompletion { call.cancel() }
 
                     call.execute().use { response ->
+                        if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
                         val body = response.body
                         val contentLength = body.contentLength()
 
@@ -271,6 +272,7 @@ object UpdateChecker {
                             }
                         }
                     }
+                    if (!isInstallableApk(activity, apkFile)) throw IOException("Downloaded file is not an APK")
                 }
 
                 prefs.edit().putLong(KEY_CACHED_APK_VERSION_CODE, remoteVersionCode).apply()
@@ -281,6 +283,19 @@ object UpdateChecker {
                 dismiss()
             }
         }
+    }
+
+    private fun isInstallableApk(context: Context, apkFile: File): Boolean {
+        if (!apkFile.exists() || apkFile.length() == 0L) return false
+        val pm = context.packageManager
+        return runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.getPackageArchiveInfo(apkFile.path, PackageManager.PackageInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageArchiveInfo(apkFile.path, 0)
+            }
+        }.getOrNull() != null
     }
 
     private suspend fun updateDownloadProgress(

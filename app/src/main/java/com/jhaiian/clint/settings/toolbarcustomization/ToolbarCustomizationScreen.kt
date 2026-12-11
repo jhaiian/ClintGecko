@@ -1,7 +1,7 @@
 package com.jhaiian.clint.settings.toolbarcustomization
 
+import com.jhaiian.clint.ui.ClintDropdownMenu
 import android.content.SharedPreferences
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -30,7 +30,6 @@ import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.DragIndicator
 import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -77,7 +76,6 @@ import com.jhaiian.clint.browser.toolbar.titleRes
 import com.jhaiian.clint.translation.PREF_TRANSLATION_SHOW_BUTTON
 import com.jhaiian.clint.ui.AdaptiveWidthContainer
 import com.jhaiian.clint.ui.ClintSwitch
-import com.jhaiian.clint.ui.listscreen.PopupShape
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import kotlin.math.roundToInt
 
@@ -154,8 +152,6 @@ fun ToolbarCustomizationScreen(
         PROGRESS_CLASSIC to stringResource(R.string.toolbar_customization_progress_classic),
         PROGRESS_SQUIGGLE to stringResource(R.string.toolbar_customization_progress_squiggle)
     )
-    val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
-    val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
 
     Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
@@ -182,7 +178,6 @@ fun ToolbarCustomizationScreen(
             when (dialog) {
                 "shape" -> HomepageChoiceDialog(
                     title = stringResource(R.string.homepage_search_shape_title), options = shapeOptions, current = state.searchShape,
-                    hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                     onConfirm = { picked ->
                         state.searchShape = picked
                         dialog = null
@@ -192,7 +187,6 @@ fun ToolbarCustomizationScreen(
                 )
                 "progress" -> HomepageChoiceDialog(
                     title = stringResource(R.string.toolbar_customization_progress_title), options = progressOptions, current = state.progressStyle,
-                    hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                     onConfirm = { picked ->
                         state.progressStyle = picked
                         dialog = null
@@ -520,12 +514,9 @@ private fun LongPressPicker(action: BottomBarAction, state: ToolbarCustomization
                 tint = if (target != null) colors.primary else colors.secondaryText
             )
         }
-        DropdownMenu(
+        ClintDropdownMenu(
             expanded = open,
-            onDismissRequest = { open = false },
-            shape = PopupShape,
-            containerColor = colors.popupBackground,
-            border = BorderStroke(1.dp, colors.popupStroke)
+            onDismissRequest = { open = false }
         ) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.toolbar_customization_long_press_none), color = colors.popupText, fontSize = 14.sp, fontWeight = FontWeight.Medium) },
@@ -582,12 +573,9 @@ private fun AddActionButton(current: List<BottomBarAction>, onPick: (BottomBarAc
                 fontWeight = FontWeight.Medium
             )
         }
-        DropdownMenu(
+        ClintDropdownMenu(
             expanded = open,
-            onDismissRequest = { open = false },
-            shape = PopupShape,
-            containerColor = colors.popupBackground,
-            border = BorderStroke(1.dp, colors.popupStroke)
+            onDismissRequest = { open = false }
         ) {
             available.forEach { action ->
                 DropdownMenuItem(

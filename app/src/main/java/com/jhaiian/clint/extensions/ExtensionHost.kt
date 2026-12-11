@@ -1,13 +1,10 @@
 package com.jhaiian.clint.extensions
 
-import android.content.Context
-import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -57,6 +54,7 @@ import com.jhaiian.clint.ui.ClintDialog
 import com.jhaiian.clint.ui.ClintDialogActionFooter
 import com.jhaiian.clint.ui.ClintSwitch
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import com.jhaiian.clint.util.ignoreErrors
 import org.mozilla.geckoview.GeckoView
 
 @Composable
@@ -70,21 +68,18 @@ fun ExtensionHost() {
 
     val context = LocalContext.current
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
-    val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
-    val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
 
-    ClintExtensions.prompt?.let { prompt ->
-        ExtensionPromptDialog(prompt, hideStatusBar, hideSystemNavigation)
+    when (val modal = ClintExtensions.modal) {
+        is ExtensionModal.Permission -> ExtensionPromptDialog(modal.prompt)
+        is ExtensionModal.Unsigned -> UnsignedInstallDialog(modal.request)
+        is ExtensionModal.Gate -> ParentalGateHost(modal.request) { ClintExtensions.dismissModal(modal) }
+        null -> Unit
     }
-    ClintExtensions.unsignedRequest?.let { request ->
-        UnsignedInstallDialog(request, hideStatusBar, hideSystemNavigation)
-    }
-    ClintExtensions.popup?.let { popup ->
+    ExtensionPopupHost.popup?.let { popup ->
         ExtensionPopupDialog(popup)
     }
-    ParentalGateHost(ClintExtensions.parentalGate, hideStatusBar, hideSystemNavigation) { ClintExtensions.parentalGate = null }
-    ClintExtensions.popupDialog?.let { request ->
-        JsDialog(request, hideStatusBar, hideSystemNavigation) { ClintExtensions.dismissPopupDialog(request) }
+    ExtensionPopupHost.dialog?.let { request ->
+        JsDialog(request) { ExtensionPopupHost.dismissDialog(request) }
     }
     ExtensionFilePicker()
 }
@@ -92,29 +87,29 @@ fun ExtensionHost() {
 @Composable
 private fun ExtensionFilePicker() {
     val single = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        ClintExtensions.finishFilePick(listOfNotNull(uri))
+        ExtensionPopupHost.finishFilePick(listOfNotNull(uri))
     }
     val multiple = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        ClintExtensions.finishFilePick(uris)
+        ExtensionPopupHost.finishFilePick(uris)
     }
-    val request = ClintExtensions.popupFileRequest
+    val request = ExtensionPopupHost.fileRequest
     LaunchedEffect(request) {
         if (request == null || request.launched) return@LaunchedEffect
         request.launched = true
         val launched = runCatching {
             if (request.multiple) multiple.launch(request.mimeTypes) else single.launch(request.mimeTypes)
         }.isSuccess
-        if (!launched) ClintExtensions.finishFilePick(emptyList())
+        if (!launched) ExtensionPopupHost.finishFilePick(emptyList())
     }
 }
 
 @Composable
-private fun ExtensionPromptDialog(prompt: ExtensionPrompt, hideStatusBar: Boolean, hideSystemNavigation: Boolean) {
+private fun ExtensionPromptDialog(prompt: ExtensionPrompt) {
     val colors = LocalClintColors.current
     var allowPrivate by remember(prompt) { mutableStateOf(false) }
     var icon by remember(prompt) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(prompt) {
-        runCatching {
+        ignoreErrors {
             prompt.extension.metaData.icon.getBitmap(144).accept(
                 { bitmap -> if (bitmap != null) icon = bitmap.asImageBitmap() },
                 { }
@@ -146,8 +141,6 @@ private fun ExtensionPromptDialog(prompt: ExtensionPrompt, hideStatusBar: Boolea
 
     ClintDialog(
         title = stringResource(titleRes, prompt.name),
-        hideStatusBar = hideStatusBar,
-        hideSystemNavigation = hideSystemNavigation,
         onDismiss = deny,
         cancelable = true,
         footer = {
@@ -225,13 +218,11 @@ private fun ExtensionPromptDialog(prompt: ExtensionPrompt, hideStatusBar: Boolea
 }
 
 @Composable
-private fun UnsignedInstallDialog(request: UnsignedInstallRequest, hideStatusBar: Boolean, hideSystemNavigation: Boolean) {
+private fun UnsignedInstallDialog(request: UnsignedInstallRequest) {
     val colors = LocalClintColors.current
     val deny = { ClintExtensions.answerUnsigned(request, false) }
     ClintDialog(
         title = stringResource(R.string.ext_unsigned_title),
-        hideStatusBar = hideStatusBar,
-        hideSystemNavigation = hideSystemNavigation,
         onDismiss = deny,
         cancelable = true,
         footer = {
@@ -289,7 +280,7 @@ private fun UnsignedInstallDialog(request: UnsignedInstallRequest, hideStatusBar
 @Composable
 private fun ExtensionPopupDialog(popup: ExtensionPopup) {
     val colors = LocalClintColors.current
-    val close = { ClintExtensions.closePopup() }
+    val close = { ExtensionPopupHost.close() }
     val noRipple = remember { MutableInteractionSource() }
     Dialog(
         onDismissRequest = close,
@@ -346,7 +337,7 @@ private fun ExtensionPopupDialog(popup: ExtensionPopup) {
                                 setSession(popup.session)
                             }
                         },
-                        onRelease = { view -> runCatching { view.releaseSession() } },
+                        onRelease = { view -> ignoreErrors { view.releaseSession() } },
                         modifier = Modifier.fillMaxWidth().weight(1f)
                     )
                 }

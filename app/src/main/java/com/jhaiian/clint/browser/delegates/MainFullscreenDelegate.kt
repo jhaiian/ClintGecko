@@ -5,6 +5,9 @@ import com.jhaiian.clint.browser.MainActivity
 import android.view.View
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.jhaiian.clint.ui.SystemBars
+import android.content.pm.ActivityInfo
+import androidx.core.view.WindowCompat
 
 internal fun MainActivity.onShowCustomView(view: View, callback: CustomViewCallback) {
     val current = fullscreenView
@@ -14,7 +17,7 @@ internal fun MainActivity.onShowCustomView(view: View, callback: CustomViewCallb
     fullscreenView = view
     uiState.isFullscreen = true
     updateMainContentInsets()
-    val ctrl = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+    val ctrl = WindowCompat.getInsetsController(window, window.decorView)
     ctrl.hide(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars())
     ctrl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     applyFullscreenOrientation(view, retry = true)
@@ -32,8 +35,8 @@ private fun MainActivity.applyFullscreenOrientation(view: View, retry: Boolean) 
             return@queryVideoSize
         }
         requestedOrientation = when {
-            vw > 0 && vh > 0 && vh > vw -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-            else -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            vw > 0 && vh > 0 && vh > vw -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            else -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         }
     }
 }
@@ -44,38 +47,20 @@ internal fun MainActivity.exitFullscreen() {
     fullscreenView = null
     uiState.isFullscreen = false
     onVideoTakeoverEnded()
-    bottomBarAnimator2?.cancel()
-    uiState.topBarFraction = 0f
-    uiState.bottomBarFraction = 0f
-    nestedScrollActive = false
-    canvasTouchActive = false
-    hasWebBottomNav = false
-    updateMainContentInsets()
-    swipeRefreshView.isEnabled = true
-    val ctrl = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+    resetBars()
+    val ctrl = WindowCompat.getInsetsController(window, window.decorView)
     ctrl.show(WindowInsetsCompat.Type.navigationBars())
     applySystemUiVisibility()
     window.decorView.post {
-        requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        requestedOrientation = shortcutOrientation()
         uiState.topBarFullHeightPx = 0
         uiState.bottomBarFullHeightPx = 0
     }
 }
 
 internal fun MainActivity.applySystemUiVisibility() {
-    val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
-    val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
-    uiState.hideStatusBar = hideStatusBar
-    uiState.hideSystemNavigation = hideSystemNavigation
-    val controller = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
-    if (hideStatusBar) {
-        controller.hide(WindowInsetsCompat.Type.statusBars())
-    } else {
-        controller.show(WindowInsetsCompat.Type.statusBars())
-    }
-    if (hideSystemNavigation) {
-        controller.hide(WindowInsetsCompat.Type.navigationBars())
-    } else {
-        controller.show(WindowInsetsCompat.Type.navigationBars())
-    }
+    val systemBars = if (uiState.shortcutOverrides?.fullscreen == true) SystemBars(hideStatusBar = true, hideSystemNavigation = true) else SystemBars.read(this)
+    uiState.hideStatusBar = systemBars.hideStatusBar
+    uiState.hideSystemNavigation = systemBars.hideSystemNavigation
+    systemBars.applyTo(window)
 }

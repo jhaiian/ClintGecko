@@ -6,8 +6,12 @@ import com.jhaiian.clint.downloads.ClintDownloadManager
 import com.jhaiian.clint.downloads.DownloadAutoTuner
 import com.jhaiian.clint.downloads.DownloadDispatchers
 import com.jhaiian.clint.downloads.DownloadLog
+import com.jhaiian.clint.downloads.DownloadRetryPolicy
+import com.jhaiian.clint.downloads.FailureKind
 import com.jhaiian.clint.downloads.HostConnectionLimiter
 import com.jhaiian.clint.downloads.SegmentMap
+import com.jhaiian.clint.downloads.TransferMeter
+import com.jhaiian.clint.util.ignoreErrors
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -25,8 +29,16 @@ import kotlinx.coroutines.launch
 import okhttp3.Call
 import okhttp3.Protocol
 import okhttp3.Request
+import com.jhaiian.clint.downloads.SpeedLimiter
+import com.jhaiian.clint.downloads.parseRetryAfterSeconds
+import java.io.FileInputStream
+import java.net.URI
+import java.nio.channels.Channels
+import java.nio.channels.FileChannel
 
 class StreamCancelledException : Exception()
+
+class StreamHttpException(val code: Int, message: String) : IOException(message)
 
 data class DownloadedSegment(val file: File, val key: HlsKeyInfo?)
 
@@ -41,7 +53,6 @@ object StreamTrackDownloader {
     private const val UNKNOWN_SIZE_SOFTENING_BYTES = 512L * 1024L
     private const val RAMP_UP_INTERVAL_MS = 3000L
     private const val MONITOR_TICK_MS = 200L
-    private const val MAX_RATE_LIMIT_WAIT_SEC = 300L
 
     private data class FetchResult(
         val size: Long?,
@@ -53,7 +64,7 @@ object StreamTrackDownloader {
 
     private fun fetchSegment(
         seg: SegmentSpec, target: File, referer: String, cookies: String, userAgent: String, extraHeaders: Map<String, String>,
-        activeCalls: MutableSet<Call>, speedLimiter: com.jhaiian.clint.downloads.SpeedLimiter?, tagId: Int,
+        activeCalls: MutableSet<Call>, meter: TransferMeter, tagId: Int,
         multiplexed: AtomicBoolean? = null,
         onBytes: ((written: Long, expected: Long) -> Unit)? = null
     ): FetchResult {
@@ -75,7 +86,7 @@ object StreamTrackDownloader {
                 if (!resp.isSuccessful) {
                     FetchResult(
                         null, "HTTP ${resp.code}", httpCode = resp.code,
-                        retryAfterSeconds = com.jhaiian.clint.downloads.parseRetryAfterSeconds(resp.header("Retry-After"))
+                        retryAfterSeconds = parseRetryAfterSeconds(resp.header("Retry-After"))
                     )
                 } else if (requestedRange && resp.code != 206 &&
                     !(seg.byteRangeOffset == 0L && resp.body.contentLength() == seg.byteRangeLength)
@@ -91,19 +102,13 @@ object StreamTrackDownloader {
                         FileOutputStream(target).use { output ->
                             val reader = BatchedReader(input, ByteArray(SEGMENT_BUFFER_BYTES))
                             while (true) {
-                                val batch = minOf(
-                                    speedLimiter?.batchBytes(SEGMENT_BUFFER_BYTES) ?: SEGMENT_BUFFER_BYTES,
-                                    ClintDownloadManager.globalSpeedLimiter.batchBytes(SEGMENT_BUFFER_BYTES)
-                                )
-                                val read = reader.fill(batch)
+                                val read = reader.fill(meter.batch(SEGMENT_BUFFER_BYTES))
                                 if (read == -1) break
                                 if (written == 0L) firstByte = reader.buffer[0].toInt() and 0xFF
                                 output.write(reader.buffer, 0, read)
                                 written += read
                                 onBytes?.invoke(written, expected)
-                                if (tagId != DownloadLog.GLOBAL_ID) ClintDownloadManager.noteActivity(tagId)
-                                speedLimiter?.acquire(read)
-                                ClintDownloadManager.globalSpeedLimiter.acquire(read)
+                                meter.record(read)
                             }
                         }
                     }
@@ -137,14 +142,14 @@ object StreamTrackDownloader {
         isCancelled: () -> Boolean,
         alreadyDownloaded: Map<Int, DownloadedSegment> = emptyMap(),
         extraHeaders: Map<String, String> = emptyMap(),
-        speedLimiter: com.jhaiian.clint.downloads.SpeedLimiter? = null,
+        speedLimiter: SpeedLimiter? = null,
         maxConcurrentSegments: Int = MAX_CONCURRENT_SEGMENTS,
         logId: Int = DownloadLog.GLOBAL_ID,
         onSegmentMap: ((List<Float>) -> Unit)? = null,
         onProgress: (completed: Int, total: Int, segmentBytes: Long) -> Unit
     ): Map<Int, DownloadedSegment> = coroutineScope {
         val logging = logId != DownloadLog.GLOBAL_ID
-        val host = runCatching { java.net.URI((track.initSegment ?: track.segments.firstOrNull())?.url ?: "").host }.getOrNull().orEmpty()
+        val host = runCatching { URI((track.initSegment ?: track.segments.firstOrNull())?.url ?: "").host }.getOrNull().orEmpty()
         workDir.mkdirs()
         val all = listOfNotNull(track.initSegment) + track.segments
         val total = all.size
@@ -159,10 +164,10 @@ object StreamTrackDownloader {
         val ceiling = AtomicInteger(if (autoSegments) DownloadAutoTuner.startingSegments(tunerContext, host, workerCount) else workerCount)
         val maxSafe = AtomicInteger(workerCount)
         val transferred = AtomicLong(0L)
+        val meter = TransferMeter(logId, speedLimiter)
         val autoController = if (autoSegments) {
             AutoConcurrencyController(ceiling, { minOf(maxSafe.get(), DownloadAutoTuner.segmentCeiling(tunerContext, multiplexed.get())) }) {
-                listOfNotNull(speedLimiter?.currentLimit(), ClintDownloadManager.globalSpeedLimiter.currentLimit())
-                    .filter { it > 0L }.minOrNull() ?: 0L
+                meter.effectiveLimit()
             }
         } else null
         val rateLimitUntilMs = AtomicLong(0L)
@@ -236,6 +241,7 @@ object StreamTrackDownloader {
                         val seg = all[segmentIndex]
                         var size: Long? = null
                         var lastReason: String? = null
+                        var rejectedCode: Int? = null
                         val segFile = File(workDir, "seg_%05d.part".format(segmentIndex))
                         val tmpFile = File(workDir, "seg_%05d.tmp".format(segmentIndex))
                         var attempt = 0
@@ -256,7 +262,7 @@ object StreamTrackDownloader {
                             var reported = 0L
                             val fetched = HostConnectionLimiter.withPermit(host) {
                                 fetchSegment(
-                                    seg, tmpFile, referer, cookies, userAgent, extraHeaders, activeCalls, speedLimiter, logId,
+                                    seg, tmpFile, referer, cookies, userAgent, extraHeaders, activeCalls, meter, logId,
                                     multiplexed = multiplexed
                                 ) { written, expected ->
                                     inFlight[segmentIndex] = segmentFraction(written, expected)
@@ -282,7 +288,7 @@ object StreamTrackDownloader {
                                         (if (fetched.httpCode == 429) " \u00B7 rate limited, workers ${ceiling.get()}" else "") + "\n${seg.url}"
                                 }
                                 if (fetched.httpCode == 429) {
-                                    val backoffSeconds = (fetched.retryAfterSeconds ?: (5L shl attempt)).coerceIn(1L, MAX_RATE_LIMIT_WAIT_SEC)
+                                    val backoffSeconds = DownloadRetryPolicy.rateLimitWaitSeconds(fetched.retryAfterSeconds, attempt)
                                     rateLimitUntilMs.updateAndGet { current ->
                                         maxOf(current, System.currentTimeMillis() + backoffSeconds * 1000L)
                                     }
@@ -290,6 +296,11 @@ object StreamTrackDownloader {
                                         val shrunk = ceiling.updateAndGet { (it - 1).coerceAtLeast(1) }
                                         maxSafe.updateAndGet { minOf(it, shrunk) }
                                     }
+                                }
+                                val code = fetched.httpCode
+                                if (code != null && DownloadRetryPolicy.httpFailureKind(code) == FailureKind.SERVER_REJECTED) {
+                                    rejectedCode = code
+                                    break
                                 }
                                 attempt++
                                 if (attempt < MAX_SEGMENT_ATTEMPTS) StreamBackoff.wait(attempt, isCancelled)
@@ -300,7 +311,8 @@ object StreamTrackDownloader {
                             inFlight.remove(segmentIndex)
                             tmpFile.delete()
                             if (logging) DownloadLog.e(logId, "SEGMENT") { "Segment ${segmentIndex + 1}/$total gave up: ${lastReason ?: "unknown error"}\n${seg.url}" }
-                            throw IOException("Failed to fetch segment (${lastReason ?: "unknown error"}), part $segmentIndex of $total: ${seg.url}")
+                            val message = "Failed to fetch segment (${lastReason ?: "unknown error"}), part $segmentIndex of $total: ${seg.url}"
+                            throw rejectedCode?.let { StreamHttpException(it, message) } ?: IOException(message)
                         }
                         if (!tmpFile.renameTo(segFile)) {
                             segFile.delete()
@@ -357,15 +369,15 @@ object StreamTrackDownloader {
                     if (!temp.renameTo(plain)) throw IOException("Could not store decrypted segment: ${seg.file.name}")
                 }
             }
-            runCatching { seg.file.delete() }
+            ignoreErrors { seg.file.delete() }
             completed++
             onProgress(completed, encryptedTotal)
             DownloadedSegment(plain, null)
         }
     }
 
-    private fun transferAll(source: File, target: java.nio.channels.FileChannel): Long {
-        java.io.FileInputStream(source).channel.use { input ->
+    private fun transferAll(source: File, target: FileChannel): Long {
+        FileInputStream(source).channel.use { input ->
             val size = input.size()
             var position = 0L
             while (position < size) {
@@ -375,28 +387,9 @@ object StreamTrackDownloader {
             }
             if (position < size) {
                 input.position(position)
-                java.nio.channels.Channels.newInputStream(input).copyTo(java.nio.channels.Channels.newOutputStream(target))
+                Channels.newInputStream(input).copyTo(Channels.newOutputStream(target))
             }
             return size
-        }
-    }
-
-    fun concatenate(segments: List<DownloadedSegment>, outputFile: File, onProgress: ((pct: Int) -> Unit)? = null) {
-        outputFile.parentFile?.mkdirs()
-        val totalBytes = segments.sumOf { it.file.length() }
-        var written = 0L
-        var lastPct = -1
-        FileOutputStream(outputFile).channel.use { out ->
-            for (seg in segments) {
-                written += transferAll(seg.file, out)
-                if (onProgress != null && totalBytes > 0L) {
-                    val pct = ((written * 100L) / totalBytes).toInt().coerceIn(0, 100)
-                    if (pct != lastPct) {
-                        lastPct = pct
-                        onProgress(pct)
-                    }
-                }
-            }
         }
     }
 
@@ -414,8 +407,8 @@ object StreamTrackDownloader {
             for (seg in segments) {
                 checkActive()
                 val size = transferAll(seg.file, out)
-                runCatching { seg.file.delete() }
-                runCatching { File(seg.file.path + ".dec").delete() }
+                ignoreErrors { seg.file.delete() }
+                ignoreErrors { File(seg.file.path + ".dec").delete() }
                 written += size
                 if (totalBytes > 0L) {
                     val pct = ((written * 100L) / totalBytes).toInt().coerceIn(0, 100)
@@ -428,10 +421,4 @@ object StreamTrackDownloader {
         }
     }
 
-    fun cleanup(segments: List<DownloadedSegment>) {
-        for (seg in segments) {
-            runCatching { seg.file.delete() }
-            runCatching { File(seg.file.path + ".dec").delete() }
-        }
-    }
 }

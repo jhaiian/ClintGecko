@@ -12,6 +12,9 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
+import android.Manifest
+import android.annotation.SuppressLint
+import com.jhaiian.clint.browser.delegates.PREF_LAST_BROWSING_MODE_INCOGNITO
 
 object IncognitoNotification {
 
@@ -29,7 +32,7 @@ object IncognitoNotification {
             handler()
         } else {
             PreferenceManager.getDefaultSharedPreferences(context).edit()
-                .putBoolean(com.jhaiian.clint.browser.delegates.PREF_LAST_BROWSING_MODE_INCOGNITO, false)
+                .putBoolean(PREF_LAST_BROWSING_MODE_INCOGNITO, false)
                 .apply()
             sync(context, false)
         }
@@ -47,7 +50,7 @@ object IncognitoNotification {
 
     private fun canPost(context: Context): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return false
         return NotificationManagerCompat.from(context).areNotificationsEnabled()
     }
@@ -65,7 +68,7 @@ object IncognitoNotification {
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
-    @android.annotation.SuppressLint("MissingPermission")
+    @SuppressLint("MissingPermission")
     private fun show(context: Context): Boolean {
         if (!canPost(context)) return false
         createChannel(context)

@@ -11,8 +11,6 @@ class BrowserSettingsUiState(
     initialIncognitoSearchEngine: String,
     initialIncognitoSearchSuggestionsApi: String,
     initialJavascriptEnabled: Boolean,
-    initialHideStatusBar: Boolean,
-    initialHideSystemNavigation: Boolean,
     initialIncognitoSearchHistory: Boolean,
     initialRememberBrowsingMode: Boolean,
     initialBackgroundPlayback: Boolean,
@@ -24,8 +22,6 @@ class BrowserSettingsUiState(
     var incognitoSearchEngine by mutableStateOf(initialIncognitoSearchEngine)
     var incognitoSearchSuggestionsApi by mutableStateOf(initialIncognitoSearchSuggestionsApi)
     var javascriptEnabled by mutableStateOf(initialJavascriptEnabled)
-    var hideStatusBar by mutableStateOf(initialHideStatusBar)
-    var hideSystemNavigation by mutableStateOf(initialHideSystemNavigation)
     var incognitoSearchHistory by mutableStateOf(initialIncognitoSearchHistory)
     var rememberBrowsingMode by mutableStateOf(initialRememberBrowsingMode)
     var backgroundPlayback by mutableStateOf(initialBackgroundPlayback)

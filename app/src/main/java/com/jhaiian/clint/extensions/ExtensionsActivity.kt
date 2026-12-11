@@ -15,7 +15,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
-import androidx.preference.PreferenceManager
 import com.jhaiian.clint.base.ClintActivity
 import com.jhaiian.clint.browser.webview.ClintGecko
 import com.jhaiian.clint.ui.rememberMaxContentWidth
@@ -32,19 +31,13 @@ class ExtensionsActivity : ClintActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         ClintGecko.init(this)
 
-        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        val theme = prefs.getString("app_theme", "system") ?: "system"
-        val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
-        val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
         val initialId = intent.getStringExtra(EXTRA_OPEN_ID)
 
         setContent {
-            ClintComposeTheme(theme = theme) {
+            ClintComposeTheme {
                 ExtensionsRoot(
                     activity = this@ExtensionsActivity,
                     initialId = initialId,
-                    hideStatusBar = hideStatusBar,
-                    hideSystemNavigation = hideSystemNavigation,
                     onPickFile = { pickFile.launch(arrayOf("*/*")) },
                     onGetAddons = {
                         ClintExtensions.openInTab(ClintExtensions.STORE_URL)
@@ -73,8 +66,6 @@ class ExtensionsActivity : ClintActivity() {
 private fun ExtensionsRoot(
     activity: Activity,
     initialId: String?,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onPickFile: () -> Unit,
     onGetAddons: () -> Unit,
     onExit: () -> Unit
@@ -106,15 +97,11 @@ private fun ExtensionsRoot(
             ExtensionDetailScreen(
                 info = info,
                 maxContentWidth = maxContentWidth,
-                hideStatusBar = hideStatusBar,
-                hideSystemNavigation = hideSystemNavigation,
                 onBack = { goBack() },
                 onRemoved = { showList() }
             )
         } else {
             ExtensionsScreen(
-                hideStatusBar = hideStatusBar,
-                hideSystemNavigation = hideSystemNavigation,
                 onExit = onExit,
                 onOpenDetail = { openedDirectly = false; selectedId = it },
                 onPickFile = onPickFile,

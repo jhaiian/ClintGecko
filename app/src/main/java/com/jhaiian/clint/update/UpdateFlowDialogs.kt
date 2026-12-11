@@ -1,5 +1,7 @@
 package com.jhaiian.clint.update
 
+import com.jhaiian.clint.ui.ClintDialogButton
+import com.jhaiian.clint.ui.ClintDialogFooter
 import android.util.TypedValue
 import android.widget.TextView
 import androidx.compose.foundation.layout.Arrangement
@@ -39,18 +41,15 @@ fun UpdateFlowHost(
         UpdateFlowStep.NoUpdate -> SimpleMessageDialog(
             title = stringResource(R.string.update_up_to_date_title),
             message = stringResource(R.string.update_up_to_date_message),
-            hideStatusBar = state.hideStatusBar, hideSystemNavigation = state.hideSystemNavigation,
             onDismiss = onDismiss
         )
         UpdateFlowStep.CheckFailed -> SimpleMessageDialog(
             title = stringResource(R.string.update_check_failed_title),
             message = stringResource(R.string.update_check_failed_message),
-            hideStatusBar = state.hideStatusBar, hideSystemNavigation = state.hideSystemNavigation,
             onDismiss = onDismiss
         )
         is UpdateFlowStep.Available -> UpdateAvailableDialog(
             step = step,
-            hideStatusBar = state.hideStatusBar, hideSystemNavigation = state.hideSystemNavigation,
             onSkip = { onSkip(step.versionCode) },
             onLater = onDismiss,
             onAction = {
@@ -60,24 +59,20 @@ fun UpdateFlowHost(
         )
         UpdateFlowStep.Downloading -> DownloadProgressDialog(
             progress = state.download,
-            hideStatusBar = state.hideStatusBar, hideSystemNavigation = state.hideSystemNavigation,
             onCancel = onCancelDownload
         )
     }
 }
 
 @Composable
-private fun SimpleMessageDialog(title: String, message: String, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
+private fun SimpleMessageDialog(title: String, message: String, onDismiss: () -> Unit) {
     val colors = LocalClintColors.current
     ClintDialog(
         title = title,
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.action_ok), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_ok), onClick = onDismiss)
             }
         }
     ) {
@@ -93,7 +88,6 @@ private fun SimpleMessageDialog(title: String, message: String, hideStatusBar: B
 @Composable
 private fun UpdateAvailableDialog(
     step: UpdateFlowStep.Available,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onSkip: () -> Unit,
     onLater: () -> Unit,
     onAction: () -> Unit
@@ -104,7 +98,6 @@ private fun UpdateAvailableDialog(
     val linkArgb = colors.primary.toArgb()
     ClintDialog(
         title = stringResource(R.string.update_dialog_title, step.version, channelLabel),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onLater,
         cancelable = false,
         footer = {
@@ -150,18 +143,15 @@ private fun UpdateAvailableDialog(
 }
 
 @Composable
-private fun DownloadProgressDialog(progress: DownloadProgressState, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onCancel: () -> Unit) {
+private fun DownloadProgressDialog(progress: DownloadProgressState, onCancel: () -> Unit) {
     val colors = LocalClintColors.current
     ClintDialog(
         title = stringResource(R.string.update_download_dialog_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onCancel,
         cancelable = false,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onCancel) {
-                    Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_cancel), onClick = onCancel)
             }
         }
     ) {

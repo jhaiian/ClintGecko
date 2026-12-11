@@ -6,7 +6,6 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowCompat
-import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
 import com.jhaiian.clint.base.ClintActivity
 import com.jhaiian.clint.settings.site.AddSiteDialog
@@ -27,10 +26,6 @@ class DataSaverExceptionActivity : ClintActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
         val type = SitePermissionDatabase.TYPE_DATA_SAVER_EXCEPTION
-        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        val theme = prefs.getString("app_theme", "system") ?: "system"
-        val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
-        val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
 
         val listState = SiteListUiState()
         fun reload() {
@@ -39,7 +34,7 @@ class DataSaverExceptionActivity : ClintActivity() {
         reload()
 
         setContent {
-            ClintComposeTheme(theme = theme) {
+            ClintComposeTheme {
                 val colors = LocalClintColors.current
                 val maxContentWidth = rememberMaxContentWidth(this)
 
@@ -59,7 +54,6 @@ class DataSaverExceptionActivity : ClintActivity() {
                     if (listState.addDialogOpen) {
                         AddSiteDialog(
                             title = stringResource(R.string.data_saver_exception_add_site),
-                            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                             showStateChoice = false,
                             onConfirm = { origin, _ ->
                                 DataSaverSiteException.add(this@DataSaverExceptionActivity, origin)
@@ -72,10 +66,9 @@ class DataSaverExceptionActivity : ClintActivity() {
                     if (listState.deleteConfirmOpen) {
                         SiteListDeleteConfirmDialog(
                             title = stringResource(R.string.data_saver_exception_delete_title),
-                            message = stringResource(R.string.data_saver_exception_delete_message, listState.selectedOrigins.size),
-                            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
+                            message = stringResource(R.string.data_saver_exception_delete_message, listState.selectedKeys.size),
                             onConfirm = {
-                                listState.selectedOrigins.forEach { origin -> DataSaverSiteException.remove(this@DataSaverExceptionActivity, origin) }
+                                listState.selectedKeys.forEach { origin -> DataSaverSiteException.remove(this@DataSaverExceptionActivity, origin) }
                                 listState.removeSelectedItems()
                                 listState.deleteConfirmOpen = false
                                 Toast.makeText(this@DataSaverExceptionActivity, getString(R.string.data_saver_exception_items_deleted), Toast.LENGTH_SHORT).show()

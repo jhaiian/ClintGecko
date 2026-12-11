@@ -1,8 +1,10 @@
 package com.jhaiian.clint.settings.translations
 
+import com.jhaiian.clint.ui.ClintDialogButton
+import com.jhaiian.clint.ui.ClintDialogFooter
+import com.jhaiian.clint.settings.common.SettingsGroup
 import android.widget.Toast
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,20 +14,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.PrivacyTip
-import androidx.compose.material.icons.filled.SmartButton
-import androidx.compose.material.icons.filled.Translate
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,8 +49,7 @@ import com.jhaiian.clint.settings.common.SettingsPickerOptionContentPadding
 import com.jhaiian.clint.settings.common.SettingsRow
 import com.jhaiian.clint.settings.common.SettingsScreenScaffold
 import com.jhaiian.clint.settings.common.SettingsSection
-import com.jhaiian.clint.settings.common.SettingsSectionLabel
-import com.jhaiian.clint.setup.SelectableCard
+import com.jhaiian.clint.ui.SelectableCard
 import com.jhaiian.clint.translation.ClintTranslations
 import com.jhaiian.clint.translation.PREF_TRANSLATION_OFFER
 import com.jhaiian.clint.translation.PREF_TRANSLATION_SHOW_BUTTON
@@ -81,8 +76,6 @@ private sealed interface TranslationsSettingsDialog {
 fun TranslationsSettingsPane(activity: SettingsActivity) {
     val colors = LocalClintColors.current
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(activity) }
-    val hideStatusBar = remember { prefs.getBoolean("hide_status_bar", false) }
-    val hideSystemNavigation = remember { prefs.getBoolean("hide_system_navigation", false) }
     val configuration = LocalConfiguration.current
     val locale = remember(configuration) { ClintTranslations.appLocale(activity) }
     val scope = rememberCoroutineScope()
@@ -152,16 +145,12 @@ fun TranslationsSettingsPane(activity: SettingsActivity) {
                 TranslationsSettingsDialog.LanguagePreferences -> LanguagePreferencesDialog(
                     languages = preferenceLanguages,
                     settings = languageSettings,
-                    hideStatusBar = hideStatusBar,
-                    hideSystemNavigation = hideSystemNavigation,
                     onLanguageClick = { dialog = TranslationsSettingsDialog.LanguageSetting(it) },
                     onDismiss = { dialog = null }
                 )
                 is TranslationsSettingsDialog.LanguageSetting -> LanguageSettingDialog(
                     language = current.language,
                     current = languageSettings[current.language.code] ?: TranslationLanguageSetting.OFFER,
-                    hideStatusBar = hideStatusBar,
-                    hideSystemNavigation = hideSystemNavigation,
                     onSelect = { setting ->
                         val code = current.language.code
                         dialog = TranslationsSettingsDialog.LanguagePreferences
@@ -177,8 +166,6 @@ fun TranslationsSettingsPane(activity: SettingsActivity) {
                 )
                 TranslationsSettingsDialog.NeverSites -> NeverTranslateSitesDialog(
                     sites = neverSites,
-                    hideStatusBar = hideStatusBar,
-                    hideSystemNavigation = hideSystemNavigation,
                     onRemove = { site ->
                         scope.launch {
                             if (ClintTranslations.removeNeverTranslateSite(site)) {
@@ -192,8 +179,6 @@ fun TranslationsSettingsPane(activity: SettingsActivity) {
                 )
                 TranslationsSettingsDialog.DeleteAll -> ClintDialog(
                     title = stringResource(R.string.translation_delete_all_confirm_title),
-                    hideStatusBar = hideStatusBar,
-                    hideSystemNavigation = hideSystemNavigation,
                     onDismiss = { dialog = null },
                     footer = {
                         ClintDialogActionFooter(
@@ -234,13 +219,9 @@ fun TranslationsSettingsPane(activity: SettingsActivity) {
             }
         }
 
-        SettingsSectionLabel(stringResource(R.string.translation_section_general))
-        SettingsSection(colors.cardBackground) {
+        SettingsGroup(TranslationSettings.GENERAL) {
             SettingsRow(
-                icon = Icons.Filled.Translate,
-                title = stringResource(R.string.translation_offer_title),
-                summary = stringResource(R.string.translation_offer_summary),
-                colors = colors,
+                TranslationSettings.OFFER,
                 onClick = {
                     offerEnabled = !offerEnabled
                     prefs.edit().putBoolean(PREF_TRANSLATION_OFFER, offerEnabled).apply()
@@ -250,10 +231,7 @@ fun TranslationsSettingsPane(activity: SettingsActivity) {
             )
             RowDivider(colors.divider)
             SettingsRow(
-                icon = Icons.Filled.SmartButton,
-                title = stringResource(R.string.translation_button_title),
-                summary = stringResource(R.string.translation_button_summary),
-                colors = colors,
+                TranslationSettings.BUTTON,
                 onClick = {
                     showButton = !showButton
                     prefs.edit().putBoolean(PREF_TRANSLATION_SHOW_BUTTON, showButton).apply()
@@ -306,35 +284,28 @@ private fun TranslationsManagementSections(
 ) {
     val colors = LocalClintColors.current
     Column(Modifier.fillMaxWidth()) {
-        SettingsSectionLabel(stringResource(R.string.translation_section_automatic))
-        SettingsSection(colors.cardBackground) {
+        SettingsGroup(TranslationSettings.AUTOMATIC) {
             SettingsRow(
-                icon = Icons.Filled.Tune,
-                title = stringResource(R.string.translation_language_preferences_title),
-                summary = stringResource(R.string.translation_language_preferences_summary),
-                colors = colors,
-                enabled = controlsEnabled && hasPreferenceLanguages,
+                TranslationSettings.LANGUAGE_PREFERENCES,
                 onClick = {
                     if (controlsEnabled && hasPreferenceLanguages) onLanguagePreferencesClick()
-                }
+                },
+                enabled = controlsEnabled && hasPreferenceLanguages
             )
             RowDivider(colors.divider)
             SettingsRow(
-                icon = Icons.Filled.Block,
-                title = stringResource(R.string.translation_never_sites_title),
+                TranslationSettings.NEVER_SITES,
+                onClick = { if (controlsEnabled) onNeverSitesClick() },
                 summary = if (neverSiteCount == 0) {
                     stringResource(R.string.translation_never_sites_summary_none)
                 } else {
                     pluralStringResource(R.plurals.translation_never_sites_count, neverSiteCount, neverSiteCount)
                 },
-                colors = colors,
-                enabled = controlsEnabled,
-                onClick = { if (controlsEnabled) onNeverSitesClick() }
+                enabled = controlsEnabled
             )
         }
 
-        SettingsSectionLabel(stringResource(R.string.translation_section_languages))
-        SettingsSection(colors.cardBackground) {
+        SettingsGroup(TranslationSettings.LANGUAGES) {
             val currentModels = models
             when {
                 loading -> Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
@@ -366,12 +337,9 @@ private fun TranslationsManagementSections(
                     if (currentModels.any { it.isDownloaded }) {
                         RowDivider(colors.divider)
                         SettingsRow(
-                            icon = Icons.Filled.DeleteSweep,
-                            title = stringResource(R.string.translation_delete_all_title),
-                            summary = stringResource(R.string.translation_delete_all_summary),
-                            colors = colors,
-                            enabled = !deletingAll,
-                            onClick = { if (!deletingAll) onDeleteAllClick() }
+                            TranslationSettings.DELETE_ALL,
+                            onClick = { if (!deletingAll) onDeleteAllClick() },
+                            enabled = !deletingAll
                         )
                     }
                 }
@@ -431,11 +399,8 @@ private fun TranslationModelRow(model: TranslationModel, busy: Boolean, onClick:
 
 @Composable
 private fun TranslationsCloseFooter(onDismiss: () -> Unit) {
-    val colors = LocalClintColors.current
-    Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-        TextButton(onClick = onDismiss) {
-            Text(stringResource(R.string.action_close), color = colors.primary, fontWeight = FontWeight.Medium)
-        }
+    ClintDialogFooter {
+        ClintDialogButton(stringResource(R.string.action_close), onClick = onDismiss)
     }
 }
 
@@ -452,16 +417,12 @@ private fun languageSettingLabel(setting: TranslationLanguageSetting): String = 
 private fun LanguagePreferencesDialog(
     languages: List<TranslationLanguage>,
     settings: Map<String, TranslationLanguageSetting>,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onLanguageClick: (TranslationLanguage) -> Unit,
     onDismiss: () -> Unit
 ) {
     val colors = LocalClintColors.current
     ClintDialog(
         title = stringResource(R.string.translation_language_preferences_title),
-        hideStatusBar = hideStatusBar,
-        hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = { TranslationsCloseFooter(onDismiss) }
     ) {
@@ -490,8 +451,6 @@ private fun LanguagePreferencesDialog(
 private fun LanguageSettingDialog(
     language: TranslationLanguage,
     current: TranslationLanguageSetting,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onSelect: (TranslationLanguageSetting) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -499,8 +458,6 @@ private fun LanguageSettingDialog(
     val scrollState = rememberScrollState()
     ClintDialog(
         title = language.name,
-        hideStatusBar = hideStatusBar,
-        hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         scrollState = scrollState
     ) {
@@ -539,16 +496,12 @@ private fun LanguageSettingDialog(
 @Composable
 private fun NeverTranslateSitesDialog(
     sites: List<String>,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onRemove: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
     val colors = LocalClintColors.current
     ClintDialog(
         title = stringResource(R.string.translation_never_sites_title),
-        hideStatusBar = hideStatusBar,
-        hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = { TranslationsCloseFooter(onDismiss) }
     ) {

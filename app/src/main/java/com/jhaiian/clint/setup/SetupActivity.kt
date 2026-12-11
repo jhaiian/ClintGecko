@@ -1,5 +1,6 @@
 package com.jhaiian.clint.setup
 
+import com.jhaiian.clint.ui.theme.SurfaceIntensity
 import android.Manifest
 import android.app.ActivityOptions
 import android.app.role.RoleManager
@@ -24,7 +25,6 @@ import com.jhaiian.clint.base.ClintActivity
 import com.jhaiian.clint.browser.MainActivity
 import com.jhaiian.clint.browser.webview.ClintGecko
 import com.jhaiian.clint.browser.webview.SecureDns
-import com.jhaiian.clint.crash.CrashHandler
 import com.jhaiian.clint.customtheme.isCustomAccent
 import com.jhaiian.clint.extensions.ClintExtensions
 import com.jhaiian.clint.extensions.ExtensionHost
@@ -34,6 +34,16 @@ import com.jhaiian.clint.ui.OverlayHostActivity
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogHost
 import com.jhaiian.clint.ui.theme.ClintComposeTheme
 import com.jhaiian.clint.util.LocaleHelper
+import com.jhaiian.clint.ui.theme.AppearancePrefs
+import com.jhaiian.clint.util.get
+import android.os.Process
+import com.jhaiian.clint.browser.CustomSearchEngineNameKey
+import com.jhaiian.clint.browser.CustomSearchEngineUrlKey
+import com.jhaiian.clint.browser.SearchEngineKey
+import com.jhaiian.clint.browser.customSearchEngineFor
+import com.jhaiian.clint.browser.searchEngineFor
+import com.jhaiian.clint.browser.toolbar.ToolbarPrefs
+import com.jhaiian.clint.util.ignoreErrors
 
 class SetupActivity : ClintActivity(), OverlayHostActivity {
 
@@ -59,7 +69,6 @@ class SetupActivity : ClintActivity(), OverlayHostActivity {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        CrashHandler.install(this)
 
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
         if (prefs.getBoolean("setup_complete", false)) { startMainActivity(animated = false); return }
@@ -70,13 +79,18 @@ class SetupActivity : ClintActivity(), OverlayHostActivity {
             it != SetupStep.NOTIFICATIONS || Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
         }
         uiState = SetupUiState(steps, SetupUiState.initialScrollFrom(savedInstanceState, steps)).apply {
-            theme = prefs.getString("app_theme", "system") ?: "system"
-            accent = prefs.getString("accent_color", "material_you") ?: "material_you"
-            intensity = prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint"
+            theme = prefs[AppearancePrefs.THEME]
+            accent = prefs[AppearancePrefs.ACCENT]
+            intensity = prefs[AppearancePrefs.INTENSITY]
             language = prefs.getString(LocaleHelper.PREF_APP_LANGUAGE, LocaleHelper.LANGUAGE_SYSTEM) ?: LocaleHelper.LANGUAGE_SYSTEM
-            addressBarPosition = prefs.getString("address_bar_position", "top") ?: "top"
+            addressBarPosition = prefs[ToolbarPrefs.ADDRESS_BAR_POSITION]
             menuStyle = prefs.getString("menu_style", "popup") ?: "popup"
-            scrollHideMode = sanitizeScrollHideMode(prefs.getString("scroll_hide_mode", "off") ?: "off", addressBarPosition)
+            scrollHideMode = ToolbarPrefs.scrollHideModeFor(prefs[ToolbarPrefs.SCROLL_HIDE_MODE], addressBarPosition)
+            val storedEngine = searchEngineFor(prefs)
+            val storedCustomEngine = customSearchEngineFor(prefs, storedEngine)
+            engine = if (storedCustomEngine != null) "custom" else storedEngine
+            customEngineName = storedCustomEngine?.name.orEmpty()
+            customEngineUrl = storedCustomEngine?.searchUrl.orEmpty()
             httpsOnly = prefs.getBoolean("https_only", true)
             doNotTrack = prefs.getBoolean("do_not_track", true)
             etpLevel = PrivacyPrefs.etpLevel(prefs)
@@ -88,8 +102,6 @@ class SetupActivity : ClintActivity(), OverlayHostActivity {
             secureDnsMode = prefs.getString(SecureDns.PREF_MODE, SecureDns.MODE_OFF) ?: SecureDns.MODE_OFF
             clearOnExit = prefs.getBoolean(PrivacyPrefs.CLEAR_ON_EXIT, PrivacyPrefs.DEFAULT_CLEAR_ON_EXIT)
             screenshotBlocking = prefs.getBoolean(PrivacyPrefs.SCREENSHOT_BLOCKING, PrivacyPrefs.DEFAULT_SCREENSHOT_BLOCKING)
-            hideStatusBar = prefs.getBoolean("hide_status_bar", false)
-            hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
             showAllAccents = accent !in SetupCuratedAccents && !isCustomAccent(accent)
             notificationsGranted = notificationsAllowed(this@SetupActivity)
             notificationsAsked = prefs.getBoolean(PREF_NOTIFICATIONS_ASKED, false)
@@ -102,7 +114,7 @@ class SetupActivity : ClintActivity(), OverlayHostActivity {
             ClintComposeTheme(theme = uiState.theme) {
                 SetupScreen(activity = this, state = uiState)
                 ExtensionHost()
-                ConfirmDialogHost(uiState.confirmDialogConfig, uiState.hideStatusBar, uiState.hideSystemNavigation) { uiState.confirmDialogConfig = null }
+                ConfirmDialogHost(uiState.confirmDialogConfig) { uiState.confirmDialogConfig = null }
                 overlayContent?.invoke()
             }
         }
@@ -138,7 +150,7 @@ class SetupActivity : ClintActivity(), OverlayHostActivity {
         captureAndApplyAccentColor(accent)
     }
 
-    fun selectIntensity(intensity: String) {
+    fun selectIntensity(intensity: SurfaceIntensity) {
         if (intensity == uiState.intensity) return
         captureAndApplySurfaceIntensity(intensity)
     }
@@ -157,7 +169,7 @@ class SetupActivity : ClintActivity(), OverlayHostActivity {
         val restartIntent = packageManager.getLaunchIntentForPackage(packageName)
         restartIntent?.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         if (restartIntent != null) startActivity(restartIntent)
-        android.os.Process.killProcess(android.os.Process.myPid())
+        Process.killProcess(Process.myPid())
     }
 
     private fun refreshDefaultBrowserState() {
@@ -182,13 +194,13 @@ class SetupActivity : ClintActivity(), OverlayHostActivity {
             } catch (_: Exception) {
             }
         }
-        runCatching { startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) }
+        ignoreErrors { startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) }
     }
 
     fun installAddon(addon: SetupAddon) {
         uiState.addonRequests = uiState.addonRequests + addon.id
         writeChoices(complete = false)
-        runCatching {
+        ignoreErrors {
             ClintGecko.init(this)
             ClintExtensions.install(addon.downloadUrl)
         }
@@ -210,13 +222,15 @@ class SetupActivity : ClintActivity(), OverlayHostActivity {
         val state = uiState
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
         PrivacyPrefs.setCookiePolicy(prefs, state.cookiePolicy)
+        val scrollHideMode = ToolbarPrefs.scrollHideModeFor(state.scrollHideMode, state.addressBarPosition)
         prefs.edit()
-            .putString("search_engine", state.engine)
-            .putString(com.jhaiian.clint.browser.CustomSearchEngineNameKey, state.customEngineName)
-            .putString(com.jhaiian.clint.browser.CustomSearchEngineUrlKey, state.customEngineUrl)
-            .putString("address_bar_position", state.addressBarPosition)
+            .putString(SearchEngineKey, state.engine)
+            .putString(CustomSearchEngineNameKey, state.customEngineName)
+            .putString(CustomSearchEngineUrlKey, state.customEngineUrl)
+            .putString(ToolbarPrefs.ADDRESS_BAR_POSITION.key, state.addressBarPosition)
             .putString("menu_style", state.menuStyle)
-            .putString("scroll_hide_mode", sanitizeScrollHideMode(state.scrollHideMode, state.addressBarPosition))
+            .putString(ToolbarPrefs.SCROLL_HIDE_MODE.key, scrollHideMode)
+            .putString("scroll_hide_mode_${state.addressBarPosition}", scrollHideMode)
             .putBoolean("https_only", state.httpsOnly)
             .putBoolean("do_not_track", state.doNotTrack)
             .putString(PrivacyPrefs.ETP_LEVEL, state.etpLevel)

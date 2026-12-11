@@ -3,6 +3,7 @@ package com.jhaiian.clint.backup
 import android.content.Context
 import android.database.DatabaseUtils
 import android.database.sqlite.SQLiteDatabase
+import com.jhaiian.clint.util.ignoreErrors
 import java.io.File
 import java.io.FileOutputStream
 import java.util.zip.ZipFile
@@ -101,7 +102,7 @@ object CookieBackup {
         val pending = File(context.filesDir, PENDING_DIR)
         if (!pending.isDirectory) return
         val profile = ExtensionBackup.profileDir(context) ?: return
-        runCatching { apply(pending, profile) }
+        ignoreErrors { apply(pending, profile) }
         pending.deleteRecursively()
     }
 
@@ -147,7 +148,7 @@ object CookieBackup {
                     db.endTransaction()
                 }
             } finally {
-                runCatching { db.execSQL("DETACH DATABASE bk") }
+                ignoreErrors { db.execSQL("DETACH DATABASE bk") }
             }
         }
         File(live.parentFile, "$COOKIES_DB-wal").delete()

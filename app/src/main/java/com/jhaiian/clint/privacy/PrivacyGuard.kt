@@ -15,7 +15,10 @@ import android.view.WindowManager
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.browser.webview.ClintGecko
 import com.jhaiian.clint.history.SearchHistoryManager
+import com.jhaiian.clint.tabs.TabSessionManager
+import com.jhaiian.clint.util.ignoreErrors
 import org.mozilla.geckoview.StorageController
+import java.util.WeakHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
 object PrivacyGuard {
@@ -33,6 +36,8 @@ object PrivacyGuard {
     private var clipboardTask: Runnable? = null
     private var clipboardStamp = 0L
     private var ignoreClipUntil = 0L
+    private var shortcutsUnlocked = false
+    private val screenGuardOverrides = WeakHashMap<Activity, Boolean>()
 
     fun install(app: Application) {
         if (application != null) return
@@ -44,6 +49,18 @@ object PrivacyGuard {
 
     fun unlock() {
         locked = false
+        shortcutsUnlocked = true
+    }
+
+    fun requireShortcutUnlock(activity: Activity, name: String) {
+        if (shortcutsUnlocked || lockVisible) return
+        lockVisible = true
+        activity.startActivity(Intent(activity, AppLockActivity::class.java).putExtra(AppLockActivity.EXTRA_SHORTCUT_NAME, name))
+    }
+
+    fun setScreenGuardOverride(activity: Activity, block: Boolean) {
+        if (block) screenGuardOverrides[activity] = true else screenGuardOverrides.remove(activity)
+        applyScreenGuard(activity)
     }
 
     fun refreshScreenGuard(activity: Activity) {
@@ -52,6 +69,12 @@ object PrivacyGuard {
 
     fun onRuntimeReady(context: Context) {
         runExitClear(context.applicationContext)
+    }
+
+    fun markExitClearPending(context: Context) {
+        val prefs = prefs(context)
+        if (!prefs.getBoolean(PrivacyPrefs.CLEAR_ON_EXIT, PrivacyPrefs.DEFAULT_CLEAR_ON_EXIT)) return
+        prefs.edit().putBoolean(PrivacyPrefs.EXIT_CLEAR_PENDING, true).commit()
     }
 
     private fun prefs(context: Context) = PreferenceManager.getDefaultSharedPreferences(context)
@@ -102,6 +125,10 @@ object PrivacyGuard {
         launches++
         val prefs = prefs(activity)
         val lockEnabled = prefs.getBoolean(PrivacyPrefs.APP_LOCK, PrivacyPrefs.DEFAULT_APP_LOCK)
+        if (launches > 1) {
+            val timeout = prefs.getInt(PrivacyPrefs.APP_LOCK_TIMEOUT, PrivacyPrefs.DEFAULT_APP_LOCK_TIMEOUT)
+            if (SystemClock.elapsedRealtime() - backgroundAt >= timeout * 1000L) shortcutsUnlocked = false
+        }
         if (launches == 1) {
             locked = lockEnabled
             runExitClear(activity.applicationContext)
@@ -139,7 +166,8 @@ object PrivacyGuard {
     }
 
     private fun applyScreenGuard(activity: Activity) {
-        val block = prefs(activity).getBoolean(PrivacyPrefs.SCREENSHOT_BLOCKING, PrivacyPrefs.DEFAULT_SCREENSHOT_BLOCKING)
+        val block = prefs(activity).getBoolean(PrivacyPrefs.SCREENSHOT_BLOCKING, PrivacyPrefs.DEFAULT_SCREENSHOT_BLOCKING) ||
+            screenGuardOverrides[activity] == true
         if (block) activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         else activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
@@ -164,11 +192,17 @@ object PrivacyGuard {
             }
         }
         Thread {
-            if (history) runCatching { SearchHistoryManager.clearAllProfiles(context) }
+            if (history) {
+                ignoreErrors { SearchHistoryManager.clearAllProfiles(context) }
+                ignoreErrors {
+                    TabSessionManager.awaitPendingWrites()
+                    TabSessionManager.clearClosed(context)
+                }
+            }
             finished()
         }.start()
         if (cookies) {
-            ClintGecko.clearData(StorageController.ClearFlags.COOKIES or StorageController.ClearFlags.DOM_STORAGES, finished)
+            ClintGecko.clearData(BrowsingDataCleaner.SITE_DATA_FLAGS, finished)
         }
         if (cache) {
             ClintGecko.clearData(StorageController.ClearFlags.ALL_CACHES, finished)
@@ -191,7 +225,7 @@ object PrivacyGuard {
 
     private fun clearClipboardIfUnchanged(app: Application) {
         clipboardTask = null
-        runCatching {
+        ignoreErrors {
             val manager = clipboard(app)
             if (manager.primaryClipDescription?.timestamp == clipboardStamp) {
                 ignoreClipUntil = SystemClock.elapsedRealtime() + 2000L

@@ -1,4 +1,6 @@
 package com.jhaiian.clint.crash
+import com.jhaiian.clint.ui.ClintDialogButton
+import com.jhaiian.clint.ui.ClintDialogFooter
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Code
@@ -27,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -37,12 +38,14 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.jhaiian.clint.R
 import com.jhaiian.clint.settings.common.SettingsScreenScaffold
-import com.jhaiian.clint.setup.SectionLabel
+import com.jhaiian.clint.ui.SectionLabel
 import com.jhaiian.clint.settings.common.SettingsSectionLabel
-import com.jhaiian.clint.setup.SetupPrimaryButton
+import com.jhaiian.clint.ui.ClintPrimaryButton
 import com.jhaiian.clint.ui.ClintDialog
 import com.jhaiian.clint.ui.theme.ClintColors
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import android.graphics.Typeface
+import androidx.compose.material.icons.Icons
 
 @Composable
 private fun CrashReportCard(
@@ -60,14 +63,14 @@ private fun CrashReportCard(
                 .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(androidx.compose.material.icons.Icons.Filled.BugReport, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
+            Icon(Icons.Filled.BugReport, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(12.dp))
             Text(item.title, color = colors.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
             IconButton(onClick = onCopy) {
-                Icon(androidx.compose.material.icons.Icons.Filled.ContentCopy, contentDescription = stringResource(R.string.crash_copy), tint = colors.primary)
+                Icon(Icons.Filled.ContentCopy, contentDescription = stringResource(R.string.crash_copy), tint = colors.primary)
             }
             IconButton(onClick = onDelete) {
-                Icon(androidx.compose.material.icons.Icons.Filled.Close, contentDescription = stringResource(R.string.crash_delete), tint = colors.secondaryText)
+                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.crash_delete), tint = colors.secondaryText)
             }
         }
     }
@@ -82,21 +85,16 @@ private fun CrashStepRow(number: Int, text: String, colors: ClintColors) {
 }
 
 @Composable
-private fun ClearAllConfirmDialog(hideStatusBar: Boolean, hideSystemNavigation: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+private fun ClearAllConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     val colors = LocalClintColors.current
     ClintDialog(
         title = stringResource(R.string.crash_clear_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.action_cancel), color = colors.secondaryText, fontWeight = FontWeight.Medium)
-                }
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_cancel), color = colors.secondaryText, onClick = onDismiss)
                 Spacer(Modifier.width(8.dp))
-                TextButton(onClick = onConfirm) {
-                    Text(stringResource(R.string.crash_clear_confirm), color = colors.colorError, fontWeight = FontWeight.Medium)
-                }
+                ClintDialogButton(stringResource(R.string.crash_clear_confirm), color = colors.colorError, onClick = onConfirm)
             }
         }
     ) {
@@ -112,7 +110,6 @@ private fun ClearAllConfirmDialog(hideStatusBar: Boolean, hideSystemNavigation: 
 @Composable
 private fun CrashDetailDialog(
     item: CrashReportItem,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onCopy: () -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit
@@ -127,7 +124,6 @@ private fun CrashDetailDialog(
 
     ClintDialog(
         title = item.title,
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         cancelable = false,
         footer = {
@@ -155,7 +151,7 @@ private fun CrashDetailDialog(
                 TextView(ctx).apply {
                     setTextColor(onSurfaceArgb)
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
-                    typeface = android.graphics.Typeface.MONOSPACE
+                    typeface = Typeface.MONOSPACE
                     setTextIsSelectable(true)
                     setPadding(64, 24, 64, 8)
                 }
@@ -185,7 +181,6 @@ fun CrashReportScreen(
         overlay = {
             if (state.clearAllConfirmOpen) {
                 ClearAllConfirmDialog(
-                    hideStatusBar = state.hideStatusBar, hideSystemNavigation = state.hideSystemNavigation,
                     onConfirm = onClearAllConfirm,
                     onDismiss = { state.clearAllConfirmOpen = false }
                 )
@@ -193,7 +188,6 @@ fun CrashReportScreen(
             state.detailReport?.let { item ->
                 CrashDetailDialog(
                     item = item,
-                    hideStatusBar = state.hideStatusBar, hideSystemNavigation = state.hideSystemNavigation,
                     onCopy = {
                         onCopyReport(item)
                         state.detailReport = null
@@ -276,7 +270,7 @@ fun CrashReportScreen(
                         modifier = Modifier.weight(1f)
                     )
                     IconButton(onClick = onCopyTemplate) {
-                        Icon(androidx.compose.material.icons.Icons.Filled.ContentCopy, contentDescription = stringResource(R.string.crash_copy_template), tint = colors.primary)
+                        Icon(Icons.Filled.ContentCopy, contentDescription = stringResource(R.string.crash_copy_template), tint = colors.primary)
                     }
                 }
                 Text(
@@ -289,12 +283,12 @@ fun CrashReportScreen(
             }
         }
 
-        SetupPrimaryButton(
+        ClintPrimaryButton(
             text = stringResource(R.string.crash_open_github),
             onClick = onOpenGithub,
             backgroundColor = colors.buttonBackground,
             textColor = colors.buttonTextColor,
-            icon = androidx.compose.material.icons.Icons.Filled.Code,
+            icon = Icons.Filled.Code,
             iconTint = colors.buttonIconTint,
             modifier = Modifier.padding(bottom = 24.dp)
         )

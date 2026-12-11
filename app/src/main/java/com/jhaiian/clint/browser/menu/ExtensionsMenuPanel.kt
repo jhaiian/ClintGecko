@@ -1,5 +1,6 @@
 package com.jhaiian.clint.browser.menu
 
+import com.jhaiian.clint.ui.ClintDropdownMenu
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -7,7 +8,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,7 +32,6 @@ import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -63,7 +62,6 @@ import com.jhaiian.clint.extensions.ExtensionInfo
 import com.jhaiian.clint.extensions.ExtensionMenuOrder
 import com.jhaiian.clint.extensions.ExtensionStatus
 import com.jhaiian.clint.extensions.statusText
-import com.jhaiian.clint.ui.listscreen.PopupShape
 import com.jhaiian.clint.ui.theme.LocalClintColors
 
 @Composable
@@ -258,12 +256,9 @@ private fun ExtensionSortButton() {
                 modifier = Modifier.size(18.dp)
             )
         }
-        DropdownMenu(
+        ClintDropdownMenu(
             expanded = open,
-            onDismissRequest = { open = false },
-            shape = PopupShape,
-            containerColor = colors.popupBackground,
-            border = BorderStroke(1.dp, colors.popupStroke)
+            onDismissRequest = { open = false }
         ) {
             Text(
                 stringResource(R.string.ext_menu_sort),
@@ -337,13 +332,10 @@ internal fun ExtensionsSearchBarButton(activity: MainActivity, topIds: Set<Strin
             tint = colors.iconTint,
             modifier = Modifier.size(20.dp)
         )
-        DropdownMenu(
+        ClintDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            modifier = Modifier.width(PopupMenuWidth).heightIn(max = maxMenuHeight),
-            shape = PopupShape,
-            containerColor = colors.popupBackground,
-            border = BorderStroke(1.dp, colors.popupStroke)
+            modifier = Modifier.width(PopupMenuWidth).heightIn(max = maxMenuHeight)
         ) {
             Text(
                 stringResource(R.string.ext_title),

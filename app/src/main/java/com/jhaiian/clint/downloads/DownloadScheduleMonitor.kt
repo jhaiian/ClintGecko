@@ -12,31 +12,24 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
+import com.jhaiian.clint.util.ignoreErrors
 import java.util.Calendar
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import com.jhaiian.clint.util.get
 
 internal object DownloadScheduleMonitor {
 
     private const val UNIQUE_WORK_NAME = "download_schedule_check"
 
-    internal val scheduleWaitingIds: MutableSet<Int> = ConcurrentHashMap.newKeySet()
-
     fun isEnabled(context: Context): Boolean {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        return prefs.getBoolean(
-            DownloadSettingsKeys.PREF_SCHEDULE_ENABLED, DownloadSettingsKeys.DEFAULT_SCHEDULE_ENABLED
-        )
+        return prefs[DownloadSettingsKeys.SCHEDULE_ENABLED]
     }
 
     private fun windowMinutes(context: Context): Pair<Int, Int> {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        val start = prefs.getInt(
-            DownloadSettingsKeys.PREF_SCHEDULE_START_MINUTES, DownloadSettingsKeys.DEFAULT_SCHEDULE_START_MINUTES
-        )
-        val end = prefs.getInt(
-            DownloadSettingsKeys.PREF_SCHEDULE_END_MINUTES, DownloadSettingsKeys.DEFAULT_SCHEDULE_END_MINUTES
-        )
+        val start = prefs[DownloadSettingsKeys.SCHEDULE_START_MINUTES]
+        val end = prefs[DownloadSettingsKeys.SCHEDULE_END_MINUTES]
         return start to end
     }
 
@@ -78,22 +71,12 @@ internal object DownloadScheduleMonitor {
 
     fun reconcile(context: Context) {
         if (isWithinWindow(context)) {
-            val toResume = ClintDownloadManager.downloadsFlow.value
-                .filter { it.status == DownloadStatus.PAUSED && it.waitingForSchedule }
-                .map { it.id }
-            scheduleWaitingIds.clear()
-            toResume.forEach { ClintDownloadManager.resume(context, it) }
+            DownloadLifecycle.resumeWaiting(context, DownloadWait.SCHEDULE)
             ClintDownloadManager.tryDequeueNext(context)
         } else {
-            val toPause = ClintDownloadManager.downloadsFlow.value.filter {
-                (it.status == DownloadStatus.QUEUED || it.status in DownloadStatus.ACTIVELY_WORKING) &&
-                    it.scheduledStartAtMillis == 0L
-            }
-            toPause.forEach { item ->
-                ClintDownloadManager.updateItem(item.id) { it.copy(waitingForSchedule = true) }
-                scheduleWaitingIds.add(item.id)
-                ClintDownloadManager.pause(context, item.id)
-            }
+            ClintDownloadManager.downloadsFlow.value
+                .filter { it.status in DownloadStatus.RUNNING_OR_QUEUED && it.scheduledStartAtMillis == 0L }
+                .forEach { DownloadLifecycle.pause(context, it.id, DownloadWait.SCHEDULE) }
         }
         scheduleNextCheck(context)
     }
@@ -107,7 +90,7 @@ class DownloadScheduleWorker(appContext: Context, params: WorkerParameters) :
     CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
-        runCatching { setForeground(foregroundInfo()) }
+        ignoreErrors { setForeground(foregroundInfo()) }
         ClintDownloadManager.init(applicationContext).join()
         DownloadScheduleMonitor.reconcile(applicationContext)
         return Result.success()

@@ -1,5 +1,6 @@
 package com.jhaiian.clint.translation
 
+import com.jhaiian.clint.ui.ClintDropdownMenu
 import android.content.Context
 import android.os.Build
 import android.view.accessibility.AccessibilityManager
@@ -36,7 +37,6 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -68,7 +68,6 @@ import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.webview.ClintWebView
 import com.jhaiian.clint.ui.listscreen.ListMenuItem
-import com.jhaiian.clint.ui.listscreen.PopupShape
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import com.jhaiian.clint.util.formatFileSize
 import kotlinx.coroutines.delay
@@ -311,12 +310,9 @@ private fun TranslateBarContent(
                             tint = colors.iconTint
                         )
                     }
-                    DropdownMenu(
+                    ClintDropdownMenu(
                         expanded = overflowOpen,
-                        onDismissRequest = { overflowOpen = false },
-                        shape = PopupShape,
-                        containerColor = colors.popupBackground,
-                        border = BorderStroke(1.dp, colors.popupStroke)
+                        onDismissRequest = { overflowOpen = false }
                     ) {
                         val currentSetting = languageSetting
                         if (from != null && currentSetting != null) {
@@ -483,13 +479,10 @@ private fun TranslateLanguageChip(
             )
             Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = colors.iconTint, modifier = Modifier.size(20.dp))
         }
-        DropdownMenu(
+        ClintDropdownMenu(
             expanded = expanded,
             onDismissRequest = { onExpandedChange(false) },
-            modifier = Modifier.heightIn(max = 360.dp),
-            shape = PopupShape,
-            containerColor = colors.popupBackground,
-            border = BorderStroke(1.dp, colors.popupStroke)
+            modifier = Modifier.heightIn(max = 360.dp)
         ) {
             languages.forEach { language ->
                 val isSelected = language.code == selected

@@ -29,6 +29,7 @@ import com.jhaiian.clint.ui.theme.LocalClintColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import okhttp3.Request
 
 private const val SIZE_TOLERANCE_MIN_BYTES = 64L * 1024
 private const val SIZE_TOLERANCE_MAX_BYTES = 10L * 1024 * 1024
@@ -48,8 +49,8 @@ private fun isWebPageType(contentType: String?): Boolean {
     return type == "text/html" || type == "application/xhtml+xml"
 }
 
-private fun linkProbeRequest(item: DownloadItem, url: String): okhttp3.Request.Builder =
-    okhttp3.Request.Builder().url(url)
+private fun linkProbeRequest(item: DownloadItem, url: String): Request.Builder =
+    Request.Builder().url(url)
         .header("Accept", "*/*")
         .header("Accept-Encoding", "identity")
         .apply {
@@ -83,9 +84,9 @@ private fun probeLink(item: DownloadItem, url: String): LinkProbe? {
 }
 
 @Composable
-fun DownloadUpdateLinkDialog(item: DownloadItem, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
+fun DownloadUpdateLinkDialog(item: DownloadItem, onDismiss: () -> Unit) {
     if (item.isStream) {
-        StreamUpdateLinkDialog(item, hideStatusBar, hideSystemNavigation, onDismiss)
+        StreamUpdateLinkDialog(item, onDismiss)
         return
     }
     val context = LocalContext.current
@@ -145,7 +146,6 @@ fun DownloadUpdateLinkDialog(item: DownloadItem, hideStatusBar: Boolean, hideSys
 
     ClintDialog(
         title = stringResource(R.string.download_update_link_dialog_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
             ClintDialogActionFooter(

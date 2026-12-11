@@ -1,7 +1,6 @@
 package com.jhaiian.clint.customtheme
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
+import com.jhaiian.clint.ui.ClintDropdownMenu
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,7 +27,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -51,12 +49,11 @@ import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
 import com.jhaiian.clint.settings.common.SettingsSection
 import com.jhaiian.clint.setup.AccentSwatch
-import com.jhaiian.clint.setup.SelectableCard
+import com.jhaiian.clint.ui.SelectableCard
 import com.jhaiian.clint.ui.AdaptiveWidthContainer
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogHost
 import com.jhaiian.clint.ui.listscreen.ListMenuItem
-import com.jhaiian.clint.ui.listscreen.PopupShape
 import com.jhaiian.clint.ui.theme.LocalClintColors
 
 @Composable
@@ -98,8 +95,6 @@ fun CustomThemesScreen(
     themes: List<CustomTheme>,
     activeAccent: String,
     maxContentWidth: Dp?,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onExit: () -> Unit,
     onCreate: () -> Unit,
     onApply: (CustomTheme) -> Unit,
@@ -185,8 +180,6 @@ fun CustomThemesScreen(
 
     ConfirmDialogHost(
         config = deleteConfig,
-        hideStatusBar = hideStatusBar,
-        hideSystemNavigation = hideSystemNavigation,
         onDismiss = { pendingDelete = null }
     )
 }
@@ -291,12 +284,9 @@ private fun ThemeCard(
                     tint = colors.iconTint
                 )
             }
-            DropdownMenu(
+            ClintDropdownMenu(
                 expanded = menuOpen,
-                onDismissRequest = { menuOpen = false },
-                shape = PopupShape,
-                containerColor = colors.popupBackground,
-                border = BorderStroke(1.dp, colors.popupStroke)
+                onDismissRequest = { menuOpen = false }
             ) {
                 ListMenuItem(Icons.Filled.ContentCopy, stringResource(R.string.custom_theme_duplicate), checked = false) {
                     menuOpen = false

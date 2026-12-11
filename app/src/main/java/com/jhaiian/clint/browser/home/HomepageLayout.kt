@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.jhaiian.clint.R
 import com.jhaiian.clint.profiles.WebProfiles
 import com.jhaiian.clint.ui.theme.ClintColors
+import com.jhaiian.clint.browser.toolbar.resolveSearchBarShape
 
 const val PREF_HOMEPAGE_HERO_STYLE = "homepage_hero_style"
 const val PREF_HOMEPAGE_TITLE_TEXT = "homepage_title_text"
@@ -228,7 +229,7 @@ fun readHomepageLayout(context: Context, prefs: SharedPreferences, profileId: St
         heroStyle = scope.string(PREF_HOMEPAGE_HERO_STYLE, HOMEPAGE_HERO_FULL),
         title = scope.string(PREF_HOMEPAGE_TITLE_TEXT, ""),
         showGreeting = scope.bool(PREF_HOMEPAGE_SHOW_GREETING, true),
-        searchShape = com.jhaiian.clint.browser.toolbar.resolveSearchBarShape(prefs),
+        searchShape = resolveSearchBarShape(prefs),
         showVoice = scope.bool(PREF_HOMEPAGE_SHOW_VOICE, true),
         columns = scope.int(PREF_HOMEPAGE_COLUMNS, 0).coerceIn(0, 6),
         recentCount = scope.int(PREF_HOMEPAGE_RECENT_COUNT, 5).coerceIn(1, 10),

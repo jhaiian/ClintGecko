@@ -1,11 +1,13 @@
 package com.jhaiian.clint.mediacapture.download
 
+import java.util.ArrayDeque
+
 internal class TsMarker(val position: Long, val pts: Long, val dts: Long)
 
 internal abstract class TsElementaryStream {
     protected val buffer = GrowableBytes()
     protected var baseOffset = 0L
-    private val markers = java.util.ArrayDeque<TsMarker>()
+    private val markers = ArrayDeque<TsMarker>()
 
     fun append(src: ByteArray, offset: Int, length: Int, pts: Long, dts: Long) {
         if (pts >= 0L) markers.addLast(TsMarker(baseOffset + buffer.size, pts, dts))

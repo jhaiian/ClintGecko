@@ -1,0 +1,7 @@
+• Widgets d'écran d'accueil : recherche, favoris, téléchargements et plus
+• Raccourcis avec leurs propres réglages, éditeur d'icône et dossiers
+• Choisissez l'icône de l'app
+• Bloqueur de sites web repensé, avec les listes HaGeZi
+• Quitter Clint depuis le menu
+• Temps restant des téléchargements plus stable
+• Lire avec Lucky

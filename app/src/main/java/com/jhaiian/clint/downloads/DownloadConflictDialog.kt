@@ -13,6 +13,8 @@ import com.jhaiian.clint.browser.sheets.ActionSheetRow
 import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
 import com.jhaiian.clint.ui.ClintDialog
 import com.jhaiian.clint.ui.ClintDialogCancelFooter
+import androidx.compose.material.icons.Icons
+import com.jhaiian.clint.util.get
 
 data class DownloadConflictDialogRequest(
     val onAddDuplicate: () -> Unit,
@@ -31,7 +33,7 @@ internal fun resolveDownloadConflict(
 ): DownloadConflictDialogRequest? {
     if (!existingFinished) return request
     val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-    return when (prefs.getString(DownloadSettingsKeys.PREF_DUPLICATE_HANDLING, DownloadSettingsKeys.DEFAULT_DUPLICATE_HANDLING)) {
+    return when (prefs[DownloadSettingsKeys.DUPLICATE_HANDLING]) {
         DownloadSettingsKeys.DUPLICATE_ADD -> {
             request.onAddDuplicate()
             null
@@ -45,18 +47,17 @@ internal fun resolveDownloadConflict(
 }
 
 @Composable
-internal fun DownloadConflictDialog(request: DownloadConflictDialogRequest, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
+internal fun DownloadConflictDialog(request: DownloadConflictDialogRequest, onDismiss: () -> Unit) {
     ClintDialog(
         title = stringResource(R.string.download_conflict_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = { ClintDialogCancelFooter(onDismiss) }
     ) {
         request.onUpdateLink?.let { onUpdateLink ->
-            ActionSheetRow(androidx.compose.material.icons.Icons.Filled.Link, stringResource(R.string.download_conflict_update_link)) { onDismiss(); onUpdateLink() }
+            ActionSheetRow(Icons.Filled.Link, stringResource(R.string.download_conflict_update_link)) { onDismiss(); onUpdateLink() }
         }
-        ActionSheetRow(androidx.compose.material.icons.Icons.Filled.Download, stringResource(R.string.download_conflict_add_duplicate)) { onDismiss(); request.onAddDuplicate() }
-        ActionSheetRow(androidx.compose.material.icons.Icons.Filled.Save, stringResource(R.string.download_conflict_override)) { onDismiss(); request.onOverride() }
-        ActionSheetRow(androidx.compose.material.icons.Icons.Filled.FormatSize, stringResource(R.string.download_conflict_rename)) { onDismiss(); request.onRename() }
+        ActionSheetRow(Icons.Filled.Download, stringResource(R.string.download_conflict_add_duplicate)) { onDismiss(); request.onAddDuplicate() }
+        ActionSheetRow(Icons.Filled.Save, stringResource(R.string.download_conflict_override)) { onDismiss(); request.onOverride() }
+        ActionSheetRow(Icons.Filled.FormatSize, stringResource(R.string.download_conflict_rename)) { onDismiss(); request.onRename() }
     }
 }

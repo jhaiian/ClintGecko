@@ -1,5 +1,8 @@
 package com.jhaiian.clint.settings.backuprestore
 
+import com.jhaiian.clint.ui.ClintDialogButton
+import com.jhaiian.clint.ui.ClintDialogFooter
+import com.jhaiian.clint.settings.common.SettingsGroup
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -12,15 +15,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AppShortcut
-import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Cookie
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Extension
-import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.PrivacyTip
-import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.SwitchAccount
@@ -47,7 +47,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
 import com.jhaiian.clint.backup.AuthGateResult
 import com.jhaiian.clint.backup.BackupAuthGate
@@ -63,10 +62,8 @@ import com.jhaiian.clint.settings.SettingsActivity
 import com.jhaiian.clint.settings.common.RowDivider
 import com.jhaiian.clint.settings.common.SettingsRow
 import com.jhaiian.clint.settings.common.SettingsScreenScaffold
-import com.jhaiian.clint.settings.common.SettingsSection
 import com.jhaiian.clint.ui.ClintCheckbox
 import com.jhaiian.clint.ui.ClintDialog
-import com.jhaiian.clint.ui.ClintDialogCancelFooter
 import com.jhaiian.clint.ui.ClintOutlinedPasswordField
 import com.jhaiian.clint.ui.ClintRadioButton
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
@@ -76,6 +73,7 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.foundation.layout.Arrangement
 
 private fun categoryTitleRes(category: BackupCategory): Int = when (category) {
     BackupCategory.SETTINGS -> R.string.backup_category_settings
@@ -141,9 +139,7 @@ internal fun PasswordVisibilityToggle(visible: Boolean, onToggle: () -> Unit) {
 fun BackupRestorePane(activity: SettingsActivity) {
     val colors = LocalClintColors.current
     val scope = rememberCoroutineScope()
-    val hideStatusBar = remember { PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("hide_status_bar", false) }
-    val hideSystemNavigation = remember { PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("hide_system_navigation", false) }
-    val uiState = remember { BackupRestoreUiState(hideStatusBar, hideSystemNavigation) }
+    val uiState = remember { BackupRestoreUiState() }
 
     var simpleDialog by remember { mutableStateOf<ConfirmDialogConfig?>(null) }
     var parentalGate by remember { mutableStateOf<ParentalGateRequest?>(null) }
@@ -386,17 +382,16 @@ fun BackupRestorePane(activity: SettingsActivity) {
 
     SettingsScreenScaffold(
         overlay = {
-            ConfirmDialogHost(config = simpleDialog, hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation, onDismiss = { simpleDialog = null })
-            ParentalGateHost(parentalGate, hideStatusBar, hideSystemNavigation) { parentalGate = null }
+            ConfirmDialogHost(config = simpleDialog, onDismiss = { simpleDialog = null })
+            ParentalGateHost(parentalGate) { parentalGate = null }
 
             if (uiState.stage.value == BackupRestoreStage.SELECT_BACKUP_CATEGORIES) {
-                BackupCategoryDialog(uiState, hideStatusBar, hideSystemNavigation, onDismiss = { uiState.resetBackupFlow() }, onCreate = { launchBackupCreation() })
+                BackupCategoryDialog(uiState, onDismiss = { uiState.resetBackupFlow() }, onCreate = { launchBackupCreation() })
             }
 
             if (uiState.stage.value == BackupRestoreStage.RESTORE_PASSWORD) {
                 RestorePasswordDialog(
                     uiState = uiState,
-                    hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                     onDismiss = {
                         uiState.stagedFile.value?.let { RestoreManager.discard(it) }
                         uiState.resetRestoreFlow()
@@ -421,7 +416,6 @@ fun BackupRestorePane(activity: SettingsActivity) {
             if (uiState.stage.value == BackupRestoreStage.SELECT_RESTORE_CATEGORIES) {
                 RestoreCategoryDialog(
                     uiState = uiState,
-                    hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                     onDismiss = {
                         uiState.plainZipFile.value?.let { RestoreManager.discardPlain(it) }
                         uiState.resetRestoreFlow()
@@ -461,7 +455,6 @@ fun BackupRestorePane(activity: SettingsActivity) {
                     }
                 }
                 ProgressDialog(
-                    hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                     message = when (uiState.stage.value) {
                         BackupRestoreStage.CREATING_BACKUP -> stringResource(R.string.backup_progress_creating)
                         BackupRestoreStage.ENCRYPTING_BACKUP -> stringResource(R.string.backup_progress_encrypting)
@@ -475,30 +468,18 @@ fun BackupRestorePane(activity: SettingsActivity) {
             }
         }
     ) {
-        SettingsSection(colors.cardBackground) {
-            SettingsRow(
-                icon = Icons.Filled.Backup,
-                title = stringResource(R.string.backup_row_title),
-                summary = stringResource(R.string.backup_row_summary),
-                colors = colors,
-                onClick = { startBackupFlow() }
-            )
+        SettingsGroup(BackupRestoreSettings.ACTIONS) {
+            SettingsRow(BackupRestoreSettings.BACKUP, onClick = { startBackupFlow() })
             RowDivider(colors.divider)
-            SettingsRow(
-                icon = Icons.Filled.Restore,
-                title = stringResource(R.string.restore_row_title),
-                summary = stringResource(R.string.restore_row_summary),
-                colors = colors,
-                onClick = { startRestoreFlow() }
-            )
+            SettingsRow(BackupRestoreSettings.RESTORE, onClick = { startRestoreFlow() })
         }
     }
 }
 
 @Composable
-fun ProgressDialog(hideStatusBar: Boolean, hideSystemNavigation: Boolean, message: String, completed: Int = 0, total: Int = 0) {
+fun ProgressDialog(message: String, completed: Int = 0, total: Int = 0) {
     val colors = LocalClintColors.current
-    ClintDialog(title = message, hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation, onDismiss = {}, cancelable = false, footer = {}) {
+    ClintDialog(title = message, onDismiss = {}, cancelable = false, footer = {}) {
         if (total > 0) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp)) {
                 LinearProgressIndicator(
@@ -541,31 +522,23 @@ fun CategoryCheckboxRow(category: BackupCategory, checked: Boolean, onToggle: ()
 }
 
 @Composable
-private fun BackupCategoryDialog(uiState: BackupRestoreUiState, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit, onCreate: () -> Unit) {
+private fun BackupCategoryDialog(uiState: BackupRestoreUiState, onDismiss: () -> Unit, onCreate: () -> Unit) {
     val colors = LocalClintColors.current
     val categories = remember { BackupCategory.available() }
     val allSelected = uiState.selectedBackupCategories.size == categories.size
 
     ClintDialog(
         title = stringResource(R.string.backup_select_categories_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(
-                    onClick = onCreate,
-                    enabled = uiState.selectedBackupCategories.isNotEmpty() && (!uiState.encryptBackup.value || (uiState.backupPassword.value.isNotEmpty() && uiState.backupPasswordConfirm.value.isNotEmpty()))
-                ) {
-                    Text(stringResource(R.string.backup_action_create), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+                ClintDialogButton(stringResource(R.string.backup_action_create), enabled = uiState.selectedBackupCategories.isNotEmpty() && (!uiState.encryptBackup.value || (uiState.backupPassword.value.isNotEmpty() && uiState.backupPasswordConfirm.value.isNotEmpty())), onClick = onCreate)
             }
         }
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = {
                     if (allSelected) uiState.selectedBackupCategories.clear() else {
                         uiState.selectedBackupCategories.clear()
@@ -652,20 +625,15 @@ private fun BackupCategoryDialog(uiState: BackupRestoreUiState, hideStatusBar: B
 }
 
 @Composable
-fun RestorePasswordDialog(uiState: BackupRestoreUiState, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit, onContinue: () -> Unit) {
+fun RestorePasswordDialog(uiState: BackupRestoreUiState, onDismiss: () -> Unit, onContinue: () -> Unit) {
     val colors = LocalClintColors.current
     ClintDialog(
         title = stringResource(R.string.restore_password_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(onClick = onContinue, enabled = uiState.restorePassword.value.isNotEmpty()) {
-                    Text(stringResource(R.string.restore_action_continue), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+                ClintDialogButton(stringResource(R.string.restore_action_continue), enabled = uiState.restorePassword.value.isNotEmpty(), onClick = onContinue)
             }
         }
     ) {
@@ -693,20 +661,14 @@ fun RestorePasswordDialog(uiState: BackupRestoreUiState, hideStatusBar: Boolean,
 }
 
 @Composable
-fun RestoreCategoryDialog(uiState: BackupRestoreUiState, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit, onRestore: () -> Unit) {
-    val colors = LocalClintColors.current
+fun RestoreCategoryDialog(uiState: BackupRestoreUiState, onDismiss: () -> Unit, onRestore: () -> Unit) {
     ClintDialog(
         title = stringResource(R.string.restore_select_categories_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(onClick = onRestore, enabled = uiState.selectedRestoreCategories.isNotEmpty()) {
-                    Text(stringResource(R.string.restore_action_restore), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+                ClintDialogButton(stringResource(R.string.restore_action_restore), enabled = uiState.selectedRestoreCategories.isNotEmpty(), onClick = onRestore)
             }
         }
     ) {

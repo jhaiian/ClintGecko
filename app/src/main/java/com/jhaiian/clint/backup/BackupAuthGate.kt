@@ -4,8 +4,10 @@ import android.content.Context
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.fragment.app.FragmentActivity
+import com.jhaiian.clint.util.ignoreErrors
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
+import androidx.core.content.ContextCompat
 
 private const val ALLOWED_AUTHENTICATORS =
     BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL
@@ -28,7 +30,7 @@ object BackupAuthGate {
         if (!isAuthenticationAvailable(activity)) return AuthGateResult.NotAvailable
 
         return suspendCancellableCoroutine { continuation ->
-            val executor = androidx.core.content.ContextCompat.getMainExecutor(activity)
+            val executor = ContextCompat.getMainExecutor(activity)
             val callback = object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     if (continuation.isActive) continuation.resume(AuthGateResult.Success)
@@ -56,7 +58,7 @@ object BackupAuthGate {
                 .setAllowedAuthenticators(ALLOWED_AUTHENTICATORS)
                 .build()
 
-            continuation.invokeOnCancellation { runCatching { prompt.cancelAuthentication() } }
+            continuation.invokeOnCancellation { ignoreErrors { prompt.cancelAuthentication() } }
             prompt.authenticate(promptInfo)
         }
     }

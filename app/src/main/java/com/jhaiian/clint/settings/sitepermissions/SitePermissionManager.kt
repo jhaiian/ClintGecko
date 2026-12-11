@@ -4,9 +4,31 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import com.jhaiian.clint.profiles.ActiveProfile
+import androidx.preference.PreferenceManager
 import com.jhaiian.clint.util.registeredDomain
 
+enum class SiteDecision { ALLOW, DENY, ASK }
+
 object SitePermissionManager {
+
+    fun defaultBehaviorKey(type: String): String = "site_perm_default_$type"
+
+    fun defaultBehavior(context: Context, type: String): String =
+        PreferenceManager.getDefaultSharedPreferences(context)
+            .getString(defaultBehaviorKey(type), SitePermissionActivity.PREF_VALUE_ASK)
+            ?: SitePermissionActivity.PREF_VALUE_ASK
+
+    fun decide(context: Context, origin: String, type: String): SiteDecision {
+        when (getState(context, origin, type)) {
+            SitePermissionDatabase.STATE_ALLOW -> return SiteDecision.ALLOW
+            SitePermissionDatabase.STATE_DENY -> return SiteDecision.DENY
+        }
+        return when (defaultBehavior(context, type)) {
+            SitePermissionActivity.PREF_VALUE_ALLOW -> SiteDecision.ALLOW
+            SitePermissionActivity.PREF_VALUE_DENY -> SiteDecision.DENY
+            else -> SiteDecision.ASK
+        }
+    }
 
     @Volatile private var db: SitePermissionDatabase? = null
 

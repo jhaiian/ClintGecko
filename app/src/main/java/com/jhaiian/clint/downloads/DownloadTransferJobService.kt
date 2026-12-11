@@ -99,10 +99,8 @@ class DownloadTransferJobService : JobService() {
         DownloadLog.w(DownloadLog.GLOBAL_ID, "SYSTEM") { "Data transfer job stopped (reason $reason); pausing resumable downloads" }
         val paused = ClintDownloadManager.downloadsFlow.value
             .filter { it.status in DownloadStatus.ACTIVELY_WORKING && it.resumable }
-        paused.forEach {
-            if (!stoppedByUser) ClintDownloadManager.timeoutPausedIds.add(it.id)
-            ClintDownloadManager.pause(applicationContext, it.id)
-        }
+        val wait = if (stoppedByUser) DownloadWait.NONE else DownloadWait.SYSTEM
+        paused.forEach { DownloadLifecycle.pause(applicationContext, it.id, wait) }
         val keepUnresumable = !stoppedByUser && DownloadForegroundService.hasUnresumableTransfer()
         if (keepUnresumable) {
             val handedOff = DownloadForegroundService.startService(applicationContext)

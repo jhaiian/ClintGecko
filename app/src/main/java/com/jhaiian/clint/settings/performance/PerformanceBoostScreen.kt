@@ -1,5 +1,6 @@
 package com.jhaiian.clint.settings.performance
 
+import com.jhaiian.clint.settings.common.SettingsGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -7,12 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Animation
-import androidx.compose.material.icons.filled.BlurOn
-import androidx.compose.material.icons.filled.Gif
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.ViewInAr
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,8 +26,6 @@ import com.jhaiian.clint.settings.SettingsActivity
 import com.jhaiian.clint.settings.common.RowDivider
 import com.jhaiian.clint.settings.common.SettingsRow
 import com.jhaiian.clint.settings.common.SettingsScreenScaffold
-import com.jhaiian.clint.settings.common.SettingsSection
-import com.jhaiian.clint.settings.common.SettingsSectionLabel
 import com.jhaiian.clint.ui.ClintSwitch
 import com.jhaiian.clint.ui.theme.LocalClintColors
 
@@ -75,51 +69,34 @@ fun PerformanceBoostScreen(
 
     SettingsScreenScaffold {
         PerformanceIntroCard()
-        SettingsSectionLabel(stringResource(R.string.perf_boost_section_graphics))
-        SettingsSection(colors.cardBackground) {
+        SettingsGroup(PerformanceSettings.GRAPHICS) {
             SettingsRow(
-                icon = Icons.Filled.BlurOn,
-                title = stringResource(R.string.perf_boost_reduce_blur_title),
-                summary = stringResource(R.string.perf_boost_reduce_blur_summary),
-                colors = colors,
+                PerformanceSettings.REDUCE_BLUR,
                 onClick = onReduceBlurClick,
                 trailing = { ClintSwitch(checked = state.reduceBlur) }
             )
             RowDivider(colors.divider)
             SettingsRow(
-                icon = Icons.Filled.ViewInAr,
-                title = stringResource(R.string.perf_boost_disable_webgl_title),
-                summary = stringResource(R.string.perf_boost_disable_webgl_summary),
-                colors = colors,
+                PerformanceSettings.DISABLE_WEBGL,
                 onClick = onDisableWebGlClick,
                 trailing = { ClintSwitch(checked = state.disableWebGl) }
             )
             RowDivider(colors.divider)
             SettingsRow(
-                icon = Icons.Filled.Speed,
-                title = stringResource(R.string.perf_boost_limit_frame_rate_title),
-                summary = stringResource(R.string.perf_boost_limit_frame_rate_summary),
-                colors = colors,
+                PerformanceSettings.LIMIT_FRAME_RATE,
                 onClick = onLimitFrameRateClick,
                 trailing = { ClintSwitch(checked = state.limitFrameRate) }
             )
         }
-        SettingsSectionLabel(stringResource(R.string.perf_boost_section_motion))
-        SettingsSection(colors.cardBackground) {
+        SettingsGroup(PerformanceSettings.MOTION) {
             SettingsRow(
-                icon = Icons.Filled.Animation,
-                title = stringResource(R.string.perf_boost_reduce_motion_title),
-                summary = stringResource(R.string.perf_boost_reduce_motion_summary),
-                colors = colors,
+                PerformanceSettings.REDUCE_MOTION,
                 onClick = onReduceMotionClick,
                 trailing = { ClintSwitch(checked = state.reduceMotion) }
             )
             RowDivider(colors.divider)
             SettingsRow(
-                icon = Icons.Filled.Gif,
-                title = stringResource(R.string.perf_boost_stop_animated_images_title),
-                summary = stringResource(R.string.perf_boost_stop_animated_images_summary),
-                colors = colors,
+                PerformanceSettings.STOP_ANIMATED_IMAGES,
                 onClick = onStopAnimatedImagesClick,
                 trailing = { ClintSwitch(checked = state.stopAnimatedImages) }
             )

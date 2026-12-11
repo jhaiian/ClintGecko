@@ -6,7 +6,6 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.view.WindowCompat
-import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
 import com.jhaiian.clint.base.ClintActivity
 import com.jhaiian.clint.ui.rememberMaxContentWidth
@@ -21,24 +20,18 @@ class ProfilesActivity : ClintActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
-        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        val theme = prefs.getString("app_theme", "system") ?: "system"
-        val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
-        val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
         val supported = WebProfiles.isSupported()
 
         activeId.value = ActiveProfile.id(this)
         reload()
 
         setContent {
-            ClintComposeTheme(theme = theme) {
+            ClintComposeTheme {
                 val maxContentWidth = rememberMaxContentWidth(this@ProfilesActivity)
                 ProfilesScreen(
                     profiles = profiles,
                     supported = supported,
                     maxContentWidth = maxContentWidth,
-                    hideStatusBar = hideStatusBar,
-                    hideSystemNavigation = hideSystemNavigation,
                     onExit = { finish() },
                     activeId = activeId.value,
                     onSwitch = { id ->

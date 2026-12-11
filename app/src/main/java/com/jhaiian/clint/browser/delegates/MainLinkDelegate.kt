@@ -3,15 +3,19 @@ import com.jhaiian.clint.browser.webview.*
 import com.jhaiian.clint.browser.sheets.*
 import com.jhaiian.clint.browser.MainActivity
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import android.content.Intent
-import android.os.Handler
-import android.os.Looper
 import com.jhaiian.clint.browser.webview.ClintWebView
-import android.widget.Toast
 import com.jhaiian.clint.R
+import android.webkit.JavascriptInterface
+import com.jhaiian.clint.browser.home.isClintHomeUrl
+import com.jhaiian.clint.lucky.LuckyHandoff
+import com.jhaiian.clint.profiles.WebProfiles
+import com.jhaiian.clint.tabs.TabGroupColor
+import com.jhaiian.clint.tabs.suggestGroupName
+import java.lang.ref.WeakReference
+import java.util.WeakHashMap
+import org.json.JSONObject
+import com.jhaiian.clint.util.copyToClipboard
 
 private class LongPressHit {
     var gecko: ContextMenuInfo? = null
@@ -22,14 +26,14 @@ private class LongPressHit {
     var link = ""
 }
 
-private val longPressHits = java.util.WeakHashMap<ClintWebView, LongPressHit>()
+private val longPressHits = WeakHashMap<ClintWebView, LongPressHit>()
 private var lastLongPressResolvedAt = 0L
 
 class ImageHitBridge(activity: MainActivity, webView: ClintWebView) {
-    private val activityRef = java.lang.ref.WeakReference(activity)
-    private val webViewRef = java.lang.ref.WeakReference(webView)
+    private val activityRef = WeakReference(activity)
+    private val webViewRef = WeakReference(webView)
 
-    @android.webkit.JavascriptInterface
+    @JavascriptInterface
     fun report(image: String?, alt: String?, link: String?) {
         ClintGecko.main.post {
             val activity = activityRef.get() ?: return@post
@@ -107,7 +111,7 @@ private fun MainActivity.showImageLongPressFor(webView: ClintWebView, imageUrl: 
 
 private fun MainActivity.showTrackedLinkLongPressSheet(webView: ClintWebView, linkUrl: String, imageUrl: String = "", imageAlt: String = "") {
     webView.queryLinkText { raw ->
-        val result = raw?.let { runCatching { org.json.JSONObject(it) }.getOrNull() }
+        val result = raw?.let { runCatching { JSONObject(it) }.getOrNull() }
         val current = result?.optString("c").orEmpty()
         val original = result?.optString("h").orEmpty()
         val sameLink = current.isNotEmpty() && (current == linkUrl || original == linkUrl)
@@ -122,7 +126,14 @@ internal fun MainActivity.showLinkLongPressSheet(url: String, linkText: String, 
     uiState.linkLongPressRequest = LinkLongPressRequest(url, linkText, imageUrl, imageAlt)
 }
 
+private fun MainActivity.openInWebApp(url: String, isIncognito: Boolean = false): Boolean {
+    if (!isWebApp) return false
+    openNewTab(isIncognito = isIncognito, url = url, openerTabId = tabManager.activeTab?.id)
+    return true
+}
+
 internal fun MainActivity.handleLinkOpenInNewTab(url: String) {
+    if (openInWebApp(url)) return
     val sourceTab = tabManager.activeTab
     if (sourceTab?.isIncognito == true) {
         openNewTab(isIncognito = true, url = url, groupId = sourceTab.groupId)
@@ -132,25 +143,29 @@ internal fun MainActivity.handleLinkOpenInNewTab(url: String) {
 }
 
 internal fun MainActivity.handleLinkOpenIncognito(url: String) {
+    if (openInWebApp(url, isIncognito = true)) return
     openNewTab(isIncognito = true, url = url)
 }
 
 internal fun MainActivity.handleLinkOpenInNormalTab(url: String) {
+    if (openInWebApp(url)) return
     openNewTab(isIncognito = false, url = url, profileId = activeProfileId())
 }
 
 internal fun MainActivity.handleLinkOpenNewTabBackground(url: String) {
+    if (openInWebApp(url)) return
     openNewTabInBackground(url)
 }
 
 internal fun MainActivity.handleLinkOpenInNewTabInGroup(url: String) {
+    if (openInWebApp(url)) return
     val sourceTab = tabManager.activeTab
     val tab = openNewTabInBackground(url)
     if (sourceTab != null && tab.groupId == null) {
         val members = if (sourceTab.isPinned) listOf(tab.id) else listOf(sourceTab.id, tab.id)
         tabManager.createGroup(
-            com.jhaiian.clint.tabs.suggestGroupName(listOf(sourceTab.url, url)),
-            com.jhaiian.clint.tabs.TabGroupColor.next(tabManager.groups.map { it.color }),
+            suggestGroupName(listOf(sourceTab.url, url)),
+            TabGroupColor.next(tabManager.groups.map { it.color }),
             members
         )
     }
@@ -159,34 +174,36 @@ internal fun MainActivity.handleLinkOpenInNewTabInGroup(url: String) {
 
 internal fun MainActivity.handleLinkPreviewPage(url: String) {
     if (uiState.contentPreviewRequest != null) return
-    uiState.contentPreviewRequest = ContentPreviewRequest.forPage(url, isDesktopMode)
+    uiState.contentPreviewRequest = ContentPreviewRequest.forPage(url, desktopMode.enabled)
 }
 
 internal fun MainActivity.handleLinkCopyAddress(url: String) {
-    val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.link_copy_address), url))
-    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
-        Toast.makeText(this, getString(R.string.link_address_copied), Toast.LENGTH_SHORT).show()
-    }
+    copyToClipboard(getString(R.string.link_copy_address), url, getString(R.string.link_address_copied))
 }
 
 internal fun MainActivity.copyCurrentPageLink(fallback: String) {
     val url = tabManager.activeTab?.webView?.url
-        ?.takeUnless { it.isBlank() || com.jhaiian.clint.browser.home.isClintHomeUrl(it) }
+        ?.takeUnless { it.isBlank() || isClintHomeUrl(it) }
         ?: fallback.takeIf { it.isNotBlank() }
         ?: return
-    val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.address_bar_copy_link), url))
-    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
-        Toast.makeText(this, getString(R.string.address_bar_link_copied), Toast.LENGTH_SHORT).show()
-    }
+    copyToClipboard(getString(R.string.address_bar_copy_link), url, getString(R.string.address_bar_link_copied))
 }
 
 internal fun MainActivity.handleLinkCopyText(text: String) {
-    val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.link_copy_text), text))
-    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
-        Toast.makeText(this, getString(R.string.link_text_copied), Toast.LENGTH_SHORT).show()
+    copyToClipboard(getString(R.string.link_copy_text), text, getString(R.string.link_text_copied))
+}
+
+internal fun MainActivity.handleLinkPlayWithLucky(url: String, title: String) {
+    val webView = tabManager.activeTab?.webView
+    val userAgent = webView?.settings?.userAgentString ?: buildUserAgent()
+    val referer = webView?.url ?: ""
+    val name = title.takeIf { it.isNotBlank() && it != url }
+    if (webView == null) {
+        LuckyHandoff.playStream(this, url, name, userAgent, referer)
+        return
+    }
+    WebProfiles.cookieForAsync(webView, url) { cookies ->
+        LuckyHandoff.playStream(this, url, name, userAgent, referer, cookies)
     }
 }
 

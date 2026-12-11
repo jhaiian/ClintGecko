@@ -9,31 +9,32 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 
 internal fun tabItemKey(tabId: String): String = "tab:$tabId"
 internal fun groupHeaderKey(groupId: String): String = "group:$groupId"
 internal fun tabCardOriginKey(tabId: String): String = "card:$tabId"
 internal fun groupCardOriginKey(groupId: String): String = "groupCard:$groupId"
-internal fun groupChipKey(groupId: String): String = "chip:$groupId"
 internal fun groupFillerKey(groupId: String, slot: Int): String = "filler:$groupId:$slot"
 internal fun groupFooterKey(groupId: String): String = "footer:$groupId"
-internal fun groupBeforeKey(groupId: String): String = "before:$groupId"
-internal fun groupAfterKey(groupId: String): String = "after:$groupId"
-internal fun tabBeforeKey(tabId: String): String = "tabBefore:$tabId"
-internal fun tabAfterKey(tabId: String): String = "tabAfter:$tabId"
-internal fun tabMergeKey(tabId: String): String = "merge:$tabId"
-internal const val END_DROP_KEY = "drop:end"
 
-internal fun mergeTargetTabId(key: Any?): String? =
-    (key as? String)?.takeIf { it.startsWith("merge:") }?.removePrefix("merge:")
+internal sealed interface DropTarget {
+    data class IntoGroup(val groupId: String, val viaChip: Boolean = false) : DropTarget
+    data class BesideGroup(val groupId: String, val after: Boolean) : DropTarget
+    data class BesideTab(val tabId: String, val after: Boolean) : DropTarget
+    data class MergeWith(val tabId: String) : DropTarget
+    data object End : DropTarget
 
-internal fun dropTargetGroupId(key: Any?): String? {
-    val value = key as? String ?: return null
-    return when {
-        value.startsWith("group:") -> value.removePrefix("group:")
-        value.startsWith("chip:") -> value.removePrefix("chip:")
-        value.startsWith("filler:") -> value.removePrefix("filler:").substringBefore(':')
-        else -> null
+    fun flipped(): DropTarget = when (this) {
+        is BesideGroup -> copy(after = !after)
+        is BesideTab -> copy(after = !after)
+        else -> this
     }
 }
 
@@ -52,7 +53,7 @@ internal class TabDragState(private val gridState: LazyGridState) {
     var originSize: IntSize = IntSize.Zero
         private set
 
-    var hoverKey by mutableStateOf<Any?>(null)
+    var hoverTarget by mutableStateOf<DropTarget?>(null)
         private set
 
     var gridOriginInRoot: Offset = Offset.Zero
@@ -80,7 +81,7 @@ internal class TabDragState(private val gridState: LazyGridState) {
         originSize = info.size
         pointerStartInRoot = handleOrigins[handleKey]?.plus(touchOffset)
             ?: (gridOriginInRoot + originOffset + Offset(originSize.width / 2f, originSize.height / 2f))
-        hoverKey = null
+        hoverTarget = null
         return true
     }
 
@@ -94,79 +95,75 @@ internal class TabDragState(private val gridState: LazyGridState) {
                 inGrid.y >= candidate.offset.y && inGrid.y <= candidate.offset.y + candidate.size.height
         }
         if (draggingGroupId != null) {
-            hoverKey = if (item != null) refineGroupDragKey(item, inGrid) else endDropKey(inGrid)
+            hoverTarget = if (item != null) groupDragTarget(item, inGrid) else endTarget(inGrid)
             return
         }
-        hoverKey = chipBounds.entries.firstOrNull { it.value.contains(pointer) }?.let { groupChipKey(it.key) }
-            ?: if (item != null) refineItemKey(item, inGrid) else endDropKey(inGrid)
+        hoverTarget = chipBounds.entries.firstOrNull { it.value.contains(pointer) }?.let { DropTarget.IntoGroup(it.key, viaChip = true) }
+            ?: if (item != null) tabDragTarget(item, inGrid) else endTarget(inGrid)
     }
 
-    private fun refineGroupDragKey(item: LazyGridItemInfo, inGrid: Offset): Any? {
-        val key = item.key as? String ?: return item.key
+    private fun groupDragTarget(item: LazyGridItemInfo, inGrid: Offset): DropTarget? {
+        val key = item.key as? String ?: return null
         val xFraction = (inGrid.x - item.offset.x) / item.size.width.coerceAtLeast(1)
         val yFraction = (inGrid.y - item.offset.y) / item.size.height.coerceAtLeast(1)
         return when {
             key.startsWith("group:") -> {
                 val groupId = key.removePrefix("group:")
-                when {
-                    groupId == draggingGroupId -> key
-                    yFraction < 0.5f -> groupBeforeKey(groupId)
-                    else -> groupAfterKey(groupId)
-                }
+                if (groupId == draggingGroupId) null else DropTarget.BesideGroup(groupId, after = yFraction >= 0.5f)
             }
             key.startsWith("tab:") -> {
-                val tabId = key.removePrefix("tab:")
                 val fraction = if (columns > 1) xFraction else yFraction
-                if (fraction < 0.5f) tabBeforeKey(tabId) else tabAfterKey(tabId)
+                DropTarget.BesideTab(key.removePrefix("tab:"), after = fraction >= 0.5f)
             }
-            else -> key
+            else -> null
         }
     }
 
-    private fun refineItemKey(item: LazyGridItemInfo, inGrid: Offset): Any? {
-        val key = item.key as? String ?: return item.key
+    private fun tabDragTarget(item: LazyGridItemInfo, inGrid: Offset): DropTarget? {
+        val key = item.key as? String ?: return null
         return when {
             key.startsWith("group:") -> {
                 val groupId = key.removePrefix("group:")
                 val fraction = (inGrid.y - item.offset.y) / item.size.height.coerceAtLeast(1)
                 when {
-                    fraction < 0.35f -> groupBeforeKey(groupId)
-                    groupId in collapsedGroupIds && fraction > 0.65f -> groupAfterKey(groupId)
-                    else -> key
+                    fraction < 0.35f -> DropTarget.BesideGroup(groupId, after = false)
+                    groupId in collapsedGroupIds && fraction > 0.65f -> DropTarget.BesideGroup(groupId, after = true)
+                    else -> DropTarget.IntoGroup(groupId)
                 }
             }
-            key.startsWith("footer:") -> groupAfterKey(key.removePrefix("footer:"))
+            key.startsWith("filler:") -> DropTarget.IntoGroup(key.removePrefix("filler:").substringBefore(':'))
+            key.startsWith("footer:") -> DropTarget.BesideGroup(key.removePrefix("footer:"), after = true)
             key.startsWith("tab:") -> {
                 val tabId = key.removePrefix("tab:")
-                if (tabId == draggingId) return key
+                if (tabId == draggingId) return null
                 val fraction = if (columns > 1) {
                     (inGrid.x - item.offset.x) / item.size.width.coerceAtLeast(1)
                 } else {
                     (inGrid.y - item.offset.y) / item.size.height.coerceAtLeast(1)
                 }
                 when {
-                    !mergeEnabled -> if (fraction < 0.5f) tabBeforeKey(tabId) else tabAfterKey(tabId)
-                    fraction < 0.3f -> tabBeforeKey(tabId)
-                    fraction > 0.7f -> tabAfterKey(tabId)
-                    else -> tabMergeKey(tabId)
+                    !mergeEnabled -> DropTarget.BesideTab(tabId, after = fraction >= 0.5f)
+                    fraction < 0.3f -> DropTarget.BesideTab(tabId, after = false)
+                    fraction > 0.7f -> DropTarget.BesideTab(tabId, after = true)
+                    else -> DropTarget.MergeWith(tabId)
                 }
             }
-            else -> key
+            else -> null
         }
     }
 
-    private fun endDropKey(inGrid: Offset): Any? {
+    private fun endTarget(inGrid: Offset): DropTarget? {
         val info = gridState.layoutInfo
         val last = info.visibleItemsInfo.lastOrNull() ?: return null
         if (last.index != info.totalItemsCount - 1) return null
         val belowContent = inGrid.y > last.offset.y + last.size.height
         val besideLastItem = inGrid.y >= last.offset.y && inGrid.x > last.offset.x + last.size.width
-        return if (belowContent || besideLastItem) END_DROP_KEY else null
+        return if (belowContent || besideLastItem) DropTarget.End else null
     }
 
     fun autoScrollStep(edge: Float, maxStep: Float): Float {
         if (!active || edge <= 0f) return 0f
-        if ((hoverKey as? String)?.startsWith("chip:") == true) return 0f
+        if ((hoverTarget as? DropTarget.IntoGroup)?.viaChip == true) return 0f
         val y = (pointerStartInRoot + dragOffset - gridOriginInRoot).y
         val height = gridState.layoutInfo.viewportSize.height.toFloat()
         return when {
@@ -186,6 +183,47 @@ internal class TabDragState(private val gridState: LazyGridState) {
         draggingId = null
         draggingGroupId = null
         dragOffset = Offset.Zero
-        hoverKey = null
+        hoverTarget = null
     }
 }
+
+internal fun Modifier.longPressDrag(
+    dragState: TabDragState,
+    haptic: HapticFeedback,
+    originKey: String,
+    isLifted: () -> Boolean,
+    onLift: (Offset) -> Unit,
+    onMove: () -> Unit,
+    onDrop: () -> Unit,
+    onLongPress: () -> Unit,
+    onCancel: () -> Unit
+): Modifier = onGloballyPositioned { dragState.handleOrigins[originKey] = it.positionInRoot() }
+    .pointerInput(originKey) {
+        var touchStart = Offset.Zero
+        var pending = Offset.Zero
+        detectDragGesturesAfterLongPress(
+            onDragStart = { offset ->
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                touchStart = offset
+                pending = Offset.Zero
+            },
+            onDrag = { change, amount ->
+                change.consume()
+                if (isLifted()) {
+                    dragState.drag(amount)
+                    onMove()
+                } else {
+                    pending += amount
+                    if (pending.getDistance() > viewConfiguration.touchSlop) {
+                        onLift(touchStart)
+                        if (isLifted()) {
+                            dragState.drag(pending)
+                            onMove()
+                        }
+                    }
+                }
+            },
+            onDragEnd = { if (isLifted()) onDrop() else onLongPress() },
+            onDragCancel = { if (isLifted()) onCancel() }
+        )
+    }

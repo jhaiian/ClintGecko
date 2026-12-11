@@ -3,6 +3,7 @@ package com.jhaiian.clint.tabs
 import androidx.annotation.StringRes
 import com.jhaiian.clint.R
 import java.util.UUID
+import android.net.Uri
 
 data class TabGroup(
     val id: String = newTabGroupId(),
@@ -16,7 +17,7 @@ fun newTabGroupId(): String = "g" + UUID.randomUUID().toString().replace("-", ""
 
 internal fun suggestGroupName(urls: List<String>): String {
     val hosts = urls.mapNotNull { url ->
-        runCatching { android.net.Uri.parse(url).host }.getOrNull()?.removePrefix("www.")?.takeIf { it.isNotBlank() }
+        runCatching { Uri.parse(url).host }.getOrNull()?.removePrefix("www.")?.takeIf { it.isNotBlank() }
     }
     if (hosts.isEmpty() || hosts.size != urls.size || hosts.distinct().size != 1) return ""
     return hosts.first().take(TAB_GROUP_NAME_MAX_LENGTH)

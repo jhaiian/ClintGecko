@@ -1,5 +1,6 @@
 package com.jhaiian.clint.tabs
 
+import com.jhaiian.clint.ui.ClintDropdownMenu
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animate
@@ -14,7 +15,6 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -42,13 +42,10 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DragIndicator
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PushPin
-import androidx.compose.material3.DropdownMenu
 import com.jhaiian.clint.ui.listscreen.ListMenuItem
-import com.jhaiian.clint.ui.listscreen.PopupShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -91,6 +88,17 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.sign
+import android.net.Uri
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.preference.PreferenceManager
+import com.jhaiian.clint.browser.home.isClintHomeUrl
+import com.jhaiian.clint.profiles.BrowserProfile
+import com.jhaiian.clint.profiles.ProfileRepository
+import com.jhaiian.clint.profiles.WebProfiles
+import com.jhaiian.clint.ui.SharpFavicon
+import com.jhaiian.clint.util.PREF_STRIP_URL_SCHEME
+import com.jhaiian.clint.util.stripUrlForDisplay
 
 private val IncognitoCardBackground = Color(0xFF2A2A31)
 private val IncognitoOnCard = Color(0xFFEDEDF2)
@@ -321,22 +329,22 @@ internal fun TabMenuListRow(
     val rowBg = if (preview.isIncognito) IncognitoCardBackground else colors.cardBackground
     val onRow = if (preview.isIncognito) IncognitoOnCard else colors.onSurface
     val onRowSecondary = if (preview.isIncognito) IncognitoOnCardSecondary else colors.secondaryText
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val stripUrlScheme = remember {
         runCatching {
-            androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
-                .getBoolean(com.jhaiian.clint.util.PREF_STRIP_URL_SCHEME, true)
+            PreferenceManager.getDefaultSharedPreferences(context)
+                .getBoolean(PREF_STRIP_URL_SCHEME, true)
         }.getOrDefault(true)
     }
     val host = remember(preview.url, stripUrlScheme) {
         if (stripUrlScheme) {
             if (preview.url.startsWith("http://", true) || preview.url.startsWith("https://", true)) {
-                com.jhaiian.clint.util.stripUrlForDisplay(preview.url)
+                stripUrlForDisplay(preview.url)
             } else {
-                runCatching { android.net.Uri.parse(preview.url).host }.getOrNull().orEmpty()
+                runCatching { Uri.parse(preview.url).host }.getOrNull().orEmpty()
             }
         } else {
-            preview.url.takeUnless { com.jhaiian.clint.browser.home.isClintHomeUrl(it) }.orEmpty()
+            preview.url.takeUnless { isClintHomeUrl(it) }.orEmpty()
         }
     }
     val shape = RoundedCornerShape(14.dp)
@@ -465,7 +473,6 @@ private fun TabPinMenuButton(
     buttonSize: Dp,
     iconSize: Dp
 ) {
-    val colors = LocalClintColors.current
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }, modifier = Modifier.size(buttonSize)) {
@@ -476,12 +483,9 @@ private fun TabPinMenuButton(
                 modifier = Modifier.size(iconSize)
             )
         }
-        DropdownMenu(
+        ClintDropdownMenu(
             expanded = expanded,
-            onDismissRequest = { expanded = false },
-            shape = PopupShape,
-            containerColor = colors.popupBackground,
-            border = BorderStroke(1.dp, colors.popupStroke)
+            onDismissRequest = { expanded = false }
         ) {
             ListMenuItem(
                 if (pinned) Icons.Outlined.PushPin else Icons.Rounded.PushPin,
@@ -554,11 +558,11 @@ internal fun SwipeToCloseContainer(
 }
 
 @Composable
-private fun rememberTabProfile(preview: TabPreview): com.jhaiian.clint.profiles.BrowserProfile? {
+private fun rememberTabProfile(preview: TabPreview): BrowserProfile? {
     val appContext = LocalContext.current
     return remember(preview.profileId) {
-        if (preview.profileId == com.jhaiian.clint.profiles.WebProfiles.DEFAULT_ID) null
-        else com.jhaiian.clint.profiles.ProfileRepository.get(appContext, preview.profileId)
+        if (preview.profileId == WebProfiles.DEFAULT_ID) null
+        else ProfileRepository.get(appContext, preview.profileId)
     }
 }
 
@@ -622,14 +626,14 @@ internal fun TabMenuSectionHeader(isIncognitoSection: Boolean, modifier: Modifie
 }
 
 @Composable
-internal fun NewTabButton(text: String, iconRes: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun NewTabButton(text: String, iconRes: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val colors = LocalClintColors.current
     Button(
         onClick = onClick,
         modifier = modifier.height(44.dp),
         shape = RoundedCornerShape(22.dp),
         colors = ButtonDefaults.buttonColors(containerColor = colors.buttonBackground, contentColor = colors.buttonTextColor),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)
+        contentPadding = PaddingValues(horizontal = 12.dp)
     ) {
         Icon(iconRes, contentDescription = null, tint = colors.buttonIconTint, modifier = Modifier.size(18.dp))
         Text(text, fontSize = 13.sp, color = colors.buttonTextColor, modifier = Modifier.padding(start = 8.dp))
@@ -641,19 +645,15 @@ internal fun rememberTabFavicon(tab: TabPreview): Bitmap? {
     val context = LocalContext.current
     var bitmap by remember(tab.url, tab.isIncognito) { mutableStateOf<Bitmap?>(null) }
     var sharp by remember(tab.url, tab.isIncognito) {
-        mutableStateOf(if (tab.isIncognito) null else com.jhaiian.clint.ui.SharpFavicon.cached(tab.url))
+        mutableStateOf(if (tab.isIncognito) null else SharpFavicon.cached(tab.url))
     }
     LaunchedEffect(tab.url, tab.isIncognito) {
         val faviconUrl = FaviconCache.faviconUrlFor(tab.url)
         if (faviconUrl.isEmpty()) return@LaunchedEffect
-        if (tab.isIncognito) {
-            FaviconCache.loadMemoryOnly(context, faviconUrl) { bmp -> bitmap = bmp }
-        } else {
-            FaviconCache.load(context, faviconUrl) { bmp -> bitmap = bmp }
-        }
+        FaviconCache.load(context, faviconUrl, incognito = tab.isIncognito) { bmp -> bitmap = bmp }
     }
     LaunchedEffect(tab.url, tab.isIncognito) {
-        if (!tab.isIncognito && sharp == null) sharp = com.jhaiian.clint.ui.SharpFavicon.load(context, tab.url)
+        if (!tab.isIncognito && sharp == null) sharp = SharpFavicon.load(context, tab.url)
     }
-    return com.jhaiian.clint.ui.SharpFavicon.pick(bitmap, sharp)
+    return SharpFavicon.pick(bitmap, sharp)
 }

@@ -3,13 +3,12 @@ package com.jhaiian.clint.downloads
 import android.content.Context
 import android.net.wifi.WifiManager
 import android.os.Build
+import com.jhaiian.clint.util.ignoreErrors
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 internal object DownloadWifiLock {
-
-    private val TRANSFERRING = setOf(DownloadStatus.CONNECTING, DownloadStatus.DOWNLOADING)
 
     @Volatile
     private var started = false
@@ -24,10 +23,10 @@ internal object DownloadWifiLock {
         }.getOrNull() ?: return
         ClintDownloadManager.applicationScope.launch {
             ClintDownloadManager.downloadsFlow
-                .map { list -> list.any { it.status in TRANSFERRING } }
+                .map { list -> list.any { it.status in DownloadStatus.ON_NETWORK && it.status != DownloadStatus.RETRYING } }
                 .distinctUntilChanged()
                 .collect { transferring ->
-                    runCatching {
+                    ignoreErrors {
                         if (transferring && !lock.isHeld) lock.acquire()
                         if (!transferring && lock.isHeld) lock.release()
                     }

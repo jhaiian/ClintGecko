@@ -9,6 +9,7 @@ import android.graphics.PaintFlagsDrawFilter
 import android.os.Build
 import android.util.LruCache
 import com.jhaiian.clint.browser.webview.ClintWebView
+import com.jhaiian.clint.util.ignoreErrors
 import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.ConcurrentHashMap
@@ -44,7 +45,7 @@ object TabThumbnailCache {
         val height = source.height
         if (width <= 0 || height <= 0) return
         val scale = (MAX_DIMENSION_PX.toFloat() / maxOf(width, height)).coerceAtMost(1f)
-        runCatching {
+        ignoreErrors {
             val bitmap = if (scale < 1f) {
                 Bitmap.createScaledBitmap(
                     source,
@@ -87,7 +88,7 @@ object TabThumbnailCache {
     fun pruneDisk(context: Context, keepTabIds: Set<String>) {
         val appContext = context.applicationContext
         ioExecutor.execute {
-            runCatching {
+            ignoreErrors {
                 diskDir(appContext).listFiles()?.forEach { file ->
                     if (file.nameWithoutExtension !in keepTabIds) file.delete()
                 }
@@ -118,7 +119,7 @@ object TabThumbnailCache {
 
     @Suppress("DEPRECATION")
     private fun writeToDisk(context: Context, tabId: String, bitmap: Bitmap) {
-        runCatching {
+        ignoreErrors {
             val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 Bitmap.CompressFormat.WEBP_LOSSY
             } else {

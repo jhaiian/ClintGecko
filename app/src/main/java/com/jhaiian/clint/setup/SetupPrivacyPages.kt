@@ -1,5 +1,6 @@
 package com.jhaiian.clint.setup
 
+import com.jhaiian.clint.ui.DefaultChip
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState

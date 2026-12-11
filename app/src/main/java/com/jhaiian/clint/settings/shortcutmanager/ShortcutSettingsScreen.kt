@@ -1,7 +1,7 @@
 package com.jhaiian.clint.settings.shortcutmanager
 
 import android.graphics.Bitmap
-import androidx.compose.foundation.Image
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -20,12 +20,15 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -35,12 +38,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import com.jhaiian.clint.profiles.ShortcutProfileField
 import com.jhaiian.clint.profiles.shortcutProfileFieldVisible
@@ -55,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
 import com.jhaiian.clint.settings.common.SettingsRow
 import com.jhaiian.clint.settings.common.SettingsSection
+import com.jhaiian.clint.shortcuts.ShortcutIconImage
 import com.jhaiian.clint.shortcuts.ShortcutIconStore
 import com.jhaiian.clint.ui.AdaptiveWidthContainer
 import com.jhaiian.clint.ui.ClintOutlinedTextField
@@ -67,8 +72,6 @@ import kotlinx.coroutines.withContext
 fun ShortcutSettingsScreen(
     state: ShortcutSettingsUiState,
     maxContentWidth: Dp?,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onExit: () -> Unit,
     onPickIcon: () -> Unit,
     onSave: () -> Unit
@@ -78,7 +81,8 @@ fun ShortcutSettingsScreen(
     val storedIcon by produceState<Bitmap?>(initialValue = null, state.shortcut.iconPath) {
         value = withContext(Dispatchers.IO) { ShortcutIconStore.load(state.shortcut.iconPath) }
     }
-    val displayedIcon = state.customIcon ?: storedIcon
+    val displayedIcon = rememberShortcutIcon(state, storedIcon)
+    var iconEditorOpen by rememberSaveable { mutableStateOf(false) }
 
     Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
@@ -127,24 +131,23 @@ fun ShortcutSettingsScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(64.dp)
-                                        .clip(CircleShape)
-                                        .background(colors.surfaceVariant)
-                                        .clickable(onClick = onPickIcon),
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .clickable { iconEditorOpen = true },
                                     contentAlignment = Alignment.Center
                                 ) {
                                     if (displayedIcon != null) {
-                                        Image(
-                                            bitmap = displayedIcon.asImageBitmap(),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(64.dp).clip(CircleShape),
-                                            contentScale = ContentScale.Crop
-                                        )
+                                        ShortcutIconImage(displayedIcon, 64.dp)
                                     } else {
-                                        Icon(Icons.Filled.Public, contentDescription = null, tint = colors.iconTint)
+                                        Box(
+                                            Modifier.size(64.dp).clip(CircleShape).background(colors.surfaceVariant),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(Icons.Filled.Public, contentDescription = null, tint = colors.iconTint)
+                                        }
                                     }
                                     Box(
                                         modifier = Modifier
-                                            .align(Alignment.BottomEnd)
+                                            .align(Alignment.TopEnd)
                                             .size(22.dp)
                                             .clip(CircleShape)
                                             .background(colors.primary),
@@ -152,7 +155,7 @@ fun ShortcutSettingsScreen(
                                     ) {
                                         Icon(
                                             Icons.Filled.Edit,
-                                            contentDescription = stringResource(R.string.create_shortcut_change_icon),
+                                            contentDescription = stringResource(R.string.shortcut_icon_editor_title),
                                             tint = colors.onPrimary,
                                             modifier = Modifier.size(13.dp)
                                         )
@@ -189,10 +192,49 @@ fun ShortcutSettingsScreen(
                                 onClick = { state.frameless = !state.frameless },
                                 trailing = { ClintSwitch(checked = state.frameless) }
                             )
+                            AnimatedVisibility(visible = state.frameless) {
+                                Column {
+                                    SettingsRow(
+                                        icon = Icons.Filled.Layers,
+                                        title = stringResource(R.string.shortcut_separate_app_title),
+                                        summary = stringResource(R.string.shortcut_separate_app_summary),
+                                        colors = colors,
+                                        onClick = { state.separateApp = !state.separateApp },
+                                        trailing = { ClintSwitch(checked = state.separateApp) }
+                                    )
+                                    SettingsRow(
+                                        icon = Icons.Filled.Link,
+                                        title = stringResource(R.string.shortcut_link_scope_title),
+                                        summary = stringResource(R.string.shortcut_link_scope_summary),
+                                        colors = colors,
+                                        onClick = { state.linkScope = !state.linkScope },
+                                        trailing = { ClintSwitch(checked = state.linkScope) }
+                                    )
+                                }
+                            }
+                        }
+                        ShortcutOverridesSection(state)
+                        SettingsSection(colors.cardBackground, bottomSpacing = 12.dp) {
+                            ClintOutlinedTextField(
+                                value = state.shareUrl,
+                                onValueChange = { state.shareUrl = it },
+                                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                label = { Text(stringResource(R.string.shortcut_share_url)) },
+                                placeholder = { Text(stringResource(R.string.shortcut_share_url_placeholder)) },
+                                singleLine = true,
+                                isError = !state.isShareUrlValid,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                                supportingText = {
+                                    Text(
+                                        stringResource(if (state.isShareUrlValid) R.string.shortcut_share_url_summary else R.string.shortcut_share_url_invalid),
+                                        color = if (state.isShareUrlValid) colors.secondaryText else colors.colorError
+                                    )
+                                }
+                            )
                         }
                         if (shortcutProfileFieldVisible(context, state.profileId)) {
                             SettingsSection(colors.cardBackground, bottomSpacing = 12.dp) {
-                                ShortcutProfileField(state.profileId, hideStatusBar, hideSystemNavigation) { state.profileId = it }
+                                ShortcutProfileField(state.profileId) { state.profileId = it }
                             }
                         }
                         Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
@@ -200,5 +242,13 @@ fun ShortcutSettingsScreen(
                 }
             }
         }
+    }
+    if (iconEditorOpen) {
+        ShortcutIconEditorDialog(
+            state = state,
+            storedIcon = storedIcon,
+            onPickIcon = onPickIcon,
+            onDismiss = { iconEditorOpen = false }
+        )
     }
 }

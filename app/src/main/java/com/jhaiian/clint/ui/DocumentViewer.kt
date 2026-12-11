@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.os.Handler
 import android.os.Looper
-import androidx.preference.PreferenceManager
 import com.jhaiian.clint.ui.theme.ClintComposeTheme
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -39,18 +38,13 @@ object DocumentViewer {
 
     fun show(context: Context, title: String, url: String) {
         val host = context.findActivity() as? OverlayHostActivity ?: return
-        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        val theme = prefs.getString("app_theme", "system") ?: "system"
-        val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
-        val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
         val state = DocumentViewerUiState()
 
         host.overlayContent = {
-            ClintComposeTheme(theme = theme) {
+            ClintComposeTheme {
                 DocumentViewerDialog(
                     title = title,
                     state = state,
-                    hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                     onDismiss = { host.overlayContent = null }
                 )
             }

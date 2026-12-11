@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
 import com.jhaiian.clint.util.formatFileSize
+import com.jhaiian.clint.util.ignoreErrors
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -16,6 +17,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.ConcurrentHashMap
+import com.jhaiian.clint.util.get
 
 object DownloadLog {
 
@@ -53,10 +55,10 @@ object DownloadLog {
         val ctx = context.applicationContext
         appContext = ctx
         val prefs = PreferenceManager.getDefaultSharedPreferences(ctx)
-        enabled = prefs.getBoolean(DownloadSettingsKeys.PREF_DOWNLOAD_LOG, DownloadSettingsKeys.DEFAULT_DOWNLOAD_LOG)
+        enabled = prefs[DownloadSettingsKeys.DOWNLOAD_LOG]
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { p, key ->
-            if (key == DownloadSettingsKeys.PREF_DOWNLOAD_LOG) {
-                setEnabled(p.getBoolean(DownloadSettingsKeys.PREF_DOWNLOAD_LOG, DownloadSettingsKeys.DEFAULT_DOWNLOAD_LOG))
+            if (key == DownloadSettingsKeys.DOWNLOAD_LOG.key) {
+                setEnabled(p[DownloadSettingsKeys.DOWNLOAD_LOG])
             }
         }
         prefListener = listener
@@ -151,7 +153,7 @@ object DownloadLog {
         return withContext(Dispatchers.IO) {
             val lines = ArrayDeque<String>()
             files(context, id).filter { it.exists() }.forEach { file ->
-                runCatching {
+                ignoreErrors {
                     file.forEachLine { line ->
                         lines.addLast(line)
                         if (lines.size > VIEW_LINE_LIMIT) lines.removeFirst()
@@ -236,12 +238,14 @@ object DownloadLog {
             val detail = when (after.status) {
                 DownloadStatus.RETRYING -> "attempt ${after.retryAttempt}, next try in ${after.retryDelaySec}s \u00B7 ${after.errorMessage ?: "no error message"}"
                 DownloadStatus.FAILED -> after.errorMessage ?: "unknown error"
-                DownloadStatus.PAUSED -> listOfNotNull(
-                    "waiting for network".takeIf { after.waitingForNetwork },
-                    "waiting for Wi-Fi".takeIf { after.waitingForUnmetered },
-                    "waiting for schedule window".takeIf { after.waitingForSchedule },
-                    formatTime(after.scheduledStartAtMillis)?.let { "scheduled for $it" }.takeIf { after.waitingForCustomSchedule }
-                ).joinToString(", ").ifBlank { "paused" } + " \u00B7 " + progressText(after)
+                DownloadStatus.PAUSED -> when (after.wait) {
+                    DownloadWait.NETWORK -> "waiting for network"
+                    DownloadWait.UNMETERED -> "waiting for Wi-Fi"
+                    DownloadWait.SCHEDULE -> "waiting for schedule window"
+                    DownloadWait.CUSTOM_SCHEDULE -> formatTime(after.scheduledStartAtMillis)?.let { "scheduled for $it" } ?: "paused"
+                    DownloadWait.SYSTEM -> "paused by the system"
+                    DownloadWait.NONE -> "paused"
+                } + " \u00B7 " + progressText(after)
                 else -> progressText(after)
             }
             val level = when (after.status) {
@@ -337,7 +341,7 @@ object DownloadLog {
                     is Clear -> {
                         writePending(dir, globalFile, pending)
                         val clearId = current.id
-                        runCatching { files(context, clearId).forEach { it.delete() } }
+                        ignoreErrors { files(context, clearId).forEach { it.delete() } }
                         current.done?.complete(Unit)
                     }
                 }
@@ -350,7 +354,7 @@ object DownloadLog {
 
     private fun writePending(dir: File, globalFile: File, pending: MutableMap<File, StringBuilder>) {
         if (pending.isEmpty()) return
-        runCatching {
+        ignoreErrors {
             dir.mkdirs()
             pending.forEach { (file, text) ->
                 val limit = if (file == globalFile) MAX_GLOBAL_BYTES else MAX_ITEM_BYTES

@@ -16,9 +16,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import androidx.compose.ui.graphics.vector.ImageVector
 
 @Composable
-internal fun ActionSheetRow(iconRes: androidx.compose.ui.graphics.vector.ImageVector, text: String, onClick: () -> Unit) {
+internal fun ActionSheetRow(iconRes: ImageVector, text: String, onClick: () -> Unit) {
     val colors = LocalClintColors.current
     Row(
         Modifier.fillMaxWidth().height(52.dp).clickable(onClick = onClick).padding(horizontal = 16.dp),

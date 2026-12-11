@@ -51,8 +51,6 @@ private fun colorHexDigits(color: Color): String =
 @Composable
 fun ClintColorPickerDialog(
     initial: Color,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onDismiss: () -> Unit,
     onPicked: (Color) -> Unit
 ) {
@@ -89,8 +87,6 @@ fun ClintColorPickerDialog(
     }
 
     ClintPickerDialogShell(
-        hideStatusBar = hideStatusBar,
-        hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         onConfirm = {
             onPicked(exactColor ?: selected.copy(alpha = 1f))

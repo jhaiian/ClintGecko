@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import androidx.compose.ui.graphics.vector.ImageVector
 
 private val tilePalette = listOf(
     Color(0xFF5C6BC0), Color(0xFF26A69A), Color(0xFFEF6C00), Color(0xFFAB47BC),
@@ -163,7 +164,7 @@ fun permissionText(permission: String): String {
 
 @Composable
 fun PermissionLine(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     text: String,
     risk: ExtensionRisk,
     modifier: Modifier = Modifier,
@@ -241,7 +242,7 @@ fun DataCollectionLines(keys: List<String>) {
     keys.forEach { key ->
         val res = ExtensionPermissions.dataLabelRes(key)
         PermissionLine(
-            icon = androidx.compose.material.icons.Icons.Filled.Public,
+            icon = Icons.Filled.Public,
             text = if (res != null) stringResource(res) else stringResource(R.string.ext_perm_unknown, key),
             risk = ExtensionRisk.MEDIUM
         )

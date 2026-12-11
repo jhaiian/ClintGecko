@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
 import com.jhaiian.clint.settings.common.SettingsPickerOptionBottomSpacing
 import com.jhaiian.clint.settings.common.SettingsPickerOptionContentPadding
-import com.jhaiian.clint.setup.SelectableCard
+import com.jhaiian.clint.ui.SelectableCard
 import com.jhaiian.clint.ui.ClintDialog
 import com.jhaiian.clint.ui.ClintRadioButton
 import com.jhaiian.clint.ui.theme.LocalClintColors
@@ -39,16 +39,12 @@ private fun colorFilterDescriptionRes(value: String): Int = when (value) {
 @Composable
 fun WebsiteColorFilterDialog(
     current: String,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
     val colors = LocalClintColors.current
     ClintDialog(
         title = stringResource(R.string.accessibility_color_filter_title),
-        hideStatusBar = hideStatusBar,
-        hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss
     ) {
         AccessibilityPrefs.COLOR_FILTERS.forEach { value ->

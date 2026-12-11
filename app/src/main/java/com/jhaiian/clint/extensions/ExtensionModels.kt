@@ -40,6 +40,8 @@ class ExtensionInfo(
         get() = status != ExtensionStatus.BLOCKED && status != ExtensionStatus.INCOMPATIBLE
 
     companion object {
+        fun isOnlyAppDisabled(flags: Int): Boolean = flags == WebExtension.DisabledFlags.APP
+
         fun from(ext: WebExtension): ExtensionInfo {
             val meta = ext.metaData
             val flags = meta.disabledFlags
@@ -49,7 +51,7 @@ class ExtensionInfo(
                 flags and WebExtension.DisabledFlags.SOFT_BLOCKLIST != 0 -> ExtensionStatus.SOFT_BLOCKED
                 flags and WebExtension.DisabledFlags.APP_VERSION != 0 -> ExtensionStatus.INCOMPATIBLE
                 flags and WebExtension.DisabledFlags.SIGNATURE != 0 -> ExtensionStatus.UNSIGNED
-                meta.enabled -> ExtensionStatus.ON
+                meta.enabled || isOnlyAppDisabled(flags) -> ExtensionStatus.ON
                 else -> ExtensionStatus.OFF
             }
             fun arr(a: Array<String>?): List<String> = a?.toList().orEmpty()
@@ -64,7 +66,7 @@ class ExtensionInfo(
                 amoUrl = meta.amoListingUrl?.takeIf { it.startsWith("http") },
                 optionsUrl = meta.optionsPageUrl?.takeIf { it.isNotBlank() },
                 updateDate = meta.updateDate?.takeIf { it.isNotBlank() },
-                enabled = meta.enabled,
+                enabled = meta.enabled || isOnlyAppDisabled(flags),
                 allowedInPrivate = meta.allowedInPrivateBrowsing,
                 status = status,
                 signedState = meta.signedState,

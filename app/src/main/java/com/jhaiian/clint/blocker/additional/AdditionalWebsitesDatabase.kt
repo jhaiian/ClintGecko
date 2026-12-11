@@ -42,18 +42,6 @@ class AdditionalWebsitesDatabase(context: Context) :
         return result
     }
 
-    fun add(host: String): Boolean {
-        val values = ContentValues().apply {
-            put("host", host)
-            put("createdAt", System.currentTimeMillis())
-        }
-        return try {
-            writableDatabase.insertOrThrow(TABLE, null, values) != -1L
-        } catch (_: SQLiteConstraintException) {
-            false
-        }
-    }
-
     fun addAll(hosts: List<String>): Int {
         if (hosts.isEmpty()) return 0
         val db = writableDatabase
@@ -70,7 +58,6 @@ class AdditionalWebsitesDatabase(context: Context) :
                 try {
                     if (db.insertOrThrow(TABLE, null, values) != -1L) inserted++
                 } catch (_: SQLiteConstraintException) {
-                    // duplicate host already stored, skip
                 }
             }
             db.setTransactionSuccessful()
@@ -78,10 +65,6 @@ class AdditionalWebsitesDatabase(context: Context) :
             db.endTransaction()
         }
         return inserted
-    }
-
-    fun remove(id: Long) {
-        writableDatabase.delete(TABLE, "id = ?", arrayOf(id.toString()))
     }
 
     fun removeAll(ids: Set<Long>) {

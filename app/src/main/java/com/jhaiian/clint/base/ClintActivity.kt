@@ -1,10 +1,12 @@
 package com.jhaiian.clint.base
 
+import com.jhaiian.clint.ui.theme.SurfaceIntensity
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -14,43 +16,62 @@ import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.FrameLayout
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.ui.graphics.toArgb
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.app.ClintApplication
+import com.jhaiian.clint.ui.SystemBars
 import com.jhaiian.clint.ui.ThemeRevealHolder
 import com.jhaiian.clint.ui.ThemeRevealOverlay
 import com.jhaiian.clint.ui.theme.ThemeMode
 import com.jhaiian.clint.customtheme.CUSTOM_THEME_REVISION_PREF
+import com.jhaiian.clint.customtheme.ThemeChrome
 import com.jhaiian.clint.customtheme.resolveThemeChrome
 import com.jhaiian.clint.util.LocaleHelper
 import kotlin.math.hypot
 import kotlin.math.max
+import com.jhaiian.clint.ui.theme.AppearancePrefs
+import com.jhaiian.clint.ui.theme.isBuiltInAccent
+import com.jhaiian.clint.util.get
+import com.jhaiian.clint.util.set
+import android.app.Dialog
+import android.graphics.Color
+import android.view.ViewGroup
 
 abstract class ClintActivity : AppCompatActivity() {
 
     private var appliedTheme: String? = null
     private var appliedAccent: String? = null
-    private var appliedIntensity: String? = null
+    private var appliedIntensity: SurfaceIntensity? = null
     private var appliedLanguage: String? = null
     private var appliedCustomRevision = 0L
     private var appliedSystemDark = false
 
-    private var storagePermissionCallback: ((Boolean) -> Unit)? = null
+    private class SystemPermissionRequest(val permissions: Array<String>, val onResult: (Boolean) -> Unit)
 
-    private val legacyStoragePermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        val callback = storagePermissionCallback
-        storagePermissionCallback = null
-        callback?.invoke(granted)
+    private val systemPermissionQueue = ArrayDeque<SystemPermissionRequest>()
+
+    private val systemPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        systemPermissionQueue.removeFirstOrNull()?.onResult?.invoke(results.values.any { it })
+        launchNextSystemPermissionRequest()
+    }
+
+    private fun launchNextSystemPermissionRequest() {
+        systemPermissionQueue.firstOrNull()?.let { systemPermissionLauncher.launch(it.permissions) }
+    }
+
+    fun isSystemPermissionGranted(permission: String): Boolean =
+        ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+
+    fun requestSystemPermission(vararg permissions: String, onResult: (Boolean) -> Unit) {
+        systemPermissionQueue.addLast(SystemPermissionRequest(arrayOf(*permissions), onResult))
+        if (systemPermissionQueue.size == 1) launchNextSystemPermissionRequest()
     }
 
     fun requestLegacyStoragePermission(onResult: (Boolean) -> Unit) {
-        storagePermissionCallback = onResult
-        legacyStoragePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        requestSystemPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE, onResult = onResult)
     }
 
     override fun attachBaseContext(newBase: Context) {
@@ -59,9 +80,9 @@ abstract class ClintActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        appliedTheme = prefs.getString("app_theme", "system") ?: "system"
-        appliedAccent = prefs.getString("accent_color", "material_you") ?: "material_you"
-        appliedIntensity = prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint"
+        appliedTheme = prefs[AppearancePrefs.THEME]
+        appliedAccent = prefs[AppearancePrefs.ACCENT]
+        appliedIntensity = prefs[AppearancePrefs.INTENSITY]
         appliedLanguage = prefs.getString(LocaleHelper.PREF_APP_LANGUAGE, LocaleHelper.LANGUAGE_SYSTEM) ?: LocaleHelper.LANGUAGE_SYSTEM
         appliedCustomRevision = prefs.getLong(CUSTOM_THEME_REVISION_PREF, 0L)
         appliedSystemDark = ThemeMode.isSystemDark()
@@ -92,9 +113,9 @@ abstract class ClintActivity : AppCompatActivity() {
         super.onResume()
         openDialogCount = 0
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        val currentTheme = prefs.getString("app_theme", "system") ?: "system"
-        val currentAccent = prefs.getString("accent_color", "material_you") ?: "material_you"
-        val currentIntensity = prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint"
+        val currentTheme = prefs[AppearancePrefs.THEME]
+        val currentAccent = prefs[AppearancePrefs.ACCENT]
+        val currentIntensity = prefs[AppearancePrefs.INTENSITY]
         val currentLanguage = prefs.getString(LocaleHelper.PREF_APP_LANGUAGE, LocaleHelper.LANGUAGE_SYSTEM) ?: LocaleHelper.LANGUAGE_SYSTEM
         val currentRevision = prefs.getLong(CUSTOM_THEME_REVISION_PREF, 0L)
         if (currentTheme != appliedTheme || currentAccent != appliedAccent || currentIntensity != appliedIntensity || currentRevision != appliedCustomRevision || currentLanguage != appliedLanguage) {
@@ -111,16 +132,22 @@ abstract class ClintActivity : AppCompatActivity() {
         }
     }
 
+    protected open fun adjustWindowChrome(chrome: ThemeChrome): ThemeChrome = chrome
+
+    fun refreshWindowChrome() {
+        applyWindowChrome()
+    }
+
     @Suppress("DEPRECATION")
     private fun applyWindowChrome() {
         val theme = appliedTheme ?: "system"
         val accent = appliedAccent ?: "material_you"
-        val intensity = appliedIntensity ?: "soft_tint"
+        val intensity = appliedIntensity ?: SurfaceIntensity.SOFT_TINT
         if (translucentWindow) {
-            window.setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
+            window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             return
         }
-        val chrome = resolveThemeChrome(this, theme, accent, intensity)
+        val chrome = adjustWindowChrome(resolveThemeChrome(this, theme, accent, intensity))
         window.setBackgroundDrawable(ColorDrawable(chrome.background))
         window.statusBarColor = chrome.statusBar
         window.navigationBarColor = chrome.navigationBar
@@ -131,10 +158,10 @@ abstract class ClintActivity : AppCompatActivity() {
 
     fun captureAndRecreate(newTheme: String) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        val current = prefs.getString("app_theme", "system") ?: "system"
+        val current = prefs[AppearancePrefs.THEME]
         if (current == newTheme) return
         captureScreenBitmap()
-        prefs.edit().putString("app_theme", newTheme).commit()
+        prefs.edit().putString(AppearancePrefs.THEME.key, newTheme).commit()
         (application as? ClintApplication)?.applyNightMode()
         window.setWindowAnimations(0)
         recreate()
@@ -142,24 +169,24 @@ abstract class ClintActivity : AppCompatActivity() {
 
     fun captureAndApplyAccentColor(newAccent: String) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        val current = prefs.getString("accent_color", "material_you") ?: "material_you"
+        val current = prefs[AppearancePrefs.ACCENT]
         if (current == newAccent) return
-        val currentIntensity = prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint"
-        if (currentIntensity == "strong_tint" && newAccent != "purple" && newAccent != "deep_purple" && newAccent != "royal_purple" && newAccent != "amethyst" && newAccent != "lavender" && newAccent != "teal" && newAccent != "pink" && newAccent != "indigo" && newAccent != "cyan" && newAccent != "amber" && newAccent != "mint" && newAccent != "crimson" && newAccent != "slate" && newAccent != "graphite" && newAccent != "obsidian" && newAccent != "onyx" && newAccent != "coral" && newAccent != "midnight" && newAccent != "sepia" && newAccent != "forest" && newAccent != "plum" && newAccent != "sand" && newAccent != "ruby" && newAccent != "sky" && newAccent != "charcoal" && newAccent != "peach" && newAccent != "emerald" && newAccent != "blue" && newAccent != "yellow" && newAccent != "lemon" && newAccent != "gold" && newAccent != "red" && newAccent != "green" && newAccent != "orange" && newAccent != "deep_orange" && newAccent != "tangerine" && newAccent != "apricot" && newAccent != "copper" && newAccent != "scarlet" && newAccent != "lime" && newAccent != "olive" && newAccent != "default" && newAccent != "material_you" && newAccent != "violet" && newAccent != "titanium" && newAccent != "azure" && newAccent != "mustard" && newAccent != "burgundy" && newAccent != "terracotta" && newAccent != "sage") {
-            prefs.edit().putString("surface_intensity", "soft_tint").apply()
+        val currentIntensity = prefs[AppearancePrefs.INTENSITY]
+        if (currentIntensity == SurfaceIntensity.STRONG_TINT && !isBuiltInAccent(newAccent)) {
+            prefs[AppearancePrefs.INTENSITY] = AppearancePrefs.INTENSITY.default
         }
         captureScreenBitmap()
-        prefs.edit().putString("accent_color", newAccent).commit()
+        prefs.edit().putString(AppearancePrefs.ACCENT.key, newAccent).commit()
         window.setWindowAnimations(0)
         recreate()
     }
 
-    fun captureAndApplySurfaceIntensity(newIntensity: String) {
+    fun captureAndApplySurfaceIntensity(newIntensity: SurfaceIntensity) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        val current = prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint"
+        val current = prefs[AppearancePrefs.INTENSITY]
         if (current == newIntensity) return
         captureScreenBitmap()
-        prefs.edit().putString("surface_intensity", newIntensity).commit()
+        prefs.edit().putString(AppearancePrefs.INTENSITY.key, AppearancePrefs.INTENSITY.encode(newIntensity)).commit()
         window.setWindowAnimations(0)
         recreate()
     }
@@ -199,7 +226,7 @@ abstract class ClintActivity : AppCompatActivity() {
             return
         }
 
-        val decor = window.decorView as? android.view.ViewGroup ?: run {
+        val decor = window.decorView as? ViewGroup ?: run {
             bmp.recycle()
             return
         }
@@ -244,40 +271,16 @@ abstract class ClintActivity : AppCompatActivity() {
         if (hasFocus && openDialogCount == 0) applyStatusBarVisibility()
     }
 
-    fun applyStatusBarFlagToDialog(dialog: android.app.Dialog) {
-        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
-        val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
-        if (hideStatusBar || hideSystemNavigation) {
-            dialog.window?.let { dialogWindow ->
-                val dialogController = WindowInsetsControllerCompat(dialogWindow, dialogWindow.decorView)
-                dialogController.systemBarsBehavior =
-                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                if (hideStatusBar) dialogController.hide(WindowInsetsCompat.Type.statusBars())
-                if (hideSystemNavigation) dialogController.hide(WindowInsetsCompat.Type.navigationBars())
-            }
-        }
+    open val systemBars: SystemBars get() = SystemBars.read(this)
+
+    fun applyStatusBarFlagToDialog(dialog: Dialog) {
+        dialog.window?.let(SystemBars.read(this)::applyTo)
         trackDialogShown()
         dialog.setOnDismissListener { trackDialogDismissed() }
     }
 
     private fun applyStatusBarVisibility() {
-        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
-        val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
-        val controller = WindowCompat.getInsetsController(window, window.decorView)
-        controller.systemBarsBehavior =
-            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        if (hideStatusBar) {
-            controller.hide(WindowInsetsCompat.Type.statusBars())
-        } else {
-            controller.show(WindowInsetsCompat.Type.statusBars())
-        }
-        if (hideSystemNavigation) {
-            controller.hide(WindowInsetsCompat.Type.navigationBars())
-        } else {
-            controller.show(WindowInsetsCompat.Type.navigationBars())
-        }
+        SystemBars.read(this).applyTo(window)
         window.decorView.requestApplyInsets()
     }
 }

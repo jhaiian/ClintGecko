@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.toArgb
 import com.jhaiian.clint.ui.ClintColorPickerDialog
 import java.lang.ref.WeakReference
 import java.util.Locale
+import org.json.JSONObject
 
 class ColorPickerRequest(
     val id: String,
@@ -25,20 +26,18 @@ private fun formatColorValue(color: Color): String =
     String.format(Locale.ROOT, "#%06x", color.toArgb() and 0xFFFFFF)
 
 @Composable
-internal fun ColorPickerDialog(request: ColorPickerRequest, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
+internal fun ColorPickerDialog(request: ColorPickerRequest, onDismiss: () -> Unit) {
     val initial = remember(request) { parseColorValue(request.value) }
 
     fun applyValue(value: String) {
         val webView = request.webView.get() ?: return
         val safeId = request.id.replace("'", "")
-        val quoted = org.json.JSONObject.quote(value)
+        val quoted = JSONObject.quote(value)
         webView.evaluateJavascript("window.__clintApplyColor && window.__clintApplyColor('$safeId', $quoted)", null)
     }
 
     ClintColorPickerDialog(
         initial = initial,
-        hideStatusBar = hideStatusBar,
-        hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss
     ) { picked ->
         applyValue(formatColorValue(picked))

@@ -59,14 +59,13 @@ import com.jhaiian.clint.ui.ClintOutlinedTextField
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogHost
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import androidx.compose.ui.text.style.TextAlign
 
 @Composable
 fun CustomThemeEditorScreen(
     initial: CustomTheme,
     isNew: Boolean,
     maxContentWidth: Dp?,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     takenNames: List<String>,
     onSave: (CustomTheme) -> Unit,
     onExit: () -> Unit
@@ -146,7 +145,7 @@ fun CustomThemeEditorScreen(
                     "${description.length}/$MAX_CUSTOM_THEME_DESCRIPTION_LENGTH",
                     color = colors.secondaryText,
                     fontSize = 12.sp,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                    textAlign = TextAlign.End,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -263,8 +262,6 @@ fun CustomThemeEditorScreen(
     pickerSlot?.let { slot ->
         ClintColorPickerDialog(
             initial = palette.color(slot),
-            hideStatusBar = hideStatusBar,
-            hideSystemNavigation = hideSystemNavigation,
             onDismiss = { pickerSlot = null },
             onPicked = { picked ->
                 val argb = picked.copy(alpha = 1f).toArgb()
@@ -275,8 +272,6 @@ fun CustomThemeEditorScreen(
 
     ConfirmDialogHost(
         config = discardConfig,
-        hideStatusBar = hideStatusBar,
-        hideSystemNavigation = hideSystemNavigation,
         onDismiss = { confirmDiscard = false }
     )
 }

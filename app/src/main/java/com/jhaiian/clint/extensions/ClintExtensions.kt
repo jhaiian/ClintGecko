@@ -6,7 +6,6 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.webkit.MimeTypeMap
 import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -21,12 +20,9 @@ import com.jhaiian.clint.app.ClintApplication
 import com.jhaiian.clint.parental.ParentalControls
 import com.jhaiian.clint.parental.ParentalGateRequest
 import com.jhaiian.clint.browser.MainActivity
-import com.jhaiian.clint.browser.dialogs.JsDialogRequest
-import com.jhaiian.clint.browser.dialogs.JsDialogType
 import com.jhaiian.clint.browser.webview.ClintGecko
 import com.jhaiian.clint.browser.webview.ClintWebView
-import com.jhaiian.clint.browser.webview.UploadCache
-import com.jhaiian.clint.downloads.ResponseDownloads
+import com.jhaiian.clint.util.ignoreErrors
 import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
@@ -35,20 +31,23 @@ import org.mozilla.geckoview.Image
 import org.mozilla.geckoview.WebExtension
 import org.mozilla.geckoview.WebExtension.InstallException.ErrorCodes
 import org.mozilla.geckoview.WebExtensionController
-import org.mozilla.geckoview.WebResponse
 import java.util.WeakHashMap
+import java.util.concurrent.atomic.AtomicInteger
+import androidx.preference.PreferenceManager
+import com.jhaiian.clint.profiles.ActiveProfile
+import java.io.File
+import org.json.JSONObject
 
 object ClintExtensions {
 
     const val BUILT_IN_ID = "clint@jhaiian.com"
     const val STORE_URL = "https://addons.mozilla.org/android/"
-    private const val UNSIGNED_PREFS = "clint_unsigned_extensions"
-    private const val MAX_UNSIGNED_BYTES = 256L * 1024L * 1024L
     private const val PINNED_PREF = "pinned_extensions"
     private const val BUTTON_PINNED_PREF = "extensions_button_pinned"
     private const val POPUP_APPROVAL_MS = 5000L
 
-    private lateinit var appContext: Context
+    internal lateinit var appContext: Context
+        private set
     private var controller: WebExtensionController? = null
     private val main = Handler(Looper.getMainLooper())
 
@@ -66,15 +65,7 @@ object ClintExtensions {
         private set
     var busyIds by mutableStateOf<Set<String>>(emptySet())
         private set
-    var prompt by mutableStateOf<ExtensionPrompt?>(null)
-        private set
-    var popup by mutableStateOf<ExtensionPopup?>(null)
-        private set
-    var popupFileRequest by mutableStateOf<ExtensionFileRequest?>(null)
-        private set
-    var popupDialog by mutableStateOf<JsDialogRequest?>(null)
-        private set
-    var unsignedRequest by mutableStateOf<UnsignedInstallRequest?>(null)
+    var modal by mutableStateOf<ExtensionModal?>(null)
         private set
     private var actionVersion by mutableIntStateOf(0)
     var installsInFlight by mutableIntStateOf(0)
@@ -82,19 +73,20 @@ object ClintExtensions {
     private var unsignedPromptAt = 0L
     private var unsignedRestored = false
 
-    var parentalGate by mutableStateOf<ParentalGateRequest?>(null)
     private val popupApprovals = HashMap<String, Long>()
     private val approvedPages = WeakHashMap<Any, String>()
 
-    @Volatile var tabOpener: ((String, Boolean) -> GeckoSession?)? = null
-    @Volatile var tabOpenerOwner: Any? = null
+    @Volatile var tabHost: ExtensionTabHost? = null
+    @Volatile var tabHostOwner: Any? = null
 
-    private val promptQueue = ArrayDeque<ExtensionPrompt>()
+    private val modalQueue = ArrayDeque<ExtensionModal>()
     private val hosts = ArrayList<Any>()
     var activeHost by mutableStateOf<Any?>(null)
         private set
 
     private val defaultActions = HashMap<String, WebExtension.Action>()
+    private val browserActionIds = HashSet<String>()
+    private val downloadIds = AtomicInteger(1)
     private val sessionActions = WeakHashMap<GeckoSession, HashMap<String, WebExtension.Action>>()
     private val sessions = WeakHashMap<GeckoSession, Boolean>()
     private var activeSession: GeckoSession? = null
@@ -104,13 +96,14 @@ object ClintExtensions {
     fun init(context: Context, runtime: GeckoRuntime) {
         if (controller != null) return
         appContext = context.applicationContext
-        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(appContext)
+        val prefs = PreferenceManager.getDefaultSharedPreferences(appContext)
         pinnedIds = prefs.getStringSet(PINNED_PREF, null)?.toSet().orEmpty()
         buttonPinned = prefs.getBoolean(BUTTON_PINNED_PREF, false)
         val c = runtime.webExtensionController
         controller = c
         c.setPromptDelegate(promptDelegate)
         c.setAddonManagerDelegate(addonDelegate)
+        reconcileShortcutDisabled()
         refresh()
     }
 
@@ -150,14 +143,14 @@ object ClintExtensions {
         val next = if (pinned) pinnedIds + id else pinnedIds - id
         if (next == pinnedIds) return
         pinnedIds = next
-        androidx.preference.PreferenceManager.getDefaultSharedPreferences(appContext)
+        PreferenceManager.getDefaultSharedPreferences(appContext)
             .edit().putStringSet(PINNED_PREF, next).apply()
     }
 
     fun setExtensionsButtonPinned(pinned: Boolean) {
         if (buttonPinned == pinned) return
         buttonPinned = pinned
-        androidx.preference.PreferenceManager.getDefaultSharedPreferences(appContext)
+        PreferenceManager.getDefaultSharedPreferences(appContext)
             .edit().putBoolean(BUTTON_PINNED_PREF, pinned).apply()
     }
 
@@ -218,7 +211,7 @@ object ClintExtensions {
 
     private fun loadIcon(image: Image?, size: Int, onDone: (ImageBitmap) -> Unit) {
         if (image == null) return
-        runCatching {
+        ignoreErrors {
             image.getBitmap(size).accept(
                 { bitmap -> if (bitmap != null) onDone(bitmap.asImageBitmap()) },
                 { }
@@ -230,16 +223,22 @@ object ClintExtensions {
         if (isBuiltIn(ext)) return
         ext.setActionDelegate(actionDelegate)
         ext.setTabDelegate(tabDelegate)
+        ignoreErrors { ext.setDownloadDelegate(downloadDelegate) }
         val known = synchronized(sessions) { sessions.keys.toList() }
-        known.forEach { runCatching { it.webExtensionController.setActionDelegate(ext, sessionActionDelegate) } }
+        known.forEach { attach(it, ext) }
+    }
+
+    private fun attach(session: GeckoSession, ext: WebExtension) {
+        val sessionController = session.webExtensionController
+        ignoreErrors { sessionController.setActionDelegate(ext, sessionActionDelegate) }
+        ignoreErrors { sessionController.setTabDelegate(ext, sessionTabDelegate) }
     }
 
     fun onSessionCreated(session: GeckoSession) {
         synchronized(sessions) { sessions[session] = true }
-        if (controller == null) return
-        extensions.forEach { info ->
-            runCatching { session.webExtensionController.setActionDelegate(info.raw, sessionActionDelegate) }
-        }
+        val c = controller ?: return
+        extensions.toList().forEach { info -> attach(session, info.raw) }
+        if (session === activeSession && session.isOpen) ignoreErrors { c.setTabActive(session, true) }
     }
 
     fun hasRequestBlocker(isPrivate: Boolean): Boolean =
@@ -249,27 +248,14 @@ object ClintExtensions {
                 "webRequestBlocking" in info.permissions
         }
 
-    fun watchTabClose(session: GeckoSession, onClose: () -> Unit) {
-        if (controller == null) return
-        val delegate = object : WebExtension.SessionTabDelegate {
-            override fun onCloseTab(source: WebExtension?, session: GeckoSession): GeckoResult<AllowOrDeny> {
-                onClose()
-                return GeckoResult.allow()
-            }
-        }
-        extensions.toList().forEach { info ->
-            runCatching { session.webExtensionController.setTabDelegate(info.raw, delegate) }
-        }
-    }
-
     fun onSessionReopened(session: GeckoSession) {
         sessionActions.remove(session)
         onSessionCreated(session)
         if (activeSession === session) {
             val c = controller
             if (c != null) {
-                runCatching { c.setTabActive(session, false) }
-                runCatching { c.setTabActive(session, true) }
+                ignoreErrors { c.setTabActive(session, false) }
+                ignoreErrors { c.setTabActive(session, true) }
             }
         }
         actionVersion++
@@ -279,7 +265,7 @@ object ClintExtensions {
         val c = controller ?: return
         val session = activeSession ?: return
         if (!session.isOpen) return
-        runCatching { c.setTabActive(session, true) }
+        ignoreErrors { c.setTabActive(session, true) }
         actionVersion++
     }
 
@@ -288,8 +274,8 @@ object ClintExtensions {
         val previous = activeSession
         if (previous === session) return
         activeSession = session
-        previous?.let { runCatching { c.setTabActive(it, false) } }
-        session?.let { runCatching { c.setTabActive(it, true) } }
+        previous?.let { ignoreErrors { c.setTabActive(it, false) } }
+        session?.let { ignoreErrors { c.setTabActive(it, true) } }
         actionVersion++
     }
 
@@ -315,7 +301,7 @@ object ClintExtensions {
             return
         }
         if (activeHost == null) return
-        parentalGate = ParentalGateRequest(title, message, positiveLabel, action)
+        show(ExtensionModal.Gate(ParentalGateRequest(title, message, positiveLabel, action)))
     }
 
     private fun consumePopupApproval(id: String): Boolean {
@@ -363,11 +349,11 @@ object ClintExtensions {
             appContext.getString(R.string.parental_ext_open_action)
         ) {
             popupApprovals[id] = SystemClock.uptimeMillis() + POPUP_APPROVAL_MS
-            actionFor(id)?.let { runCatching { it.click() } }
+            actionFor(id)?.let { ignoreErrors { it.click() } }
         }
     }
 
-    private fun toast(res: Int, vararg args: Any) {
+    internal fun toast(res: Int, vararg args: Any) {
         Toast.makeText(appContext, appContext.getString(res, *args), Toast.LENGTH_SHORT).show()
     }
 
@@ -411,16 +397,16 @@ object ClintExtensions {
 
     private fun offerUnsigned(uri: String) {
         unsignedPromptAt = System.currentTimeMillis()
-        if (unsignedRequest == null) unsignedRequest = UnsignedInstallRequest(uri)
+        if (!hasUnsignedRequest()) show(ExtensionModal.Unsigned(UnsignedInstallRequest(uri)))
     }
 
     fun answerUnsigned(request: UnsignedInstallRequest, allow: Boolean) {
-        if (unsignedRequest === request) unsignedRequest = null
+        dismissModal(ExtensionModal.Unsigned(request))
         if (!allow) return
         toastOnce("installing", R.string.ext_toast_installing)
         val appCtx = appContext
         Thread {
-            val staged = runCatching { stageUnsigned(appCtx, request.uri) }.getOrNull()
+            val staged = runCatching { UnsignedExtensionStore.stage(appCtx, request.uri) }.getOrNull()
             main.post {
                 if (staged == null) {
                     toast(R.string.ext_unsigned_failed)
@@ -431,83 +417,15 @@ object ClintExtensions {
         }.start()
     }
 
-    private fun unsignedDir(context: Context): java.io.File =
-        java.io.File(context.filesDir, "unsigned-extensions").apply { mkdirs() }
-
-    private fun unsignedPrefs(context: Context) =
-        context.getSharedPreferences(UNSIGNED_PREFS, Context.MODE_PRIVATE)
-
-    private fun stageUnsigned(context: Context, uri: String): java.io.File? {
-        val target = java.io.File(unsignedDir(context), "${java.util.UUID.randomUUID()}.xpi")
-        val parsed = Uri.parse(uri)
-        val copied = runCatching {
-            when (parsed.scheme?.lowercase()) {
-                "file" -> java.io.File(parsed.path ?: return null).inputStream().use { input ->
-                    target.outputStream().use { out -> input.copyTo(out) }
-                }
-                "content" -> context.contentResolver.openInputStream(parsed)!!.use { input ->
-                    target.outputStream().use { out -> input.copyTo(out) }
-                }
-                "http", "https" -> {
-                    val request = okhttp3.Request.Builder().url(uri).build()
-                    com.jhaiian.clint.downloads.ClintDownloadManager.httpClient.newCall(request).execute().use { response ->
-                        if (!response.isSuccessful) return@runCatching false
-                        val body = response.body
-                        val length = body.contentLength()
-                        if (length > MAX_UNSIGNED_BYTES) return@runCatching false
-                        body.byteStream().use { input ->
-                            target.outputStream().use { out ->
-                                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                                var total = 0L
-                                while (true) {
-                                    val read = input.read(buffer)
-                                    if (read < 0) break
-                                    total += read
-                                    if (total > MAX_UNSIGNED_BYTES) return@runCatching false
-                                    out.write(buffer, 0, read)
-                                }
-                            }
-                        }
-                    }
-                }
-                else -> return@runCatching false
-            }
-            true
-        }.getOrDefault(false)
-        val valid = copied && runCatching {
-            java.util.zip.ZipFile(target).use { it.getEntry("manifest.json") != null }
-        }.getOrDefault(false)
-        if (!valid) {
-            target.delete()
-            return null
-        }
-        return target
-    }
-
-    private fun installedId(res: org.json.JSONObject?): String? =
-        res?.takeIf { !it.has("error") }?.optString("id")?.takeIf { it.isNotBlank() }
-
-    private fun rememberUnsigned(id: String, file: java.io.File) {
-        val prefs = unsignedPrefs(appContext)
-        val editor = prefs.edit()
-        prefs.all.forEach { (key, value) ->
-            if (key == id || value == file.name) {
-                if (value != file.name) java.io.File(unsignedDir(appContext), value.toString()).delete()
-                editor.remove(key)
-            }
-        }
-        editor.putString(id, file.name).apply()
-    }
-
-    private fun onUnsignedInstalled(staged: java.io.File, res: org.json.JSONObject?) {
-        val id = installedId(res)
+    private fun onUnsignedInstalled(staged: File, res: JSONObject?) {
+        val id = UnsignedExtensionStore.installedId(res)
         if (id == null) {
             staged.delete()
             toast(R.string.ext_unsigned_failed)
             refresh()
             return
         }
-        rememberUnsigned(id, staged)
+        UnsignedExtensionStore.remember(appContext, id, staged)
         toastOnce("installed:$id", R.string.ext_toast_installed, res?.optString("name")?.ifBlank { id } ?: id)
         refresh()
     }
@@ -515,39 +433,35 @@ object ClintExtensions {
     fun onBridgeReady() {
         if (unsignedRestored || !::appContext.isInitialized) return
         unsignedRestored = true
-        val dir = unsignedDir(appContext)
-        val entries = unsignedPrefs(appContext).all.mapNotNull { (id, value) -> (value as? String)?.let { id to it } }
-        val known = entries.map { it.second }.toSet()
-        dir.listFiles().orEmpty().filter { it.isFile && it.name !in known }.forEach { it.delete() }
-        entries.forEach { (id, name) ->
-            val file = java.io.File(dir, name)
-            if (!file.isFile) {
-                unsignedPrefs(appContext).edit().remove(id).apply()
-                return@forEach
-            }
+        UnsignedExtensionStore.restorable(appContext).forEach { (id, file) ->
             ClintGecko.installUnsignedAsync(file.absolutePath) { res ->
-                val newId = installedId(res)
-                if (newId != null && newId != id) rememberUnsigned(newId, file)
+                val newId = UnsignedExtensionStore.installedId(res)
+                if (newId != null && newId != id) UnsignedExtensionStore.remember(appContext, newId, file)
                 refresh()
             }
         }
     }
 
+    private fun forgetRemoved(id: String) {
+        defaultActions.remove(id)
+        browserActionIds.remove(id)
+        setPinned(id, false)
+        forgetUnsigned(id)
+        ProfileExtensions.forgetExtension(appContext, id)
+    }
+
     private fun forgetUnsigned(id: String) {
         if (!::appContext.isInitialized) return
-        val prefs = unsignedPrefs(appContext)
-        val name = prefs.getString(id, null) ?: return
-        runCatching { java.io.File(unsignedDir(appContext), name).delete() }
-        prefs.edit().remove(id).apply()
+        UnsignedExtensionStore.forget(appContext, id)
     }
 
     fun installFromFile(context: Context, source: Uri) {
         val appCtx = context.applicationContext
         Thread {
             val target = runCatching {
-                val dir = java.io.File(appCtx.cacheDir, "extensions").apply { mkdirs() }
+                val dir = File(appCtx.cacheDir, "extensions").apply { mkdirs() }
                 dir.listFiles()?.forEach { it.delete() }
-                val file = java.io.File(dir, "install-${System.currentTimeMillis()}.xpi")
+                val file = File(dir, "install-${System.currentTimeMillis()}.xpi")
                 appCtx.contentResolver.openInputStream(source)!!.use { input ->
                     file.outputStream().use { out -> input.copyTo(out) }
                 }
@@ -577,9 +491,7 @@ object ClintExtensions {
         c.uninstall(info.raw).accept(
             {
                 setBusy(info.id, false)
-                defaultActions.remove(info.id)
-                forgetUnsigned(info.id)
-                ProfileExtensions.forgetExtension(appContext, info.id)
+                forgetRemoved(info.id)
                 toastOnce("removed:${info.id}", R.string.ext_toast_removed, info.name)
                 refresh()
             },
@@ -602,7 +514,7 @@ object ClintExtensions {
         ) { performSetEnabled(info, false) }
     }
 
-    private fun activeProfileId(): String = com.jhaiian.clint.profiles.ActiveProfile.id(appContext)
+    private fun activeProfileId(): String = ActiveProfile.id(appContext)
 
     private fun liveEnabledIds(): Set<String> = extensions.filter { it.enabled }.map { it.id }.toSet()
 
@@ -614,7 +526,7 @@ object ClintExtensions {
         c.list().accept(
             { list ->
                 val users = list.orEmpty().filter { !isBuiltIn(it) }
-                val live = users.filter { it.metaData.enabled }.map { it.id }.toSet()
+                val live = users.filter { it.metaData.enabled || ExtensionInfo.isOnlyAppDisabled(it.metaData.disabledFlags) }.map { it.id }.toSet()
                 ProfileExtensions.snapshotDefault(appContext, live)
                 val target = ProfileExtensions.read(appContext, profileId) ?: emptySet()
                 var changed = false
@@ -636,6 +548,38 @@ object ClintExtensions {
                     }
                 }
                 if (!changed) refresh()
+            },
+            { }
+        )
+    }
+
+    private var shortcutDisabled: Set<String> = emptySet()
+
+    fun setShortcutDisabled(ids: Set<String>) {
+        val wanted = if (parentalControlsActive()) emptySet() else ids
+        if (wanted == shortcutDisabled) return
+        shortcutDisabled = wanted
+        reconcileShortcutDisabled()
+    }
+
+    private fun reconcileShortcutDisabled() {
+        val c = controller ?: return
+        c.list().accept(
+            { list ->
+                list.orEmpty().filter { !isBuiltIn(it) }.forEach { ext ->
+                    val appDisabled = ext.metaData.disabledFlags and WebExtension.DisabledFlags.APP != 0
+                    val want = ext.id in shortcutDisabled
+                    if (want == appDisabled) return@forEach
+                    val result = if (want) {
+                        c.disable(ext, WebExtensionController.EnableSource.APP)
+                    } else {
+                        c.enable(ext, WebExtensionController.EnableSource.APP)
+                    }
+                    result.accept(
+                        { updated -> updated?.let { register(it) }; refresh() },
+                        { refresh() }
+                    )
+                }
             },
             { }
         )
@@ -805,7 +749,7 @@ object ClintExtensions {
         val code = ex?.code
         if (code == ErrorCodes.ERROR_USER_CANCELED || code == ErrorCodes.ERROR_POSTPONED) return
         if (code == ErrorCodes.ERROR_SIGNEDSTATE_REQUIRED &&
-            (installsInFlight > 0 || unsignedRequest != null || System.currentTimeMillis() - unsignedPromptAt < 5000)
+            (installsInFlight > 0 || hasUnsignedRequest() || System.currentTimeMillis() - unsignedPromptAt < 5000)
         ) return
         val res = when (code) {
             ErrorCodes.ERROR_NETWORK_FAILURE -> R.string.ext_err_network
@@ -821,17 +765,22 @@ object ClintExtensions {
         toastOnce("fail:$res", res)
     }
 
-    private fun enqueue(p: ExtensionPrompt) {
-        if (prompt == null) prompt = p else promptQueue.addLast(p)
+    private fun show(next: ExtensionModal) {
+        if (modal == null) modal = next else modalQueue.addLast(next)
     }
 
-    private fun advancePrompt() {
-        prompt = promptQueue.removeFirstOrNull()
+    fun dismissModal(done: ExtensionModal) {
+        if (modal == done) modal = modalQueue.removeFirstOrNull() else modalQueue.remove(done)
     }
+
+    private fun hasUnsignedRequest(): Boolean =
+        modal is ExtensionModal.Unsigned || modalQueue.any { it is ExtensionModal.Unsigned }
+
+    private fun enqueue(p: ExtensionPrompt) = show(ExtensionModal.Permission(p))
 
     fun answerInstall(p: ExtensionPrompt.Install, allow: Boolean, allowPrivate: Boolean) {
         p.result.complete(WebExtension.PermissionPromptResponse(allow, allow && allowPrivate, allow))
-        advancePrompt()
+        dismissModal(ExtensionModal.Permission(p))
     }
 
     fun answer(p: ExtensionPrompt, allow: Boolean) {
@@ -841,7 +790,7 @@ object ClintExtensions {
             is ExtensionPrompt.Optional -> p.result.complete(decision)
             is ExtensionPrompt.Install -> p.result.complete(WebExtension.PermissionPromptResponse(allow, false, allow))
         }
-        advancePrompt()
+        dismissModal(ExtensionModal.Permission(p))
     }
 
     private val promptDelegate = object : WebExtensionController.PromptDelegate {
@@ -889,8 +838,7 @@ object ClintExtensions {
 
         override fun onUninstalled(extension: WebExtension) {
             if (isBuiltIn(extension)) return
-            defaultActions.remove(extension.id)
-            setPinned(extension.id, false)
+            forgetRemoved(extension.id)
             refresh()
         }
 
@@ -915,7 +863,12 @@ object ClintExtensions {
         }
     }
 
-    private fun storeAction(extension: WebExtension, session: GeckoSession?, action: WebExtension.Action) {
+    private fun storeAction(extension: WebExtension, session: GeckoSession?, action: WebExtension.Action, pageAction: Boolean) {
+        if (pageAction) {
+            if (extension.id in browserActionIds) return
+        } else {
+            browserActionIds.add(extension.id)
+        }
         if (session == null) {
             defaultActions[extension.id] = action
             loadIcon(action.icon, 96) { actionIcons[extension.id] = it }
@@ -927,7 +880,11 @@ object ClintExtensions {
 
     private val actionDelegate = object : WebExtension.ActionDelegate {
         override fun onBrowserAction(extension: WebExtension, session: GeckoSession?, action: WebExtension.Action) {
-            storeAction(extension, session, action)
+            storeAction(extension, session, action, false)
+        }
+
+        override fun onPageAction(extension: WebExtension, session: GeckoSession?, action: WebExtension.Action) {
+            storeAction(extension, session, action, true)
         }
 
         override fun onTogglePopup(extension: WebExtension, action: WebExtension.Action): GeckoResult<GeckoSession>? =
@@ -939,25 +896,72 @@ object ClintExtensions {
 
     private fun openApprovedPopup(extension: WebExtension): GeckoResult<GeckoSession>? {
         if (parentalControlsActive() && !consumePopupApproval(extension.id)) return null
-        return openSession(extension, false)
+        return ExtensionPopupHost.open(extension, false)
     }
 
     private val sessionActionDelegate = object : WebExtension.ActionDelegate {
         override fun onBrowserAction(extension: WebExtension, session: GeckoSession?, action: WebExtension.Action) {
-            storeAction(extension, session, action)
+            storeAction(extension, session, action, false)
+        }
+
+        override fun onPageAction(extension: WebExtension, session: GeckoSession?, action: WebExtension.Action) {
+            storeAction(extension, session, action, true)
         }
     }
 
     private val tabDelegate = object : WebExtension.TabDelegate {
         override fun onNewTab(source: WebExtension, createDetails: WebExtension.CreateTabDetails): GeckoResult<GeckoSession>? {
-            val url = createDetails.url ?: return null
-            val opener = tabOpener ?: return null
-            val session = opener(url, createDetails.active != false)
-            return GeckoResult.fromValue(session)
+            val result = tabHost?.createTab(createDetails) ?: return null
+            if (createDetails.active != false && ExtensionPopupHost.popup?.fullScreen == false) ExtensionPopupHost.close()
+            return result
         }
 
         override fun onOpenOptionsPage(source: WebExtension) {
             showOptions(source)
+        }
+    }
+
+    private val sessionTabDelegate = object : WebExtension.SessionTabDelegate {
+        override fun onUpdateTab(
+            extension: WebExtension,
+            session: GeckoSession,
+            details: WebExtension.UpdateTabDetails
+        ): GeckoResult<AllowOrDeny> {
+            ignoreErrors { tabHost?.updateTab(session, details) }
+            return GeckoResult.allow()
+        }
+
+        override fun onCloseTab(source: WebExtension?, session: GeckoSession): GeckoResult<AllowOrDeny> {
+            val closed = runCatching { tabHost?.closeTab(session) == true }.getOrDefault(false)
+            return if (closed) GeckoResult.allow() else GeckoResult.deny()
+        }
+    }
+
+    private val downloadDelegate = object : WebExtension.DownloadDelegate {
+        override fun onDownload(
+            source: WebExtension,
+            request: WebExtension.DownloadRequest
+        ): GeckoResult<WebExtension.DownloadInitData>? {
+            val result = GeckoResult<WebExtension.DownloadInitData>()
+            main.post {
+                val c = controller
+                val accepted = c != null && runCatching { tabHost?.download(request) == true }.getOrDefault(false)
+                val download = if (c != null && accepted) runCatching { c.createDownload(downloadIds.getAndIncrement()) }.getOrNull() else null
+                if (download == null) {
+                    result.completeExceptionally(IllegalStateException("downloads.download is not supported"))
+                    return@post
+                }
+                val name = request.filename?.substringAfterLast('/').orEmpty()
+                val referrer = request.request.referrer.orEmpty()
+                val startedAt = System.currentTimeMillis()
+                val info = object : WebExtension.Download.Info {
+                    override fun filename(): String = name
+                    override fun referrer(): String = referrer
+                    override fun startTime(): Long = startedAt
+                }
+                result.complete(WebExtension.DownloadInitData(download, info))
+            }
+            return result
         }
     }
 
@@ -968,174 +972,29 @@ object ClintExtensions {
             appContext.getString(R.string.parental_ext_open_message, extension.metaData.name ?: extension.id),
             appContext.getString(R.string.parental_ext_open_action)
         ) {
-            val result = openSession(extension, true)
-            result.accept({ session -> session?.loadUri(url) }, { })
+            if (extension.metaData.openOptionsPageInTab && !parentalControlsActive() && tabHost != null &&
+                currentActivityContext() is MainActivity
+            ) {
+                openInTab(url)
+            } else {
+                val result = ExtensionPopupHost.open(extension, true)
+                result.accept({ session -> session?.loadUri(url) }, { })
+            }
         }
     }
 
     fun showOptions(info: ExtensionInfo) = showOptions(info.raw)
 
-    private fun openSession(extension: WebExtension, fullScreen: Boolean): GeckoResult<GeckoSession> {
-        closePopup()
-        val session = GeckoSession()
-        session.contentDelegate = object : GeckoSession.ContentDelegate {
-            override fun onCloseRequest(session: GeckoSession) {
-                closePopup()
-            }
-
-            override fun onExternalResponse(session: GeckoSession, response: WebResponse) {
-                saveDownload(response)
-            }
-        }
-        session.promptDelegate = popupPromptDelegate
-        session.navigationDelegate = object : GeckoSession.NavigationDelegate {
-            override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession>? {
-                openInTab(uri)
-                closePopup()
-                return null
-            }
-
-            override fun onLoadRequest(
-                session: GeckoSession,
-                request: GeckoSession.NavigationDelegate.LoadRequest
-            ): GeckoResult<AllowOrDeny>? {
-                val target = request.uri
-                if (target.startsWith("http://") || target.startsWith("https://")) {
-                    openInTab(target)
-                    closePopup()
-                    return GeckoResult.fromValue(AllowOrDeny.DENY)
-                }
-                return GeckoResult.fromValue(AllowOrDeny.ALLOW)
-            }
-        }
-        session.open(ClintGecko.runtime)
-        popup = ExtensionPopup(extension.id, extension.metaData.name ?: extension.id, session, fullScreen)
-        return GeckoResult.fromValue(session)
-    }
-
-    fun closePopup() {
-        val current = popup ?: return
-        popup = null
-        finishFilePick(emptyList())
-        popupDialog?.cancel()
-        popupDialog = null
-        main.postDelayed({ runCatching { current.session.close() } }, 400)
-    }
-
-    fun finishFilePick(uris: List<Uri>) {
-        val request = popupFileRequest ?: return
-        popupFileRequest = null
-        request.onResult(uris)
-    }
-
-    fun dismissPopupDialog(request: JsDialogRequest) {
-        request.cancel()
-        if (popupDialog === request) popupDialog = null
-    }
-
-    private fun pickerMimeTypes(raw: Array<String>?): Array<String> {
-        val types = raw.orEmpty().mapNotNull { token ->
-            val value = token.trim().lowercase()
-            when {
-                value.isEmpty() -> null
-                value.startsWith(".") -> MimeTypeMap.getSingleton().getMimeTypeFromExtension(value.removePrefix(".")) ?: "*/*"
-                value.contains('/') -> value
-                else -> "*/*"
-            }
-        }.distinct()
-        return if (types.isEmpty() || "*/*" in types) arrayOf("*/*") else types.toTypedArray()
-    }
-
-    private fun saveDownload(response: WebResponse) {
-        val uri = response.uri
-        if (!ResponseDownloads.isInline(uri) && (uri.startsWith("http://", true) || uri.startsWith("https://", true))) {
-            runCatching { response.body?.close() }
-            openInTab(uri)
-            return
-        }
-        if (!ResponseDownloads.save(currentActivityContext(), response)) toast(R.string.download_response_failed)
-    }
-
-    private val popupPromptDelegate = object : GeckoSession.PromptDelegate {
-        private fun dialog(
-            session: GeckoSession,
-            type: JsDialogType,
-            message: String?,
-            default: String,
-            onConfirm: (String) -> Unit,
-            onCancel: () -> Unit
-        ) {
-            val current = popup
-            if (current == null || current.session !== session) {
-                onCancel()
-                return
-            }
-            popupDialog?.cancel()
-            popupDialog = JsDialogRequest(type, current.title, message.orEmpty(), default, onConfirm, onCancel)
-        }
-
-        override fun onAlertPrompt(session: GeckoSession, prompt: GeckoSession.PromptDelegate.AlertPrompt): GeckoResult<GeckoSession.PromptDelegate.PromptResponse>? {
-            val result = GeckoResult<GeckoSession.PromptDelegate.PromptResponse>()
-            dialog(session, JsDialogType.Alert, prompt.message, "", { result.complete(prompt.dismiss()) }, { result.complete(prompt.dismiss()) })
-            return result
-        }
-
-        override fun onButtonPrompt(session: GeckoSession, prompt: GeckoSession.PromptDelegate.ButtonPrompt): GeckoResult<GeckoSession.PromptDelegate.PromptResponse>? {
-            val result = GeckoResult<GeckoSession.PromptDelegate.PromptResponse>()
-            dialog(
-                session, JsDialogType.Confirm, prompt.message, "",
-                { result.complete(prompt.confirm(GeckoSession.PromptDelegate.ButtonPrompt.Type.POSITIVE)) },
-                { result.complete(prompt.confirm(GeckoSession.PromptDelegate.ButtonPrompt.Type.NEGATIVE)) }
-            )
-            return result
-        }
-
-        override fun onTextPrompt(session: GeckoSession, prompt: GeckoSession.PromptDelegate.TextPrompt): GeckoResult<GeckoSession.PromptDelegate.PromptResponse>? {
-            val result = GeckoResult<GeckoSession.PromptDelegate.PromptResponse>()
-            dialog(
-                session, JsDialogType.Prompt, prompt.message, prompt.defaultValue.orEmpty(),
-                { value -> result.complete(prompt.confirm(value)) },
-                { result.complete(prompt.dismiss()) }
-            )
-            return result
-        }
-
-        override fun onFilePrompt(session: GeckoSession, prompt: GeckoSession.PromptDelegate.FilePrompt): GeckoResult<GeckoSession.PromptDelegate.PromptResponse>? {
-            val current = popup
-            if (current == null || current.session !== session) return GeckoResult.fromValue(prompt.dismiss())
-            val result = GeckoResult<GeckoSession.PromptDelegate.PromptResponse>()
-            val multiple = prompt.type == GeckoSession.PromptDelegate.FilePrompt.Type.MULTIPLE
-            finishFilePick(emptyList())
-            popupFileRequest = ExtensionFileRequest(pickerMimeTypes(prompt.mimeTypes), multiple) { uris ->
-                if (uris.isEmpty()) {
-                    result.complete(prompt.dismiss())
-                } else {
-                    UploadCache.copyAsync(appContext, uris.toTypedArray()) { files ->
-                        when {
-                            files.isEmpty() -> {
-                                toast(R.string.ext_toast_file_failed)
-                                result.complete(prompt.dismiss())
-                            }
-                            multiple -> result.complete(prompt.confirm(appContext, files))
-                            else -> result.complete(prompt.confirm(appContext, files[0]))
-                        }
-                    }
-                }
-            }
-            return result
-        }
-    }
-
     fun openInTab(url: String) {
-        val opener = tabOpener
-        if (opener != null) {
-            opener(url, true)
+        val host = tabHost
+        if (host != null) {
+            host.openUrl(url)
             return
         }
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
             .setClass(appContext, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { appContext.startActivity(intent) }
+        ignoreErrors { appContext.startActivity(intent) }
     }
 
     fun currentActivityContext(): Context =

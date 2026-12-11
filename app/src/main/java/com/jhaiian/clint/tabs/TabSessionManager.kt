@@ -2,8 +2,10 @@ package com.jhaiian.clint.tabs
 
 import android.content.ContentValues
 import android.content.Context
+import com.jhaiian.clint.util.ignoreErrors
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.UUID
 
 data class SavedTab(
     val position: Int,
@@ -48,19 +50,19 @@ object TabSessionManager {
 
     fun saveAsync(context: Context, tabs: List<SavedTab>, groups: List<TabGroup> = emptyList()) {
         val appContext = context.applicationContext
-        writer.execute { runCatching { save(appContext, tabs, groups) } }
+        writer.execute { ignoreErrors { save(appContext, tabs, groups) } }
     }
 
     fun clearAsync(context: Context) {
         val appContext = context.applicationContext
-        writer.execute { runCatching { clear(appContext) } }
+        writer.execute { ignoreErrors { clear(appContext) } }
     }
 
     fun addClosedAsync(context: Context, entries: List<ClosedTab>) {
         if (entries.isEmpty()) return
         val appContext = context.applicationContext
         writer.execute {
-            runCatching {
+            ignoreErrors {
                 val writable = db(appContext).writableDatabase
                 writable.beginTransaction()
                 try {
@@ -91,7 +93,7 @@ object TabSessionManager {
     fun removeClosedBatchAsync(context: Context, closedAt: Long) {
         val appContext = context.applicationContext
         writer.execute {
-            runCatching {
+            ignoreErrors {
                 db(appContext).writableDatabase.delete(
                     TabDatabase.CLOSED_TABLE,
                     "${TabDatabase.COL_CLOSED_AT} = ?",
@@ -104,7 +106,7 @@ object TabSessionManager {
     fun removeClosedAsync(context: Context, id: Long) {
         val appContext = context.applicationContext
         writer.execute {
-            runCatching {
+            ignoreErrors {
                 db(appContext).writableDatabase.delete(
                     TabDatabase.CLOSED_TABLE,
                     "${TabDatabase.COL_ID} = ?",
@@ -116,7 +118,7 @@ object TabSessionManager {
 
     fun clearClosedAsync(context: Context) {
         val appContext = context.applicationContext
-        writer.execute { runCatching { clearClosed(appContext) } }
+        writer.execute { ignoreErrors { clearClosed(appContext) } }
     }
 
     fun loadClosed(context: Context): List<ClosedTab> {
@@ -167,7 +169,7 @@ object TabSessionManager {
     }
 
     fun awaitPendingWrites() {
-        runCatching { writer.submit(Runnable {}).get(PENDING_WRITE_TIMEOUT_MS, TimeUnit.MILLISECONDS) }
+        ignoreErrors { writer.submit(Runnable {}).get(PENDING_WRITE_TIMEOUT_MS, TimeUnit.MILLISECONDS) }
     }
 
     fun save(context: Context, tabs: List<SavedTab>, groups: List<TabGroup> = emptyList()) {
@@ -234,7 +236,7 @@ object TabSessionManager {
                         url = it.getString(1),
                         title = it.getString(2),
                         isActive = it.getInt(3) == 1,
-                        tabId = it.getString(4) ?: java.util.UUID.randomUUID().toString(),
+                        tabId = it.getString(4) ?: UUID.randomUUID().toString(),
                         shortcutId = it.getString(5),
                         lastActiveAt = it.getLong(6),
                         profileId = it.getString(7) ?: "default",

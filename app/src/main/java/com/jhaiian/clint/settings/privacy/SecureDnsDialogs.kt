@@ -1,12 +1,11 @@
 package com.jhaiian.clint.settings.privacy
 
-import androidx.compose.foundation.layout.Arrangement
+import com.jhaiian.clint.ui.ClintDialogButton
+import com.jhaiian.clint.ui.ClintDialogFooter
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,8 +20,8 @@ import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.webview.SecureDns
 import com.jhaiian.clint.settings.common.SettingsPickerOptionBottomSpacing
 import com.jhaiian.clint.settings.common.SettingsPickerOptionContentPadding
-import com.jhaiian.clint.setup.DefaultChip
-import com.jhaiian.clint.setup.SelectableCard
+import com.jhaiian.clint.ui.DefaultChip
+import com.jhaiian.clint.ui.SelectableCard
 import com.jhaiian.clint.ui.ClintDialog
 import com.jhaiian.clint.ui.ClintOutlinedTextField
 import com.jhaiian.clint.ui.ClintRadioButton
@@ -31,8 +30,6 @@ import com.jhaiian.clint.ui.theme.LocalClintColors
 @Composable
 fun SecureDnsModeDialog(
     current: String,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -41,16 +38,11 @@ fun SecureDnsModeDialog(
 
     ClintDialog(
         title = stringResource(R.string.secure_dns_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(android.R.string.cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(onClick = { onConfirm(selected) }) {
-                    Text(stringResource(android.R.string.ok), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+                ClintDialogButton(stringResource(R.string.action_ok)) { onConfirm(selected) }
             }
         }
     ) {
@@ -81,8 +73,6 @@ fun SecureDnsModeDialog(
 fun SecureDnsProviderDialog(
     current: String,
     customUrl: String,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onConfirm: (provider: String, customUrl: String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -93,23 +83,16 @@ fun SecureDnsProviderDialog(
 
     ClintDialog(
         title = stringResource(R.string.secure_dns_provider_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(android.R.string.cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(
-                    onClick = {
-                        if (selected == SecureDns.PROVIDER_CUSTOM && !SecureDns.isValidDohUri(url)) {
-                            urlError = true
-                        } else {
-                            onConfirm(selected, url.trim())
-                        }
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+                ClintDialogButton(stringResource(R.string.action_ok)) {
+                    if (selected == SecureDns.PROVIDER_CUSTOM && !SecureDns.isValidDohUri(url)) {
+                        urlError = true
+                    } else {
+                        onConfirm(selected, url.trim())
                     }
-                ) {
-                    Text(stringResource(android.R.string.ok), color = colors.primary, fontWeight = FontWeight.Medium)
                 }
             }
         }

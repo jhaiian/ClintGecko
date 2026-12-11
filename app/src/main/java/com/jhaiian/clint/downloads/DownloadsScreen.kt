@@ -1,5 +1,7 @@
 package com.jhaiian.clint.downloads
 
+import com.jhaiian.clint.ui.ClintDialogButton
+import com.jhaiian.clint.ui.ClintDialogFooter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -61,6 +63,8 @@ import com.jhaiian.clint.ui.listscreen.ClintSearchField
 import com.jhaiian.clint.ui.listscreen.ListSortOrder
 import com.jhaiian.clint.ui.listscreen.SelectionOptionsMenu
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import androidx.compose.ui.platform.LocalContext
+import androidx.preference.PreferenceManager
 
 @Composable
 fun DownloadsScreen(
@@ -68,7 +72,6 @@ fun DownloadsScreen(
     allItems: List<DownloadItem>,
     tick: Long,
     maxContentWidth: Dp?,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onExit: () -> Unit,
     onOpenItem: (DownloadItem) -> Unit,
     onDownloadSettingsClick: () -> Unit,
@@ -97,7 +100,7 @@ fun DownloadsScreen(
     val queueItems = remember(unfinished, query) { if (query.isBlank()) unfinished else unfinished.filter { it.filename.lowercase().contains(query) } }
     val libraryItems = remember(finished, query) { if (query.isBlank()) finished else finished.filter { it.filename.lowercase().contains(query) } }
     val displayed = if (state.section == DownloadsSection.QUEUE) queueItems else libraryItems
-    val selectedItems = remember(allItems, state.selectedIds) { allItems.filter { it.id in state.selectedIds } }
+    val selectedItems = remember(allItems, state.selectedKeys) { allItems.filter { it.id in state.selectedKeys } }
     val queueGridState = rememberLazyGridState()
     val libraryGridState = rememberLazyGridState()
     val activeGridState = if (state.section == DownloadsSection.QUEUE) queueGridState else libraryGridState
@@ -130,8 +133,7 @@ fun DownloadsScreen(
         }
     }
     val onItemLongClick: (DownloadItem) -> Unit = { item ->
-        if (!state.isInSelectionMode) state.enterSelectionWith(item.id)
-        else if (item.id !in state.selectedIds) state.selectedIds = state.selectedIds + item.id
+        state.enterSelectionWith(item.id)
     }
 
     fun handleBack() {
@@ -151,8 +153,8 @@ fun DownloadsScreen(
                     itemActions = itemActions,
                     onBack = ::handleBack,
                     onDownloadSettingsClick = onDownloadSettingsClick,
-                    onSelectAll = { state.selectAll(displayed) },
-                    onInvertSelection = { state.invertSelection(displayed) },
+                    onSelectAll = { state.selectAll(displayed.map { it.id }) },
+                    onInvertSelection = { state.invertSelection(displayed.map { it.id }) },
                     onMultiRedownload = { onMultiRedownload(selectedItems) },
                     onMultiRemove = { onDeleteSelectedClick(selectedItems) },
                     onMultiCopyLink = { onMultiCopyLink(selectedItems) },
@@ -198,8 +200,6 @@ fun DownloadsScreen(
                         items = libraryItems,
                         gridState = libraryGridState,
                         maxContentWidth = maxContentWidth,
-                        hideStatusBar = hideStatusBar,
-                        hideSystemNavigation = hideSystemNavigation,
                         onItemClick = onItemClick,
                         onItemLongClick = onItemLongClick,
                         onShowSheet = { state.sheetItemId = it.id },
@@ -243,7 +243,6 @@ fun DownloadsScreen(
         } else {
             DownloadItemSheet(
                 item = liveItem,
-                hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                 itemActions = itemActions,
                 onPause = onPause, onResume = onResume, onRetry = onRetry,
                 onViewLog = { state.logViewerId = liveItem.id },
@@ -255,7 +254,6 @@ fun DownloadsScreen(
     if (state.selectionSheetOpen && state.isInSelectionMode && selectedItems.size > 1) {
         DownloadsSelectionSheet(
             count = selectedItems.size,
-            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
             onRedownload = { onMultiRedownload(selectedItems) },
             onCopyLink = { onMultiCopyLink(selectedItems) },
             onCopyName = { onMultiCopyFilename(selectedItems) },
@@ -272,7 +270,6 @@ fun DownloadsScreen(
             logId = logId,
             title = if (logId == DownloadLog.GLOBAL_ID) stringResource(R.string.download_log_title)
             else stringResource(R.string.download_log_item_title, allItems.firstOrNull { it.id == logId }?.filename ?: "#$logId"),
-            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
             onDismiss = { state.logViewerId = null }
         )
     }
@@ -281,7 +278,6 @@ fun DownloadsScreen(
     if (pendingDelete != null) {
         DownloadsDeleteConfirmDialog(
             count = pendingDelete.size,
-            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
             onDismiss = { state.deleteConfirmItems = null },
             onConfirm = { deleteFromStorage ->
                 state.deleteConfirmItems = null
@@ -292,7 +288,7 @@ fun DownloadsScreen(
 
     val progress = state.deleteProgress
     if (progress != null) {
-        DownloadsDeleteProgressDialog(progress, hideStatusBar, hideSystemNavigation)
+        DownloadsDeleteProgressDialog(progress)
     }
 
     state.propertiesItem?.let { snapshot ->
@@ -303,7 +299,6 @@ fun DownloadsScreen(
             DownloadPropertiesDialog(
                 item = liveItem,
                 tick = tick,
-                hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                 onDismiss = { state.propertiesItem = null },
                 onShare = { itemActions.onShare(it) },
                 onOpen = { itemActions.onOpen(it) }
@@ -311,18 +306,17 @@ fun DownloadsScreen(
         }
     }
     state.renameItem?.let { item ->
-        DownloadRenameDialog(item = item, hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation, onDismiss = { state.renameItem = null })
+        DownloadRenameDialog(item = item, onDismiss = { state.renameItem = null })
     }
     state.changeSettingsItem?.let { item ->
-        DownloadChangeSettingsDialog(item = item, hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation, onDismiss = { state.changeSettingsItem = null })
+        DownloadChangeSettingsDialog(item = item, onDismiss = { state.changeSettingsItem = null })
     }
     state.updateLinkItem?.let { item ->
-        DownloadUpdateLinkDialog(item = item, hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation, onDismiss = { state.updateLinkItem = null })
+        DownloadUpdateLinkDialog(item = item, onDismiss = { state.updateLinkItem = null })
     }
     if (state.manualDownloadDialogOpen) {
         androidx.compose.runtime.key(state.manualDownloadPrefillUrl, state.manualDownloadSession) {
             DownloadManualDialog(
-                hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                 prefillUrl = state.manualDownloadPrefillUrl,
                 session = state.manualDownloadSession,
                 onDismiss = { state.manualDownloadDialogOpen = false; state.manualDownloadPrefillUrl = null; state.manualDownloadSession = null },
@@ -350,8 +344,8 @@ private fun DownloadsToolbar(
     onPauseAll: () -> Unit
 ) {
     val colors = LocalClintColors.current
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val prefs = remember { androidx.preference.PreferenceManager.getDefaultSharedPreferences(context) }
+    val context = LocalContext.current
+    val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
     fun applySort(key: DownloadSortKey, order: ListSortOrder) {
         state.sortKey = key
         state.sortOrder = order
@@ -551,21 +545,16 @@ private fun SelectionAction(icon: ImageVector, label: String, enabled: Boolean, 
 }
 
 @Composable
-private fun DownloadsDeleteConfirmDialog(count: Int, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit, onConfirm: (Boolean) -> Unit) {
+private fun DownloadsDeleteConfirmDialog(count: Int, onDismiss: () -> Unit, onConfirm: (Boolean) -> Unit) {
     val colors = LocalClintColors.current
     var deleteFromStorage by remember { mutableStateOf(false) }
     ClintDialog(
         title = stringResource(R.string.downloads_delete_confirm_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                androidx.compose.material3.TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                androidx.compose.material3.TextButton(onClick = { onConfirm(deleteFromStorage) }) {
-                    Text(stringResource(R.string.action_delete), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+                ClintDialogButton(stringResource(R.string.action_delete)) { onConfirm(deleteFromStorage) }
             }
         }
     ) {
@@ -583,11 +572,10 @@ private fun DownloadsDeleteConfirmDialog(count: Int, hideStatusBar: Boolean, hid
 }
 
 @Composable
-private fun DownloadsDeleteProgressDialog(progress: DeleteProgress, hideStatusBar: Boolean, hideSystemNavigation: Boolean) {
+private fun DownloadsDeleteProgressDialog(progress: DeleteProgress) {
     val colors = LocalClintColors.current
     ClintDialog(
         title = stringResource(R.string.downloads_deleting_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = {},
         cancelable = false,
         footer = {}

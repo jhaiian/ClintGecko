@@ -2,39 +2,40 @@ package com.jhaiian.clint.downloads
 
 import com.jhaiian.clint.downloads.mega.MegaSource
 import java.io.File
+import android.content.Context
+import com.jhaiian.clint.R
 
 enum class DownloadStatus {
     QUEUED, CONNECTING, ALLOCATING, DOWNLOADING, RETRYING, DECRYPTING, MUXING, CONVERTING, COPYING_TEMP, DELETING_TEMP, PAUSED, FAILED, COMPLETE;
 
     companion object {
-
-        val ACTIVELY_WORKING: Set<DownloadStatus> =
-            setOf(CONNECTING, DOWNLOADING, ALLOCATING, DECRYPTING, MUXING, CONVERTING, COPYING_TEMP, DELETING_TEMP, RETRYING)
-
-        val NOT_FINISHED: Set<DownloadStatus> =
-            setOf(QUEUED, CONNECTING, ALLOCATING, DOWNLOADING, RETRYING, DECRYPTING, MUXING, CONVERTING, COPYING_TEMP, DELETING_TEMP, PAUSED)
-
-        val RUNNING_OR_QUEUED: Set<DownloadStatus> =
-            setOf(QUEUED, CONNECTING, ALLOCATING, DOWNLOADING, DECRYPTING, MUXING, CONVERTING, COPYING_TEMP, DELETING_TEMP)
+        val TRANSFER_PHASE: Set<DownloadStatus> = setOf(CONNECTING, ALLOCATING, DOWNLOADING, RETRYING)
+        val PROCESSING_PHASE: Set<DownloadStatus> = setOf(DECRYPTING, MUXING, CONVERTING, COPYING_TEMP, DELETING_TEMP)
+        val ON_NETWORK: Set<DownloadStatus> = setOf(CONNECTING, DOWNLOADING, RETRYING)
+        val ACTIVELY_WORKING: Set<DownloadStatus> = TRANSFER_PHASE + PROCESSING_PHASE
+        val RUNNING_OR_QUEUED: Set<DownloadStatus> = ACTIVELY_WORKING + QUEUED
+        val NOT_FINISHED: Set<DownloadStatus> = RUNNING_OR_QUEUED + PAUSED
     }
 }
 
 enum class StreamStage { NONE, VIDEO, AUDIO, MERGING }
 
-internal fun streamStageLabel(context: android.content.Context, item: DownloadItem): String? = when (item.streamStage) {
-    StreamStage.VIDEO -> context.getString(com.jhaiian.clint.R.string.download_stage_video)
-    StreamStage.AUDIO -> context.getString(com.jhaiian.clint.R.string.download_stage_audio)
-    StreamStage.MERGING -> context.getString(com.jhaiian.clint.R.string.download_stage_merging)
+enum class DownloadWait { NONE, NETWORK, UNMETERED, SCHEDULE, CUSTOM_SCHEDULE, SYSTEM }
+
+internal fun streamStageLabel(context: Context, item: DownloadItem): String? = when (item.streamStage) {
+    StreamStage.VIDEO -> context.getString(R.string.download_stage_video)
+    StreamStage.AUDIO -> context.getString(R.string.download_stage_audio)
+    StreamStage.MERGING -> context.getString(R.string.download_stage_merging)
     StreamStage.NONE -> null
 }
 
-internal fun muxStatusLabel(context: android.content.Context, item: DownloadItem): String =
+internal fun muxStatusLabel(context: Context, item: DownloadItem): String =
     when {
         item.streamStage == StreamStage.MERGING && item.muxProgress > 0 ->
-            context.getString(com.jhaiian.clint.R.string.download_stage_merging_progress, item.muxProgress.coerceIn(0, 99))
+            context.getString(R.string.download_stage_merging_progress, item.muxProgress.coerceIn(0, 99))
         item.streamStage == StreamStage.NONE && item.muxProgress > 0 ->
-            context.getString(com.jhaiian.clint.R.string.download_status_muxing_progress, item.muxProgress.coerceIn(0, 99))
-        else -> streamStageLabel(context, item) ?: context.getString(com.jhaiian.clint.R.string.download_status_muxing)
+            context.getString(R.string.download_status_muxing_progress, item.muxProgress.coerceIn(0, 99))
+        else -> streamStageLabel(context, item) ?: context.getString(R.string.download_status_muxing)
     }
 
 internal fun muxProgressFraction(item: DownloadItem): Float? =
@@ -61,13 +62,8 @@ data class DownloadItem(
     val retryAttempt: Int = 0,
     val retryDelaySec: Int = 0,
     val allocationProgress: Int = 0,
-    val waitingForUnmetered: Boolean = false,
-    val waitingForNetwork: Boolean = false,
-    val waitingForSchedule: Boolean = false,
-
+    val wait: DownloadWait = DownloadWait.NONE,
     val scheduledStartAtMillis: Long = 0L,
-
-    val waitingForCustomSchedule: Boolean = false,
     val activeElapsedMs: Long = 0L,
     @Transient val activeStartedAt: Long = 0L,
     @Transient val parallelRateLimited: Boolean = false,
@@ -104,7 +100,6 @@ data class DownloadItem(
     val streamVideoBandwidth: Long? = null,
     val streamAudioBandwidth: Long? = null,
     val streamPrimaryIsAudio: Boolean = false,
-    val streamNoAudio: Boolean = false,
     val streamHeaders: Map<String, String> = emptyMap(),
     val streamConcurrentSegments: Int = DownloadAutoTuner.AUTO,
     val streamIsLive: Boolean = false,
@@ -130,8 +125,19 @@ data class DownloadItem(
     val progressPercent: Int
         get() = if (totalBytes > 0) ((bytesDownloaded * 100) / totalBytes).toInt() else -1
 
+    val isWaiting: Boolean
+        get() = status == DownloadStatus.PAUSED && wait != DownloadWait.NONE && wait != DownloadWait.SYSTEM
+
     fun averageSpeedBytesPerSec(): Long {
         val activeMs = activeElapsedMs + (if (activeStartedAt > 0L) System.currentTimeMillis() - activeStartedAt else 0L)
         return if (activeMs > 0L && bytesDownloaded > 0L) bytesDownloaded * 1000L / activeMs else 0L
     }
 }
+
+internal fun DownloadItem.withClockStarted(): DownloadItem =
+    if (activeStartedAt > 0L) this else copy(activeStartedAt = System.currentTimeMillis())
+
+internal fun DownloadItem.withClockStopped(): DownloadItem =
+    if (activeStartedAt > 0L) {
+        copy(activeElapsedMs = activeElapsedMs + (System.currentTimeMillis() - activeStartedAt), activeStartedAt = 0L)
+    } else this

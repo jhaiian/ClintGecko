@@ -35,6 +35,7 @@ import com.jhaiian.clint.ui.ClintDialogActionFooter
 import com.jhaiian.clint.ui.ClintOutlinedPasswordField
 import com.jhaiian.clint.ui.ClintOutlinedTextField
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import com.jhaiian.clint.util.ignoreErrors
 
 class HttpAuthRequest(
     val host: String,
@@ -59,7 +60,7 @@ class HttpAuthRequest(
 }
 
 @Composable
-internal fun HttpAuthDialog(request: HttpAuthRequest, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
+internal fun HttpAuthDialog(request: HttpAuthRequest, onDismiss: () -> Unit) {
     val colors = LocalClintColors.current
     var username by remember(request) { mutableStateOf("") }
     var password by remember(request) { mutableStateOf("") }
@@ -67,11 +68,10 @@ internal fun HttpAuthDialog(request: HttpAuthRequest, hideStatusBar: Boolean, hi
     val focusRequester = remember(request) { FocusRequester() }
 
     DisposableEffect(request) { onDispose { request.cancel() } }
-    LaunchedEffect(request) { runCatching { focusRequester.requestFocus() } }
+    LaunchedEffect(request) { ignoreErrors { focusRequester.requestFocus() } }
 
     ClintDialog(
         title = stringResource(R.string.http_auth_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = { request.cancel(); onDismiss() },
         footer = {
             ClintDialogActionFooter(

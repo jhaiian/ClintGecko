@@ -1,14 +1,13 @@
 package com.jhaiian.clint.browser.dialogs
 
-import androidx.compose.foundation.layout.Arrangement
+import com.jhaiian.clint.ui.ClintDialogButton
+import com.jhaiian.clint.ui.ClintDialogFooter
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -20,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
@@ -28,6 +26,8 @@ import com.jhaiian.clint.ui.ClintDialog
 import com.jhaiian.clint.ui.ClintDialogActionFooter
 import com.jhaiian.clint.ui.ClintOutlinedTextField
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import android.net.Uri
+import com.jhaiian.clint.util.ignoreErrors
 
 enum class JsDialogType { Alert, Confirm, Prompt, BeforeUnload }
 
@@ -55,10 +55,10 @@ class JsDialogRequest(
 }
 
 @Composable
-internal fun JsDialog(request: JsDialogRequest, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
+internal fun JsDialog(request: JsDialogRequest, onDismiss: () -> Unit) {
     val colors = LocalClintColors.current
     val origin = remember(request) {
-        android.net.Uri.parse(request.url).host?.takeIf { it.isNotEmpty() } ?: request.url
+        Uri.parse(request.url).host?.takeIf { it.isNotEmpty() } ?: request.url
     }
     var text by remember(request) { mutableStateOf(request.defaultValue) }
     val focusRequester = remember(request) { FocusRequester() }
@@ -66,19 +66,16 @@ internal fun JsDialog(request: JsDialogRequest, hideStatusBar: Boolean, hideSyst
     DisposableEffect(request) { onDispose { request.cancel() } }
 
     if (request.type == JsDialogType.Prompt) {
-        LaunchedEffect(request) { runCatching { focusRequester.requestFocus() } }
+        LaunchedEffect(request) { ignoreErrors { focusRequester.requestFocus() } }
     }
 
     ClintDialog(
         title = if (request.type == JsDialogType.BeforeUnload) stringResource(R.string.js_before_unload_title) else stringResource(R.string.js_dialog_title, origin),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = { request.cancel(); onDismiss() },
         footer = {
             if (request.type == JsDialogType.Alert) {
-                Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = { request.confirm(); onDismiss() }) {
-                        Text(stringResource(R.string.action_ok), color = colors.primary, fontWeight = FontWeight.Medium)
-                    }
+                ClintDialogFooter {
+                    ClintDialogButton(stringResource(R.string.action_ok)) { request.confirm(); onDismiss() }
                 }
             } else if (request.type == JsDialogType.BeforeUnload) {
                 ClintDialogActionFooter(

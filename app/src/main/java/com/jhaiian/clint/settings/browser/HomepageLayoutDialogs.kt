@@ -1,7 +1,7 @@
 package com.jhaiian.clint.settings.browser
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import com.jhaiian.clint.ui.ClintDialogButton
+import com.jhaiian.clint.ui.ClintDialogFooter
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -11,14 +11,12 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -29,7 +27,7 @@ import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
 import com.jhaiian.clint.settings.common.SettingsPickerOptionBottomSpacing
 import com.jhaiian.clint.settings.common.SettingsPickerOptionContentPadding
-import com.jhaiian.clint.setup.SelectableCard
+import com.jhaiian.clint.ui.SelectableCard
 import com.jhaiian.clint.ui.ClintCheckbox
 import com.jhaiian.clint.ui.ClintDialog
 import com.jhaiian.clint.ui.ClintOutlinedTextField
@@ -41,14 +39,9 @@ private const val TITLE_MAX_LENGTH = 24
 
 @Composable
 private fun HomepageDialogFooter(onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    val colors = LocalClintColors.current
-    Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-        TextButton(onClick = onDismiss) {
-            Text(stringResource(android.R.string.cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-        }
-        TextButton(onClick = onConfirm) {
-            Text(stringResource(android.R.string.ok), color = colors.primary, fontWeight = FontWeight.Medium)
-        }
+    ClintDialogFooter {
+        ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+        ClintDialogButton(stringResource(R.string.action_ok), onClick = onConfirm)
     }
 }
 
@@ -57,7 +50,6 @@ fun HomepageChoiceDialog(
     title: String,
     options: List<Pair<String, String>>,
     current: String,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -66,7 +58,6 @@ fun HomepageChoiceDialog(
 
     ClintDialog(
         title = title,
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = { HomepageDialogFooter(onDismiss) { onConfirm(selected) } }
     ) {
@@ -94,7 +85,6 @@ fun HomepageOrderDialog(
     enabled: Set<String>?,
     label: @Composable (String) -> String,
     icon: (String) -> ImageVector?,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onConfirm: (List<String>, Set<String>) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -110,7 +100,6 @@ fun HomepageOrderDialog(
 
     ClintDialog(
         title = title,
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = { HomepageDialogFooter(onDismiss) { onConfirm(order, checked) } }
     ) {
@@ -153,7 +142,6 @@ fun HomepageSliderDialog(
     range: IntRange,
     step: Int,
     valueLabel: @Composable (Int) -> String,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onConfirm: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -162,7 +150,6 @@ fun HomepageSliderDialog(
 
     ClintDialog(
         title = title,
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = { HomepageDialogFooter(onDismiss) { onConfirm(current) } }
     ) {
@@ -187,14 +174,12 @@ fun HomepageSliderDialog(
 fun HomepageConfirmDialog(
     title: String,
     message: String,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val colors = LocalClintColors.current
     ClintDialog(
         title = title,
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = { HomepageDialogFooter(onDismiss, onConfirm) }
     ) {
@@ -205,7 +190,6 @@ fun HomepageConfirmDialog(
 @Composable
 fun HomepageTitleDialog(
     current: String,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -214,7 +198,6 @@ fun HomepageTitleDialog(
 
     ClintDialog(
         title = stringResource(R.string.homepage_title_text_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = { HomepageDialogFooter(onDismiss) { onConfirm(text.trim()) } }
     ) {

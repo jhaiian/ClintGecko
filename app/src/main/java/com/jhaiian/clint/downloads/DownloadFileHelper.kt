@@ -13,18 +13,19 @@ import androidx.preference.PreferenceManager
 import com.jhaiian.clint.BuildConfig
 import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
 import java.io.File
+import com.j256.simplemagic.ContentInfoUtil
+import java.io.IOException
+import java.net.URLDecoder
+import com.jhaiian.clint.util.get
 
 internal object DownloadFileHelper {
 
-    private var contentInfoUtil: com.j256.simplemagic.ContentInfoUtil? = null
+    private var contentInfoUtil: ContentInfoUtil? = null
 
     fun isSafCustomMode(context: Context, item: DownloadItem? = null): Boolean {
         if (item != null) return item.locationMode == DownloadSettingsKeys.MODE_CUSTOM
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        val mode = prefs.getString(
-            DownloadSettingsKeys.PREF_DOWNLOAD_LOCATION_MODE,
-            DownloadSettingsKeys.MODE_DEFAULT
-        )
+        val mode = prefs[DownloadSettingsKeys.DOWNLOAD_LOCATION_MODE]
         return mode == DownloadSettingsKeys.MODE_CUSTOM
     }
 
@@ -129,7 +130,7 @@ internal object DownloadFileHelper {
         while (i <= 1000) {
             try {
                 if (candidate.createNewFile()) return candidate
-            } catch (_: java.io.IOException) {
+            } catch (_: IOException) {
             }
             candidate = File(dir, "$base($i)$ext")
             i++
@@ -155,7 +156,7 @@ internal object DownloadFileHelper {
                 val part = File(dir, candidate + PART_SUFFIX)
                 try {
                     if (part.createNewFile()) return part
-                } catch (_: java.io.IOException) {
+                } catch (_: IOException) {
                 }
             }
             i++
@@ -210,7 +211,7 @@ internal object DownloadFileHelper {
         if (cd.isBlank()) return null
         val fnStar = Regex("""filename\*\s*=\s*(?:[^']*'[^']*')?(.+)""", RegexOption.IGNORE_CASE)
             .find(cd)?.groupValues?.get(1)?.trim()?.let {
-                java.net.URLDecoder.decode(it.trim('"', '\''), "UTF-8")
+                URLDecoder.decode(it.trim('"', '\''), "UTF-8")
             }
         if (!fnStar.isNullOrBlank()) return fnStar
         val fn = Regex("""filename\s*=\s*["']?([^"';\r\n]+)["']?""", RegexOption.IGNORE_CASE)
@@ -283,7 +284,7 @@ internal object DownloadFileHelper {
 
         if (at(0) == 0x50 && at(1) == 0x4B && at(2) == 0x03 && at(3) == 0x04) {
             return try {
-                if (contentInfoUtil == null) contentInfoUtil = com.j256.simplemagic.ContentInfoUtil()
+                if (contentInfoUtil == null) contentInfoUtil = ContentInfoUtil()
                 contentInfoUtil?.findMatch(b)?.mimeType?.let { mime ->
                     MimeTypeMap.getSingleton().getExtensionFromMimeType(mime)
                 } ?: "zip"
@@ -295,7 +296,7 @@ internal object DownloadFileHelper {
         if (at(0) == 0x1F && at(1) == 0x8B) return "gz"
 
         return try {
-            if (contentInfoUtil == null) contentInfoUtil = com.j256.simplemagic.ContentInfoUtil()
+            if (contentInfoUtil == null) contentInfoUtil = ContentInfoUtil()
             val info = contentInfoUtil?.findMatch(b) ?: return null
             val mime = info.mimeType ?: return null
             MimeTypeMap.getSingleton().getExtensionFromMimeType(mime)

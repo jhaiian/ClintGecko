@@ -1,7 +1,6 @@
 package com.jhaiian.clint.tabs
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -10,12 +9,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -43,11 +38,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -77,9 +68,7 @@ import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -91,15 +80,17 @@ import com.jhaiian.clint.browser.delegates.onTabGroupsChanged
 import com.jhaiian.clint.browser.delegates.openNewTabInGroup
 import com.jhaiian.clint.browser.delegates.saveTabs
 import com.jhaiian.clint.browser.delegates.toggleTabMute
-import com.jhaiian.clint.ui.TabMenuOverflowMenu
-import com.jhaiian.clint.ui.TabSelectionOverflowMenu
-import com.jhaiian.clint.ui.listscreen.ClintSearchField
 import com.jhaiian.clint.ui.showClintTwoActionSnackbar
 import com.jhaiian.clint.ui.showClintSnackbar
 import com.jhaiian.clint.ui.UNDO_SNACKBAR_TIMEOUT_MS
 import com.jhaiian.clint.ui.ClintDialog
 import androidx.compose.foundation.clickable
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import android.content.Intent
+import androidx.preference.PreferenceManager
+import com.jhaiian.clint.profiles.ProfilePickerDialog
+import com.jhaiian.clint.profiles.ProfileRepository
+import com.jhaiian.clint.profiles.ProfilesActivity
 
 private val GridEdgePadding = 7.dp
 private val CellPadding = 5.dp
@@ -110,129 +101,11 @@ private const val PREF_TAB_MENU_BUTTONS_AT_BOTTOM = "tab_menu_buttons_at_bottom"
 private const val PREF_TAB_MENU_TABS_AT_BOTTOM = "tab_menu_tabs_at_bottom"
 private val GroupCorner = 18.dp
 
-private sealed class TabMenuItem {
-    abstract val key: String
-    open val fullSpan: Boolean = false
-
-    data class SectionHeader(val isIncognitoSection: Boolean) : TabMenuItem() {
-        override val key: String get() = "section:$isIncognitoSection"
-        override val fullSpan: Boolean get() = true
-    }
-
-    data class GroupHeader(val group: TabGroup, val tabs: List<TabPreview>) : TabMenuItem() {
-        override val key: String get() = groupHeaderKey(group.id)
-        override val fullSpan: Boolean get() = true
-    }
-
-    data class Tab(val preview: TabPreview, val group: TabGroup?) : TabMenuItem() {
-        override val key: String get() = tabItemKey(preview.id)
-    }
-
-    data class GroupFiller(val group: TabGroup, val slot: Int) : TabMenuItem() {
-        override val key: String get() = groupFillerKey(group.id, slot)
-    }
-
-    data class GroupFooter(val group: TabGroup) : TabMenuItem() {
-        override val key: String get() = groupFooterKey(group.id)
-        override val fullSpan: Boolean get() = true
-    }
-
-    data class RowGap(override val key: String) : TabMenuItem()
-}
-
-private fun <T> padPartialRow(items: List<T>, columns: Int, partialRowFirst: Boolean, filler: (Int) -> T): List<T> {
-    val remainder = items.size % columns
-    if (remainder == 0) return items
-    val fillers = List(columns - remainder, filler)
-    return if (partialRowFirst) items.take(remainder) + fillers + items.drop(remainder) else items + fillers
-}
-
 private sealed class TabGroupEditorRequest {
     data class CreateWithNewTab(val isIncognito: Boolean) : TabGroupEditorRequest()
     data class CreateFromTabs(val tabIds: List<String>) : TabGroupEditorRequest()
     data class Edit(val group: TabGroup) : TabGroupEditorRequest()
 }
-
-private fun buildRenderList(
-    tabs: List<TabPreview>,
-    groups: List<TabGroup>,
-    columns: Int,
-    forceCollapsed: Boolean = false,
-    forceExpanded: Boolean = false,
-    reversed: Boolean = false
-): List<TabMenuItem> {
-    val hasBothSections = tabs.any { !it.isIncognito } && tabs.any { it.isIncognito }
-    val groupsById = groups.associateBy { it.id }
-    val result = mutableListOf<TabMenuItem>()
-    for (incognitoSection in if (reversed) listOf(true, false) else listOf(false, true)) {
-        val sectionTabs = tabs.filter { it.isIncognito == incognitoSection }.let { if (reversed) it.asReversed() else it }
-        if (sectionTabs.isEmpty()) continue
-        if (hasBothSections) result.add(TabMenuItem.SectionHeader(incognitoSection))
-        val emitted = mutableSetOf<String>()
-        val membersByGroup = sectionTabs.groupBy { it.groupId }
-        val looseRun = mutableListOf<TabMenuItem>()
-        var runIndex = 0
-        fun flushLooseRun() {
-            if (looseRun.isEmpty()) return
-            val run = runIndex++
-            result.addAll(
-                if (reversed) {
-                    padPartialRow(looseRun.toList(), columns, partialRowFirst = true) { slot ->
-                        TabMenuItem.RowGap("gap:$incognitoSection:$run:$slot")
-                    }
-                } else {
-                    looseRun
-                }
-            )
-            looseRun.clear()
-        }
-        sectionTabs.forEach { preview ->
-            val group = preview.groupId?.let { groupsById[it] }?.takeIf { it.isIncognito == incognitoSection }
-            if (group == null) {
-                looseRun.add(TabMenuItem.Tab(preview, null))
-            } else if (emitted.add(group.id)) {
-                flushLooseRun()
-                val members = membersByGroup[group.id].orEmpty()
-                val collapsed = forceCollapsed || (group.collapsed && !forceExpanded)
-                result.add(TabMenuItem.GroupHeader(if (collapsed != group.collapsed) group.copy(collapsed = collapsed) else group, members))
-                if (!collapsed) {
-                    result.addAll(
-                        padPartialRow(members.map { TabMenuItem.Tab(it, group) }, columns, partialRowFirst = reversed) { slot ->
-                            TabMenuItem.GroupFiller(group, slot)
-                        }
-                    )
-                    result.add(TabMenuItem.GroupFooter(group))
-                }
-            }
-        }
-        flushLooseRun()
-    }
-    return result
-}
-
-private fun visibleGroups(tabs: List<TabPreview>, groups: List<TabGroup>): List<TabGroup> {
-    val used = tabs.mapNotNull { it.groupId }.toSet()
-    return groups.filter { it.id in used }.sortedBy { if (it.isIncognito) 1 else 0 }
-}
-
-private fun TabPreview.matchesQuery(query: String): Boolean =
-    title.contains(query, ignoreCase = true) || url.contains(query, ignoreCase = true)
-
-private fun normalizedTabUrl(url: String): String = url.substringBefore('#').trimEnd('/')
-
-private fun duplicateTabIds(tabs: List<TabPreview>, activeTabId: String?): List<String> =
-    tabs.filter { normalizedTabUrl(it.url).isNotEmpty() }
-        .groupBy { Triple(it.isIncognito, it.profileId, normalizedTabUrl(it.url)) }
-        .values
-        .filter { it.size > 1 }
-        .flatMap { copies ->
-            val keeper = copies.firstOrNull { it.id == activeTabId } ?: copies.firstOrNull { it.isPinned } ?: copies.first()
-            copies.filter { it.id != keeper.id && !it.isPinned }.map { it.id }
-        }
-
-private fun canMergeTabs(dragged: TabPreview, target: TabPreview): Boolean =
-    dragged.id != target.id && dragged.isIncognito == target.isIncognito &&
-        (target.groupId == null || target.groupId != dragged.groupId)
 
 @Composable
 fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
@@ -243,9 +116,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
     val tabs = remember { mutableStateListOf<TabPreview>().apply { addAll(tabManager.previews()) } }
     val groups = remember { mutableStateListOf<TabGroup>().apply { addAll(tabManager.groups) } }
     var activeTabId by remember { mutableStateOf(tabManager.activeTab?.id) }
-    val prefs = remember { androidx.preference.PreferenceManager.getDefaultSharedPreferences(activity) }
-    val hideStatusBar = remember { prefs.getBoolean("hide_status_bar", false) }
-    val hideSystemNavigation = remember { prefs.getBoolean("hide_system_navigation", false) }
+    val prefs = remember { PreferenceManager.getDefaultSharedPreferences(activity) }
     var showGroupBar by remember { mutableStateOf(prefs.getBoolean(TabGroupPrefs.PREF_SHOW_GROUP_BAR, true)) }
     val groupsEnabled = remember { TabGroupPrefs.isEnabled(prefs) }
     var editorRequest by remember { mutableStateOf<TabGroupEditorRequest?>(null) }
@@ -292,7 +163,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
     LaunchedEffect(activity.uiState.tabsRevision) { syncFromManager() }
 
     fun openTab(tabId: String) {
-        val idx = tabManager.tabs.indexOfFirst { it.id == tabId }
+        val idx = tabManager.indexOf(tabId)
         if (idx < 0) return
         activity.onTabSelected(idx)
         onDismiss()
@@ -381,8 +252,6 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
     if (showSortDialog) {
         ClintDialog(
             title = stringResource(R.string.tab_menu_sort_tabs),
-            hideStatusBar = hideStatusBar,
-            hideSystemNavigation = hideSystemNavigation,
             onDismiss = { showSortDialog = false }
         ) {
             listOf(
@@ -405,15 +274,13 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
 
     var showProfilePicker by remember { mutableStateOf(false) }
     if (showProfilePicker) {
-        com.jhaiian.clint.profiles.ProfilePickerDialog(
-            profiles = remember { com.jhaiian.clint.profiles.ProfileRepository.all(activity) },
-            hideStatusBar = hideStatusBar,
-            hideSystemNavigation = hideSystemNavigation,
+        ProfilePickerDialog(
+            profiles = remember { ProfileRepository.all(activity) },
             onPick = { id -> showProfilePicker = false; activity.onSwitchProfile(id); onDismiss() },
             selectedId = activity.tabManager.activeProfileId,
             onManage = {
                 showProfilePicker = false
-                activity.startActivity(android.content.Intent(activity, com.jhaiian.clint.profiles.ProfilesActivity::class.java))
+                activity.startActivity(Intent(activity, ProfilesActivity::class.java))
                 onDismiss()
             },
             onDismiss = { showProfilePicker = false }
@@ -442,8 +309,6 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
             positiveLabel = stringResource(if (request is TabGroupEditorRequest.Edit) R.string.action_save else R.string.tab_group_create),
             initialName = initialName,
             initialColor = initialColor,
-            hideStatusBar = hideStatusBar,
-            hideSystemNavigation = hideSystemNavigation,
             onDismiss = { editorRequest = null },
             onConfirm = { name, color ->
                 editorRequest = null
@@ -471,8 +336,6 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
         TabGroupPickerDialog(
             groups = candidates,
             counts = tabs.groupingBy { it.groupId ?: "" }.eachCount(),
-            hideStatusBar = hideStatusBar,
-            hideSystemNavigation = hideSystemNavigation,
             onPick = { groupId ->
                 showMovePicker = false
                 commitGroups { addToGroup(selected, groupId) }
@@ -538,53 +401,11 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
 
         val haptic = LocalHapticFeedback.current
 
-        fun orderedHoverKey(): String? {
-            val key = dragState.hoverKey as? String ?: return null
-            if (!tabsAtBottom) return key
-            return when {
-                key.startsWith("tabBefore:") -> tabAfterKey(key.removePrefix("tabBefore:"))
-                key.startsWith("tabAfter:") -> tabBeforeKey(key.removePrefix("tabAfter:"))
-                key.startsWith("before:") -> groupAfterKey(key.removePrefix("before:"))
-                key.startsWith("after:") -> groupBeforeKey(key.removePrefix("after:"))
-                else -> key
-            }
-        }
-
-        fun endDropIndex(others: List<TabPreview>, incognito: Boolean): Int =
-            if (tabsAtBottom) others.indexOfFirst { it.isIncognito == incognito }.coerceAtLeast(0)
-            else others.indexOfLast { it.isIncognito == incognito } + 1
+        fun orderedTarget(): DropTarget? = dragState.hoverTarget?.let { if (tabsAtBottom) it.flipped() else it }
 
         fun onDragMoved() {
             val draggedId = dragState.draggingId ?: return
-            val dragged = tabs.find { it.id == draggedId } ?: return
-            val hoverKey = orderedHoverKey() ?: return
-            val others = tabs.filter { it.id != draggedId }
-            var targetGroupId: String? = null
-            fun sameModeGroup(groupId: String): Boolean =
-                groups.any { it.id == groupId && it.isIncognito == dragged.isIncognito }
-            val insertAt = when {
-                hoverKey == END_DROP_KEY -> endDropIndex(others, dragged.isIncognito)
-                hoverKey.startsWith("before:") -> {
-                    val groupId = hoverKey.removePrefix("before:")
-                    if (!sameModeGroup(groupId)) return
-                    others.indexOfFirst { it.groupId == groupId }.takeIf { it >= 0 } ?: return
-                }
-                hoverKey.startsWith("after:") -> {
-                    val groupId = hoverKey.removePrefix("after:")
-                    if (!sameModeGroup(groupId)) return
-                    (others.indexOfLast { it.groupId == groupId }.takeIf { it >= 0 } ?: return) + 1
-                }
-                hoverKey.startsWith("tabBefore:") || hoverKey.startsWith("tabAfter:") -> {
-                    val after = hoverKey.startsWith("tabAfter:")
-                    val targetId = hoverKey.substringAfter(':')
-                    val target = others.find { it.id == targetId } ?: return
-                    if (target.isIncognito != dragged.isIncognito) return
-                    targetGroupId = target.groupId
-                    others.indexOf(target) + if (after) 1 else 0
-                }
-                else -> return
-            }
-            val arranged = others.toMutableList().apply { add(insertAt.coerceIn(0, size), dragged.copy(groupId = targetGroupId)) }
+            val arranged = arrangeTabDrag(tabs, groups, draggedId, orderedTarget() ?: return, tabsAtBottom) ?: return
             if (arranged.map { it.id to it.groupId } != tabs.map { it.id to it.groupId }) {
                 tabs.clear()
                 tabs.addAll(arranged)
@@ -593,13 +414,13 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
 
         fun commitDrag() {
             val draggedId = dragState.draggingId
-            val dropKey = dragState.hoverKey
+            val drop = dragState.hoverTarget
             dragState.end()
             if (draggedId == null) return
             val dragged = tabs.find { it.id == draggedId }
-            val mergeTarget = mergeTargetTabId(dropKey)?.let { id -> tabs.find { it.id == id } }
+            val mergeTarget = (drop as? DropTarget.MergeWith)?.let { merge -> tabs.find { it.id == merge.tabId } }
                 ?.takeIf { groupsEnabled && dragged != null && canMergeTabs(dragged, it) }
-            val dropGroupId = dropTargetGroupId(dropKey) ?: mergeTarget?.groupId
+            val dropGroupId = (drop as? DropTarget.IntoGroup)?.groupId ?: mergeTarget?.groupId
             val previousOrder = tabManager.tabs.map { it.id }
             val previousAssignments = tabManager.tabs.associate { it.id to it.groupId }
             val previousGroups = tabManager.groups.toList()
@@ -644,30 +465,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
 
         fun onGroupDragMoved() {
             val groupId = dragState.draggingGroupId ?: return
-            val group = groups.find { it.id == groupId } ?: return
-            val hoverKey = orderedHoverKey() ?: return
-            val members = tabs.filter { it.groupId == groupId }
-            if (members.isEmpty()) return
-            val others = tabs.filter { it.groupId != groupId }
-            val insertAt = when {
-                hoverKey == END_DROP_KEY -> endDropIndex(others, group.isIncognito)
-                hoverKey.startsWith("before:") -> {
-                    val targetId = hoverKey.removePrefix("before:")
-                    others.indexOfFirst { it.groupId == targetId && it.isIncognito == group.isIncognito }.takeIf { it >= 0 } ?: return
-                }
-                hoverKey.startsWith("after:") -> {
-                    val targetId = hoverKey.removePrefix("after:")
-                    (others.indexOfLast { it.groupId == targetId && it.isIncognito == group.isIncognito }.takeIf { it >= 0 } ?: return) + 1
-                }
-                hoverKey.startsWith("tabBefore:") || hoverKey.startsWith("tabAfter:") -> {
-                    val targetId = hoverKey.substringAfter(':')
-                    val target = others.find { it.id == targetId } ?: return
-                    if (target.isIncognito != group.isIncognito || target.groupId != null) return
-                    others.indexOf(target) + if (hoverKey.startsWith("tabAfter:")) 1 else 0
-                }
-                else -> return
-            }
-            val arranged = others.toMutableList().apply { addAll(insertAt.coerceIn(0, size), members) }
+            val arranged = arrangeGroupDrag(tabs, groups, groupId, orderedTarget() ?: return, tabsAtBottom) ?: return
             if (arranged.map { it.id } != tabs.map { it.id }) {
                 tabs.clear()
                 tabs.addAll(arranged)
@@ -708,11 +506,9 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
             }
         }
 
-        LaunchedEffect(dragState.hoverKey) {
-            val key = dragState.hoverKey as? String ?: return@LaunchedEffect
-            val isDropZone = key.startsWith("group:") || key.startsWith("chip:") || key.startsWith("before:") ||
-                key.startsWith("after:") || key.startsWith("merge:") || key == END_DROP_KEY
-            if (dragState.active && isDropZone) {
+        LaunchedEffect(dragState.hoverTarget) {
+            val target = dragState.hoverTarget ?: return@LaunchedEffect
+            if (dragState.active && target !is DropTarget.BesideTab) {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             }
         }
@@ -721,44 +517,6 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
             dragState.end()
             syncFromManager()
         }
-
-        fun Modifier.longPressDrag(
-            originKey: String,
-            isLifted: () -> Boolean,
-            onLift: (Offset) -> Unit,
-            onMove: () -> Unit,
-            onDrop: () -> Unit,
-            onLongPress: () -> Unit
-        ): Modifier = onGloballyPositioned { dragState.handleOrigins[originKey] = it.positionInRoot() }
-            .pointerInput(originKey) {
-                var touchStart = Offset.Zero
-                var pending = Offset.Zero
-                detectDragGesturesAfterLongPress(
-                    onDragStart = { offset ->
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        touchStart = offset
-                        pending = Offset.Zero
-                    },
-                    onDrag = { change, amount ->
-                        change.consume()
-                        if (isLifted()) {
-                            dragState.drag(amount)
-                            onMove()
-                        } else {
-                            pending += amount
-                            if (pending.getDistance() > viewConfiguration.touchSlop) {
-                                onLift(touchStart)
-                                if (isLifted()) {
-                                    dragState.drag(pending)
-                                    onMove()
-                                }
-                            }
-                        }
-                    },
-                    onDragEnd = { if (isLifted()) onDrop() else onLongPress() },
-                    onDragCancel = { if (isLifted()) cancelDrag() }
-                )
-            }
 
         val topBar: @Composable () -> Unit = {
             TabMenuTopBar(
@@ -800,8 +558,8 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                 onCollapseAllGroups = { setAllCollapsed(true) },
                 onExpandAllGroups = { setAllCollapsed(false) },
                 onNewProfileTab = {
-                    if (com.jhaiian.clint.profiles.ProfileRepository.all(activity).isEmpty()) {
-                        activity.startActivity(android.content.Intent(activity, com.jhaiian.clint.profiles.ProfilesActivity::class.java))
+                    if (ProfileRepository.all(activity).isEmpty()) {
+                        activity.startActivity(Intent(activity, ProfilesActivity::class.java))
                         onDismiss()
                     } else {
                         showProfilePicker = true
@@ -850,7 +608,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                 groups = shownGroups,
                 counts = groupCounts,
                 activeGroupId = activeGroupId,
-                hoverKey = dragState.hoverKey,
+                hoverTarget = dragState.hoverTarget,
                 onChipClick = { revealGroup(it.id) },
                 onNewGroup = { editorRequest = TabGroupEditorRequest.CreateWithNewTab(false) },
                 onChipBounds = { id, bounds -> if (bounds == null) dragState.chipBounds.remove(id) else dragState.chipBounds[id] = bounds },
@@ -930,7 +688,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                             group = group,
                                             tabs = item.tabs,
                                             containsActive = groupTabIds.contains(activeTabId),
-                                            highlighted = dragState.draggingId != null && dropTargetGroupId(dragState.hoverKey) == group.id,
+                                            highlighted = dragState.draggingId != null && (dragState.hoverTarget as? DropTarget.IntoGroup)?.groupId == group.id,
                                             selectionMode = uiState.selectionMode,
                                             allSelected = groupTabIds.isNotEmpty() && groupTabIds.all { uiState.selectedIds.contains(it) },
                                             onToggleCollapsed = { toggleCollapsed(group) },
@@ -964,12 +722,15 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                             longPressDragModifier = if (dragAllowed) {
                                                 val groupId = group.id
                                                 Modifier.longPressDrag(
+                                                    dragState = dragState,
+                                                    haptic = haptic,
                                                     originKey = groupCardOriginKey(groupId),
                                                     isLifted = { dragState.draggingGroupId == groupId },
                                                     onLift = { offset -> dragState.startGroup(groupId, offset, groupCardOriginKey(groupId)) },
                                                     onMove = { onGroupDragMoved() },
                                                     onDrop = { commitGroupDrag() },
-                                                    onLongPress = { uiState.setSelected(tabs.filter { it.groupId == groupId }.map { it.id }, true) }
+                                                    onLongPress = { uiState.setSelected(tabs.filter { it.groupId == groupId }.map { it.id }, true) },
+                                                    onCancel = { cancelDrag() }
                                                 )
                                             } else {
                                                 null
@@ -1005,7 +766,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                         }
                                         val ghostAlpha by animateFloatAsState(if (isDragging) 0.25f else 1f, label = "ghostAlpha")
                                         val mergeHighlighted = draggingPreview != null &&
-                                            mergeTargetTabId(dragState.hoverKey) == preview.id &&
+                                            (dragState.hoverTarget as? DropTarget.MergeWith)?.tabId == preview.id &&
                                             canMergeTabs(draggingPreview, preview)
                                         val handleModifier = Modifier
                                             .onGloballyPositioned { dragState.handleOrigins[preview.id] = it.positionInRoot() }
@@ -1020,12 +781,15 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                         val cardDragModifier = if (dragAllowed) {
                                             val tabId = preview.id
                                             Modifier.longPressDrag(
+                                                dragState = dragState,
+                                                haptic = haptic,
                                                 originKey = tabCardOriginKey(tabId),
                                                 isLifted = { dragState.draggingId == tabId },
                                                 onLift = { offset -> dragState.start(tabId, offset, tabCardOriginKey(tabId)) },
                                                 onMove = { onDragMoved() },
                                                 onDrop = { commitDrag() },
-                                                onLongPress = { uiState.enterSelectionMode(tabId) }
+                                                onLongPress = { uiState.enterSelectionMode(tabId) },
+                                                onCancel = { cancelDrag() }
                                             )
                                         } else {
                                             null
@@ -1216,138 +980,5 @@ private fun LazyGridItemScope.AnimatedGridItem(content: @Composable () -> Unit) 
         )
     ) {
         content()
-    }
-}
-
-@Composable
-private fun TabMenuTopBar(
-    tabCount: Int,
-    selectionMode: Boolean,
-    selectedCount: Int,
-    groupsEnabled: Boolean,
-    hasGroups: Boolean,
-    allGroupsCollapsed: Boolean,
-    showGroupBar: Boolean,
-    searchActive: Boolean,
-    searchQuery: String,
-    onSearchQueryChange: (String) -> Unit,
-    onOpenSearch: () -> Unit,
-    onCloseSearch: () -> Unit,
-    listView: Boolean,
-    onToggleListView: () -> Unit,
-    onCloseDuplicates: (() -> Unit)?,
-    onSortTabs: (() -> Unit)?,
-    onGroupBySite: (() -> Unit)?,
-    onRecentlyClosed: () -> Unit,
-    onToggleSelectionMode: () -> Unit,
-    onSelectAll: () -> Unit,
-    onInvertSelection: () -> Unit,
-    onDeleteSelected: () -> Unit,
-    onNewTab: () -> Unit,
-    onNewIncognitoTab: () -> Unit,
-    onNewTabGroup: () -> Unit,
-    onToggleGroupBar: () -> Unit,
-    onCollapseAllGroups: () -> Unit,
-    onExpandAllGroups: () -> Unit,
-    onNewProfileTab: () -> Unit,
-    onCloseAllTabs: () -> Unit,
-    buttonsAtBottom: Boolean,
-    onToggleButtonsAtBottom: () -> Unit,
-    tabsAtBottom: Boolean,
-    onToggleTabsAtBottom: () -> Unit
-) {
-    val colors = LocalClintColors.current
-    var overflowMenuExpanded by remember { mutableStateOf(false) }
-    Row(
-        Modifier.fillMaxWidth().padding(
-            start = 20.dp,
-            end = 8.dp,
-            top = if (buttonsAtBottom) 4.dp else 8.dp,
-            bottom = if (buttonsAtBottom) 8.dp else 4.dp
-        ),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (searchActive && !selectionMode) {
-            ClintSearchField(
-                query = searchQuery,
-                onQueryChange = onSearchQueryChange,
-                hint = stringResource(R.string.tab_menu_search_hint),
-                onClose = onCloseSearch
-            )
-        } else {
-            AnimatedContent(
-                targetState = selectionMode,
-                modifier = Modifier.weight(1f),
-                transitionSpec = {
-                    (fadeIn(tween(180)) + slideInVertically(tween(180)) { it / 3 }) togetherWith
-                        (fadeOut(tween(120)) + slideOutVertically(tween(120)) { -it / 3 })
-                },
-                label = "tabMenuTitle"
-            ) { inSelectionMode ->
-                Text(
-                    if (inSelectionMode) {
-                        pluralStringResource(R.plurals.tab_menu_selected_count, selectedCount, selectedCount)
-                    } else if (tabCount == 0) {
-                        stringResource(R.string.no_tabs)
-                    } else {
-                        pluralStringResource(R.plurals.tab_menu_tab_count, tabCount, tabCount)
-                    },
-                    color = colors.onSurface,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-            if (!selectionMode) {
-                IconButton(onClick = onOpenSearch) {
-                    Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.tab_menu_search_hint), tint = colors.primary)
-                }
-            }
-            AnimatedContent(
-                targetState = selectionMode,
-                transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
-                label = "tabMenuActions"
-            ) { inSelectionMode ->
-                Box {
-                    IconButton(onClick = { overflowMenuExpanded = true }) {
-                        Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.tab_menu_overflow_desc), tint = colors.primary)
-                    }
-                    if (inSelectionMode) {
-                        TabSelectionOverflowMenu(
-                            expanded = overflowMenuExpanded,
-                            onDismiss = { overflowMenuExpanded = false },
-                            onSelectAll = onSelectAll,
-                            onInvertSelection = onInvertSelection,
-                            onDeleteSelected = onDeleteSelected
-                        )
-                    } else {
-                        TabMenuOverflowMenu(
-                            expanded = overflowMenuExpanded,
-                            onDismiss = { overflowMenuExpanded = false },
-                            onNewTab = onNewTab,
-                            onNewIncognitoTab = onNewIncognitoTab,
-                            onCloseAllTabs = onCloseAllTabs,
-                            onSelectTabs = onToggleSelectionMode,
-                            showProfileTab = com.jhaiian.clint.profiles.WebProfiles.isSupported(),
-                            onNewProfileTab = onNewProfileTab,
-                            onNewTabGroup = if (groupsEnabled) onNewTabGroup else null,
-                            showGroupBar = showGroupBar,
-                            onToggleGroupBar = if (groupsEnabled) onToggleGroupBar else null,
-                            onCollapseAllGroups = if (hasGroups && !allGroupsCollapsed) onCollapseAllGroups else null,
-                            onExpandAllGroups = if (hasGroups && allGroupsCollapsed) onExpandAllGroups else null,
-                            onCloseDuplicates = onCloseDuplicates,
-                            onSortTabs = onSortTabs,
-                            onGroupBySite = onGroupBySite,
-                            onRecentlyClosed = onRecentlyClosed,
-                            listView = listView,
-                            onToggleListView = onToggleListView,
-                            buttonsAtBottom = buttonsAtBottom,
-                            onToggleButtonsAtBottom = onToggleButtonsAtBottom,
-                            tabsAtBottom = tabsAtBottom,
-                            onToggleTabsAtBottom = onToggleTabsAtBottom
-                        )
-                    }
-                }
-            }
-        }
     }
 }

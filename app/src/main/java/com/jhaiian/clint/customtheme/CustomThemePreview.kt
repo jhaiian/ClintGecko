@@ -1,5 +1,7 @@
 package com.jhaiian.clint.customtheme
 
+import com.jhaiian.clint.ui.ClintDialogButton
+import com.jhaiian.clint.ui.ClintDialogFooter
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -96,6 +98,7 @@ import com.jhaiian.clint.ui.ClintSwitch
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import java.util.Calendar
 import java.util.Locale
+import androidx.compose.foundation.layout.RowScope
 
 private data class ContrastPair(val labelRes: Int, val foreground: ThemeSlot, val background: ThemeSlot)
 
@@ -801,7 +804,7 @@ private fun MockMenu() {
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.RowScope.MockMenuNavIcon(icon: ImageVector, enabled: Boolean) {
+private fun RowScope.MockMenuNavIcon(icon: ImageVector, enabled: Boolean) {
     val colors = LocalClintColors.current
     Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
         Icon(icon, null, tint = colors.iconTint, modifier = Modifier.alpha(if (enabled) 1f else 0.38f))
@@ -962,24 +965,9 @@ private fun MockDialogOverlay() {
                     fontSize = 14.sp,
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
                 )
-                Row(
-                    Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    TextButton(onClick = {}) {
-                        Text(
-                            stringResource(R.string.action_cancel),
-                            color = colors.primary,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                    TextButton(onClick = {}) {
-                        Text(
-                            stringResource(R.string.action_delete),
-                            color = colors.primary,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
+                ClintDialogFooter {
+                    ClintDialogButton(stringResource(R.string.action_cancel)) {}
+                    ClintDialogButton(stringResource(R.string.action_delete)) {}
                 }
             }
         }

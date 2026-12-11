@@ -1,72 +1,53 @@
 package com.jhaiian.clint.settings.downloads
 
+import com.jhaiian.clint.downloads.DEFAULT_SPEED_LIMIT_UNIT
+import com.jhaiian.clint.downloads.DownloadManagerAppIds
+import com.jhaiian.clint.util.BoolPref
+import com.jhaiian.clint.util.IntPref
+import com.jhaiian.clint.util.StringPref
+
 object DownloadSettingsKeys {
-    const val PREF_DOWNLOAD_LOCATION_MODE  = "download_location_mode"
-    const val PREF_DOWNLOAD_CUSTOM_URI     = "download_custom_uri"
+    const val MODE_DEFAULT = "default"
+    const val MODE_CUSTOM = "custom"
+    const val DIALOG_UI_STANDARD = "standard"
+    const val DIALOG_UI_COMPACT = "compact"
+    const val DUPLICATE_ASK = "ask"
+    const val DUPLICATE_ADD = "duplicate"
+    const val DUPLICATE_OVERWRITE = "overwrite"
+
+    const val PREF_DOWNLOAD_CUSTOM_URI = "download_custom_uri"
     const val PREF_DOWNLOAD_SAVED_LOCATIONS = "download_saved_locations"
-    const val MODE_DEFAULT                 = "default"
-    const val MODE_CUSTOM                  = "custom"
-    const val PREF_UNMETERED_ONLY          = "download_unmetered_only"
-    const val DEFAULT_UNMETERED_ONLY       = false
-    const val PREF_SCHEDULE_ENABLED        = "download_schedule_enabled"
-    const val DEFAULT_SCHEDULE_ENABLED     = false
-    const val PREF_SCHEDULE_START_MINUTES  = "download_schedule_start_minutes"
-    const val DEFAULT_SCHEDULE_START_MINUTES = 23 * 60
-    const val PREF_SCHEDULE_END_MINUTES    = "download_schedule_end_minutes"
-    const val DEFAULT_SCHEDULE_END_MINUTES = 7 * 60
-    const val PREF_RETRY_ENABLED           = "download_retry_enabled"
-    const val PREF_RETRY_UNRECOVERABLE     = "download_retry_unrecoverable"
-    const val PREF_RETRY_COUNT             = "download_retry_count"
-    const val PREF_RETRY_INTERVAL          = "download_retry_interval"
-    const val DEFAULT_RETRY_ENABLED        = true
-    const val DEFAULT_RETRY_UNRECOVERABLE  = false
-    const val DEFAULT_RETRY_COUNT          = 10
-    const val DEFAULT_RETRY_INTERVAL       = 5
-    const val PREF_CONCURRENT_DOWNLOADS    = "download_concurrent_limit"
-    const val DEFAULT_CONCURRENT_DOWNLOADS = 1
-    const val PREF_SPLIT_PARTS             = "download_split_parts"
-    const val DEFAULT_SPLIT_PARTS          = 0
-    const val PREF_MULTITHREADING_PARTS    = "download_multithreading_parts"
-    const val DEFAULT_MULTITHREADING_PARTS = 0
-    const val PREF_STREAM_CONCURRENT_SEGMENTS    = "stream_concurrent_segments"
-    const val DEFAULT_STREAM_CONCURRENT_SEGMENTS = 0
-    const val PREF_SPEED_LIMIT_AMOUNT      = "download_speed_limit_amount"
-    const val DEFAULT_SPEED_LIMIT_AMOUNT   = 0
-    const val PREF_TOTAL_SPEED_LIMIT_AMOUNT = "download_total_speed_limit_amount"
-    const val DEFAULT_TOTAL_SPEED_LIMIT_AMOUNT = 0
-    const val PREF_TOTAL_SPEED_LIMIT_UNIT  = "download_total_speed_limit_unit"
-    const val PREF_SPEED_LIMIT_UNIT        = "download_speed_limit_unit"
-    const val PREF_PUSH_NOTIFICATIONS      = "download_push_notifications"
-    const val DEFAULT_PUSH_NOTIFICATIONS   = true
-    const val PREF_HISTORY_NORMAL          = "download_history_normal"
-    const val DEFAULT_HISTORY_NORMAL       = true
-    const val PREF_HISTORY_INCOGNITO       = "download_history_incognito"
-    const val DEFAULT_HISTORY_INCOGNITO    = true
-    const val PREF_QUICK_DOWNLOAD          = "download_quick_download"
-    const val DEFAULT_QUICK_DOWNLOAD       = false
-    const val PREF_QUICK_DOWNLOAD_IMAGES   = "download_quick_download_images"
-    const val DEFAULT_QUICK_DOWNLOAD_IMAGES = false
-    const val PREF_DETECT_MEGA_LINKS       = "download_detect_mega_links"
-    const val DEFAULT_DETECT_MEGA_LINKS    = true
-    const val PREF_LIBRARY_GRID            = "download_library_grid"
-    const val DEFAULT_LIBRARY_GRID         = true
-    const val PREF_LIBRARY_VIEW_MODE       = "download_library_view_mode"
-    const val PREF_DOWNLOAD_LOG            = "download_log_enabled"
-    const val DEFAULT_DOWNLOAD_LOG         = false
-    const val PREF_KEEP_SCREEN_ON          = "download_keep_screen_on"
-    const val DEFAULT_KEEP_SCREEN_ON       = false
-    const val PREF_DOWNLOAD_MANAGER        = "download_manager_app"
+    const val PREF_LIBRARY_VIEW_MODE = "download_library_view_mode"
     const val PREF_CUSTOM_DOWNLOAD_MANAGER_PACKAGE = "download_manager_custom_package"
-    const val DEFAULT_DOWNLOAD_MANAGER     = com.jhaiian.clint.downloads.DownloadManagerAppIds.CLINT
-    const val PREF_CATEGORIZE_DOWNLOADS    = "download_categorize_downloads"
-    const val DEFAULT_CATEGORIZE_DOWNLOADS = false
-    const val PREF_DOWNLOAD_DIALOG_UI      = "download_dialog_ui"
-    const val DIALOG_UI_STANDARD           = "standard"
-    const val DIALOG_UI_COMPACT            = "compact"
-    const val DEFAULT_DOWNLOAD_DIALOG_UI   = DIALOG_UI_STANDARD
-    const val PREF_DUPLICATE_HANDLING      = "download_duplicate_handling"
-    const val DUPLICATE_ASK                = "ask"
-    const val DUPLICATE_ADD                = "duplicate"
-    const val DUPLICATE_OVERWRITE          = "overwrite"
-    const val DEFAULT_DUPLICATE_HANDLING   = DUPLICATE_ASK
+
+    val DOWNLOAD_LOCATION_MODE = StringPref("download_location_mode", MODE_DEFAULT)
+    val UNMETERED_ONLY = BoolPref("download_unmetered_only", false)
+    val SCHEDULE_ENABLED = BoolPref("download_schedule_enabled", false)
+    val SCHEDULE_START_MINUTES = IntPref("download_schedule_start_minutes", 23 * 60)
+    val SCHEDULE_END_MINUTES = IntPref("download_schedule_end_minutes", 7 * 60)
+    val RETRY_ENABLED = BoolPref("download_retry_enabled", true)
+    val RETRY_UNRECOVERABLE = BoolPref("download_retry_unrecoverable", false)
+    val RETRY_COUNT = IntPref("download_retry_count", 10)
+    val RETRY_INTERVAL = IntPref("download_retry_interval", 5)
+    val CONCURRENT_DOWNLOADS = IntPref("download_concurrent_limit", 1)
+    val SPLIT_PARTS = IntPref("download_split_parts", 0)
+    val MULTITHREADING_PARTS = IntPref("download_multithreading_parts", 0)
+    val STREAM_CONCURRENT_SEGMENTS = IntPref("stream_concurrent_segments", 0)
+    val SPEED_LIMIT_AMOUNT = IntPref("download_speed_limit_amount", 0)
+    val SPEED_LIMIT_UNIT = StringPref("download_speed_limit_unit", DEFAULT_SPEED_LIMIT_UNIT)
+    val TOTAL_SPEED_LIMIT_AMOUNT = IntPref("download_total_speed_limit_amount", 0)
+    val TOTAL_SPEED_LIMIT_UNIT = StringPref("download_total_speed_limit_unit", DEFAULT_SPEED_LIMIT_UNIT)
+    val PUSH_NOTIFICATIONS = BoolPref("download_push_notifications", true)
+    val HISTORY_NORMAL = BoolPref("download_history_normal", true)
+    val HISTORY_INCOGNITO = BoolPref("download_history_incognito", true)
+    val QUICK_DOWNLOAD = BoolPref("download_quick_download", false)
+    val QUICK_DOWNLOAD_IMAGES = BoolPref("download_quick_download_images", false)
+    val DETECT_MEGA_LINKS = BoolPref("download_detect_mega_links", true)
+    val LIBRARY_GRID = BoolPref("download_library_grid", true)
+    val DOWNLOAD_LOG = BoolPref("download_log_enabled", false)
+    val KEEP_SCREEN_ON = BoolPref("download_keep_screen_on", false)
+    val DOWNLOAD_MANAGER = StringPref("download_manager_app", DownloadManagerAppIds.CLINT)
+    val CATEGORIZE_DOWNLOADS = BoolPref("download_categorize_downloads", false)
+    val DOWNLOAD_DIALOG_UI = StringPref("download_dialog_ui", DIALOG_UI_STANDARD)
+    val DUPLICATE_HANDLING = StringPref("download_duplicate_handling", DUPLICATE_ASK)
 }

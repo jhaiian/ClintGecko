@@ -71,6 +71,11 @@ import com.jhaiian.clint.ui.rememberClintFavicon
 import com.jhaiian.clint.ui.listscreen.ClintSearchField
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import com.jhaiian.clint.util.formatRelativeTimestamp
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.Icons
+import androidx.compose.ui.graphics.vector.ImageVector
 
 private sealed class BookmarksEntry {
     data class FolderItem(val folder: BookmarkFolder) : BookmarksEntry()
@@ -81,8 +86,6 @@ private sealed class BookmarksEntry {
 fun BookmarksScreen(
     state: BookmarksUiState,
     maxContentWidth: Dp?,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onExit: () -> Unit,
     onOpenItem: (Bookmark) -> Unit,
     onDeleteSelectedClick: () -> Unit,
@@ -90,17 +93,17 @@ fun BookmarksScreen(
     onAddBookmark: (String, String) -> Unit,
     onRenameFolder: (BookmarkFolder, String) -> Unit,
     onMoveConfirm: (Long?) -> Unit,
-    onImportHtml: (android.net.Uri) -> Unit,
-    onImportSqlite: (android.net.Uri) -> Unit,
-    onExportHtml: (android.net.Uri) -> Unit,
-    onExportSqlite: (android.net.Uri) -> Unit
+    onImportHtml: (Uri) -> Unit,
+    onImportSqlite: (Uri) -> Unit,
+    onExportHtml: (Uri) -> Unit,
+    onExportSqlite: (Uri) -> Unit
 ) {
     val colors = LocalClintColors.current
 
-    val importHtmlLauncher = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> uri?.let(onImportHtml) }
-    val importSqliteLauncher = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> uri?.let(onImportSqlite) }
-    val exportHtmlLauncher = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/html")) { uri -> uri?.let(onExportHtml) }
-    val exportSqliteLauncher = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/octet-stream")) { uri -> uri?.let(onExportSqlite) }
+    val importHtmlLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(onImportHtml) }
+    val importSqliteLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(onImportSqlite) }
+    val exportHtmlLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/html")) { uri -> uri?.let(onExportHtml) }
+    val exportSqliteLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri -> uri?.let(onExportSqlite) }
 
     val currentFolders = remember(state.allFolders, state.currentFolderId) {
         state.allFolders.filter { it.parentId == state.currentFolderId }.sortedBy { it.name.lowercase() }
@@ -122,6 +125,7 @@ fun BookmarksScreen(
     }
     val selectableFolders = if (state.isSearchMode) emptyList() else currentFolders
     val selectableItems = if (state.isSearchMode) searchResults else currentBookmarks
+    val selectableKeys = selectableFolders.map { BookmarkEntryKey.Folder(it.id) } + selectableItems.map { BookmarkEntryKey.Item(it.url) }
 
     val folderItemCounts = remember(state.allFolders, state.allBookmarks) {
         val folderCounts = state.allFolders.groupingBy { it.parentId }.eachCount()
@@ -158,8 +162,8 @@ fun BookmarksScreen(
             BookmarksToolbar(
                 state = state,
                 onBack = ::handleBack,
-                onSelectAll = { state.selectAll(selectableFolders, selectableItems) },
-                onInvertSelection = { state.invertSelection(selectableFolders, selectableItems) },
+                onSelectAll = { state.selectAll(selectableKeys) },
+                onInvertSelection = { state.invertSelection(selectableKeys) },
                 onMoveToClick = ::openMoveDialog,
                 showRename = singleSelectedFolder != null,
                 onRenameClick = { state.renameFolderTarget = singleSelectedFolder },
@@ -216,8 +220,7 @@ fun BookmarksScreen(
                                                     if (state.isInSelectionMode) state.toggleSelection(key) else state.currentFolderId = entry.folder.id
                                                 },
                                                 onLongClick = {
-                                                    if (!state.isInSelectionMode) state.enterSelectionWith(key)
-                                                    else if (key !in state.selectedKeys) state.selectedKeys = state.selectedKeys + key
+                                                    state.enterSelectionWith(key)
                                                 }
                                             )
                                         }
@@ -231,8 +234,7 @@ fun BookmarksScreen(
                                                     if (state.isInSelectionMode) state.toggleSelection(key) else onOpenItem(entry.bookmark)
                                                 },
                                                 onLongClick = {
-                                                    if (!state.isInSelectionMode) state.enterSelectionWith(key)
-                                                    else if (key !in state.selectedKeys) state.selectedKeys = state.selectedKeys + key
+                                                    state.enterSelectionWith(key)
                                                 }
                                             )
                                         }
@@ -266,14 +268,12 @@ fun BookmarksScreen(
 
     if (state.newFolderDialogOpen) {
         CreateBookmarkFolderDialog(
-            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
             onDismiss = { state.newFolderDialogOpen = false },
             onConfirm = { name -> state.newFolderDialogOpen = false; onCreateFolder(name) }
         )
     }
     if (state.newBookmarkDialogOpen) {
         CreateBookmarkDialog(
-            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
             onDismiss = { state.newBookmarkDialogOpen = false },
             onConfirm = { title, url -> state.newBookmarkDialogOpen = false; onAddBookmark(title, url) }
         )
@@ -281,7 +281,6 @@ fun BookmarksScreen(
     if (state.importExportMode == BookmarksImportExportMode.IMPORT) {
         BookmarksFormatPickerDialog(
             title = stringResource(R.string.bookmarks_import_title),
-            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
             onDismiss = { state.importExportMode = BookmarksImportExportMode.NONE },
             onSelectHtml = { state.importExportMode = BookmarksImportExportMode.NONE; importHtmlLauncher.launch(arrayOf("text/html", "text/plain", "*/*")) },
             onSelectSqlite = { state.importExportMode = BookmarksImportExportMode.NONE; importSqliteLauncher.launch(arrayOf("application/octet-stream", "application/vnd.sqlite3", "*/*")) }
@@ -290,7 +289,6 @@ fun BookmarksScreen(
     if (state.importExportMode == BookmarksImportExportMode.EXPORT) {
         BookmarksFormatPickerDialog(
             title = stringResource(R.string.bookmarks_export_title),
-            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
             onDismiss = { state.importExportMode = BookmarksImportExportMode.NONE },
             onSelectHtml = { state.importExportMode = BookmarksImportExportMode.NONE; exportHtmlLauncher.launch("bookmarks.html") },
             onSelectSqlite = { state.importExportMode = BookmarksImportExportMode.NONE; exportSqliteLauncher.launch("bookmarks_backup.db") }
@@ -299,7 +297,6 @@ fun BookmarksScreen(
     state.renameFolderTarget?.let { folder ->
         RenameBookmarkFolderDialog(
             folder = folder,
-            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
             onDismiss = { state.renameFolderTarget = null },
             onConfirm = { newName -> state.renameFolderTarget = null; onRenameFolder(folder, newName) }
         )
@@ -307,7 +304,6 @@ fun BookmarksScreen(
     if (state.moveDialogOpen) {
         MoveToFolderDialog(
             tree = state.moveDialogTree,
-            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
             onDismiss = { state.moveDialogOpen = false },
             onSelect = { targetId -> onMoveConfirm(targetId) }
         )
@@ -332,7 +328,7 @@ private fun BookmarksBreadcrumb(
         )
         path.forEachIndexed { index, folder ->
             Icon(
-                androidx.compose.material.icons.Icons.Filled.ChevronRight, contentDescription = null,
+                Icons.Filled.ChevronRight, contentDescription = null,
                 tint = colors.secondaryText, modifier = Modifier.size(16.dp).padding(horizontal = 2.dp)
             )
             val isLast = index == path.lastIndex
@@ -366,7 +362,7 @@ private fun BookmarksToolbar(
         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
                 Icon(
-                    if (state.isInSelectionMode) androidx.compose.material.icons.Icons.Filled.Close else androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack,
+                    if (state.isInSelectionMode) Icons.Filled.Close else Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = stringResource(if (state.isInSelectionMode) R.string.history_cancel_selection_desc else R.string.back),
                     tint = colors.onSurface
                 )
@@ -390,11 +386,11 @@ private fun BookmarksToolbar(
 
             if (showToolbarIcons) {
                 IconButton(onClick = { state.isSearchMode = true }) {
-                    Icon(androidx.compose.material.icons.Icons.Filled.Search, contentDescription = stringResource(R.string.bookmarks_search), tint = colors.iconTint)
+                    Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.bookmarks_search), tint = colors.iconTint)
                 }
                 Box {
                     IconButton(onClick = { state.sortMenuOpen = true }) {
-                        Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.Sort, contentDescription = stringResource(R.string.history_sort), tint = colors.primary)
+                        Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = stringResource(R.string.history_sort), tint = colors.primary)
                     }
                     BookmarksSortMenu(
                         expanded = state.sortMenuOpen,
@@ -409,7 +405,7 @@ private fun BookmarksToolbar(
                 }
                 Box {
                     IconButton(onClick = { state.moreMenuOpen = true }) {
-                        Icon(androidx.compose.material.icons.Icons.Filled.MoreVert, contentDescription = stringResource(R.string.history_more_options), tint = colors.iconTint)
+                        Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.history_more_options), tint = colors.iconTint)
                     }
                     BookmarksMoreMenu(
                         expanded = state.moreMenuOpen,
@@ -422,7 +418,7 @@ private fun BookmarksToolbar(
             if (state.isInSelectionMode) {
                 Box {
                     IconButton(onClick = { state.selectionOptionsMenuOpen = true }) {
-                        Icon(androidx.compose.material.icons.Icons.Filled.Checklist, contentDescription = stringResource(R.string.history_more_options), tint = colors.primary)
+                        Icon(Icons.Filled.Checklist, contentDescription = stringResource(R.string.history_more_options), tint = colors.primary)
                     }
                     BookmarksSelectionOptionsMenu(
                         expanded = state.selectionOptionsMenuOpen,
@@ -433,7 +429,7 @@ private fun BookmarksToolbar(
                 }
                 Box {
                     IconButton(onClick = { state.selectionItemOptionsMenuOpen = true }) {
-                        Icon(androidx.compose.material.icons.Icons.Filled.MoreVert, contentDescription = stringResource(R.string.history_more_options), tint = colors.primary)
+                        Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.history_more_options), tint = colors.primary)
                     }
                     BookmarksSelectionItemOptionsMenu(
                         expanded = state.selectionItemOptionsMenuOpen,
@@ -471,7 +467,7 @@ private fun FolderRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(40.dp).clip(CircleShape).background(colors.surfaceVariant), contentAlignment = Alignment.Center) {
-            Icon(androidx.compose.material.icons.Icons.Filled.Folder, contentDescription = null, tint = colors.iconTint, modifier = Modifier.size(20.dp))
+            Icon(Icons.Filled.Folder, contentDescription = null, tint = colors.iconTint, modifier = Modifier.size(20.dp))
         }
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(
@@ -514,7 +510,7 @@ private fun BookmarkRow(
             if (favicon != null) {
                 Image(bitmap = favicon.asImageBitmap(), contentDescription = null, modifier = Modifier.size(22.dp))
             } else {
-                Icon(androidx.compose.material.icons.Icons.Filled.Public, contentDescription = null, tint = colors.iconTint, modifier = Modifier.size(20.dp))
+                Icon(Icons.Filled.Public, contentDescription = null, tint = colors.iconTint, modifier = Modifier.size(20.dp))
             }
         }
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -564,7 +560,7 @@ private fun BoxScope.BookmarksFabMenu(
             containerColor = colors.buttonBackground, contentColor = colors.buttonIconTint,
             modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(bottom = 24.dp, end = 20.dp)
         ) {
-            Icon(androidx.compose.material.icons.Icons.Filled.Delete, contentDescription = stringResource(R.string.bookmarks_delete_selected_desc))
+            Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.bookmarks_delete_selected_desc))
         }
     }
 
@@ -575,9 +571,9 @@ private fun BoxScope.BookmarksFabMenu(
             enter = fadeIn(), exit = fadeOut()
         ) {
             Column(horizontalAlignment = Alignment.End) {
-                FabMenuPill(text = stringResource(R.string.bookmarks_fab_add_folder), icon = androidx.compose.material.icons.Icons.Filled.CreateNewFolder, onClick = onAddFolderClick)
+                FabMenuPill(text = stringResource(R.string.bookmarks_fab_add_folder), icon = Icons.Filled.CreateNewFolder, onClick = onAddFolderClick)
                 Spacer(Modifier.height(10.dp))
-                FabMenuPill(text = stringResource(R.string.bookmarks_fab_add_bookmark), icon = androidx.compose.material.icons.Icons.Filled.BookmarkAdd, onClick = onAddBookmarkClick)
+                FabMenuPill(text = stringResource(R.string.bookmarks_fab_add_bookmark), icon = Icons.Filled.BookmarkAdd, onClick = onAddBookmarkClick)
             }
         }
 
@@ -587,7 +583,7 @@ private fun BoxScope.BookmarksFabMenu(
             modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(bottom = 24.dp, end = 20.dp)
         ) {
             Icon(
-                androidx.compose.material.icons.Icons.Filled.Add,
+                Icons.Filled.Add,
                 contentDescription = stringResource(R.string.bookmarks_add_fab_desc),
                 modifier = Modifier.rotate(rotation)
             )
@@ -596,7 +592,7 @@ private fun BoxScope.BookmarksFabMenu(
 }
 
 @Composable
-private fun FabMenuPill(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+private fun FabMenuPill(text: String, icon: ImageVector, onClick: () -> Unit) {
     val colors = LocalClintColors.current
     Row(
         Modifier

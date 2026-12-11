@@ -4,6 +4,8 @@ import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.WebExtension
+import android.net.Uri
+import com.jhaiian.clint.parental.ParentalGateRequest
 
 sealed class ExtensionPrompt(
     val extension: WebExtension,
@@ -40,7 +42,7 @@ sealed class ExtensionPrompt(
 
 class UnsignedInstallRequest(val uri: String) {
     val fileName: String
-        get() = runCatching { android.net.Uri.decode(uri.substringBefore('#').substringBefore('?').substringAfterLast('/')) }
+        get() = runCatching { Uri.decode(uri.substringBefore('#').substringBefore('?').substringAfterLast('/')) }
             .getOrNull()
             ?.takeIf { it.isNotBlank() }
             ?: uri
@@ -56,7 +58,13 @@ class ExtensionPopup(
 class ExtensionFileRequest(
     val mimeTypes: Array<String>,
     val multiple: Boolean,
-    val onResult: (List<android.net.Uri>) -> Unit
+    val onResult: (List<Uri>) -> Unit
 ) {
     var launched = false
+}
+
+sealed interface ExtensionModal {
+    data class Permission(val prompt: ExtensionPrompt) : ExtensionModal
+    data class Unsigned(val request: UnsignedInstallRequest) : ExtensionModal
+    data class Gate(val request: ParentalGateRequest) : ExtensionModal
 }

@@ -7,7 +7,6 @@ import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.MainActivity
 import com.jhaiian.clint.browser.webview.ClintWebView
 import com.jhaiian.clint.downloads.ClintDownloadManager
-import com.jhaiian.clint.downloads.DEFAULT_SPEED_LIMIT_UNIT
 import com.jhaiian.clint.downloads.DownloadCategories
 import com.jhaiian.clint.downloads.DownloadFileHelper
 import com.jhaiian.clint.downloads.DownloadsActivity
@@ -22,15 +21,16 @@ import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
 import com.jhaiian.clint.ui.showClintSnackbar
 import com.jhaiian.clint.ui.theme.ClintComposeTheme
 import com.jhaiian.clint.browser.MegaOffer
+import com.jhaiian.clint.util.get
+import com.jhaiian.clint.downloads.DownloadManagerAppIds
 
 internal fun MainActivity.maybeOfferMegaDownload(webView: ClintWebView, url: String) {
     val tabId = tabManager.tabs.firstOrNull { it.webView === webView }?.id ?: return
     val link = MegaLink.parse(url)
     val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-    val manager = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_MANAGER, DownloadSettingsKeys.DEFAULT_DOWNLOAD_MANAGER)
     if (link == null ||
-        !prefs.getBoolean(DownloadSettingsKeys.PREF_DETECT_MEGA_LINKS, DownloadSettingsKeys.DEFAULT_DETECT_MEGA_LINKS) ||
-        (manager != null && manager != DownloadSettingsKeys.DEFAULT_DOWNLOAD_MANAGER)
+        !prefs[DownloadSettingsKeys.DETECT_MEGA_LINKS] ||
+        prefs[DownloadSettingsKeys.DOWNLOAD_MANAGER] != DownloadManagerAppIds.CLINT
     ) {
         uiState.megaOffers.remove(tabId)
         return
@@ -46,17 +46,13 @@ internal fun MainActivity.openMegaOffer(offer: MegaOffer) {
 
 internal fun MainActivity.showMegaDownload(link: MegaLink, userAgent: String, allowQuick: Boolean = true) {
     val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-    val theme = prefs.getString("app_theme", "system") ?: "system"
-    val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
-    val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
-    val locationMode = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_LOCATION_MODE, DownloadSettingsKeys.MODE_DEFAULT) ?: DownloadSettingsKeys.MODE_DEFAULT
+    val locationMode = prefs[DownloadSettingsKeys.DOWNLOAD_LOCATION_MODE]
     val customUri = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_CUSTOM_URI, null)?.let { Uri.parse(it) }
-    val unmeteredOnly = prefs.getBoolean(DownloadSettingsKeys.PREF_UNMETERED_ONLY, DownloadSettingsKeys.DEFAULT_UNMETERED_ONLY)
+    val unmeteredOnly = prefs[DownloadSettingsKeys.UNMETERED_ONLY]
 
     overlayContent = {
-        ClintComposeTheme(theme = theme) {
+        ClintComposeTheme {
             MegaDownloadDialog(
-                hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                 link = link,
                 userAgent = userAgent,
                 initialLocationMode = locationMode,
@@ -95,14 +91,14 @@ private fun MainActivity.showMegaFileDialog(link: MegaLink.File, info: MegaFileI
         contentLengthBytes = info.size,
         checkStorage = true,
         showOptions = true,
-        initialLocationMode = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_LOCATION_MODE, DownloadSettingsKeys.MODE_DEFAULT) ?: DownloadSettingsKeys.MODE_DEFAULT,
+        initialLocationMode = prefs[DownloadSettingsKeys.DOWNLOAD_LOCATION_MODE],
         initialCustomUri = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_CUSTOM_URI, null)?.let { Uri.parse(it) },
-        initialRetryEnabled = prefs.getBoolean(DownloadSettingsKeys.PREF_RETRY_ENABLED, DownloadSettingsKeys.DEFAULT_RETRY_ENABLED),
-        initialUnmeteredOnly = prefs.getBoolean(DownloadSettingsKeys.PREF_UNMETERED_ONLY, DownloadSettingsKeys.DEFAULT_UNMETERED_ONLY),
-        initialSplitParts = prefs.getInt(DownloadSettingsKeys.PREF_SPLIT_PARTS, DownloadSettingsKeys.DEFAULT_SPLIT_PARTS),
-        initialMultithreadingParts = prefs.getInt(DownloadSettingsKeys.PREF_MULTITHREADING_PARTS, DownloadSettingsKeys.DEFAULT_MULTITHREADING_PARTS),
-        initialSpeedLimitAmount = prefs.getInt(DownloadSettingsKeys.PREF_SPEED_LIMIT_AMOUNT, DownloadSettingsKeys.DEFAULT_SPEED_LIMIT_AMOUNT),
-        initialSpeedLimitUnit = prefs.getString(DownloadSettingsKeys.PREF_SPEED_LIMIT_UNIT, DEFAULT_SPEED_LIMIT_UNIT) ?: DEFAULT_SPEED_LIMIT_UNIT,
+        initialRetryEnabled = prefs[DownloadSettingsKeys.RETRY_ENABLED],
+        initialUnmeteredOnly = prefs[DownloadSettingsKeys.UNMETERED_ONLY],
+        initialSplitParts = prefs[DownloadSettingsKeys.SPLIT_PARTS],
+        initialMultithreadingParts = prefs[DownloadSettingsKeys.MULTITHREADING_PARTS],
+        initialSpeedLimitAmount = prefs[DownloadSettingsKeys.SPEED_LIMIT_AMOUNT],
+        initialSpeedLimitUnit = prefs[DownloadSettingsKeys.SPEED_LIMIT_UNIT],
         onSubmit = { submission, dismiss, _ ->
             dismiss()
             ClintDownloadManager.enqueueMega(
@@ -128,14 +124,14 @@ private fun MainActivity.startMegaFolderDownload(submission: MegaFolderSubmissio
     val prefs = PreferenceManager.getDefaultSharedPreferences(this)
     ClintDownloadManager.enqueueMega(
         this, submission.entries, userAgent,
-        retryEnabled = prefs.getBoolean(DownloadSettingsKeys.PREF_RETRY_ENABLED, DownloadSettingsKeys.DEFAULT_RETRY_ENABLED),
+        retryEnabled = prefs[DownloadSettingsKeys.RETRY_ENABLED],
         unmeteredOnly = submission.unmeteredOnly,
-        splitParts = prefs.getInt(DownloadSettingsKeys.PREF_SPLIT_PARTS, DownloadSettingsKeys.DEFAULT_SPLIT_PARTS),
-        multithreadingParts = prefs.getInt(DownloadSettingsKeys.PREF_MULTITHREADING_PARTS, DownloadSettingsKeys.DEFAULT_MULTITHREADING_PARTS),
+        splitParts = prefs[DownloadSettingsKeys.SPLIT_PARTS],
+        multithreadingParts = prefs[DownloadSettingsKeys.MULTITHREADING_PARTS],
         speedLimitBytesPerSec = resolveSpeedLimitBytesPerSec(
             this,
-            prefs.getInt(DownloadSettingsKeys.PREF_SPEED_LIMIT_AMOUNT, DownloadSettingsKeys.DEFAULT_SPEED_LIMIT_AMOUNT),
-            prefs.getString(DownloadSettingsKeys.PREF_SPEED_LIMIT_UNIT, DEFAULT_SPEED_LIMIT_UNIT) ?: DEFAULT_SPEED_LIMIT_UNIT
+            prefs[DownloadSettingsKeys.SPEED_LIMIT_AMOUNT],
+            prefs[DownloadSettingsKeys.SPEED_LIMIT_UNIT]
         ),
         locationMode = submission.locationMode,
         customLocationUri = submission.customLocationUri,

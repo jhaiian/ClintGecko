@@ -5,6 +5,7 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import com.jhaiian.clint.downloads.ClintDownloadManager
 import com.jhaiian.clint.mediacapture.download.StreamRequestHeaders
+import com.jhaiian.clint.util.ignoreErrors
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.util.concurrent.TimeUnit
@@ -65,8 +66,8 @@ object MediaFileMetadataProbe {
             }
         } catch (_: Exception) {
         } finally {
-            runCatching { extractor.release() }
-            runCatching { source.close() }
+            ignoreErrors { extractor.release() }
+            ignoreErrors { source.close() }
         }
         return result
     }

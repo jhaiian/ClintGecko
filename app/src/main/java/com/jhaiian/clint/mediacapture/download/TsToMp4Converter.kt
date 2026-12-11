@@ -1,5 +1,6 @@
 package com.jhaiian.clint.mediacapture.download
 
+import com.jhaiian.clint.util.ignoreErrors
 import java.io.File
 import java.io.InputStream
 
@@ -199,7 +200,7 @@ private class TsConversion(
             success = true
         } finally {
             sink.close()
-            if (!success) runCatching { output.delete() }
+            if (!success) ignoreErrors { output.delete() }
         }
         onProgress(100)
         return true

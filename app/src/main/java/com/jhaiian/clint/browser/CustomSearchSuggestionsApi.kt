@@ -12,6 +12,9 @@ const val IncognitoCustomSearchSuggestionsApiNameKey = "incognito_custom_search_
 const val IncognitoCustomSearchSuggestionsApiUrlKey = "incognito_custom_search_suggestions_api_url"
 const val CustomSearchSuggestionsApiQueryPlaceholder = "{query}"
 
+fun searchSuggestionsApiSetting(prefs: SharedPreferences): String =
+    prefs.getString(SearchSuggestionsApiKey, DefaultSearchSuggestionsApi) ?: DefaultSearchSuggestionsApi
+
 fun incognitoSearchSuggestionsApiSetting(prefs: SharedPreferences): String =
     prefs.getString(IncognitoSearchSuggestionsApiKey, SameAsNormalMode) ?: SameAsNormalMode
 
@@ -22,7 +25,7 @@ fun searchSuggestionsApiFor(prefs: SharedPreferences, incognito: Boolean = false
     migrateLegacyCustomEngines(prefs)
     val incognitoApi = incognitoSearchSuggestionsApiSetting(prefs)
     if (incognito && incognitoApi != SameAsNormalMode && usableSuggestionsApi(prefs, incognitoApi)) return incognitoApi
-    val api = prefs.getString(SearchSuggestionsApiKey, DefaultSearchSuggestionsApi) ?: DefaultSearchSuggestionsApi
+    val api = searchSuggestionsApiSetting(prefs)
     return if (usableSuggestionsApi(prefs, api)) api else DefaultSearchSuggestionsApi
 }
 

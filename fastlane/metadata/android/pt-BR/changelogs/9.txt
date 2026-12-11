@@ -1,0 +1,7 @@
+• Widgets na tela inicial para pesquisa, favoritos, downloads e mais
+• Atalhos com configurações próprias, editor de ícone e pastas
+• Escolha o ícone do app
+• Bloqueador de sites renovado, agora com listas do HaGeZi
+• Sair do Clint pelo menu
+• Tempo restante de download mais estável
+• Reproduzir no Lucky

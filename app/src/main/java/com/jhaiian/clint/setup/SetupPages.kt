@@ -1,5 +1,8 @@
 package com.jhaiian.clint.setup
 
+import com.jhaiian.clint.ui.theme.SurfaceIntensity
+import com.jhaiian.clint.ui.DefaultChip
+import com.jhaiian.clint.browser.BuiltInSearchEngine
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
@@ -53,7 +56,6 @@ import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.LightMode
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.OndemandVideo
 import androidx.compose.material.icons.outlined.OpenInBrowser
@@ -63,7 +65,6 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.ViewAgenda
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -102,9 +103,10 @@ import com.jhaiian.clint.ui.ThemeSwatchUtils
 import com.jhaiian.clint.ui.rememberClintFavicon
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import com.jhaiian.clint.ui.theme.rememberIsLightTheme
-import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.sin
+import com.jhaiian.clint.ui.theme.ACCENT_OPTIONS
+import com.jhaiian.clint.ui.CustomSearchEngineDialog
 
 data class IntensitySwatchColors(
     val noTintBg: Color, val noTintSurface: Color,
@@ -135,84 +137,19 @@ fun rememberIntensitySwatchColors(theme: String, accent: String): IntensitySwatc
     }
 }
 
-internal data class SetupAccent(val key: String, val titleRes: Int, val descRes: Int)
-
-internal val SetupAccentOptions = listOf(
-    SetupAccent("material_you", R.string.accent_material_you, R.string.accent_material_you_desc),
-    SetupAccent("purple", R.string.accent_purple, R.string.accent_purple_desc),
-    SetupAccent("deep_purple", R.string.accent_deep_purple, R.string.accent_deep_purple_desc),
-    SetupAccent("royal_purple", R.string.accent_royal_purple, R.string.accent_royal_purple_desc),
-    SetupAccent("amethyst", R.string.accent_amethyst, R.string.accent_amethyst_desc),
-    SetupAccent("lavender", R.string.accent_lavender, R.string.accent_lavender_desc),
-    SetupAccent("plum", R.string.accent_plum, R.string.accent_plum_desc),
-    SetupAccent("violet", R.string.accent_violet, R.string.accent_violet_desc),
-    SetupAccent("default", R.string.accent_default, R.string.accent_default_desc),
-    SetupAccent("charcoal", R.string.accent_charcoal, R.string.accent_charcoal_desc),
-    SetupAccent("slate", R.string.accent_slate, R.string.accent_slate_desc),
-    SetupAccent("graphite", R.string.accent_graphite, R.string.accent_graphite_desc),
-    SetupAccent("obsidian", R.string.accent_obsidian, R.string.accent_obsidian_desc),
-    SetupAccent("onyx", R.string.accent_onyx, R.string.accent_onyx_desc),
-    SetupAccent("titanium", R.string.accent_titanium, R.string.accent_titanium_desc),
-    SetupAccent("indigo", R.string.accent_indigo, R.string.accent_indigo_desc),
-    SetupAccent("blue", R.string.accent_blue, R.string.accent_blue_desc),
-    SetupAccent("midnight", R.string.accent_midnight, R.string.accent_midnight_desc),
-    SetupAccent("cyan", R.string.accent_cyan, R.string.accent_cyan_desc),
-    SetupAccent("sky", R.string.accent_sky, R.string.accent_sky_desc),
-    SetupAccent("teal", R.string.accent_teal, R.string.accent_teal_desc),
-    SetupAccent("azure", R.string.accent_azure, R.string.accent_azure_desc),
-    SetupAccent("yellow", R.string.accent_yellow, R.string.accent_yellow_desc),
-    SetupAccent("lemon", R.string.accent_lemon, R.string.accent_lemon_desc),
-    SetupAccent("gold", R.string.accent_gold, R.string.accent_gold_desc),
-    SetupAccent("amber", R.string.accent_amber, R.string.accent_amber_desc),
-    SetupAccent("sand", R.string.accent_sand, R.string.accent_sand_desc),
-    SetupAccent("sepia", R.string.accent_sepia, R.string.accent_sepia_desc),
-    SetupAccent("mustard", R.string.accent_mustard, R.string.accent_mustard_desc),
-    SetupAccent("red", R.string.accent_red, R.string.accent_red_desc),
-    SetupAccent("crimson", R.string.accent_crimson, R.string.accent_crimson_desc),
-    SetupAccent("ruby", R.string.accent_ruby, R.string.accent_ruby_desc),
-    SetupAccent("pink", R.string.accent_pink, R.string.accent_pink_desc),
-    SetupAccent("coral", R.string.accent_coral, R.string.accent_coral_desc),
-    SetupAccent("burgundy", R.string.accent_burgundy, R.string.accent_burgundy_desc),
-    SetupAccent("scarlet", R.string.accent_scarlet, R.string.accent_scarlet_desc),
-    SetupAccent("orange", R.string.accent_orange, R.string.accent_orange_desc),
-    SetupAccent("deep_orange", R.string.accent_deep_orange, R.string.accent_deep_orange_desc),
-    SetupAccent("tangerine", R.string.accent_tangerine, R.string.accent_tangerine_desc),
-    SetupAccent("apricot", R.string.accent_apricot, R.string.accent_apricot_desc),
-    SetupAccent("copper", R.string.accent_copper, R.string.accent_copper_desc),
-    SetupAccent("peach", R.string.accent_peach, R.string.accent_peach_desc),
-    SetupAccent("terracotta", R.string.accent_terracotta, R.string.accent_terracotta_desc),
-    SetupAccent("green", R.string.accent_green, R.string.accent_green_desc),
-    SetupAccent("emerald", R.string.accent_emerald, R.string.accent_emerald_desc),
-    SetupAccent("mint", R.string.accent_mint, R.string.accent_mint_desc),
-    SetupAccent("forest", R.string.accent_forest, R.string.accent_forest_desc),
-    SetupAccent("sage", R.string.accent_sage, R.string.accent_sage_desc),
-    SetupAccent("lime", R.string.accent_lime, R.string.accent_lime_desc),
-    SetupAccent("olive", R.string.accent_olive, R.string.accent_olive_desc)
-)
-
 internal val SetupCuratedAccents = listOf(
     "material_you", "purple", "indigo", "blue", "cyan", "teal", "emerald", "lime",
     "gold", "orange", "coral", "red", "pink", "lavender", "charcoal"
 )
 
-private data class SetupEngine(val key: String, val titleRes: Int, val descRes: Int, val homeUrl: String, val isDefault: Boolean)
-
-private val SetupEngines = listOf(
-    SetupEngine("duckduckgo", R.string.engine_duckduckgo, R.string.engine_duckduckgo_desc, "https://duckduckgo.com", true),
-    SetupEngine("brave", R.string.engine_brave, R.string.engine_brave_desc, "https://search.brave.com", false),
-    SetupEngine("ecosia", R.string.engine_ecosia, R.string.engine_ecosia_desc, "https://www.ecosia.org", false),
-    SetupEngine("google", R.string.engine_google, R.string.engine_google_desc, "https://www.google.com", false)
-)
-
 internal fun engineHomeUrl(state: SetupUiState): String =
     if (state.engine == "custom") state.customEngineUrl
-    else SetupEngines.firstOrNull { it.key == state.engine }?.homeUrl ?: SetupEngines.first().homeUrl
+    else (BuiltInSearchEngine.of(state.engine) ?: BuiltInSearchEngine.DEFAULT).homeUrl
 
 @Composable
 internal fun engineDisplayName(state: SetupUiState): String {
     if (state.engine == "custom") return state.customEngineName.ifBlank { stringResource(R.string.engine_custom) }
-    val res = SetupEngines.firstOrNull { it.key == state.engine }?.titleRes ?: R.string.engine_duckduckgo
-    return stringResource(res)
+    return stringResource((BuiltInSearchEngine.of(state.engine) ?: BuiltInSearchEngine.DEFAULT).titleRes)
 }
 
 @Composable
@@ -222,8 +159,6 @@ internal fun SetupWelcomePage(activity: SetupActivity, state: SetupUiState, metr
     if (showLanguageDialog) {
         LanguageSelectorDialog(
             current = state.language,
-            hideStatusBar = state.hideStatusBar,
-            hideSystemNavigation = state.hideSystemNavigation,
             onSelect = {
                 showLanguageDialog = false
                 activity.selectLanguage(it)
@@ -398,11 +333,11 @@ internal fun SetupLookPage(activity: SetupActivity, state: SetupUiState, metrics
     val haptics = rememberSetupHaptics()
     val swatchTheme = if (colors.isLight) "light" else "dark"
     val swatches = remember(swatchTheme) {
-        SetupAccentOptions.associate { option ->
+        ACCENT_OPTIONS.associate { option ->
             option.key to runCatching { Color(ThemeSwatchUtils.resolveSwatchColors(context, swatchTheme, option.key).accent) }.getOrDefault(Color.Gray)
         }
     }
-    val visibleAccents = if (state.showAllAccents) SetupAccentOptions else SetupAccentOptions.filter { it.key in SetupCuratedAccents }
+    val visibleAccents = if (state.showAllAccents) ACCENT_OPTIONS else ACCENT_OPTIONS.filter { it.key in SetupCuratedAccents }
     SetupPage(metrics, scrollState, hero = { BrowserPreviewHero(it) }) {
         PageHeader(stringResource(R.string.setup_theme_title), stringResource(R.string.setup_theme_subtitle), metrics)
         Spacer(Modifier.height(24.dp))
@@ -476,7 +411,7 @@ internal fun SetupLookPage(activity: SetupActivity, state: SetupUiState, metrics
             state.showAllAccents = !state.showAllAccents
         }
         Crossfade(targetState = state.accent, label = "accent_caption", modifier = Modifier.rise(6)) { key ->
-            SetupAccentOptions.firstOrNull { it.key == key }?.let { option ->
+            ACCENT_OPTIONS.firstOrNull { it.key == key }?.let { option ->
                 Column(Modifier.fillMaxWidth()) {
                     Text(
                         text = stringResource(option.titleRes),
@@ -499,7 +434,7 @@ internal fun SetupLookPage(activity: SetupActivity, state: SetupUiState, metrics
             }
         }
         Spacer(Modifier.height(22.dp))
-        val pure = state.intensity == "pure_mode"
+        val pure = state.intensity == SurfaceIntensity.PURE_MODE
         SetupToggleCard(
             icon = Icons.Outlined.Contrast,
             title = stringResource(R.string.setup_look_pure_title),
@@ -507,7 +442,7 @@ internal fun SetupLookPage(activity: SetupActivity, state: SetupUiState, metrics
             checked = pure,
             onCheckedChange = { enabled ->
                 haptics.toggle(enabled)
-                activity.selectIntensity(if (enabled) "pure_mode" else "soft_tint")
+                activity.selectIntensity(if (enabled) SurfaceIntensity.PURE_MODE else SurfaceIntensity.SOFT_TINT)
             },
             modifier = Modifier.rise(7)
         )
@@ -616,11 +551,9 @@ internal fun SetupSearchPage(state: SetupUiState, metrics: PageMetrics, scrollSt
     var customEditorOpen by remember { mutableStateOf(false) }
     val hasCustomEngine = state.customEngineName.isNotBlank() && state.customEngineUrl.isNotBlank()
     if (customEditorOpen) {
-        com.jhaiian.clint.ui.CustomSearchEngineDialog(
+        CustomSearchEngineDialog(
             initialName = state.customEngineName,
             initialUrl = state.customEngineUrl,
-            hideStatusBar = state.hideStatusBar,
-            hideSystemNavigation = state.hideSystemNavigation,
             onConfirm = { name, url ->
                 state.customEngineName = name
                 state.customEngineUrl = url
@@ -640,7 +573,7 @@ internal fun SetupSearchPage(state: SetupUiState, metrics: PageMetrics, scrollSt
     SetupPage(metrics, scrollState, hero = { SearchHero(engineDisplayName(state), engineHomeUrl(state), it) }) {
         PageHeader(stringResource(R.string.setup_search_title), stringResource(R.string.setup_search_body), metrics)
         Spacer(Modifier.height(20.dp))
-        SetupEngines.forEachIndexed { i, engine ->
+        BuiltInSearchEngine.entries.forEachIndexed { i, engine ->
             val title = stringResource(engine.titleRes)
             EngineCard(
                 initial = title.take(1),
@@ -663,7 +596,7 @@ internal fun SetupSearchPage(state: SetupUiState, metrics: PageMetrics, scrollSt
             isDefault = false,
             onClick = { if (hasCustomEngine) select("custom") else customEditorOpen = true },
             onEdit = { customEditorOpen = true },
-            modifier = Modifier.rise(2 + SetupEngines.size)
+            modifier = Modifier.rise(2 + BuiltInSearchEngine.entries.size)
         )
     }
 }
@@ -884,7 +817,7 @@ internal fun SetupDefaultBrowserPage(state: SetupUiState, metrics: PageMetrics, 
 @Composable
 internal fun SetupDonePage(state: SetupUiState, metrics: PageMetrics, scrollState: ScrollState, extraChips: List<Pair<ImageVector, String>> = emptyList()) {
     val appName = stringResource(R.string.app_name)
-    val accent = SetupAccentOptions.firstOrNull { it.key == state.accent }
+    val accent = ACCENT_OPTIONS.firstOrNull { it.key == state.accent }
     val position = when (state.addressBarPosition) {
         "bottom" -> R.string.address_bar_position_bottom
         "split" -> R.string.address_bar_position_split

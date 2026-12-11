@@ -1,4 +1,4 @@
-@file:androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
+@file:OptIn(markerClass = [UnstableApi::class])
 
 package com.jhaiian.clint.mediacapture
 
@@ -48,7 +48,6 @@ import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
-import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
 import com.jhaiian.clint.base.ClintActivity
 import com.jhaiian.clint.browser.video.VideoFit
@@ -68,7 +67,13 @@ import com.jhaiian.clint.browser.video.videoBrightness
 import com.jhaiian.clint.browser.video.videoPipParams
 import com.jhaiian.clint.ui.theme.ClintComposeTheme
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import com.jhaiian.clint.util.ignoreErrors
 import kotlinx.coroutines.delay
+import androidx.annotation.OptIn
+import androidx.media3.common.TrackSelectionParameters
+import androidx.media3.common.util.UnstableApi
+import com.jhaiian.clint.lucky.LuckyHandoff
+import java.util.Locale
 
 private const val EXTRA_TAB_ID = "tab_id"
 private const val EXTRA_MEDIA_ID = "media_id"
@@ -139,7 +144,7 @@ class VideoPreviewActivity : ClintActivity() {
             id = DIRECT_MEDIA_ID,
             url = url,
             kind = MediaKind.VIDEO,
-            format = title.substringAfterLast('.', "").uppercase(java.util.Locale.ROOT).ifBlank { "VIDEO" },
+            format = title.substringAfterLast('.', "").uppercase(Locale.ROOT).ifBlank { "VIDEO" },
             label = title.ifBlank { null },
             pageUrl = intent.getStringExtra(EXTRA_DIRECT_REFERER).orEmpty(),
             requestHeaders = headers
@@ -152,6 +157,7 @@ class VideoPreviewActivity : ClintActivity() {
     private var resumeOnStart = false
     private var previewTitle = ""
     private var currentMedia: DetectedMedia? = null
+    private var currentAudio: DetectedMedia? = null
     private var alternates: List<DetectedMedia> = emptyList()
     private var pendingVideo: DetectedMedia? = null
     private var pendingAudio: DetectedMedia? = null
@@ -205,9 +211,16 @@ class VideoPreviewActivity : ClintActivity() {
                 else trackOverride(id)?.let { params.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setOverrideForType(it) }
             }
         }
+        override val canPlayWithLucky: Boolean = true
+        override fun playWithLucky() {
+            val media = currentMedia ?: return
+            val position = player?.currentPosition ?: 0L
+            setPreviewPaused(true)
+            LuckyHandoff.playMedia(this@VideoPreviewActivity, media, currentAudio, previewTitle, position)
+        }
     }
 
-    private fun updateParameters(block: (androidx.media3.common.TrackSelectionParameters.Builder) -> Unit) {
+    private fun updateParameters(block: (TrackSelectionParameters.Builder) -> Unit) {
         val p = player ?: return
         val builder = p.trackSelectionParameters.buildUpon()
         block(builder)
@@ -349,10 +362,11 @@ class VideoPreviewActivity : ClintActivity() {
         val audio = audioMediaId?.let { id -> detected.firstOrNull { it.id == id && it.kind == MediaKind.AUDIO } }
         val startMs = intent.getLongExtra(EXTRA_START_MS, 0L).coerceAtLeast(0L)
         val autoQuality = intent.getBooleanExtra(EXTRA_AUTO_QUALITY, false)
-        val manifestUrl = media.groupUrl?.takeIf { media.format.uppercase(java.util.Locale.ROOT) in setOf("HLS", "DASH") }
+        val manifestUrl = media.groupUrl?.takeIf { media.format.uppercase(Locale.ROOT) in setOf("HLS", "DASH") }
         val playMedia = if (manifestUrl != null) media.copy(url = manifestUrl) else media
         val playAudio = if (manifestUrl != null) null else audio
         currentMedia = media
+        currentAudio = audio
         if (manifestUrl != null) {
             pendingVideo = if (autoQuality) null else media
             pendingAudio = audio
@@ -380,10 +394,8 @@ class VideoPreviewActivity : ClintActivity() {
         video.paused = false
         video.fit = VideoPlayerSettings.fit(this)
 
-        val theme = PreferenceManager.getDefaultSharedPreferences(this).getString("app_theme", "system") ?: "system"
-
         setContent {
-            ClintComposeTheme(theme = theme) {
+            ClintComposeTheme {
                 PreviewScreen(exo)
             }
         }
@@ -434,12 +446,12 @@ class VideoPreviewActivity : ClintActivity() {
     private fun syncPlayback() {
         if (video.paused) window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        if (video.inPip) runCatching { setPictureInPictureParams(videoPipParams(video)) }
+        if (video.inPip) ignoreErrors { setPictureInPictureParams(videoPipParams(video)) }
     }
 
     private fun enterPreviewPip() {
         if (!canEnterVideoPip()) return
-        runCatching { enterPictureInPictureMode(videoPipParams(video)) }
+        ignoreErrors { enterPictureInPictureMode(videoPipParams(video)) }
     }
 
     override fun onUserLeaveHint() {
@@ -476,7 +488,7 @@ class VideoPreviewActivity : ClintActivity() {
     }
 
     private fun releasePipReceiver() {
-        pipReceiver?.let { runCatching { unregisterReceiver(it) } }
+        pipReceiver?.let { ignoreErrors { unregisterReceiver(it) } }
         pipReceiver = null
     }
 

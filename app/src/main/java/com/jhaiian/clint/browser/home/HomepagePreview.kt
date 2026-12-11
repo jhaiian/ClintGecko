@@ -48,6 +48,10 @@ import com.jhaiian.clint.ui.theme.LocalClintColors
 import java.util.Calendar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import android.text.format.DateFormat
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 private const val PREVIEW_WIDTH = 360
 private const val PREVIEW_HEIGHT = 680
@@ -104,9 +108,9 @@ private fun HomepagePreviewContent(layout: HomepageLayout, profileId: String?) {
         )
     } else ""
     val dateText = remember {
-        val locale = java.util.Locale.getDefault()
-        val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEEMMMMd")
-        java.text.SimpleDateFormat(pattern, locale).format(java.util.Date())
+        val locale = Locale.getDefault()
+        val pattern = DateFormat.getBestDateTimePattern(locale, "EEEEMMMMd")
+        SimpleDateFormat(pattern, locale).format(Date())
     }
     val cardAlpha = (if (design == HOMEPAGE_DESIGN_IMAGE) 0.86f else 1f) * layout.cardOpacity / 100f
     val dimFactor = layout.imageDim / 100f

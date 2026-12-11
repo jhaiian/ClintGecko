@@ -1,12 +1,16 @@
 package com.jhaiian.clint.blocker.additional
 
+import com.jhaiian.clint.ui.ClintDialogButton
+import com.jhaiian.clint.ui.ClintDialogFooter
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SearchOff
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 
 import androidx.compose.foundation.background
@@ -26,6 +30,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -33,7 +39,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -42,7 +47,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -56,12 +63,13 @@ import com.jhaiian.clint.ui.ClintSwitch
 import com.jhaiian.clint.ui.listscreen.ClintSearchField
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import java.util.Date
+import androidx.compose.material.icons.Icons
+import androidx.compose.ui.platform.LocalContext
 
 @Composable
 fun AdditionalWebsitesScreen(
     state: AdditionalWebsitesUiState,
     maxContentWidth: Dp?,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onExit: () -> Unit,
     onToggleEnabled: (Boolean) -> Unit,
     onAddHosts: (List<String>) -> Unit,
@@ -69,9 +77,15 @@ fun AdditionalWebsitesScreen(
 ) {
     val colors = LocalClintColors.current
     val displayed = remember(state.rules, state.searchQuery) { filterRules(state.rules, state.searchQuery) }
-    val showDeleteFab = state.isInSelectionMode && state.selectedIds.isNotEmpty()
-    val showAddFab = !state.isInSelectionMode
+    val showDeleteFab = state.isInSelectionMode && state.selectedKeys.isNotEmpty()
+    val showAddFab = !state.isInSelectionMode && state.rules.isNotEmpty()
     val invalidHostMessage = stringResource(R.string.additional_websites_invalid_host)
+
+    fun openAddDialog() {
+        state.isAddDialogOpen = true
+        state.addDialogText = ""
+        state.addDialogError = null
+    }
 
     fun handleBack() {
         when {
@@ -86,54 +100,50 @@ fun AdditionalWebsitesScreen(
             AdditionalWebsitesToolbar(state = state, displayed = displayed, onBack = ::handleBack)
             HorizontalDivider(color = colors.divider, thickness = 1.dp)
 
-            Row(
-                Modifier.fillMaxWidth().clickable { onToggleEnabled(!state.isEnabled) }.padding(horizontal = 20.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.additional_websites_master_switch_title), color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                    Text(stringResource(R.string.additional_websites_master_switch_summary), color = colors.secondaryText, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
-                }
-                ClintSwitch(checked = state.isEnabled)
-            }
-
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                if (displayed.isEmpty()) {
-                    Text(
-                        stringResource(R.string.additional_websites_empty),
-                        color = colors.secondaryText, fontSize = 14.sp,
-                        modifier = Modifier.align(Alignment.Center).padding(32.dp)
-                    )
-                } else {
-                    AdaptiveWidthContainer(maxContentWidth) {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(top = 4.dp, bottom = 88.dp)
-                        ) {
-                            items(displayed, key = { it.id }) { rule ->
-                                AdditionalWebsiteRuleRow(
-                                    rule = rule,
-                                    masterEnabled = state.isEnabled,
-                                    isSelected = rule.id in state.selectedIds,
-                                    isInSelectionMode = state.isInSelectionMode,
-                                    onClick = {
-                                        if (state.isInSelectionMode) state.toggleSelection(rule.id)
-                                    },
-                                    onLongClick = {
-                                        if (!state.isInSelectionMode) {
-                                            state.isInSelectionMode = true
-                                            state.selectedIds = state.selectedIds + rule.id
-                                        } else if (rule.id !in state.selectedIds) {
-                                            state.selectedIds = state.selectedIds + rule.id
-                                        }
-                                    },
-                                    onDeleteClick = {
-                                        state.isInSelectionMode = true
-                                        state.selectedIds = setOf(rule.id)
-                                        onDeleteSelected()
-                                    }
+                AdaptiveWidthContainer(maxContentWidth) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (!state.isSearchMode && !state.isInSelectionMode) {
+                            item(key = "master_switch") {
+                                AdditionalWebsitesSwitchCard(
+                                    enabled = state.isEnabled,
+                                    count = state.rules.size,
+                                    onToggle = onToggleEnabled
                                 )
                             }
+                        }
+                        if (displayed.isEmpty()) {
+                            item(key = "empty") {
+                                AdditionalWebsitesEmptyState(
+                                    isFiltered = state.searchQuery.isNotBlank(),
+                                    onAdd = ::openAddDialog,
+                                    modifier = Modifier.animateItem()
+                                )
+                            }
+                        }
+                        items(displayed, key = { it.id }) { rule ->
+                            AdditionalWebsiteRuleRow(
+                                rule = rule,
+                                masterEnabled = state.isEnabled,
+                                isSelected = rule.id in state.selectedKeys,
+                                isInSelectionMode = state.isInSelectionMode,
+                                onClick = {
+                                    if (state.isInSelectionMode) state.toggleSelection(rule.id)
+                                },
+                                onLongClick = {
+                                    state.enterSelectionWith(rule.id)
+                                },
+                                onDeleteClick = {
+                                    state.exitSelectionMode()
+                                    state.enterSelectionWith(rule.id)
+                                    onDeleteSelected()
+                                },
+                                modifier = Modifier.animateItem()
+                            )
                         }
                     }
                 }
@@ -144,16 +154,16 @@ fun AdditionalWebsitesScreen(
                         containerColor = colors.buttonBackground, contentColor = colors.buttonIconTint,
                         modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(bottom = 24.dp, end = 20.dp)
                     ) {
-                        Icon(androidx.compose.material.icons.Icons.Filled.Delete, contentDescription = stringResource(R.string.action_delete))
+                        Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.action_delete))
                     }
                 }
                 if (showAddFab) {
                     FloatingActionButton(
-                        onClick = { state.isAddDialogOpen = true; state.addDialogText = ""; state.addDialogError = null },
+                        onClick = ::openAddDialog,
                         containerColor = colors.buttonBackground, contentColor = colors.buttonIconTint,
                         modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(bottom = 24.dp, end = 20.dp)
                     ) {
-                        Icon(androidx.compose.material.icons.Icons.Filled.Add, contentDescription = stringResource(R.string.additional_websites_add_fab_desc))
+                        Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.additional_websites_add_fab_desc))
                     }
                 }
             }
@@ -163,7 +173,6 @@ fun AdditionalWebsitesScreen(
     if (state.isAddDialogOpen) {
         AdditionalWebsiteAddDialog(
             state = state,
-            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
             invalidHostMessage = invalidHostMessage,
             onConfirm = onAddHosts
         )
@@ -183,7 +192,7 @@ private fun AdditionalWebsitesToolbar(
         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
                 Icon(
-                    if (state.isInSelectionMode) androidx.compose.material.icons.Icons.Filled.Close else androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack,
+                    if (state.isInSelectionMode) Icons.Filled.Close else Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = stringResource(if (state.isInSelectionMode) R.string.history_cancel_selection_desc else R.string.back),
                     tint = colors.onSurface
                 )
@@ -198,7 +207,7 @@ private fun AdditionalWebsitesToolbar(
                 )
             } else {
                 Text(
-                    text = if (state.isInSelectionMode) stringResource(R.string.history_selected_count, state.selectedIds.size) else stringResource(R.string.additional_websites_title),
+                    text = if (state.isInSelectionMode) stringResource(R.string.history_selected_count, state.selectedKeys.size) else stringResource(R.string.additional_websites_title),
                     color = colors.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Medium,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).padding(start = 4.dp)
@@ -207,13 +216,106 @@ private fun AdditionalWebsitesToolbar(
 
             if (showToolbarIcons) {
                 IconButton(onClick = { state.isSearchMode = true }) {
-                    Icon(androidx.compose.material.icons.Icons.Filled.Search, contentDescription = stringResource(R.string.history_search), tint = colors.iconTint)
+                    Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.history_search), tint = colors.iconTint)
                 }
             }
             if (state.isInSelectionMode) {
-                IconButton(onClick = { state.selectedIds = displayed.map { it.id }.toSet() }) {
-                    Icon(androidx.compose.material.icons.Icons.Filled.Checklist, contentDescription = stringResource(R.string.history_more_options), tint = colors.primary)
+                IconButton(onClick = { state.selectAll(displayed.map { it.id }) }) {
+                    Icon(Icons.Filled.Checklist, contentDescription = stringResource(R.string.history_more_options), tint = colors.primary)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AdditionalWebsitesSwitchCard(enabled: Boolean, count: Int, onToggle: (Boolean) -> Unit) {
+    val colors = LocalClintColors.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(if (enabled) lerp(colors.cardBackground, colors.primary, 0.16f) else colors.cardBackground)
+            .toggleable(value = enabled, role = Role.Switch, onValueChange = onToggle)
+            .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier
+                .size(44.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(if (enabled) colors.primary.copy(alpha = 0.18f) else colors.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Filled.Shield, contentDescription = null, tint = if (enabled) colors.primary else colors.iconTint, modifier = Modifier.size(22.dp))
+        }
+        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+            Text(stringResource(R.string.additional_websites_master_switch_title), color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                stringResource(R.string.additional_websites_master_switch_summary),
+                color = colors.secondaryText, fontSize = 13.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 2.dp)
+            )
+            Text(
+                stringResource(R.string.additional_websites_summary, count),
+                color = colors.primary, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 6.dp)
+            )
+        }
+        ClintSwitch(checked = enabled)
+    }
+}
+
+@Composable
+private fun AdditionalWebsitesEmptyState(isFiltered: Boolean, onAdd: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalClintColors.current
+    Column(
+        modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 40.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            Modifier.size(72.dp).clip(CircleShape).background(colors.cardBackground),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                if (isFiltered) Icons.Filled.SearchOff else Icons.Filled.Language,
+                contentDescription = null,
+                tint = colors.iconTint,
+                modifier = Modifier.size(32.dp)
+            )
+        }
+        Text(
+            stringResource(if (isFiltered) R.string.additional_websites_empty_filtered else R.string.additional_websites_empty),
+            color = colors.onSurface,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 16.dp)
+        )
+        if (!isFiltered) {
+            Text(
+                stringResource(R.string.additional_websites_empty_message),
+                color = colors.secondaryText,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+            Row(
+                Modifier
+                    .padding(top = 20.dp)
+                    .clip(CircleShape)
+                    .background(colors.primary)
+                    .clickable(role = Role.Button, onClick = onAdd)
+                    .padding(start = 16.dp, end = 20.dp, top = 10.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(20.dp))
+                Text(
+                    stringResource(R.string.additional_websites_add_fab_desc),
+                    color = colors.onPrimary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(start = 8.dp)
+                )
             }
         }
     }
@@ -227,31 +329,31 @@ private fun AdditionalWebsiteRuleRow(
     isInSelectionMode: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
-    onDeleteClick: () -> Unit
+    onDeleteClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val colors = LocalClintColors.current
     val cardColor = if (isSelected) lerp(colors.cardBackground, colors.primary, 0.22f) else colors.cardBackground
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 3.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(cardColor)
             .alpha(if (masterEnabled) 1f else 0.6f)
+            .clip(RoundedCornerShape(20.dp))
+            .background(cardColor)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+            .padding(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            androidx.compose.material.icons.Icons.Filled.Language,
-            contentDescription = null,
-            tint = colors.iconTint,
-            modifier = Modifier.size(20.dp)
-        )
-        Column(Modifier.weight(1f).padding(start = 16.dp)) {
+        Box(
+            Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(colors.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Filled.Language, contentDescription = null, tint = colors.iconTint, modifier = Modifier.size(20.dp))
+        }
+        Column(Modifier.weight(1f).padding(start = 14.dp)) {
             Text(rule.host, color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                DateFormat.getMediumDateFormat(androidx.compose.ui.platform.LocalContext.current).format(Date(rule.createdAt)),
+                DateFormat.getMediumDateFormat(LocalContext.current).format(Date(rule.createdAt)),
                 color = colors.secondaryText,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(top = 2.dp)
@@ -261,14 +363,14 @@ private fun AdditionalWebsiteRuleRow(
             Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                 if (isSelected) {
                     Icon(
-                        androidx.compose.material.icons.Icons.Filled.Check, contentDescription = null,
+                        Icons.Filled.CheckCircle, contentDescription = null,
                         tint = colors.primary, modifier = Modifier.size(24.dp)
                     )
                 }
             }
         } else {
             IconButton(onClick = onDeleteClick) {
-                Icon(androidx.compose.material.icons.Icons.Filled.Delete, contentDescription = stringResource(R.string.action_delete), tint = colors.iconTint)
+                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.action_delete), tint = colors.iconTint)
             }
         }
     }
@@ -277,7 +379,6 @@ private fun AdditionalWebsiteRuleRow(
 @Composable
 private fun AdditionalWebsiteAddDialog(
     state: AdditionalWebsitesUiState,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     invalidHostMessage: String,
     onConfirm: (List<String>) -> Unit
 ) {
@@ -296,16 +397,11 @@ private fun AdditionalWebsiteAddDialog(
 
     ClintDialog(
         title = stringResource(R.string.additional_websites_add_dialog_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = { state.isAddDialogOpen = false },
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { state.isAddDialogOpen = false }) {
-                    Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(onClick = { submit() }, enabled = state.addDialogText.isNotBlank()) {
-                    Text(stringResource(R.string.additional_websites_add_action), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_cancel)) { state.isAddDialogOpen = false }
+                ClintDialogButton(stringResource(R.string.additional_websites_add_action), enabled = state.addDialogText.isNotBlank()) { submit() }
             }
         }
     ) {

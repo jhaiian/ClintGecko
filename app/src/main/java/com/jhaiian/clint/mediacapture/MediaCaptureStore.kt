@@ -38,9 +38,7 @@ object MediaCaptureStore {
         return synchronized(seen) {
             val added = seen.add(url)
             if (added && seen.size > MAX_SEEN_URLS) {
-                val oldest = seen.iterator()
-                oldest.next()
-                oldest.remove()
+                seen.remove(seen.first())
             }
             added
         }

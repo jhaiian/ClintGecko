@@ -2,7 +2,6 @@ package com.jhaiian.clint.ui
 
 import android.text.format.DateFormat
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -19,7 +18,6 @@ import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.TimePickerLayoutType
@@ -34,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -43,13 +40,13 @@ import com.jhaiian.clint.R
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import java.util.Calendar
 import java.util.TimeZone
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import java.util.Date
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ClintDatePickerDialog(
     currentMillis: Long,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     title: String? = null,
     onDismiss: () -> Unit,
     onPicked: (year: Int, month: Int, dayOfMonth: Int) -> Unit
@@ -88,7 +85,7 @@ fun ClintDatePickerDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        ClintDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
+        ClintDialogStatusBarEffect()
         BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 24.dp), contentAlignment = Alignment.Center) {
             Surface(
                 shape = RoundedCornerShape(28.dp),
@@ -109,26 +106,15 @@ fun ClintDatePickerDialog(
                             }
                         )
                     }
-                    Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = onDismiss) {
-                            Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                        }
-                        TextButton(
-                            onClick = {
-                                val selected = state.selectedDateMillis
-                                if (selected != null) {
-                                    val picked = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = selected }
-                                    onPicked(picked.get(Calendar.YEAR), picked.get(Calendar.MONTH), picked.get(Calendar.DAY_OF_MONTH))
-                                }
-                                onDismiss()
-                            },
-                            enabled = state.selectedDateMillis != null
-                        ) {
-                            Text(
-                                stringResource(R.string.action_ok),
-                                color = if (state.selectedDateMillis != null) colors.primary else colors.secondaryText,
-                                fontWeight = FontWeight.Medium
-                            )
+                    ClintDialogFooter {
+                        ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+                        ClintDialogButton(stringResource(R.string.action_ok), enabled = state.selectedDateMillis != null) {
+                            val selected = state.selectedDateMillis
+                            if (selected != null) {
+                                val picked = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = selected }
+                                onPicked(picked.get(Calendar.YEAR), picked.get(Calendar.MONTH), picked.get(Calendar.DAY_OF_MONTH))
+                            }
+                            onDismiss()
                         }
                     }
                 }
@@ -143,8 +129,6 @@ fun ClintTimePickerDialog(
     title: String,
     initialHour: Int,
     initialMinute: Int,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onDismiss: () -> Unit,
     onPicked: (hour: Int, minute: Int) -> Unit
 ) {
@@ -158,25 +142,25 @@ fun ClintTimePickerDialog(
     val pickerColors = TimePickerDefaults.colors(
         clockDialColor = colors.surfaceVariant,
         clockDialSelectedContentColor = colors.onPrimary,
-        clockDialUnselectedContentColor = colors.onSurface,
+        clockDialContentColor = colors.onSurface,
         selectorColor = colors.primary,
         containerColor = colors.popupBackground,
         periodSelectorBorderColor = colors.divider,
         periodSelectorSelectedContainerColor = colors.primary.copy(alpha = 0.24f),
-        periodSelectorUnselectedContainerColor = colors.popupBackground,
+        periodSelectorContainerColor = colors.popupBackground,
         periodSelectorSelectedContentColor = colors.primary,
-        periodSelectorUnselectedContentColor = colors.secondaryText,
+        periodSelectorContentColor = colors.secondaryText,
         timeSelectorSelectedContainerColor = colors.primary.copy(alpha = 0.24f),
-        timeSelectorUnselectedContainerColor = colors.surfaceVariant,
+        timeSelectorContainerColor = colors.surfaceVariant,
         timeSelectorSelectedContentColor = colors.primary,
-        timeSelectorUnselectedContentColor = colors.onSurface
+        timeSelectorContentColor = colors.onSurface
     )
 
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        ClintDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
+        ClintDialogStatusBarEffect()
         BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 24.dp), contentAlignment = Alignment.Center) {
             val horizontal = maxHeight < 560.dp && maxWidth > maxHeight
             Surface(
@@ -198,15 +182,11 @@ fun ClintTimePickerDialog(
                             layoutType = if (horizontal) TimePickerLayoutType.Horizontal else TimePickerLayoutType.Vertical
                         )
                     }
-                    Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = onDismiss) {
-                            Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                        }
-                        TextButton(onClick = {
+                    ClintDialogFooter {
+                        ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+                        ClintDialogButton(stringResource(R.string.action_ok)) {
                             onPicked(state.hour, state.minute)
                             onDismiss()
-                        }) {
-                            Text(stringResource(R.string.action_ok), color = colors.primary, fontWeight = FontWeight.Medium)
                         }
                     }
                 }
@@ -216,7 +196,7 @@ fun ClintTimePickerDialog(
 }
 
 @Composable
-internal fun clintPickerTextFieldColors() = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+internal fun clintPickerTextFieldColors() = OutlinedTextFieldDefaults.colors(
     focusedTextColor = LocalClintColors.current.onSurface,
     unfocusedTextColor = LocalClintColors.current.onSurface,
     focusedBorderColor = LocalClintColors.current.primary,
@@ -232,8 +212,6 @@ internal fun clintPickerTextFieldColors() = androidx.compose.material3.OutlinedT
 fun ClintScheduleDateTimeRows(
     scheduledMillis: Long,
     onScheduledMillisChange: (Long) -> Unit,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     compact: Boolean = false
 ) {
     val colors = LocalClintColors.current
@@ -251,21 +229,19 @@ fun ClintScheduleDateTimeRows(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(stringResource(R.string.download_schedule_date_title), color = colors.onSurface, fontSize = titleSize, modifier = Modifier.weight(1f))
-        Text(dateFormat.format(java.util.Date(scheduledMillis)), color = colors.secondaryText, fontSize = valueSize)
+        Text(dateFormat.format(Date(scheduledMillis)), color = colors.secondaryText, fontSize = valueSize)
     }
     Row(
         Modifier.fillMaxWidth().clickable { showTimePicker = true }.padding(vertical = rowVerticalPadding),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(stringResource(R.string.download_schedule_time_title), color = colors.onSurface, fontSize = titleSize, modifier = Modifier.weight(1f))
-        Text(timeFormat.format(java.util.Date(scheduledMillis)), color = colors.secondaryText, fontSize = valueSize)
+        Text(timeFormat.format(Date(scheduledMillis)), color = colors.secondaryText, fontSize = valueSize)
     }
 
     if (showDatePicker) {
         ClintDatePickerDialog(
             currentMillis = scheduledMillis,
-            hideStatusBar = hideStatusBar,
-            hideSystemNavigation = hideSystemNavigation,
             onDismiss = { showDatePicker = false }
         ) { year, month, day ->
             onScheduledMillisChange(
@@ -282,8 +258,6 @@ fun ClintScheduleDateTimeRows(
             title = stringResource(R.string.download_schedule_time_picker_title),
             initialHour = current.get(Calendar.HOUR_OF_DAY),
             initialMinute = current.get(Calendar.MINUTE),
-            hideStatusBar = hideStatusBar,
-            hideSystemNavigation = hideSystemNavigation,
             onDismiss = { showTimePicker = false }
         ) { hour, minute ->
             onScheduledMillisChange(

@@ -37,8 +37,6 @@ data class ParentalPasswordSetRequest(
 @Composable
 internal fun ParentalPasswordVerifyDialog(
     request: ParentalGateRequest,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onDismiss: () -> Unit
 ) {
     val colors = LocalClintColors.current
@@ -84,7 +82,6 @@ internal fun ParentalPasswordVerifyDialog(
 
     ClintDialog(
         title = request.title,
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
             ClintDialogActionFooter(
@@ -122,8 +119,6 @@ internal fun ParentalPasswordVerifyDialog(
 @Composable
 fun ParentalPasswordSetDialog(
     request: ParentalPasswordSetRequest?,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onDismiss: () -> Unit
 ) {
     if (request == null) return
@@ -159,7 +154,6 @@ fun ParentalPasswordSetDialog(
 
     ClintDialog(
         title = stringResource(if (request.changing) R.string.parental_password_change_title else R.string.parental_password_set_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
             ClintDialogActionFooter(

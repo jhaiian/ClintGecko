@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.content.Context
 import android.util.Log
 import com.jhaiian.clint.browser.webview.ClintGecko
+import com.jhaiian.clint.util.ignoreErrors
 import org.json.JSONObject
 import org.mozilla.geckoview.GeckoRuntime
 import java.io.File
@@ -31,7 +32,7 @@ object GeckoCrashReports {
         if (!killed) return
         val appContext = context.applicationContext
         ClintGecko.io.execute {
-            runCatching {
+            ignoreErrors {
                 val body = buildString {
                     appendReportHeader(appContext, "CONTENT PROCESS KILLED")
                     appendLine("Crash Type    : Content process killed by Android (usually low memory)")
@@ -94,8 +95,8 @@ object GeckoCrashReports {
         }
 
         CrashHandler.saveReport(context, body, dump)
-        runCatching { dump?.delete() }
-        runCatching { extrasPath?.let { File(it).delete() } }
+        ignoreErrors { dump?.delete() }
+        ignoreErrors { extrasPath?.let { File(it).delete() } }
     }
 
     private fun readAnnotations(extrasPath: String?): JSONObject? {

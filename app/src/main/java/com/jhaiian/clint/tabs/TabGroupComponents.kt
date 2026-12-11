@@ -1,8 +1,8 @@
 package com.jhaiian.clint.tabs
 
+import com.jhaiian.clint.ui.ClintDropdownMenu
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,7 +30,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CreateNewFolder
@@ -42,7 +41,6 @@ import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -83,14 +81,16 @@ import com.jhaiian.clint.ui.ClintDialog
 import com.jhaiian.clint.ui.ClintDialogActionFooter
 import com.jhaiian.clint.ui.ClintOutlinedTextField
 import com.jhaiian.clint.ui.listscreen.ListMenuItem
-import com.jhaiian.clint.ui.listscreen.PopupShape
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import android.content.SharedPreferences
+import androidx.compose.foundation.layout.RowScope
+import com.jhaiian.clint.ui.ClintColorSwatchGrid
 
 object TabGroupPrefs {
     const val PREF_SHOW_GROUP_BAR = "show_tab_group_bar"
     const val PREF_TAB_GROUPS_ENABLED = "tab_groups_enabled"
 
-    fun isEnabled(prefs: android.content.SharedPreferences): Boolean = prefs.getBoolean(PREF_TAB_GROUPS_ENABLED, true)
+    fun isEnabled(prefs: SharedPreferences): Boolean = prefs.getBoolean(PREF_TAB_GROUPS_ENABLED, true)
 }
 
 data class TabGroupBarState(
@@ -215,7 +215,7 @@ internal fun TabGroupChipsRow(
     groups: List<TabGroup>,
     counts: Map<String, Int>,
     activeGroupId: String?,
-    hoverKey: Any?,
+    hoverTarget: DropTarget?,
     onChipClick: (TabGroup) -> Unit,
     onNewGroup: () -> Unit,
     onChipBounds: (String, Rect?) -> Unit,
@@ -229,7 +229,7 @@ internal fun TabGroupChipsRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         items(groups, key = { it.id }) { group ->
-            val hovered = hoverKey == groupChipKey(group.id)
+            val hovered = hoverTarget == DropTarget.IntoGroup(group.id, viaChip = true)
             val highlighted = hovered || group.id == activeGroupId
             val scale by animateFloatAsState(if (hovered) 1.08f else 1f, tween(140), label = "chipScale")
             DisposableEffect(group.id) { onDispose { onChipBounds(group.id, null) } }
@@ -450,13 +450,9 @@ private fun TabGroupMenu(
     onUngroup: () -> Unit,
     onCloseGroup: () -> Unit
 ) {
-    val colors = LocalClintColors.current
-    DropdownMenu(
+    ClintDropdownMenu(
         expanded = expanded,
-        onDismissRequest = onDismiss,
-        shape = PopupShape,
-        containerColor = colors.popupBackground,
-        border = BorderStroke(1.dp, colors.popupStroke)
+        onDismissRequest = onDismiss
     ) {
         ListMenuItem(Icons.Filled.Add, stringResource(R.string.tab_group_new_tab_in_group), checked = false) { onDismiss(); onNewTab() }
         ListMenuItem(Icons.Filled.Edit, stringResource(R.string.tab_group_edit), checked = false) { onDismiss(); onEdit() }
@@ -501,7 +497,7 @@ internal fun TabSelectionActionBar(
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.RowScope.SelectionAction(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
+private fun RowScope.SelectionAction(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
     val colors = LocalClintColors.current
     Column(
         Modifier
@@ -530,8 +526,6 @@ internal fun TabGroupEditorDialog(
     positiveLabel: String,
     initialName: String,
     initialColor: Int,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onDismiss: () -> Unit,
     onConfirm: (String, Int) -> Unit
 ) {
@@ -540,8 +534,6 @@ internal fun TabGroupEditorDialog(
     var color by remember { mutableIntStateOf(initialColor) }
     ClintDialog(
         title = title,
-        hideStatusBar = hideStatusBar,
-        hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
             ClintDialogActionFooter(
@@ -583,12 +575,10 @@ internal fun TabGroupEditorDialog(
                 fontSize = 13.sp,
                 modifier = Modifier.padding(top = 16.dp, bottom = 10.dp)
             )
-            com.jhaiian.clint.ui.ClintColorSwatchGrid(
+            ClintColorSwatchGrid(
                 presets = TabGroupColor.entries.map { it.argb },
                 labels = TabGroupColor.entries.map { stringResource(it.labelRes) },
                 selected = color,
-                hideStatusBar = hideStatusBar,
-                hideSystemNavigation = hideSystemNavigation,
                 onSelect = { color = it }
             )
         }
@@ -599,8 +589,6 @@ internal fun TabGroupEditorDialog(
 internal fun TabGroupPickerDialog(
     groups: List<TabGroup>,
     counts: Map<String, Int>,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onPick: (String) -> Unit,
     onNewGroup: () -> Unit,
     onDismiss: () -> Unit
@@ -608,8 +596,6 @@ internal fun TabGroupPickerDialog(
     val colors = LocalClintColors.current
     ClintDialog(
         title = stringResource(R.string.tab_group_move_title),
-        hideStatusBar = hideStatusBar,
-        hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss
     ) {
         groups.forEach { group ->

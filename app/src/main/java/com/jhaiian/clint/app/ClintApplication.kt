@@ -9,12 +9,21 @@ import android.os.Bundle
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.browser.webview.ClintGecko
+import com.jhaiian.clint.crash.CrashHandler
 import com.jhaiian.clint.media.MediaPlaybackController
-import com.jhaiian.clint.settings.datasaver.DataSaverMode
 import com.jhaiian.clint.util.LocaleHelper
 import com.jhaiian.clint.ui.theme.SystemDarkState
+import com.jhaiian.clint.util.ignoreErrors
 import com.jhaiian.clint.util.loadMeasurementSystemPreference
 import java.lang.ref.WeakReference
+import com.jhaiian.clint.settings.datasaver.DataSaverMode
+import com.jhaiian.clint.ui.theme.AppearancePrefs
+import com.jhaiian.clint.util.get
+import android.os.Process
+import com.jhaiian.clint.downloads.ClintDownloadManager
+import com.jhaiian.clint.privacy.PrivacyGuard
+import com.jhaiian.clint.widget.DownloadsWidgetUpdater
+import com.jhaiian.clint.widget.SearchWidgetUpdater
 
 class ClintApplication : Application() {
 
@@ -30,15 +39,18 @@ class ClintApplication : Application() {
         super.onCreate()
         mainProcess = isMainProcess()
         if (!mainProcess) return
+        CrashHandler.install(this)
         applyNightMode()
         SystemDarkState.install(this)
         loadMeasurementSystemPreference(this)
         DataSaverMode.register(this)
-        com.jhaiian.clint.privacy.PrivacyGuard.install(this)
+        PrivacyGuard.install(this)
+        SearchWidgetUpdater.install(this)
+        DownloadsWidgetUpdater.install(this)
         MediaPlaybackController.init(this)
-        com.jhaiian.clint.downloads.ClintDownloadManager.init(this)
+        ClintDownloadManager.init(this)
         if (isForegroundLaunch() && PreferenceManager.getDefaultSharedPreferences(this).getBoolean("setup_complete", false)) {
-            runCatching { ClintGecko.init(this) }
+            ignoreErrors { ClintGecko.init(this) }
         }
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
@@ -75,7 +87,7 @@ class ClintApplication : Application() {
         val name = if (Build.VERSION.SDK_INT >= 28) {
             Application.getProcessName()
         } else {
-            val pid = android.os.Process.myPid()
+            val pid = Process.myPid()
             (getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)
                 ?.runningAppProcesses
                 ?.firstOrNull { it.pid == pid }
@@ -86,7 +98,7 @@ class ClintApplication : Application() {
 
     fun applyNightMode() {
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        val theme = prefs.getString("app_theme", "system") ?: "system"
+        val theme = prefs[AppearancePrefs.THEME]
         AppCompatDelegate.setDefaultNightMode(
             when (theme) {
                 "dark" -> AppCompatDelegate.MODE_NIGHT_YES

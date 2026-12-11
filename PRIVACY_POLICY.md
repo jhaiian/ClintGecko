@@ -1,6 +1,6 @@
 # Privacy Policy for Clint Gecko
 
-*Last updated: November 24, 2026*
+*Last updated: December 11, 2026*
 
 ## Overview
 
@@ -45,7 +45,7 @@ All browsing data, including history, cookies, cached content, and site storage,
 
 **Tab groups and pinned tabs.** Group names, colors, which tabs belong to each group, and which tabs are pinned are stored locally on your device along with your open tabs. Incognito groups are kept in memory only and are gone when you close the app.
 
-**Recently closed tabs.** When you close tabs, Clint Gecko briefly keeps them in memory so you can tap Undo and bring them back. Your last 25 closed tabs are also saved on your device so you can reopen them from Recently closed in the tab manager. Only each tab's address, title, profile, group, position, and whether it was pinned are saved. The list is cleared when you delete your browsing history or remove a profile, and you can clear it yourself at any time. Incognito tabs are never kept for undo or saved to the list.
+**Recently closed tabs.** When you close tabs, Clint Gecko briefly keeps them in memory so you can tap Undo and bring them back. Your last 25 closed tabs are also saved on your device so you can reopen them from Recently closed in the tab manager. Only each tab's address, title, profile, group, position, and whether it was pinned are saved. The list is cleared when you delete your browsing history, remove a profile, or exit with Clear data on exit turned on, and you can clear it yourself at any time. Tabs closed by Delete browsing data are never added to it. Incognito tabs are never kept for undo or saved to the list.
 
 **Find in page.** What you search for with Find in page is matched on your device and never sent anywhere. Your recent searches are saved on your device so they show up when the find bar is empty. Nothing is saved from private tabs. You can turn saving off or clear the list in the Find in page settings under Browser.
 
@@ -89,10 +89,10 @@ These optional settings help protect your data on your device. All of them are l
 - **Block screenshots.** Prevents screenshots and screen recording inside the app and hides the app preview in recent apps. It can't stop someone from photographing your screen with another device.
 - **Incognito keyboard.** Asks your keyboard not to learn from what you type in incognito tabs. Your keyboard app decides whether to honor this request, and Clint Gecko has no control over what it does.
 - **Auto-clear clipboard.** Clears the clipboard after the delay you choose (30 seconds, 1 minute, or 5 minutes). Clipboard contents are not sent anywhere.
-- **Clear data on exit.** Deletes the data you select when you close the app. You can choose any of browsing history, cookies and site data, cache, and open tabs. Open tabs is off by default. When it's on, your saved tabs and their thumbnails are deleted when you exit. If the app is closed another way, such as being swiped away from recent apps, they're deleted the next time you open Clint Gecko. Deleted data can't be recovered.
+- **Clear data on exit.** Deletes the data you select when you close the app. You can choose any of browsing history, cookies and site data, cache, and open tabs. Your recently closed tabs and HTTP sign-in sessions are cleared too. Open tabs is off by default. When it's on, your saved tabs and their thumbnails are deleted when you exit. If the app is closed another way, such as being swiped away from recent apps, they're deleted the next time you open Clint Gecko. Choosing Exit Clint in the browser menu closes the app completely and then deletes this data the same way. Deleted data can't be recovered.
 - **Strict certificate checking.** Never lets you continue to a site with an invalid security certificate.
 - **Parental controls.** You can set a parental password that has to be entered before Website Blocker, extensions, history, or backup restore can be changed in ways that weaken your protection. The password is never stored as plain text. Only a salted, one-way hash of it is kept on your device, along with a count of wrong attempts so Clint Gecko can lock you out for a while after too many. The password isn't included in backups, it's never sent anywhere, and the developer can't recover it if you forget it.
-- **Website Blocker protection.** Without a parental password, turning off Website Blocker or deleting its protected lists asks you to wait 30 seconds and type a random code. The code is made on your device and isn't sent anywhere.
+- **Website Blocker protection.** Without a parental password, turning off Website Blocker or deleting its protected lists asks you to wait 30 seconds and type a random code. The code is made on your device and isn't sent anywhere. While parental controls protect Website Blocker, a shortcut's Allow blocked sites setting has no effect.
 
 ---
 
@@ -190,7 +190,7 @@ Website icons (favicons) are loaded to help identify sites in tabs, history, and
 
 When using the fallback service, only the domain name is sent to retrieve the icon. No personal data or browsing history is included.
 
-**High-resolution icons.** Favicons in tabs, the tab strip, history, bookmarks, and suggestions, as well as homepage favorites and home screen shortcuts, use larger icons when available. Incognito tabs never look up high-resolution icons. To find one, Clint Gecko first checks the website itself for its larger icons and web app manifest. If the site doesn't offer a large enough icon, Clint Gecko asks Google's favicon service (`t3.gstatic.com`) and then DuckDuckGo's favicon service. Only the site's address without any page path (for example, `https://example.com`) is sent to Google, and only the domain name is sent to DuckDuckGo. Found icons are cached on your device.
+**High-resolution icons.** Favicons in tabs, the tab strip, history, bookmarks, and suggestions, as well as homepage favorites and home screen shortcuts, use larger icons when available. Incognito tabs never look up high-resolution icons, and favicons from Incognito pages are never saved on your device. To find one, Clint Gecko first checks the website itself for its larger icons and web app manifest. If the site doesn't offer a large enough icon, Clint Gecko asks Google's favicon service (`t3.gstatic.com`) and then DuckDuckGo's favicon service. Only the site's address without any page path (for example, `https://example.com`) is sent to Google, and only the domain name is sent to DuckDuckGo. Found icons are cached on your device.
 
 If you turn off favicons in Data Saver, none of these requests are made.
 
@@ -230,6 +230,8 @@ Clint Gecko supports browser extensions through Gecko's WebExtensions system. Ex
 
 **What extensions can do with your data.** Depending on the permissions you grant, an extension can read or change the pages you visit, see your tabs and browsing activity, and send that information over the internet to its own servers. Once you grant a permission, what that extension does with the data is governed by that extension's developer and their privacy policy, not by Clint Gecko and not by this policy. Only install extensions you trust, and only grant permissions you're comfortable with.
 
+**Downloads from extensions.** When an extension starts a download, Clint Gecko handles it with its own download manager, the same as any other download, and the file is saved on your device.
+
 **Where extension data lives.** Installed extensions and the data they store (such as their settings) are kept locally on your device. Clint Gecko does not upload or sync them.
 
 **Different extensions for each profile.** Each profile can have its own set of extensions turned on. This only changes which extensions are active. An extension is installed once, and the data it stores may be shared between profiles.
@@ -268,7 +270,7 @@ Long Shot is a small game on the offline page and at `clint://longshot`. It runs
 
 ## Bookmarks
 
-Bookmarks are stored locally on your device only using SQLite. Each profile has its own bookmarks. They are never synced, uploaded, or shared. You can delete them at any time through the app or by clearing app storage.
+Bookmarks are stored locally on your device only using SQLite. Each profile has its own bookmarks, and exporting them only includes the profile you're using. They are never synced, uploaded, or shared. You can delete them at any time through the app or by clearing app storage.
 
 ---
 
@@ -305,7 +307,7 @@ The download manager can split a download into segments, such as the pieces of a
 
 **Gallery and other apps.** When a download finishes, Clint Gecko asks Android to add it to the device's media index, the same as other apps that save files. This makes pictures, videos, and music show up in your gallery and in other apps that are allowed to see your media. This also applies to downloads from Incognito tabs. If you don't want a file to show up there, move or delete it after it finishes.
 
-**Notifications and live updates.** Download notifications can show the file name and progress. On Android 16 and newer, active downloads can also show as a live update in the status bar, on the lock screen, or in the island on supported phones. What shows on your lock screen depends on your phone's lock screen notification settings. You can turn live updates off in Customize downloads.
+**Notifications and live updates.** Download notifications can show the file name and progress. On Android 16 and newer, active downloads can also show as a live update, with the file name, progress, speed, and time left, in the status bar, on the lock screen, or in the island on supported phones. Live updates are off by default, and you can turn them on in Customize downloads. What shows on your lock screen depends on your phone's lock screen notification settings.
 
 **Playing a video before you download it.** The Play button in the download dialog streams the video from the website using the same browser details, Referer, and cookies as the download. The website sees that request the same way it would see the download.
 
@@ -347,6 +349,18 @@ Clint Gecko's video player shows its own controls over videos on websites.
 - **Switching quality or audio.** If Media Capture found other versions of a video, picking one loads that stream straight from the website. The website sees that request the same way it would see the page loading it.
 - **Your settings stay on your device.** Your player settings, the screen fit you picked, and the brightness and volume you last set (if you turn on Remember brightness and volume) are stored locally.
 - **Picture-in-picture uses Android's own feature.** Its controls are handled by your device, and nothing is sent anywhere.
+
+---
+
+## Play with Lucky
+
+Lucky is a separate video player app from the same developer. Clint Gecko can send a video to it when you tap Play with Lucky.
+
+- **Nothing is sent until you tap.** Clint Gecko only passes a video to Lucky when you choose Play with Lucky from Media Capture or its video preview, the download dialog, a finished download, or a video link's menu.
+- **What Lucky receives.** Clint Gecko passes Lucky the video's link, the page title, your browser's User-Agent, the Referer, the website's cookies, the request headers, and your position in the video, so Lucky can play it the way the page did. Cookies can give full access to your account on that website, so only send videos you're okay sharing with Lucky.
+- **After that, it's Lucky's job.** What Lucky does with this information is covered by Lucky's own privacy policy, not this one. Lucky is free and open source.
+- **Checking if Lucky is installed.** Clint Gecko looks on your device for the Lucky app to decide whether to show the install prompt. Nothing about it is sent anywhere.
+- **Getting Lucky.** The Get Lucky and Update Lucky buttons open Lucky's releases page on GitHub in your browser. Your IP address is visible to GitHub for that request, the same as visiting any website.
 
 ---
 
@@ -394,11 +408,12 @@ To save battery and memory, Clint Gecko pauses pages when you switch to another 
 
 ## Website Blocker
 
-Website Blocker lets you block entire categories of sites (ads, malware, piracy, tracking, and more) at the domain level.
+Website Blocker lets you block entire categories of sites (gambling, malware, piracy, pornography, scams, and social media) at the domain level.
 
-- **Downloading category lists requires network access.** When you enable a category, Clint Gecko downloads that category's host list directly from its source on GitHub (either `blocklistproject.github.io` or `raw.githubusercontent.com`, depending on the category). This means your device's IP address is visible to GitHub for that request, the same as visiting any website. No personal data, browsing history, or identifiers from Clint Gecko are sent along with it.
+- **Downloading category lists requires network access.** When you enable a category, Clint Gecko downloads that category's host list directly from the HaGeZi DNS Blocklists on GitHub (`raw.githubusercontent.com`). This means your device's IP address is visible to GitHub for that request, the same as visiting any website. No personal data, browsing history, or identifiers from Clint Gecko are sent along with it.
 - **Everything else happens locally.** Once downloaded, host lists are compiled into a local blocking engine entirely on your device. Checking whether a site should be blocked never involves a network request or a third-party server.
 - **Custom websites you add yourself** are stored locally on your device and are never uploaded anywhere.
+- **Older lists are removed when the sources change.** When an update moves a category to a new source, Clint Gecko turns the old categories off, deletes the old downloaded lists and the blocking data compiled from them, and shows you a one-time message about it. Nothing is downloaded again until you turn a category on and apply it.
 - You can review exactly which sources are used in `Attribution.md` in the app's repository.
 
 Website Blocker works at the domain level. It is not a full ad and tracker filtering system, and it doesn't inspect page content or hide page elements.
@@ -410,7 +425,7 @@ Website Blocker works at the domain level. It is not a full ad and tracker filte
 The GitHub build of Clint Gecko can check for new versions. By default it checks each time the app starts, and you can turn that off or skip the check on mobile data in Settings.
 
 - **What's requested.** The app downloads a small file from `raw.githubusercontent.com` that lists the latest stable or beta version. Your IP address is visible to GitHub for that request, the same as visiting any website. No personal data, browsing history, or identifiers from Clint Gecko are sent along with it.
-- **Updates are your choice.** If a new version is found, you decide whether to download it. Installing it uses Android's own installer.
+- **Updates are your choice.** If a new version is found, you decide whether to download it. Before an update can be installed, Clint Gecko checks on your device that the downloaded file is a valid APK and discards it if it isn't. Installing it uses Android's own installer.
 - **The FOSS build has no update checker** and makes no update requests.
 
 Similarly, the app's pages that show this policy, the Terms of Service, the changelog, supporters, and attributions load the latest copy of those documents from the project's GitHub repository when you open them.
@@ -421,11 +436,35 @@ Similarly, the app's pages that show this policy, the Terms of Service, the chan
 
 Shortcuts let you add a website to your home screen. Here's how they handle your data:
 
-- **Shortcut data is local.** A shortcut's name, URL, icon, frameless setting, and the profile it opens in are stored on your device. They are never uploaded or synced anywhere by Clint Gecko.
+- **Shortcut data is local.** A shortcut's name, URL, icon, frameless setting, profile, folder, custom settings, and how often and when you last opened it are stored on your device. They are never uploaded or synced anywhere by Clint Gecko.
 - **Shortcut icons may be fetched in high resolution.** When you add a shortcut, Clint Gecko looks for a sharper icon as described in the Favicons section above.
+- **Shortcuts can use the website's app details.** When you create a shortcut, Clint Gecko uses the website's web app manifest, which the page already offers to your browser, to pick the site's name, best icon, theme color, and share address. If you set your own icon, it's stored on your device and nothing about it is uploaded.
+- **Custom settings stay with the shortcut.** Settings such as a custom user agent, text size, screen orientation, separate notifications, or turned-off extensions apply only while that shortcut is open. The website sees a custom user agent the same way it sees any other.
+- **Require unlock and Block screenshots work on your device.** Require unlock uses the same Android check as App lock, and Clint Gecko only receives a yes or no.
+- **Share to a shortcut.** Shortcuts appear as targets in Android's share sheet. When you pick one, the text or link you shared is placed in the shortcut's share address and opened in that shortcut, so that website receives it. Nothing is sent until you pick the shortcut.
+- **Shortcuts in your launcher and share sheet.** Your most used shortcuts, along with New tab and New incognito tab, are shown to Android so your launcher can list them when you long press the Clint icon, and so the share sheet can offer them. Your launcher and Android handle them from there.
 - **The home screen icon belongs to your launcher.** Clint Gecko asks Android to place the icon, and your launcher handles it from there.
 - **Opening a shortcut loads the website.** It connects to the site the same way visiting the page normally would.
 - **Deleting a shortcut removes its data from the app.** Its icon may stay on your home screen until you remove it yourself.
+
+---
+
+## Home Screen Widgets
+
+Clint Gecko offers widgets for your home screen: a search bar, a search bar with actions, bookmarks, downloads, quick actions, recent pages, and shortcuts.
+
+- **Widgets are built on your device.** They show information Clint Gecko already keeps locally, such as your bookmarks, homepage favorites, recent history, active downloads, and shortcuts. Nothing is uploaded or sent anywhere to fill a widget.
+- **Your launcher shows them.** Android and your launcher draw widgets on your home screen, so anyone who can see your home screen can see what they show, like page titles or file names. Only add widgets you're comfortable showing there.
+- **Each widget remembers its own settings.** A bookmarks widget remembers which folder or favorites it shows and whether it's a list or a grid. These choices are stored on your device.
+- **Icons in widgets** come from the favicons Clint Gecko has already saved, or are looked up as described in the Favicons section above.
+- **Incognito and parental controls.** Incognito tabs never appear in widgets. The recent pages widget stays empty while parental controls lock History.
+- **The search bar widgets** open Clint Gecko with what you type, and voice search uses the microphone only after you tap it, as described under App Permissions.
+
+---
+
+## App Icon
+
+You can choose a different icon for Clint Gecko in the look and feel settings. Your choice is stored on your device, and Android and your launcher handle how the icon is shown.
 
 ---
 
@@ -521,7 +560,7 @@ If the app crashes, Clint Gecko saves a crash log on your device so you can look
 
 ## Data Retention and Deletion
 
-Since no personal data is collected by the developer, there is nothing to delete on our servers. All local data (history, bookmarks, downloads, extensions and their data, etc.) is stored on your device. This includes your custom themes, homepage choices, privacy settings, recently closed tabs, recent Find in page searches, and parental controls settings. You can delete any or all of it at any time through the app's settings, with Delete browsing data, with Clear data on exit, or by clearing the app's storage in your device settings.
+Since no personal data is collected by the developer, there is nothing to delete on our servers. All local data (history, bookmarks, downloads, extensions and their data, etc.) is stored on your device. This includes your custom themes, homepage choices, shortcuts and their custom settings, widget settings, privacy settings, recently closed tabs, recent Find in page searches, and parental controls settings. You can delete any or all of it at any time through the app's settings, with Delete browsing data, with Clear data on exit, or by clearing the app's storage in your device settings.
 
 ---
 
@@ -544,6 +583,7 @@ However, the search engine or services you choose (such as DuckDuckGo, Brave Sea
 - The tracker lists used by Enhanced Tracking Protection may be updated from Mozilla's servers, as described above.
 - Website Blocker list downloads and update checks are fetched from GitHub, as described above.
 - MEGA downloads contact MEGA's servers, as described above.
+- If you tap Play with Lucky, the Lucky app receives the video's link, cookies, and headers, as described above. It has its own privacy policy.
 - If you choose a third-party download manager, it receives the link, cookies, User-Agent, and Referer for each download you send it, as described above. That app has its own privacy policy.
 - The add-ons step in setup loads add-on icons from Mozilla's Add-ons site, as described above.
 - Apps that open links in Clint Gecko through Custom Tabs know which link they sent, as described above.

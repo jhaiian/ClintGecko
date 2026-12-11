@@ -8,6 +8,7 @@ object AccessibilityPrefs {
     const val PREF_FONT_SIZE_PERCENT = "accessibility_font_size_percent"
     const val PREF_FORCE_ZOOM = "accessibility_force_zoom"
     const val PREF_COLOR_FILTER = "accessibility_color_filter"
+    const val PREF_COLOR_FILTER_KEEP_IMAGES = "accessibility_color_filter_keep_images"
 
     const val COLOR_FILTER_OFF = "off"
     const val COLOR_FILTER_GRAYSCALE = "grayscale"
@@ -27,6 +28,7 @@ object AccessibilityPrefs {
     const val DEFAULT_FONT_SIZE_PERCENT = 100
     const val DEFAULT_FORCE_ZOOM = false
     const val DEFAULT_COLOR_FILTER = COLOR_FILTER_OFF
+    const val DEFAULT_COLOR_FILTER_KEEP_IMAGES = false
 
     const val MIN_FONT_SIZE_PERCENT = 50
     const val MAX_FONT_SIZE_PERCENT = 200
@@ -40,6 +42,9 @@ object AccessibilityPrefs {
 
     fun colorFilter(prefs: SharedPreferences): String =
         prefs.getString(PREF_COLOR_FILTER, DEFAULT_COLOR_FILTER)?.takeIf { it in COLOR_FILTERS } ?: DEFAULT_COLOR_FILTER
+
+    fun colorFilterKeepImages(prefs: SharedPreferences): Boolean =
+        prefs.getBoolean(PREF_COLOR_FILTER_KEEP_IMAGES, DEFAULT_COLOR_FILTER_KEEP_IMAGES)
 
     fun fontSizePercent(prefs: SharedPreferences): Int =
         sanitizePercent(prefs.getInt(PREF_FONT_SIZE_PERCENT, DEFAULT_FONT_SIZE_PERCENT))

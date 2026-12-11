@@ -2,6 +2,7 @@ package com.jhaiian.clint.backup
 
 import android.content.Context
 import com.jhaiian.clint.extensions.ClintExtensions
+import com.jhaiian.clint.util.ignoreErrors
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -94,7 +95,7 @@ object ExtensionBackup {
 
         val prefsFile = File(profile, PREFERENCES_JSON)
         if (prefsFile.isFile) {
-            runCatching {
+            ignoreErrors {
                 val all = JSONObject(prefsFile.readText())
                 val subset = JSONObject()
                 for (id in ids) all.optJSONObject(id)?.let { subset.put(id, it) }
@@ -149,7 +150,7 @@ object ExtensionBackup {
         val pending = File(context.filesDir, PENDING_DIR)
         if (!pending.isDirectory) return
         val profile = profileDir(context) ?: return
-        runCatching { apply(pending, profile) }
+        ignoreErrors { apply(pending, profile) }
         pending.deleteRecursively()
     }
 

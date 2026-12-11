@@ -1,6 +1,6 @@
 # Terms of Service for Clint Gecko
 
-*Last updated: November 24, 2026*
+*Last updated: December 11, 2026*
 
 ## 1. What These Terms Cover
 
@@ -119,11 +119,17 @@ Clint Gecko can hand downloads to another download manager app you choose, inclu
 
 These apps are made by third parties. The developer doesn't make, review, or control them, and isn't responsible for what they do with that information or for downloads that fail in them. Only choose a download manager you trust.
 
-## 14. Website Blocker
+## 14. Play with Lucky
 
-Website Blocker blocks categories of websites at the domain level, using lists the app downloads from third-party sources on GitHub, plus any sites you add yourself. These lists are maintained by others. The developer does not guarantee that they are complete, accurate, or up to date, that a site in a category really belongs there, or that any site you want blocked will be blocked. Website Blocker is not a replacement for security software or other protection.
+Clint Gecko can send a video to Lucky, a separate video player app from the same developer. When you tap Play with Lucky, Clint Gecko passes Lucky the video's link, the page title, your browser's User-Agent, the Referer, the website's cookies, the request headers, and your position in the video, so videos that need your login keep working. Cookies can give whoever has them full access to your account on that website.
 
-## 15. Parental Controls
+Lucky is its own app with its own privacy policy and terms. Videos may not play in it, for example when a website blocks it or when your version of Lucky is too old. Only send it videos you're okay sharing.
+
+## 15. Website Blocker
+
+Website Blocker blocks categories of websites at the domain level, using lists the app downloads from the HaGeZi DNS Blocklists on GitHub, plus any sites you add yourself. These lists are maintained by others, and the categories on offer can change when the sources do. If a category is removed or its source changes, you may need to turn on and download the new lists again before anything is blocked. The developer does not guarantee that they are complete, accurate, or up to date, that a site in a category really belongs there, or that any site you want blocked will be blocked. Website Blocker is not a replacement for security software or other protection.
+
+## 16. Parental Controls
 
 Clint Gecko lets you set a parental password that has to be entered before Website Blocker, extensions, history, or backup restore can be changed in ways that weaken your protection. Without a password, turning off Website Blocker asks for a short wait and a typed code instead.
 
@@ -131,13 +137,21 @@ These features make it harder to undo your protection on a whim, but they can't 
 
 The parental password can't be recovered. If you forget it, the developer can't reset it for you, and the only way to remove it is to clear Clint Gecko's data, which also deletes everything else in the app.
 
-## 16. Translations
+## 17. Shortcuts and Widgets
+
+Shortcuts add websites to your home screen, and widgets show parts of your Clint Gecko data there. They depend on your phone's launcher, which the developer doesn't make or control, so they may look different, update late, or stop working on some phones. Some launchers also remove home screen shortcuts when you change the app icon, so you may need to add them again.
+
+Shortcuts open websites made by others, and the Terms about third-party content still apply to them. Each shortcut can have its own custom settings, such as a custom user agent or turned-off extensions. Some of them, like Allow blocked sites, can let a shortcut open sites that Website Blocker would normally block. That setting has no effect while parental controls protect Website Blocker. When you share text or a link to a shortcut, it is sent to that shortcut's website, which handles it under its own terms. Check what you share before you pick a shortcut.
+
+Widgets can show things like your bookmarks, recent pages, and downloads on your home screen, where anyone who can see your screen can read them. You are responsible for choosing which widgets to add and where.
+
+## 18. Translations
 
 Clint Gecko can translate web pages using the translation engine built into GeckoView. Translations are made by a machine and can be wrong, incomplete, or miss the meaning of the original. Don't rely on a translation for anything important, such as legal, medical, financial, or safety information. Check the original page or ask a qualified translator instead.
 
 The translation engine and its language files are made by Mozilla. Not every language or page is supported, and the developer doesn't guarantee that translation will work on your device or that language files will always be available to download.
 
-## 17. Privacy and Security Features
+## 19. Privacy and Security Features
 
 Clint Gecko includes features such as Enhanced Tracking Protection, Cookie protection, fingerprinting protection, Secure DNS, and Website isolation. They make tracking and attacks harder, but they can't stop all of them. Tracker lists are maintained by others, so they may miss some trackers or block things that aren't trackers. Stricter settings can make some websites stop working. If that happens, you can turn protection off for that site or change the setting.
 
@@ -149,11 +163,11 @@ Let extensions handle popups lets your content blocker decide which pop-ups open
 
 Performance boost settings change how the Gecko engine draws pages. They can make some websites look different or stop working, for example 3D maps and browser games when WebGL is off. If that happens, turn the setting back off.
 
-## 18. Gecko Engine and Third-Party Components
+## 20. Gecko Engine and Third-Party Components
 
 Clint Gecko renders web pages with GeckoView, which is made by Mozilla and licensed under the Mozilla Public License 2.0, and relies on other third-party components. Clint Gecko is an independent project. It is not affiliated with, endorsed by, or sponsored by Mozilla. "Mozilla" and "Firefox" are trademarks of the Mozilla Foundation, and are used here only to describe the engine Clint Gecko is built on. The developer doesn't control how they work, and they may contain bugs or security flaws. Browser engines need frequent security updates. We aim to update GeckoView regularly, but we can't promise how quickly a fix will reach you, and you may be exposed to known issues until you update. Keep Clint Gecko up to date.
 
-## 19. No Warranty
+## 21. No Warranty
 
 Clint Gecko is provided **"as is"** and **"as available"**. To the maximum extent permitted by law, the developer disclaims all warranties, express or implied, including:
 
@@ -164,7 +178,7 @@ Clint Gecko is provided **"as is"** and **"as available"**. To the maximum exten
 
 You use the app entirely at your own risk.
 
-## 20. Limitation of Liability
+## 22. Limitation of Liability
 
 In no event shall the developer be liable for any damages arising from your use of Clint Gecko, including but not limited to:
 
@@ -179,7 +193,7 @@ In no event shall the developer be liable for any damages arising from your use 
 
 Some jurisdictions do not allow certain liability exclusions. In those cases, this limitation applies to the fullest extent permitted by law.
 
-## 21. Third‑Party Content
+## 23. Third‑Party Content
 
 Clint Gecko is a **browser**, it renders content from websites, search engines, extensions, and online services that are completely outside the developer's control. We do not:
 
@@ -188,15 +202,15 @@ Clint Gecko is a **browser**, it renders content from websites, search engines, 
 
 You are responsible for your own browsing choices.
 
-## 22. Changes to These Terms
+## 24. Changes to These Terms
 
 These Terms may be updated occasionally. Changes will be posted on the GitHub repository. The app will always link to the latest version. If you continue using Clint Gecko after an update, you accept the new Terms.
 
-## 23. Governing Law
+## 25. Governing Law
 
 These Terms are governed by the laws of the Philippines. If you live elsewhere, your local consumer rights may also apply.
 
-## 24. Contact
+## 26. Contact
 
 For questions or permission requests:
 

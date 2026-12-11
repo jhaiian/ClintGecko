@@ -4,6 +4,9 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicLong
 
 data class ShortcutSavedTab(
     val position: Int,
@@ -51,6 +54,10 @@ internal class ShortcutTabDatabase(context: Context) :
 object ShortcutTabSessionManager {
 
     @Volatile private var db: ShortcutTabDatabase? = null
+    private val writer = Executors.newSingleThreadExecutor()
+    private val writeLock = Any()
+    private val generation = AtomicLong()
+    private val latestGeneration = ConcurrentHashMap<String, Long>()
 
     private fun db(context: Context): ShortcutTabDatabase {
         return db ?: synchronized(this) {
@@ -59,24 +66,40 @@ object ShortcutTabSessionManager {
     }
 
     fun save(context: Context, shortcutId: String, tabs: List<ShortcutSavedTab>) {
-        val writable = db(context).writableDatabase
-        writable.beginTransaction()
-        try {
-            writable.delete(ShortcutTabDatabase.TABLE, "${ShortcutTabDatabase.COL_SHORTCUT_ID} = ?", arrayOf(shortcutId))
-            tabs.forEach { tab ->
-                val values = ContentValues().apply {
-                    put(ShortcutTabDatabase.COL_SHORTCUT_ID, shortcutId)
-                    put(ShortcutTabDatabase.COL_POSITION, tab.position)
-                    put(ShortcutTabDatabase.COL_URL, tab.url)
-                    put(ShortcutTabDatabase.COL_TITLE, tab.title)
-                    put(ShortcutTabDatabase.COL_ACTIVE, if (tab.isActive) 1 else 0)
-                    put(ShortcutTabDatabase.COL_TAB_ID, tab.tabId)
+        write(context, shortcutId, stamp(shortcutId), tabs)
+    }
+
+    fun saveAsync(context: Context, shortcutId: String, tabs: List<ShortcutSavedTab>) {
+        val stamp = stamp(shortcutId)
+        val appContext = context.applicationContext
+        writer.execute { write(appContext, shortcutId, stamp, tabs) }
+    }
+
+    private fun stamp(shortcutId: String): Long =
+        generation.incrementAndGet().also { latestGeneration.merge(shortcutId, it) { a, b -> maxOf(a, b) } }
+
+    private fun write(context: Context, shortcutId: String, stamp: Long, tabs: List<ShortcutSavedTab>) {
+        synchronized(writeLock) {
+            if (latestGeneration[shortcutId] != stamp) return
+            val writable = db(context).writableDatabase
+            writable.beginTransaction()
+            try {
+                writable.delete(ShortcutTabDatabase.TABLE, "${ShortcutTabDatabase.COL_SHORTCUT_ID} = ?", arrayOf(shortcutId))
+                tabs.forEach { tab ->
+                    val values = ContentValues().apply {
+                        put(ShortcutTabDatabase.COL_SHORTCUT_ID, shortcutId)
+                        put(ShortcutTabDatabase.COL_POSITION, tab.position)
+                        put(ShortcutTabDatabase.COL_URL, tab.url)
+                        put(ShortcutTabDatabase.COL_TITLE, tab.title)
+                        put(ShortcutTabDatabase.COL_ACTIVE, if (tab.isActive) 1 else 0)
+                        put(ShortcutTabDatabase.COL_TAB_ID, tab.tabId)
+                    }
+                    writable.insert(ShortcutTabDatabase.TABLE, null, values)
                 }
-                writable.insert(ShortcutTabDatabase.TABLE, null, values)
+                writable.setTransactionSuccessful()
+            } finally {
+                writable.endTransaction()
             }
-            writable.setTransactionSuccessful()
-        } finally {
-            writable.endTransaction()
         }
     }
 
@@ -111,8 +134,6 @@ object ShortcutTabSessionManager {
     }
 
     fun clear(context: Context, shortcutId: String) {
-        db(context).writableDatabase.delete(
-            ShortcutTabDatabase.TABLE, "${ShortcutTabDatabase.COL_SHORTCUT_ID} = ?", arrayOf(shortcutId)
-        )
+        write(context, shortcutId, stamp(shortcutId), emptyList())
     }
 }

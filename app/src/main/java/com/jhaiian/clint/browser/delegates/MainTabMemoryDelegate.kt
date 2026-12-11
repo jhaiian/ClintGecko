@@ -2,6 +2,8 @@ package com.jhaiian.clint.browser.delegates
 
 import android.app.ActivityManager
 import com.jhaiian.clint.browser.MainActivity
+import androidx.lifecycle.Lifecycle
+import com.jhaiian.clint.tabs.BrowserTab
 
 internal const val MAX_LIVE_BACKGROUND_TABS = 6
 internal const val BACKGROUND_TRIM_KEEP_LIVE = 2
@@ -29,12 +31,12 @@ internal fun MainActivity.trimBackgroundTabs(keepLive: Int = MAX_LIVE_BACKGROUND
     val activeId = tabManager.activeTab?.id
     tabManager.tabs
         .filter { it.id != activeId && it.webView.canHibernate() }
-        .sortedWith(compareByDescending<com.jhaiian.clint.tabs.BrowserTab> { it.isPinned }.thenByDescending { it.lastActiveAt })
+        .sortedWith(compareByDescending<BrowserTab> { it.isPinned }.thenByDescending { it.lastActiveAt })
         .drop(minOf(keepLive, liveBackgroundTabBudget()))
         .forEach { it.webView.hibernate() }
 }
 
 internal fun MainActivity.hibernateActiveTabIfHidden() {
-    if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) return
+    if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
     tabManager.activeTab?.webView?.hibernate(force = true)
 }

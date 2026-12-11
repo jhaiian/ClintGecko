@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import androidx.core.content.ContextCompat
 
 class DownloadForegroundService : LifecycleService() {
 
@@ -30,15 +31,6 @@ class DownloadForegroundService : LifecycleService() {
             item.status in DownloadStatus.ACTIVELY_WORKING &&
                 !(item.status == DownloadStatus.RETRYING && item.retryDelaySec >= LONG_RETRY_WAIT_SEC)
 
-        private val DOWNLOAD_PHASE = setOf(
-            DownloadStatus.CONNECTING, DownloadStatus.ALLOCATING, DownloadStatus.DOWNLOADING, DownloadStatus.RETRYING
-        )
-
-        private val PROCESS_PHASE = setOf(
-            DownloadStatus.DECRYPTING, DownloadStatus.MUXING, DownloadStatus.CONVERTING,
-            DownloadStatus.COPYING_TEMP, DownloadStatus.DELETING_TEMP
-        )
-
         fun start(context: Context) {
             if (DownloadTransferJobService.ensureRunning(context)) return
             if (!startService(context)) DownloadBackgroundJobService.schedule(context)
@@ -46,18 +38,18 @@ class DownloadForegroundService : LifecycleService() {
 
         internal fun startService(context: Context): Boolean = runCatching {
             val intent = Intent(context, DownloadForegroundService::class.java)
-            androidx.core.content.ContextCompat.startForegroundService(context, intent)
+            ContextCompat.startForegroundService(context, intent)
         }.isSuccess
 
         internal fun hasUnresumableTransfer(): Boolean =
-            ClintDownloadManager.downloadsFlow.value.any { it.status in DOWNLOAD_PHASE && !it.resumable }
+            ClintDownloadManager.downloadsFlow.value.any { it.status in DownloadStatus.TRANSFER_PHASE && !it.resumable }
 
         private fun typeFor(items: List<DownloadItem>): Int {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return 0
             val dataSync = ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return dataSync
-            val downloading = items.any { it.status in DOWNLOAD_PHASE }
-            val processing = items.any { it.status in PROCESS_PHASE }
+            val downloading = items.any { it.status in DownloadStatus.TRANSFER_PHASE }
+            val processing = items.any { it.status in DownloadStatus.PROCESSING_PHASE }
             return when {
                 downloading && processing -> dataSync or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING
                 processing -> ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING
@@ -85,15 +77,14 @@ class DownloadForegroundService : LifecycleService() {
 
     override fun onTimeout(startId: Int, fgsType: Int) {
         val items = ClintDownloadManager.downloadsFlow.value
-        items.filter { it.status in DOWNLOAD_PHASE && it.resumable }.forEach {
-            ClintDownloadManager.timeoutPausedIds.add(it.id)
-            ClintDownloadManager.pause(applicationContext, it.id)
+        items.filter { it.status in DownloadStatus.TRANSFER_PHASE && it.resumable }.forEach {
+            DownloadLifecycle.pause(applicationContext, it.id, DownloadWait.SYSTEM)
         }
-        val keepProcessing = items.any { it.status in PROCESS_PHASE } &&
+        val keepProcessing = items.any { it.status in DownloadStatus.PROCESSING_PHASE } &&
             fgsType and ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC != 0
         stopSelf()
         if (keepProcessing) start(applicationContext)
-        if (ClintDownloadManager.timeoutPausedIds.isNotEmpty()) DownloadBackgroundJobService.schedule(applicationContext)
+        if (DownloadLifecycle.hasWaiting(DownloadWait.SYSTEM)) DownloadBackgroundJobService.schedule(applicationContext)
     }
 
     override fun onCreate() {

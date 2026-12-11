@@ -7,6 +7,8 @@ import android.net.Uri
 import android.provider.Settings
 import android.view.View
 import android.view.autofill.AutofillManager
+import android.app.Activity
+import com.jhaiian.clint.util.ignoreErrors
 
 object ClintAutofill {
     const val PREF_AUTOFILL_ENABLED = "autofill_enabled"
@@ -37,14 +39,14 @@ object ClintAutofill {
     }
 
     fun cancel(context: Context) {
-        runCatching { manager(context)?.cancel() }
+        ignoreErrors { manager(context)?.cancel() }
     }
 
     fun openServicePicker(context: Context): Boolean {
         val picker = Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE, Uri.parse("package:android"))
         val fallback = Intent(Settings.ACTION_SETTINGS)
         return listOf(picker, fallback).any { intent ->
-            if (context !is android.app.Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             try {
                 context.startActivity(intent)
                 true

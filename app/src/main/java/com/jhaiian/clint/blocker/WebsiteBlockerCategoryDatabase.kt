@@ -4,9 +4,17 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import android.database.Cursor
+import android.database.DatabaseUtils
+import androidx.preference.PreferenceManager
+import com.jhaiian.clint.blocker.engine.WebsiteBlockerEngine
+import com.jhaiian.clint.blocker.engine.WebsiteBlockerPaths
+import com.jhaiian.clint.util.set
 
 class WebsiteBlockerCategoryDatabase(context: Context) :
     SQLiteOpenHelper(context.applicationContext, DB_NAME, null, DB_VERSION) {
+
+    private val appContext = context.applicationContext
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -30,8 +38,17 @@ class WebsiteBlockerCategoryDatabase(context: Context) :
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        val hadSetup = DatabaseUtils.queryNumEntries(db, TABLE, "isEnabled = 1 OR isDownloaded = 1") > 0 ||
+            WebsiteBlockerPaths.engineFile(appContext).exists()
+        if (hadSetup) {
+            PreferenceManager.getDefaultSharedPreferences(appContext)[WebsiteBlocker.LISTS_CHANGED_NOTICE] = true
+        }
         db.execSQL("DROP TABLE IF EXISTS $TABLE")
         onCreate(db)
+        WebsiteBlockerPaths.categoriesDir(appContext).listFiles()?.forEach { it.delete() }
+        WebsiteBlockerPaths.engineFile(appContext).delete()
+        WebsiteBlockerPaths.manifestFile(appContext).delete()
+        WebsiteBlockerEngine.activate(appContext)
     }
 
     fun getAll(): List<WebsiteBlockerCategory> {
@@ -107,7 +124,7 @@ class WebsiteBlockerCategoryDatabase(context: Context) :
         put("lastModified", lastModified)
     }
 
-    private fun android.database.Cursor.toCategory(): WebsiteBlockerCategory {
+    private fun Cursor.toCategory(): WebsiteBlockerCategory {
         val etagIndex = getColumnIndexOrThrow("etag")
         val lastModifiedIndex = getColumnIndexOrThrow("lastModified")
         return WebsiteBlockerCategory(
@@ -125,7 +142,7 @@ class WebsiteBlockerCategoryDatabase(context: Context) :
 
     companion object {
         const val DB_NAME = "website_blocker_categories.db"
-        private const val DB_VERSION = 1
+        private const val DB_VERSION = 2
         private const val TABLE = "categories"
     }
 }

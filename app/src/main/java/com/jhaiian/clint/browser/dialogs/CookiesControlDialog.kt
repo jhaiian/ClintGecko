@@ -1,5 +1,7 @@
 package com.jhaiian.clint.browser.dialogs
 
+import com.jhaiian.clint.ui.ClintDialogButton
+import com.jhaiian.clint.ui.ClintDialogFooter
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -10,8 +12,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -27,8 +27,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -51,19 +49,16 @@ data class CookiesControlRequest(
 )
 
 @Composable
-internal fun CookiesControlDialog(request: CookiesControlRequest, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
+internal fun CookiesControlDialog(request: CookiesControlRequest, onDismiss: () -> Unit) {
     val colors = LocalClintColors.current
     val hasCookies = request.cookieCount > 0
 
     ClintDialog(
         title = stringResource(R.string.cookies_control_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.action_close), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_close), onClick = onDismiss)
             }
         }
     ) {
@@ -138,20 +133,17 @@ data class CookiesControlImportRequest(
 )
 
 @Composable
-internal fun CookiesControlExportDialog(request: CookiesControlExportRequest, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
+internal fun CookiesControlExportDialog(request: CookiesControlExportRequest, onDismiss: () -> Unit) {
     val colors = LocalClintColors.current
     val context = LocalContext.current
 
     ClintDialog(
         title = stringResource(R.string.cookies_control_export_cookies),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.action_close), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(onClick = {
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_close), onClick = onDismiss)
+                ClintDialogButton(stringResource(R.string.cookies_control_copy)) {
                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     val clip = ClipData.newPlainText(request.host, request.cookies)
                     clip.description.extras = PersistableBundle().apply {
@@ -159,8 +151,6 @@ internal fun CookiesControlExportDialog(request: CookiesControlExportRequest, hi
                     }
                     clipboard.setPrimaryClip(clip)
                     request.onCopied()
-                }) {
-                    Text(stringResource(R.string.cookies_control_copy), color = colors.primary, fontWeight = FontWeight.Medium)
                 }
             }
         }
@@ -186,33 +176,21 @@ internal fun CookiesControlExportDialog(request: CookiesControlExportRequest, hi
 }
 
 @Composable
-internal fun CookiesControlImportDialog(request: CookiesControlImportRequest, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
+internal fun CookiesControlImportDialog(request: CookiesControlImportRequest, onDismiss: () -> Unit) {
     val colors = LocalClintColors.current
     val context = LocalContext.current
     var text by remember(request) { mutableStateOf("") }
 
     ClintDialog(
         title = stringResource(R.string.cookies_control_import_cookies),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(
-                    enabled = text.isNotBlank(),
-                    onClick = {
-                        val value = text
-                        onDismiss()
-                        request.onImport(value)
-                    }
-                ) {
-                    Text(
-                        stringResource(R.string.cookies_control_import_action),
-                        color = if (text.isNotBlank()) colors.primary else colors.secondaryText,
-                        fontWeight = FontWeight.Medium
-                    )
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+                ClintDialogButton(stringResource(R.string.cookies_control_import_action), enabled = text.isNotBlank()) {
+                    val value = text
+                    onDismiss()
+                    request.onImport(value)
                 }
             }
         }

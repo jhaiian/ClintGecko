@@ -49,8 +49,6 @@ internal fun ExtensionReorderDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val colors = LocalClintColors.current
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
-    val hideStatusBar = remember { prefs.getBoolean("hide_status_bar", false) }
-    val hideSystemNavigation = remember { prefs.getBoolean("hide_system_navigation", false) }
     val items = remember {
         mutableStateListOf<ExtensionInfo>().apply { addAll(ExtensionMenuOrder.customSorted(ClintExtensions.extensions.toList())) }
     }
@@ -61,8 +59,6 @@ internal fun ExtensionReorderDialog(onDismiss: () -> Unit) {
 
     ClintDialog(
         title = stringResource(R.string.ext_menu_reorder_title),
-        hideStatusBar = hideStatusBar,
-        hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
             ClintDialogActionFooter(

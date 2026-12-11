@@ -22,6 +22,54 @@
     "html[data-clint-vt-solo] *{visibility:hidden!important}" +
     "html[data-clint-vt-solo] video[data-clint-vt]{visibility:visible!important}";
   var sheet = null, styleEl = null;
+  var blur = null;
+  var subs = new WeakMap();
+
+  function ownTrack(v) {
+    var o = subs.get(v);
+    return o ? o.t : null;
+  }
+
+  function setOwnSub(v, data) {
+    var o = subs.get(v);
+    if (!o) {
+      if (!data) return;
+      o = { t: v.addTextTrack("subtitles", "", ""), id: "" };
+      subs.set(v, o);
+    }
+    var t = o.t;
+    o.id = "";
+    t.mode = "hidden";
+    try { while (t.cues && t.cues.length) t.removeCue(t.cues[0]); } catch (e) {}
+    if (!data) { t.mode = "disabled"; return; }
+    var list = data.c || [];
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      try { t.addCue(new VTTCue(c[0], c[1], c[2])); } catch (e) {}
+    }
+    o.id = String(data.id || "");
+    t.mode = "showing";
+  }
+
+  function ownSubId(v) {
+    var o = subs.get(v);
+    return o && o.id && o.t.mode === "showing" ? o.id : "";
+  }
+
+  function trackSrc(v, k) {
+    var els = v.getElementsByTagName("track");
+    for (var i = 0; i < els.length; i++) if (els[i].track === k) return els[i].src || "";
+    return "";
+  }
+
+  function pageSubs(v, on) {
+    var own = ownTrack(v);
+    for (var j = 0; j < v.textTracks.length; j++) {
+      var t = v.textTracks[j];
+      if (t === own || (t.kind !== "subtitles" && t.kind !== "captions")) continue;
+      t.mode = j === on ? "showing" : "disabled";
+    }
+  }
 
   function ensureCss() {
     try {
@@ -152,23 +200,63 @@
     return false;
   }
 
+  function overlayBlur(v) {
+    var root = v.parentNode;
+    if (!root || !root.querySelectorAll) return "";
+    var list = root.querySelectorAll("*");
+    for (var i = 0; i < list.length && i < 400; i++) {
+      var el = list[i];
+      if (el === v) continue;
+      var cs = getComputedStyle(el);
+      var bf = cs.backdropFilter || "";
+      if (bf.indexOf("blur(") < 0 || cs.pointerEvents !== "none") continue;
+      var r = el.getBoundingClientRect();
+      if (r.width >= 1 && r.height >= 1) return bf;
+    }
+    return "";
+  }
+
+  function syncBlur() {
+    var v = act;
+    if (!v) return;
+    var bf = "";
+    try { bf = overlayBlur(v); } catch (e) {}
+    if (bf === (blur ? blur.f : "")) return;
+    if (!bf) { clearBlur(); return; }
+    if (!blur) blur = { v: v, f: "", prev: v.style.getPropertyValue("filter"), prio: v.style.getPropertyPriority("filter") };
+    blur.f = bf;
+    v.style.setProperty("filter", bf, "important");
+  }
+
+  function clearBlur() {
+    var b = blur;
+    if (!b) return;
+    blur = null;
+    if (b.prev) b.v.style.setProperty("filter", b.prev, b.prio);
+    else b.v.style.removeProperty("filter");
+  }
+
   function push() {
     if (retarget()) return;
     var v = act;
     if (!v) return;
     fitPin();
+    syncBlur();
     var d = v.duration, b = 0;
     try { if (v.buffered.length) b = v.buffered.end(v.buffered.length - 1); } catch (e) {}
-    var tt = [];
+    var tt = [], cs = "";
     try {
+      var own = ownTrack(v);
+      cs = ownSubId(v);
       for (var i = 0; i < v.textTracks.length; i++) {
         var k = v.textTracks[i];
-        if (k.kind !== "subtitles" && k.kind !== "captions") continue;
-        tt.push({ i: i, l: k.label || "", g: k.language || "", on: k.mode === "showing" });
+        if (k === own || (k.kind !== "subtitles" && k.kind !== "captions")) continue;
+        tt.push({ i: i, l: k.label || "", g: k.language || "", s: trackSrc(v, k), on: k.mode === "showing" });
       }
     } catch (e) {}
     call("state", JSON.stringify({
       tt: tt,
+      cs: cs,
       p: v.paused || v.ended,
       t: v.currentTime || 0,
       d: isFinite(d) ? d : -1,
@@ -207,6 +295,8 @@
     if (!act) return;
     var v = act;
     act = null;
+    try { setOwnSub(v, null); } catch (e) {}
+    clearBlur();
     clearInterval(timer);
     clearTimeout(resumeTimer);
     try { delete v.pause; } catch (e) {}
@@ -290,11 +380,12 @@
       else if (c === "rate") v.playbackRate = x;
       else if (c === "fit") { fit = String(x); v.setAttribute("data-clint-vt", fit); }
       else if (c === "sub") {
-        for (var j = 0; j < v.textTracks.length; j++) {
-          var t = v.textTracks[j];
-          if (t.kind !== "subtitles" && t.kind !== "captions") continue;
-          t.mode = j === x ? "showing" : "disabled";
-        }
+        setOwnSub(v, null);
+        pageSubs(v, x);
+      }
+      else if (c === "subcues") {
+        pageSubs(v, -1);
+        setOwnSub(v, x);
       }
     } catch (e) {}
     push();

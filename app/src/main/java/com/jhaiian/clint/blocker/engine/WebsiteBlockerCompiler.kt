@@ -67,7 +67,8 @@ object WebsiteBlockerCompiler {
                 domainCount = domainCount,
                 sizeBytes = sizeBytes,
                 enabledCategoryIds = activeCategories.map { it.id }.toSet(),
-                additionalWebsitesCount = additionalWebsiteHosts.size
+                additionalWebsitesCount = additionalWebsiteHosts.size,
+                additionalWebsitesHash = CompiledWebsiteBlockerManifest.hashOf(additionalWebsiteHosts)
             ).write(WebsiteBlockerPaths.manifestFile(context))
 
             WebsiteBlockerCompileResult(true, domainCount, sizeBytes)

@@ -86,6 +86,8 @@ import com.jhaiian.clint.R
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import android.content.Context
+import android.net.Uri
 
 sealed interface DownloadRowProgress {
     data object None : DownloadRowProgress
@@ -381,15 +383,17 @@ internal fun formatElapsed(seconds: Long): String = when {
     else -> "${seconds / 3600}h ${(seconds % 3600) / 60}m"
 }
 
-internal fun formatEta(context: android.content.Context, seconds: Long): String = when {
-    seconds < 60 -> context.getString(R.string.download_eta_seconds, seconds)
-    seconds < 3600 -> context.getString(R.string.download_eta_minutes, seconds / 60, seconds % 60)
-    else -> context.getString(R.string.download_eta_hours, seconds / 3600, (seconds % 3600) / 60)
+internal fun formatEta(context: Context, seconds: Long): String {
+    if (seconds < 60) return context.getString(R.string.download_eta_seconds, seconds)
+    if (seconds < 600) return context.getString(R.string.download_eta_minutes, seconds / 60, seconds % 60)
+    val minutes = (seconds + 59) / 60
+    return if (minutes < 60) context.getString(R.string.download_eta_minutes_only, minutes)
+    else context.getString(R.string.download_eta_hours, minutes / 60, minutes % 60)
 }
 
 internal fun sourceHost(item: DownloadItem): String? {
     val raw = item.streamPageUrl.ifBlank { item.mega?.link?.takeIf { it.isNotBlank() } ?: item.url }
-    return runCatching { android.net.Uri.parse(raw).host }.getOrNull()?.removePrefix("www.")?.takeIf { it.isNotBlank() }
+    return runCatching { Uri.parse(raw).host }.getOrNull()?.removePrefix("www.")?.takeIf { it.isNotBlank() }
 }
 
 internal fun downloadKindIcon(kind: DownloadFileKind): ImageVector = when (kind) {

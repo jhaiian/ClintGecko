@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.FindInPage
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Share
@@ -51,7 +52,8 @@ enum class CustomizableMenuItem(val id: String, val defaultSection: MenuSection)
     DATA_SAVER("data_saver", MenuSection.TOGGLES),
     DISABLE_DATA_SAVER_FOR_SITE("disable_data_saver_for_site", MenuSection.LIST),
     MUTE_TAB("mute_tab", MenuSection.LIST),
-    COOKIES_CONTROL("cookies_control", MenuSection.LIST);
+    COOKIES_CONTROL("cookies_control", MenuSection.LIST),
+    EXIT("exit", MenuSection.LIST);
 
     companion object {
         val DEFAULT_ORDER: List<CustomizableMenuItem> = entries.toList()
@@ -155,6 +157,7 @@ fun CustomizableMenuItem.icon(): ImageVector = when (this) {
     CustomizableMenuItem.DISABLE_DATA_SAVER_FOR_SITE -> Icons.Filled.DataSaverOff
     CustomizableMenuItem.MUTE_TAB -> Icons.AutoMirrored.Filled.VolumeOff
     CustomizableMenuItem.COOKIES_CONTROL -> CookieIcon
+    CustomizableMenuItem.EXIT -> Icons.Filled.PowerSettingsNew
 }
 
 fun CustomizableMenuItem.titleRes(): Int = when (this) {
@@ -179,6 +182,7 @@ fun CustomizableMenuItem.titleRes(): Int = when (this) {
     CustomizableMenuItem.DISABLE_DATA_SAVER_FOR_SITE -> R.string.menu_disable_data_saver_for_site
     CustomizableMenuItem.MUTE_TAB -> R.string.menu_mute_tab
     CustomizableMenuItem.COOKIES_CONTROL -> R.string.menu_cookies_control
+    CustomizableMenuItem.EXIT -> R.string.menu_exit
 }
 
 object BrowserMenuCustomizationStore {

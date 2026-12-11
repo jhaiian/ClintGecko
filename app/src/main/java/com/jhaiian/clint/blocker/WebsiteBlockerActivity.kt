@@ -9,103 +9,69 @@ import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.base.ClintActivity
 import com.jhaiian.clint.blocker.additional.AdditionalWebsitesActivity
-import com.jhaiian.clint.blocker.additional.AdditionalWebsitesDatabase
-import com.jhaiian.clint.blocker.engine.CompiledWebsiteBlockerManifest
-import com.jhaiian.clint.blocker.engine.WebsiteBlockerNative
-import com.jhaiian.clint.blocker.engine.WebsiteBlockerPaths
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogHost
 import com.jhaiian.clint.ui.rememberMaxContentWidth
 import com.jhaiian.clint.ui.theme.ClintComposeTheme
+import com.jhaiian.clint.util.get
+import com.jhaiian.clint.util.set
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import org.json.JSONObject
-import java.io.File
+import android.content.Intent
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.jhaiian.clint.R
 
 class WebsiteBlockerActivity : ClintActivity() {
 
     companion object {
-        const val PREF_ENABLED = "website_blocker_enabled"
         const val EXTRA_REQUEST_DISABLE = "website_blocker_request_disable"
     }
 
-    internal lateinit var categoryDb: WebsiteBlockerCategoryDatabase
-    internal lateinit var additionalDb: AdditionalWebsitesDatabase
+    internal lateinit var blocker: WebsiteBlocker
     internal lateinit var uiState: WebsiteBlockerUiState
     internal val activityScope: CoroutineScope get() = lifecycleScope
     internal var activeJob: Job? = null
 
     internal fun reload() {
-        WebsiteBlockerPaths.categoryFile(this, "ads").delete()
         refreshCategoryDisplay()
-        uiState.additionalWebsitesCount = additionalDb.getAll().size
-        val manifest = CompiledWebsiteBlockerManifest.read(WebsiteBlockerPaths.manifestFile(this))
-        uiState.compiledEnabledIds = manifest?.enabledCategoryIds ?: emptySet()
-        uiState.compiledAdditionalCount = manifest?.additionalWebsitesCount ?: 0
+        uiState.additionalWebsitesCount = blocker.additionalWebsitesCount()
+        uiState.additionalHosts = blocker.additionalHosts()
+        uiState.compiled = blocker.compiledManifest()
     }
 
     internal fun categoryTitle(category: WebsiteBlockerCategory): String = getString(categoryTitleRes(category.id))
 
-    internal fun selectedCategories(): List<WebsiteBlockerCategory> = uiState.categories.filter { it.id in uiState.selectedIds }
+    internal fun selectedCategories(): List<WebsiteBlockerCategory> = uiState.categories.filter { it.id in uiState.selectedKeys }
 
-    internal suspend fun countDomains(file: File): Long = withContext(Dispatchers.IO) {
-        if (!file.exists()) return@withContext 0L
-        val builderPtr = WebsiteBlockerNative.nativeCreateBuilder()
-        if (builderPtr == 0L) return@withContext 0L
-        val stats = JSONObject(WebsiteBlockerNative.nativeAddText(builderPtr, file.readText()))
-        WebsiteBlockerNative.nativeDestroyBuilder(builderPtr)
-        stats.optLong("added", 0L)
+    internal fun downloadCategories(categories: List<WebsiteBlockerCategory>, force: Boolean) {
+        if (categories.isEmpty()) return
+        activeJob = activityScope.launch { downloadAll(categories, force) }
     }
 
-    internal fun downloadCategories(categories: List<WebsiteBlockerCategory>, force: Boolean, onComplete: () -> Unit = {}) {
-        if (categories.isEmpty()) { onComplete(); return }
-        activeJob = activityScope.launch {
-            uiState.isDownloadRunning = true
-            uiState.bannerText = null
-            try {
-                val total = categories.size
-                categories.forEachIndexed { index, category ->
-                    uiState.downloadProgress = WebsiteBlockerDownloadProgress(category.id, 0, 0, index, total)
-                    val file = WebsiteBlockerPaths.categoryFile(this@WebsiteBlockerActivity, category.id)
-                    val result = WebsiteBlockerDownloader.download(
-                        url = category.downloadUrl,
-                        destination = file,
-                        etag = if (force) null else category.etag,
-                        lastModified = if (force) null else category.lastModified
-                    ) { bytesRead, contentLength ->
-                        uiState.downloadProgress = WebsiteBlockerDownloadProgress(category.id, bytesRead, contentLength, index, total)
-                    }
-                    uiState.downloadProgress = uiState.downloadProgress?.copy(processedCount = index + 1)
-                    when (result) {
-                        is WebsiteBlockerDownloader.Result.Success -> {
-                            categoryDb.updateDownloadState(
-                                id = category.id,
-                                isDownloaded = true,
-                                downloadedAt = System.currentTimeMillis(),
-                                domainCount = countDomains(file),
-                                fileSizeBytes = file.length(),
-                                etag = result.etag,
-                                lastModified = result.lastModified
-                            )
-                        }
-                        is WebsiteBlockerDownloader.Result.Failure -> uiState.bannerText = result.message
-                        WebsiteBlockerDownloader.Result.NotModified -> {}
-                    }
+    internal suspend fun downloadAll(categories: List<WebsiteBlockerCategory>, force: Boolean) {
+        uiState.isDownloadRunning = true
+        uiState.bannerText = null
+        try {
+            val total = categories.size
+            categories.forEachIndexed { index, category ->
+                uiState.downloadProgress = WebsiteBlockerDownloadProgress(category.id, 0, 0, index, total)
+                val result = blocker.download(category, force) { bytesRead, contentLength ->
+                    uiState.downloadProgress = WebsiteBlockerDownloadProgress(category.id, bytesRead, contentLength, index, total)
                 }
-            } finally {
-                uiState.downloadProgress = null
-                uiState.isDownloadRunning = false
-                reload()
-                onComplete()
+                uiState.downloadProgress = uiState.downloadProgress?.copy(processedCount = index + 1)
+                if (result is WebsiteBlockerDownloader.Result.Failure) uiState.bannerText = result.message
             }
+        } finally {
+            uiState.downloadProgress = null
+            uiState.isDownloadRunning = false
+            reload()
         }
     }
 
     internal fun setMasterEnabled(enabled: Boolean) {
         uiState.masterEnabled = enabled
-        PreferenceManager.getDefaultSharedPreferences(this).edit().putBoolean(PREF_ENABLED, enabled).apply()
+        PreferenceManager.getDefaultSharedPreferences(this)[WebsiteBlocker.ENABLED] = enabled
     }
 
     internal fun handleToggle(category: WebsiteBlockerCategory, enabled: Boolean) {
@@ -124,11 +90,15 @@ class WebsiteBlockerActivity : ClintActivity() {
     }
 
     internal fun removeCategories(ids: Collection<String>) {
-        for (id in ids) {
-            categoryDb.clearDownloadState(id)
-            WebsiteBlockerPaths.categoryFile(this, id).delete()
-        }
+        blocker.remove(ids)
+        uiState.pendingEnabledOverrides -= ids
         reload()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        reload()
+        if (uiState.confirmDialog == null) uiState.confirmDialog = takeWebsiteBlockerListsChangedNotice()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -143,22 +113,17 @@ class WebsiteBlockerActivity : ClintActivity() {
             }
         }
 
-        categoryDb = WebsiteBlockerCategoryDatabase(this)
-        additionalDb = AdditionalWebsitesDatabase(this)
+        blocker = WebsiteBlocker(this)
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        val theme = prefs.getString("app_theme", "system") ?: "system"
-        val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
-        val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
 
         uiState = WebsiteBlockerUiState()
-        uiState.masterEnabled = prefs.getBoolean(PREF_ENABLED, false)
-        reload()
+        uiState.masterEnabled = prefs[WebsiteBlocker.ENABLED]
         if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_REQUEST_DISABLE, false)) {
             confirmMasterDisable()
         }
 
         setContent {
-            ClintComposeTheme(theme = theme) {
+            ClintComposeTheme {
                 val maxContentWidth = rememberMaxContentWidth(this)
                 Box {
                     WebsiteBlockerScreen(
@@ -167,45 +132,46 @@ class WebsiteBlockerActivity : ClintActivity() {
                         onExit = { handleBackNavigation() },
                         onMasterToggle = { enabled ->
                             if (enabled) setMasterEnabled(true) else confirmMasterDisable()
-                        },                        onAdditionalWebsitesClick = {
-                            startActivity(android.content.Intent(this@WebsiteBlockerActivity, AdditionalWebsitesActivity::class.java))
+                        },
+                        onAdditionalWebsitesClick = {
+                            startActivity(Intent(this@WebsiteBlockerActivity, AdditionalWebsitesActivity::class.java))
                         },
                         onItemToggle = { category, enabled -> handleToggle(category, enabled) },
                         onDeleteSelected = { confirmRemoveForSelection() },
-                        onFabPrimaryClick = { startCompile() },
-                        onRefreshClick = { confirmCheckUpdateAllCategories() },
-                        onCheckUpdateActive = { confirmCheckUpdateActive() },
-                        onCheckUpdateAll = { confirmCheckUpdateAllCategories() },
-                        onForceUpdateActive = { confirmForceUpdateActive() },
-                        onForceUpdateAll = { confirmForceUpdateAllCategories() },
+                        onApplyChanges = { startCompile() },
+                        onRefreshClick = { confirmUpdate(WebsiteBlockerUpdateScope.ALL, force = false) },
+                        onCheckUpdateActive = { confirmUpdate(WebsiteBlockerUpdateScope.ACTIVE, force = false) },
+                        onCheckUpdateAll = { confirmUpdate(WebsiteBlockerUpdateScope.ALL, force = false) },
+                        onForceUpdateActive = { confirmUpdate(WebsiteBlockerUpdateScope.ACTIVE, force = true) },
+                        onForceUpdateAll = { confirmUpdate(WebsiteBlockerUpdateScope.ALL, force = true) },
                         onRecompile = { confirmRecompile() },
-                        onItemCheckUpdate = { category -> confirmCheckUpdateForItem(category) },
-                        onItemForceUpdate = { category -> confirmForceUpdateForItem(category) },
+                        onItemCheckUpdate = { category -> confirmUpdateForItem(category, force = false) },
+                        onItemForceUpdate = { category -> confirmUpdateForItem(category, force = true) },
                         onItemRemove = { category -> confirmRemoveForItem(category) },
                         onItemCopyName = { category -> copyCategoryName(category) },
                         onItemCopyLink = { category -> copyCategoryLink(category) },
                         onItemShareLink = { category -> shareCategoryLink(category) },
-                        onSelectionCheckUpdate = { confirmCheckUpdateForSelection() },
-                        onSelectionForceUpdate = { confirmForceUpdateForSelection() },
+                        onSelectionCheckUpdate = { confirmUpdate(WebsiteBlockerUpdateScope.SELECTION, force = false) },
+                        onSelectionForceUpdate = { confirmUpdate(WebsiteBlockerUpdateScope.SELECTION, force = true) },
                         onSelectionRemove = { confirmRemoveForSelection() },
                         onSelectionCopyName = { copySelectedCategoryNames() },
                         onSelectionCopyLink = { copySelectedCategoryLinks() },
                         onSelectionShareLink = { shareSelectedCategoryLinks() }
                     )
 
-                    ConfirmDialogHost(uiState.confirmDialog, hideStatusBar, hideSystemNavigation) { uiState.confirmDialog = null }
-                    WebsiteBlockerGuardHost(uiState.guardRequest, hideStatusBar, hideSystemNavigation) { uiState.guardRequest = null }
+                    ConfirmDialogHost(uiState.confirmDialog) { uiState.confirmDialog = null }
+                    WebsiteBlockerGuardHost(uiState.guardRequest) { uiState.guardRequest = null }
                     val downloadingCategoryName = uiState.downloadProgress?.let { stringResourceCategoryTitle(it.categoryId) }
-                    WebsiteBlockerDownloadProgressDialog(uiState.downloadProgress, downloadingCategoryName, hideStatusBar, hideSystemNavigation) { activeJob?.cancel() }
-                    WebsiteBlockerCompileProgressDialog(uiState.compileProgress, hideStatusBar, hideSystemNavigation)
-                    WebsiteBlockerCompileResultDialog(uiState.compileResult, hideStatusBar, hideSystemNavigation) { uiState.compileResult = null }
+                    WebsiteBlockerDownloadProgressDialog(uiState.downloadProgress, downloadingCategoryName) { activeJob?.cancel() }
+                    WebsiteBlockerCompileProgressDialog(uiState.compileProgress)
+                    WebsiteBlockerCompileResultDialog(uiState.compileResult) { uiState.compileResult = null }
                 }
             }
         }
     }
 }
 
-@androidx.compose.runtime.Composable
+@Composable
 private fun stringResourceCategoryTitle(id: String): String =
-    if (id == "additional") androidx.compose.ui.res.stringResource(com.jhaiian.clint.R.string.additional_websites_title)
-    else androidx.compose.ui.res.stringResource(categoryTitleRes(id))
+    if (id == "additional") stringResource(R.string.additional_websites_title)
+    else stringResource(categoryTitleRes(id))

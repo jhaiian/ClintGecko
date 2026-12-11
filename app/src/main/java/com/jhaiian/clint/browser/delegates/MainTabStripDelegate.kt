@@ -7,6 +7,7 @@ import com.jhaiian.clint.tabs.TabBarPlacement
 import com.jhaiian.clint.tabs.TabGroupPrefs
 import com.jhaiian.clint.tabs.TabStripPrefs
 import com.jhaiian.clint.tabs.TabStripState
+import com.jhaiian.clint.R
 
 internal fun MainActivity.refreshTabStrip() {
     if (!TabStripPrefs.isEnabled(this, prefs)) {
@@ -41,15 +42,15 @@ internal fun MainActivity.openNewTabFromStrip() {
 }
 
 internal fun MainActivity.closeTabFromStrip(tabId: String) {
-    closeTabsWithUndo(listOf(tabId), resources.getQuantityString(com.jhaiian.clint.R.plurals.tab_menu_closed_tabs, 1, 1))
+    closeTabsWithUndo(listOf(tabId), resources.getQuantityString(R.plurals.tab_menu_closed_tabs, 1, 1))
 }
 
 internal fun MainActivity.closeOtherTabsFromStrip(tabId: String) {
-    val keep = tabManager.tabs.firstOrNull { it.id == tabId } ?: return
+    val keep = tabManager.find(tabId) ?: return
     val others = tabManager.previews().filter { it.isIncognito == keep.isIncognito && it.id != tabId && !it.isPinned }.map { it.id }
     if (others.isEmpty()) return
     if (tabManager.activeTab?.id != tabId) focusTabById(tabId)
-    closeTabsWithUndo(others, resources.getQuantityString(com.jhaiian.clint.R.plurals.tab_menu_closed_tabs, others.size, others.size))
+    closeTabsWithUndo(others, resources.getQuantityString(R.plurals.tab_menu_closed_tabs, others.size, others.size))
 }
 
 internal fun MainActivity.addTabToNewGroup(tabId: String, name: String, color: Int) {

@@ -16,12 +16,13 @@ import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogHost
 import com.jhaiian.clint.ui.rememberMaxContentWidth
 import com.jhaiian.clint.ui.theme.ClintComposeTheme
+import android.content.SharedPreferences
 
 class MenuCustomizationActivity : ClintActivity() {
 
     private lateinit var uiState: MenuCustomizationUiState
 
-    private fun persist(prefs: android.content.SharedPreferences) {
+    private fun persist(prefs: SharedPreferences) {
         val (order, sections) = uiState.arrangement()
         BrowserMenuCustomizationStore.writeArrangement(prefs, order, sections)
         BrowserMenuCustomizationStore.writeGridColumns(prefs, uiState.gridColumns)
@@ -38,9 +39,6 @@ class MenuCustomizationActivity : ClintActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        val theme = prefs.getString("app_theme", "system") ?: "system"
-        val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
-        val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
 
         uiState = MenuCustomizationUiState(
             BrowserMenuCustomizationStore.readLayout(prefs),
@@ -48,7 +46,7 @@ class MenuCustomizationActivity : ClintActivity() {
         )
 
         setContent {
-            ClintComposeTheme(theme = theme) {
+            ClintComposeTheme {
                 val maxContentWidth = rememberMaxContentWidth(this)
                 var resetConfirm by remember { mutableStateOf<ConfirmDialogConfig?>(null) }
 
@@ -72,7 +70,7 @@ class MenuCustomizationActivity : ClintActivity() {
                         }
                     )
 
-                    ConfirmDialogHost(resetConfirm, hideStatusBar, hideSystemNavigation) { resetConfirm = null }
+                    ConfirmDialogHost(resetConfirm) { resetConfirm = null }
                 }
             }
         }

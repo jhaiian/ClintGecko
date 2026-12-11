@@ -1,58 +1,23 @@
 package com.jhaiian.clint.blocker.engine
 
 import android.content.Context
+import java.util.concurrent.locks.ReentrantReadWriteLock
+import kotlin.concurrent.read
+import kotlin.concurrent.write
 
 object WebsiteBlockerEngine {
-    @Volatile
+    private val lock = ReentrantReadWriteLock()
+
     private var handle: Long = 0L
 
-    @Volatile
-    var isActive: Boolean = false
-        private set
-
-    @Volatile
-    var domainCount: Long = 0L
-        private set
-
     @Synchronized
-    fun activate(context: Context): Boolean {
+    fun activate(context: Context) {
         val file = WebsiteBlockerPaths.engineFile(context)
-        if (!file.exists()) {
-            deactivateLocked()
-            return false
-        }
-        val newHandle = WebsiteBlockerNative.nativeLoadDatabase(file.absolutePath)
-        if (newHandle == 0L) {
-            deactivateLocked()
-            return false
-        }
-        val oldHandle = handle
-        handle = newHandle
-        domainCount = WebsiteBlockerNative.nativeDomainCount(newHandle)
-        isActive = true
-        if (oldHandle != 0L) {
-            WebsiteBlockerNative.nativeUnloadDatabase(oldHandle)
-        }
-        return true
+        val newHandle = if (file.exists()) WebsiteBlockerNative.nativeLoadDatabase(file.absolutePath) else 0L
+        val oldHandle = lock.write { handle.also { handle = newHandle } }
+        if (oldHandle != 0L) WebsiteBlockerNative.nativeUnloadDatabase(oldHandle)
     }
 
-    @Synchronized
-    fun deactivate() {
-        deactivateLocked()
-    }
-
-    private fun deactivateLocked() {
-        if (handle != 0L) {
-            WebsiteBlockerNative.nativeUnloadDatabase(handle)
-        }
-        handle = 0L
-        isActive = false
-        domainCount = 0L
-    }
-
-    fun isBlocked(host: String): Boolean {
-        val activeHandle = handle
-        if (activeHandle == 0L || host.isBlank()) return false
-        return WebsiteBlockerNative.nativeIsBlocked(activeHandle, host)
-    }
+    fun isBlocked(host: String): Boolean =
+        lock.read { handle != 0L && WebsiteBlockerNative.nativeIsBlocked(handle, host) }
 }

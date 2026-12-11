@@ -1,4 +1,6 @@
 (function() {
+    if (/Android|Mobile/.test(navigator.userAgent)) return;
+
     try {
         Object.defineProperty(navigator, 'maxTouchPoints', {
             get: function() { return 0; },

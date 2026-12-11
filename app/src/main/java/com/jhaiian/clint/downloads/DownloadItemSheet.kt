@@ -40,7 +40,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,9 +53,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
+import com.jhaiian.clint.ui.rememberClintSheetState
 import com.jhaiian.clint.ui.rememberSheetFlingConnection
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import com.jhaiian.clint.util.formatRelativeTimestamp
+import androidx.compose.ui.platform.LocalContext
+import com.jhaiian.clint.lucky.luckyIcon
+import com.jhaiian.clint.ui.ClintDialogStatusBarEffect
 
 private class SheetAction(val label: String, val icon: ImageVector, val onClick: () -> Unit)
 
@@ -64,8 +67,6 @@ private class SheetAction(val label: String, val icon: ImageVector, val onClick:
 @Composable
 internal fun DownloadItemSheet(
     item: DownloadItem,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     itemActions: DownloadItemActions,
     onPause: (Int) -> Unit,
     onResume: (Int) -> Unit,
@@ -74,8 +75,8 @@ internal fun DownloadItemSheet(
     onDismiss: () -> Unit
 ) {
     val colors = LocalClintColors.current
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val context = LocalContext.current
+    val sheetState = rememberClintSheetState()
     val isComplete = item.status == DownloadStatus.COMPLETE
     val kind = downloadFileKind(item.filename)
     val requestPx = rememberPx(360.dp)
@@ -115,7 +116,7 @@ internal fun DownloadItemSheet(
         containerColor = colors.popupBackground,
         dragHandle = { BottomSheetDefaults.DragHandle(color = colors.divider) }
     ) {
-        com.jhaiian.clint.ui.ClintDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
+        ClintDialogStatusBarEffect()
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier
@@ -215,6 +216,16 @@ internal fun DownloadItemSheet(
                     }
                 }
 
+                if (isComplete && kind == DownloadFileKind.VIDEO) {
+                    PillButton(
+                        stringResource(R.string.lucky_play_with),
+                        luckyIcon(),
+                        filled = false,
+                        onClick = dismissThen { itemActions.onPlayWithLucky(item) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
                 actions.chunked(4).forEach { row ->
                     Row(Modifier.fillMaxWidth()) {
                         row.forEach { action -> SheetActionTile(action, Modifier.weight(1f)) }
@@ -239,8 +250,6 @@ internal fun DownloadItemSheet(
 @Composable
 internal fun DownloadsSelectionSheet(
     count: Int,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onRedownload: () -> Unit,
     onCopyLink: () -> Unit,
     onCopyName: () -> Unit,
@@ -249,7 +258,7 @@ internal fun DownloadsSelectionSheet(
     onDismiss: () -> Unit
 ) {
     val colors = LocalClintColors.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberClintSheetState()
     fun dismissThen(action: () -> Unit): () -> Unit = { onDismiss(); action() }
     val actions = listOf(
         SheetAction(stringResource(R.string.downloads_sheet_redownload), Icons.Filled.Refresh, dismissThen(onRedownload)),
@@ -263,7 +272,7 @@ internal fun DownloadsSelectionSheet(
         containerColor = colors.popupBackground,
         dragHandle = { BottomSheetDefaults.DragHandle(color = colors.divider) }
     ) {
-        com.jhaiian.clint.ui.ClintDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
+        ClintDialogStatusBarEffect()
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier

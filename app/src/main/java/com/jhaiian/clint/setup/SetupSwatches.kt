@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.cos
+import com.jhaiian.clint.R
 
 val AccelerateDecelerateEasing = Easing { fraction ->
     (cos((fraction + 1) * PI) / 2.0 + 0.5).toFloat()
@@ -240,19 +241,13 @@ fun MenuStylePreview(
     }
 }
 
-fun sanitizeScrollHideMode(mode: String, position: String): String = when (position) {
-    "top" -> if (mode == "navigation_bar" || mode == "both") "off" else mode
-    "bottom" -> if (mode == "search_bar" || mode == "both") "off" else mode
-    else -> mode
-}
-
 fun navBarSlotTitleRes(position: String) =
-    if (position == "bottom") com.jhaiian.clint.R.string.nested_scroll_search_bar
-    else com.jhaiian.clint.R.string.nested_scroll_nav_bar
+    if (position == "bottom") R.string.nested_scroll_search_bar
+    else R.string.nested_scroll_nav_bar
 
 fun navBarSlotDescRes(position: String) =
-    if (position == "bottom") com.jhaiian.clint.R.string.nested_scroll_search_bar_desc
-    else com.jhaiian.clint.R.string.nested_scroll_nav_bar_desc
+    if (position == "bottom") R.string.nested_scroll_search_bar_desc
+    else R.string.nested_scroll_nav_bar_desc
 
 fun scrollCardVisible(kind: String, position: String): Boolean = when (kind) {
     "off" -> true

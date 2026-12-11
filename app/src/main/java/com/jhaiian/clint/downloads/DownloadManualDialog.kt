@@ -1,12 +1,12 @@
 package com.jhaiian.clint.downloads
+import com.jhaiian.clint.ui.ClintDropdownTextItem
+import com.jhaiian.clint.ui.ClintDropdownMenu
 import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.Folder
 
 import com.jhaiian.clint.R
 
 import android.net.Uri
 import android.webkit.URLUtil
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.ButtonDefaults
@@ -21,8 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontFamily
@@ -47,14 +44,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.mediacapture.DetectedMedia
 import com.jhaiian.clint.mediacapture.HlsSegmentEstimator
-import com.jhaiian.clint.mediacapture.MEDIA_CAPTURE_CONVERT_TS_TO_MP4_DEFAULT
-import com.jhaiian.clint.mediacapture.MEDIA_CAPTURE_CONVERT_TS_TO_MP4_PREF
 import com.jhaiian.clint.mediacapture.ManifestType
 import com.jhaiian.clint.mediacapture.MediaKind
 import com.jhaiian.clint.mediacapture.MediaManifestParser
 import com.jhaiian.clint.mediacapture.pickPairedAudio
 import com.jhaiian.clint.mediacapture.download.HlsPlaylistFetcher
 import com.jhaiian.clint.mediacapture.download.StreamContainerFormat
+import com.jhaiian.clint.mediacapture.download.StreamOutputNaming
 import com.jhaiian.clint.mediacapture.download.TrackKind
 import com.jhaiian.clint.settings.common.dialogSectionBackground
 import com.jhaiian.clint.settings.common.SettingsSection
@@ -66,13 +62,19 @@ import com.jhaiian.clint.ui.ClintSlider
 import com.jhaiian.clint.ui.ClintSwitch
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogHost
-import com.jhaiian.clint.ui.listscreen.PopupShape
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import com.jhaiian.clint.util.formatFileSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Calendar
+import androidx.compose.material.icons.Icons
+import androidx.compose.ui.unit.TextUnit
+import androidx.preference.PreferenceManager
+import com.jhaiian.clint.browser.webview.ClintGecko
+import okhttp3.Request
+import com.jhaiian.clint.util.get
+import com.jhaiian.clint.mediacapture.MediaCapturePrefs
 
 data class ManualDownloadSubmission(
     val url: String,
@@ -104,7 +106,7 @@ data class ManualDownloadSubmission(
     val cookies: String = ""
 )
 
-private fun okhttp3.Request.Builder.sessionHeaders(userAgent: String, referer: String, cookies: String): okhttp3.Request.Builder = apply {
+private fun Request.Builder.sessionHeaders(userAgent: String, referer: String, cookies: String): Request.Builder = apply {
     header("User-Agent", userAgent)
     if (referer.isNotEmpty()) header("Referer", referer)
     if (cookies.isNotEmpty()) header("Cookie", cookies)
@@ -145,14 +147,14 @@ private fun manualManifestTypeFromContentType(contentType: String?): ManifestTyp
 }
 
 private fun manualHeadContentType(url: String, userAgent: String, referer: String, cookies: String): String? = try {
-    val request = okhttp3.Request.Builder().url(url).head().sessionHeaders(userAgent, referer, cookies).build()
+    val request = Request.Builder().url(url).head().sessionHeaders(userAgent, referer, cookies).build()
     ClintDownloadManager.httpClient.newCall(request).execute().use { resp ->
         if (!resp.isSuccessful && resp.code != 405) null else resp.header("Content-Type")
     }
 } catch (_: Exception) { null }
 
 private fun fetchManualManifestText(url: String, userAgent: String, referer: String, cookies: String): String? = try {
-    val request = okhttp3.Request.Builder().url(url).sessionHeaders(userAgent, referer, cookies).build()
+    val request = Request.Builder().url(url).sessionHeaders(userAgent, referer, cookies).build()
     ClintDownloadManager.httpClient.newCall(request).execute().use { resp ->
         if (!resp.isSuccessful) null
         else resp.body.byteStream().bufferedReader().use { reader ->
@@ -192,16 +194,7 @@ private fun resolveManualHlsPlan(url: String, userAgent: String, referer: String
     val estimatedBytes = HlsSegmentEstimator.estimate(chosen, track, url).estimatedBytes ?: 0L
     val hasAudio = pairedAudio != null
     val convertTsToMp4 = convertTsToMp4Pref
-    val finalExtension = when {
-        hasAudio -> "mp4"
-        primaryIsAudio -> when (track.containerHintExtension) {
-            "mp4" -> "m4a"
-            "ts" -> if (convertTsToMp4) "aac" else "ts"
-            else -> track.containerHintExtension
-        }
-        track.containerHintExtension == "mp4" || convertTsToMp4 -> "mp4"
-        else -> track.containerHintExtension
-    }
+    val finalExtension = StreamOutputNaming.suggestedExtension(track.containerHintExtension, false, hasAudio, primaryIsAudio, convertTsToMp4)
     return ManualStreamPlan(
         format = StreamContainerFormat.HLS,
         videoUrl = if (!primaryIsAudio) chosen.url else null,
@@ -257,7 +250,6 @@ private fun resolveManualStreamPlan(url: String, userAgent: String, referer: Str
 
 @Composable
 fun DownloadManualDialog(
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     prefillUrl: String? = null,
     session: IncomingDownloadSession? = null,
     onDismiss: () -> Unit,
@@ -267,7 +259,7 @@ fun DownloadManualDialog(
     val activity = context as DownloadsActivity
     val colors = LocalClintColors.current
     val scope = rememberCoroutineScope()
-    val prefs = remember { androidx.preference.PreferenceManager.getDefaultSharedPreferences(context) }
+    val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
 
     var url by remember { mutableStateOf(prefillUrl ?: "") }
     var isFetching by remember { mutableStateOf(false) }
@@ -279,11 +271,11 @@ fun DownloadManualDialog(
     var fetchedContentLength by remember { mutableStateOf(-1L) }
     var streamPlan by remember { mutableStateOf<ManualStreamPlan?>(null) }
     var concurrentSegments by remember {
-        mutableStateOf(prefs.getInt(DownloadSettingsKeys.PREF_STREAM_CONCURRENT_SEGMENTS, DownloadSettingsKeys.DEFAULT_STREAM_CONCURRENT_SEGMENTS).coerceIn(0, 24))
+        mutableStateOf(prefs[DownloadSettingsKeys.STREAM_CONCURRENT_SEGMENTS].coerceIn(0, 24))
     }
 
     var locationMode by remember {
-        mutableStateOf(prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_LOCATION_MODE, DownloadSettingsKeys.MODE_DEFAULT) ?: DownloadSettingsKeys.MODE_DEFAULT)
+        mutableStateOf(prefs[DownloadSettingsKeys.DOWNLOAD_LOCATION_MODE])
     }
     var customUri by remember {
         mutableStateOf(prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_CUSTOM_URI, null)?.let { Uri.parse(it) })
@@ -297,13 +289,13 @@ fun DownloadManualDialog(
         basePath?.let { it.trimEnd('/') + "/" + DownloadCategories.categorySubpathDisplay(categorizeEnabled, resolvedFilename) + resolvedFilename }
     }
 
-    var retryEnabled by remember { mutableStateOf(prefs.getBoolean(DownloadSettingsKeys.PREF_RETRY_ENABLED, DownloadSettingsKeys.DEFAULT_RETRY_ENABLED)) }
-    var unmeteredOnly by remember { mutableStateOf(prefs.getBoolean(DownloadSettingsKeys.PREF_UNMETERED_ONLY, DownloadSettingsKeys.DEFAULT_UNMETERED_ONLY)) }
-    var splitParts by remember { mutableStateOf(prefs.getInt(DownloadSettingsKeys.PREF_SPLIT_PARTS, DownloadSettingsKeys.DEFAULT_SPLIT_PARTS).coerceIn(0, 32)) }
-    var multithreadingParts by remember { mutableStateOf(prefs.getInt(DownloadSettingsKeys.PREF_MULTITHREADING_PARTS, DownloadSettingsKeys.DEFAULT_MULTITHREADING_PARTS).coerceIn(0, 8)) }
+    var retryEnabled by remember { mutableStateOf(prefs[DownloadSettingsKeys.RETRY_ENABLED]) }
+    var unmeteredOnly by remember { mutableStateOf(prefs[DownloadSettingsKeys.UNMETERED_ONLY]) }
+    var splitParts by remember { mutableStateOf(prefs[DownloadSettingsKeys.SPLIT_PARTS].coerceIn(0, 32)) }
+    var multithreadingParts by remember { mutableStateOf(prefs[DownloadSettingsKeys.MULTITHREADING_PARTS].coerceIn(0, 8)) }
 
-    val initSpeedLimitAmount = remember { prefs.getInt(DownloadSettingsKeys.PREF_SPEED_LIMIT_AMOUNT, DownloadSettingsKeys.DEFAULT_SPEED_LIMIT_AMOUNT) }
-    val initSpeedLimitUnit = remember { prefs.getString(DownloadSettingsKeys.PREF_SPEED_LIMIT_UNIT, DEFAULT_SPEED_LIMIT_UNIT) ?: DEFAULT_SPEED_LIMIT_UNIT }
+    val initSpeedLimitAmount = remember { prefs[DownloadSettingsKeys.SPEED_LIMIT_AMOUNT] }
+    val initSpeedLimitUnit = remember { prefs[DownloadSettingsKeys.SPEED_LIMIT_UNIT] }
     var speedLimitText by remember { mutableStateOf(if (initSpeedLimitAmount > 0) initSpeedLimitAmount.toString() else "") }
     val kbLabel = stringResource(R.string.speed_limit_unit_kb)
     val mbLabel = stringResource(R.string.speed_limit_unit_mb)
@@ -330,13 +322,13 @@ fun DownloadManualDialog(
             prefillHost != null && prefillHost.equals(Uri.parse(typed).host, ignoreCase = true)
         }
         scope.launch {
-            val ua = activeSession?.userAgent?.takeIf { it.isNotBlank() } ?: com.jhaiian.clint.browser.webview.ClintGecko.defaultUserAgent()
+            val ua = activeSession?.userAgent?.takeIf { it.isNotBlank() } ?: ClintGecko.defaultUserAgent()
             val referer = activeSession?.referer.orEmpty()
             val cookies = activeSession?.cookies.orEmpty()
             fetchedUserAgent = ua
             fetchedReferer = referer
             fetchedCookies = cookies
-            val convertTsToMp4Pref = prefs.getBoolean(MEDIA_CAPTURE_CONVERT_TS_TO_MP4_PREF, MEDIA_CAPTURE_CONVERT_TS_TO_MP4_DEFAULT)
+            val convertTsToMp4Pref = prefs[MediaCapturePrefs.CONVERT_TS_TO_MP4]
             val plan = withContext(Dispatchers.IO) { resolveManualStreamPlan(typed, ua, referer, cookies, convertTsToMp4Pref) }
             if (plan != null) {
                 isFetching = false
@@ -354,7 +346,7 @@ fun DownloadManualDialog(
             streamPlan = null
             val result = withContext(Dispatchers.IO) {
                 try {
-                    val headRequest = okhttp3.Request.Builder().url(typed).head().sessionHeaders(ua, referer, cookies).build()
+                    val headRequest = Request.Builder().url(typed).head().sessionHeaders(ua, referer, cookies).build()
                     val headResponse = ClintDownloadManager.httpClient.newCall(headRequest).execute()
                     headResponse.use { resp ->
                         if (!resp.isSuccessful && resp.code != 405) return@withContext null
@@ -363,7 +355,7 @@ fun DownloadManualDialog(
                         var contentLength = resp.header("Content-Length")?.toLongOrNull() ?: -1L
                         if (contentLength <= 0L) {
                             try {
-                                val rangeRequest = okhttp3.Request.Builder().url(typed).get()
+                                val rangeRequest = Request.Builder().url(typed).get()
                                     .sessionHeaders(ua, referer, cookies).header("Range", "bytes=0-0").build()
                                 val rangeResponse = ClintDownloadManager.httpClient.newCall(rangeRequest).execute()
                                 contentLength = rangeResponse.header("Content-Range")?.substringAfterLast('/')?.toLongOrNull()
@@ -408,11 +400,11 @@ fun DownloadManualDialog(
     }
 
     val compact = remember {
-        prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_DIALOG_UI, DownloadSettingsKeys.DEFAULT_DOWNLOAD_DIALOG_UI) == DownloadSettingsKeys.DIALOG_UI_COMPACT
+        prefs[DownloadSettingsKeys.DOWNLOAD_DIALOG_UI] == DownloadSettingsKeys.DIALOG_UI_COMPACT
     }
     val footerButtonModifier = if (compact) Modifier.height(36.dp) else Modifier
     val footerButtonPadding = if (compact) PaddingValues(horizontal = 12.dp, vertical = 0.dp) else ButtonDefaults.TextButtonContentPadding
-    val footerTextSize = if (compact) 13.sp else androidx.compose.ui.unit.TextUnit.Unspecified
+    val footerTextSize = if (compact) 13.sp else TextUnit.Unspecified
 
     fun submitManual(startPaused: Boolean) {
         val resolvedFilename = if (extension.isNotBlank()) "$filename.$extension" else filename
@@ -481,7 +473,6 @@ fun DownloadManualDialog(
 
     ClintDialog(
         title = stringResource(R.string.download_dialog_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         compact = compact,
         footer = {
@@ -561,8 +552,7 @@ fun DownloadManualDialog(
                         if (needsExactAlarmPermissionRationale(context)) blockingError = exactAlarmPermissionDialogConfig(context)
                     }
                 },
-                scheduledMillis = scheduledMillis, onScheduledMillisChange = { scheduledMillis = it },
-                hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation
+                scheduledMillis = scheduledMillis, onScheduledMillisChange = { scheduledMillis = it }
             )
         } else {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 2.dp)) {
@@ -618,17 +608,15 @@ fun DownloadManualDialog(
                                     color = colors.onSurface, fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp)
                                 )
                             }
-                            Icon(androidx.compose.material.icons.Icons.Filled.ArrowDownward, contentDescription = null, tint = colors.iconTint)
+                            Icon(Icons.Filled.ArrowDownward, contentDescription = null, tint = colors.iconTint)
                         }
-                        DropdownMenu(
-                            expanded = locationMenuOpen, onDismissRequest = { locationMenuOpen = false },
-                            modifier = Modifier.width(with(density) { locationAnchorWidthPx.toDp() }),
-                            shape = PopupShape, containerColor = colors.popupBackground, border = BorderStroke(1.dp, colors.popupStroke)
+                        ClintDropdownMenu(
+                            expanded = locationMenuOpen,
+                            onDismissRequest = { locationMenuOpen = false },
+                            modifier = Modifier.width(with(density) { locationAnchorWidthPx.toDp() })
                         ) {
-                            DropdownMenuItem(text = { Text(stringResource(R.string.download_location_option_default), color = colors.onSurface) }, onClick = {
-                                locationMode = DownloadSettingsKeys.MODE_DEFAULT; locationMenuOpen = false
-                            })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.download_location_option_custom), color = colors.onSurface) }, onClick = {
+                            ClintDropdownTextItem(stringResource(R.string.download_location_option_default)) { locationMode = DownloadSettingsKeys.MODE_DEFAULT; locationMenuOpen = false }
+                            ClintDropdownTextItem(stringResource(R.string.download_location_option_custom)) {
                                 locationMode = DownloadSettingsKeys.MODE_CUSTOM; locationMenuOpen = false
                                 if (customUri == null) {
                                     activity.launchManualFolderPicker { uri ->
@@ -636,7 +624,7 @@ fun DownloadManualDialog(
                                         customUri = uri
                                     }
                                 }
-                            })
+                            }
                         }
                     }
                     if (locationMode == DownloadSettingsKeys.MODE_CUSTOM) {
@@ -762,15 +750,15 @@ fun DownloadManualDialog(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(speedUnitLabel, color = colors.onSurface, fontSize = 14.sp)
-                                Icon(androidx.compose.material.icons.Icons.Filled.ArrowDownward, contentDescription = null, tint = colors.iconTint, modifier = Modifier.padding(start = 2.dp))
+                                Icon(Icons.Filled.ArrowDownward, contentDescription = null, tint = colors.iconTint, modifier = Modifier.padding(start = 2.dp))
                             }
-                            DropdownMenu(
-                                expanded = speedUnitMenuOpen, onDismissRequest = { speedUnitMenuOpen = false },
-                                shape = PopupShape, containerColor = colors.popupBackground, border = BorderStroke(1.dp, colors.popupStroke),
+                            ClintDropdownMenu(
+                                expanded = speedUnitMenuOpen,
+                                onDismissRequest = { speedUnitMenuOpen = false },
                                 modifier = Modifier.width(120.dp)
                             ) {
-                                DropdownMenuItem(text = { Text(kbLabel, color = colors.onSurface) }, onClick = { speedUnitLabel = kbLabel; speedUnitMenuOpen = false })
-                                DropdownMenuItem(text = { Text(mbLabel, color = colors.onSurface) }, onClick = { speedUnitLabel = mbLabel; speedUnitMenuOpen = false })
+                                ClintDropdownTextItem(kbLabel) { speedUnitLabel = kbLabel; speedUnitMenuOpen = false }
+                                ClintDropdownTextItem(mbLabel) { speedUnitLabel = mbLabel; speedUnitMenuOpen = false }
                             }
                         }
                     }
@@ -794,9 +782,7 @@ fun DownloadManualDialog(
                     if (scheduleEnabled) {
                         ClintScheduleDateTimeRows(
                             scheduledMillis = scheduledMillis,
-                            onScheduledMillisChange = { scheduledMillis = it },
-                            hideStatusBar = hideStatusBar,
-                            hideSystemNavigation = hideSystemNavigation
+                            onScheduledMillisChange = { scheduledMillis = it }
                         )
                     }
                 }
@@ -805,7 +791,7 @@ fun DownloadManualDialog(
         }
     }
 
-    ConfirmDialogHost(blockingError, hideStatusBar, hideSystemNavigation) { blockingError = null }
+    ConfirmDialogHost(blockingError) { blockingError = null }
 }
 
 @Composable

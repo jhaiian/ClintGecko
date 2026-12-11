@@ -1,4 +1,6 @@
 package com.jhaiian.clint.bookmarks
+import com.jhaiian.clint.ui.ClintDialogButton
+import com.jhaiian.clint.ui.ClintDialogFooter
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Storage
@@ -6,7 +8,6 @@ import androidx.compose.material.icons.filled.Storage
 import com.jhaiian.clint.R
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,28 +29,25 @@ import com.jhaiian.clint.ui.ClintDialog
 import com.jhaiian.clint.ui.ClintDialogCancelFooter
 import com.jhaiian.clint.ui.ClintOutlinedTextField
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.input.KeyboardType
 
 @Composable
 fun CreateBookmarkFolderDialog(
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
 ) {
-    val colors = LocalClintColors.current
     var name by remember { mutableStateOf("") }
 
     ClintDialog(
         title = stringResource(R.string.bookmarks_new_folder_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(onClick = { if (name.isNotBlank()) onConfirm(name.trim()) }, enabled = name.isNotBlank()) {
-                    Text(stringResource(R.string.bookmarks_folder_create), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+                ClintDialogButton(stringResource(R.string.bookmarks_folder_create), enabled = name.isNotBlank()) { if (name.isNotBlank()) onConfirm(name.trim()) }
             }
         }
     ) {
@@ -66,26 +63,19 @@ fun CreateBookmarkFolderDialog(
 
 @Composable
 fun CreateBookmarkDialog(
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onDismiss: () -> Unit,
     onConfirm: (title: String, url: String) -> Unit
 ) {
-    val colors = LocalClintColors.current
     var title by remember { mutableStateOf("") }
     var url by remember { mutableStateOf("") }
 
     ClintDialog(
         title = stringResource(R.string.bookmarks_new_bookmark_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(onClick = { if (url.isNotBlank()) onConfirm(title.trim(), url.trim()) }, enabled = url.isNotBlank()) {
-                    Text(stringResource(R.string.action_add), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+                ClintDialogButton(stringResource(R.string.action_add), enabled = url.isNotBlank()) { if (url.isNotBlank()) onConfirm(title.trim(), url.trim()) }
             }
         }
     ) {
@@ -102,7 +92,7 @@ fun CreateBookmarkDialog(
                 onValueChange = { url = it },
                 label = { Text(stringResource(R.string.bookmarks_bookmark_url_hint)) },
                 singleLine = true,
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
             )
         }
@@ -112,25 +102,18 @@ fun CreateBookmarkDialog(
 @Composable
 fun RenameBookmarkFolderDialog(
     folder: BookmarkFolder,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
 ) {
-    val colors = LocalClintColors.current
     var name by remember(folder.id) { mutableStateOf(folder.name) }
 
     ClintDialog(
         title = stringResource(R.string.bookmarks_rename_folder),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(onClick = { if (name.isNotBlank()) onConfirm(name.trim()) }, enabled = name.isNotBlank()) {
-                    Text(stringResource(R.string.action_save), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+                ClintDialogButton(stringResource(R.string.action_save), enabled = name.isNotBlank()) { if (name.isNotBlank()) onConfirm(name.trim()) }
             }
         }
     ) {
@@ -147,14 +130,12 @@ fun RenameBookmarkFolderDialog(
 @Composable
 fun MoveToFolderDialog(
     tree: List<FolderTreeEntry>,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onDismiss: () -> Unit,
     onSelect: (Long?) -> Unit,
     title: String = stringResource(R.string.bookmarks_move_to_title)
 ) {
     ClintDialog(
         title = title,
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = { ClintDialogCancelFooter(onDismiss) }
     ) {
@@ -170,26 +151,24 @@ fun MoveToFolderDialog(
 @Composable
 fun BookmarksFormatPickerDialog(
     title: String,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onDismiss: () -> Unit,
     onSelectHtml: () -> Unit,
     onSelectSqlite: () -> Unit
 ) {
     ClintDialog(
         title = title,
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = { ClintDialogCancelFooter(onDismiss) }
     ) {
         Column(Modifier.fillMaxWidth()) {
             BookmarksFormatRow(
-                icon = androidx.compose.material.icons.Icons.Filled.Description,
+                icon = Icons.Filled.Description,
                 name = stringResource(R.string.bookmarks_format_html),
                 description = stringResource(R.string.bookmarks_format_html_desc),
                 onClick = onSelectHtml
             )
             BookmarksFormatRow(
-                icon = androidx.compose.material.icons.Icons.Filled.Storage,
+                icon = Icons.Filled.Storage,
                 name = stringResource(R.string.bookmarks_format_sqlite),
                 description = stringResource(R.string.bookmarks_format_sqlite_desc),
                 onClick = onSelectSqlite
@@ -199,7 +178,7 @@ fun BookmarksFormatPickerDialog(
 }
 
 @Composable
-private fun BookmarksFormatRow(icon: androidx.compose.ui.graphics.vector.ImageVector, name: String, description: String, onClick: () -> Unit) {
+private fun BookmarksFormatRow(icon: ImageVector, name: String, description: String, onClick: () -> Unit) {
     val colors = LocalClintColors.current
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp)
@@ -221,7 +200,7 @@ private fun MoveToFolderRow(name: String, depth: Int, onClick: () -> Unit) {
             .clickable(onClick = onClick)
             .padding(start = (16 + depth * 20).dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
     ) {
-        Icon(androidx.compose.material.icons.Icons.Filled.Folder, contentDescription = null, tint = colors.iconTint, modifier = Modifier.size(20.dp))
+        Icon(Icons.Filled.Folder, contentDescription = null, tint = colors.iconTint, modifier = Modifier.size(20.dp))
         Text(
             name, color = colors.onSurface, fontSize = 14.sp,
             modifier = Modifier.padding(start = 12.dp)

@@ -1,6 +1,7 @@
 package com.jhaiian.clint.media
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
@@ -9,7 +10,9 @@ import android.net.Uri
 import android.os.SystemClock
 import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.webview.ClintWebView
+import com.jhaiian.clint.util.ignoreErrors
 import org.mozilla.geckoview.MediaSession
+import org.mozilla.geckoview.Image
 
 internal class MediaEntry(val view: ClintWebView, var session: MediaSession) {
     var title: String? = null
@@ -57,14 +60,14 @@ object MediaPlaybackController {
     private var startedActivities = 0
     private var focusRequest: AudioFocusRequest? = null
 
-    @Volatile var tabIdResolver: ((ClintWebView) -> String?)? = null
+    @Volatile var contentIntentResolver: ((ClintWebView) -> Intent?)? = null
     var onPlaybackChanged: (() -> Unit)? = null
     var inPictureInPicture = false
     var pauseHandler: ((ClintWebView) -> Boolean)? = null
 
     private fun pauseEntry(entry: MediaEntry) {
         if (pauseHandler?.invoke(entry.view) == true) return
-        runCatching { entry.session.pause() }
+        ignoreErrors { entry.session.pause() }
     }
 
     private val muteMethod by lazy {
@@ -77,7 +80,7 @@ object MediaPlaybackController {
                 val resumable = entries.values.filter { it.resumeOnFocusGain }
                 resumable.forEach {
                     it.resumeOnFocusGain = false
-                    runCatching { it.session.play() }
+                    ignoreErrors { it.session.play() }
                 }
             }
             AudioManager.AUDIOFOCUS_LOSS -> {
@@ -122,7 +125,7 @@ object MediaPlaybackController {
         entries.values.filter { it.playing }.maxByOrNull { it.lastPlayedAt }
             ?: entries.values.maxByOrNull { it.lastPlayedAt }
 
-    internal fun tabIdFor(view: ClintWebView): String? = tabIdResolver?.invoke(view)
+    internal fun contentIntentFor(view: ClintWebView): Intent? = contentIntentResolver?.invoke(view)
 
     fun isPlaying(view: ClintWebView): Boolean = entries[view]?.playing == true
 
@@ -158,7 +161,7 @@ object MediaPlaybackController {
         title: String?,
         artist: String?,
         album: String?,
-        artwork: org.mozilla.geckoview.Image?
+        artwork: Image?
     ) {
         val entry = ensure(view, mediaSession)
         entry.title = title
@@ -168,7 +171,7 @@ object MediaPlaybackController {
         entry.metaVersion++
         val token = ++entry.artworkToken
         if (artwork != null) {
-            runCatching {
+            ignoreErrors {
                 artwork.getBitmap(ARTWORK_REQUEST_SIZE).accept(
                     { bitmap ->
                         if (bitmap != null && entry.artworkToken == token && entries[view] === entry) {
@@ -238,13 +241,13 @@ object MediaPlaybackController {
 
     fun applyNativeMute(view: ClintWebView, muted: Boolean) {
         val entry = entries[view] ?: return
-        runCatching { muteMethod?.invoke(entry.session, muted) }
+        ignoreErrors { muteMethod?.invoke(entry.session, muted) }
     }
 
     fun play() {
         val entry = current() ?: return
         if (shouldBlockPlayback()) return
-        runCatching { entry.session.play() }
+        ignoreErrors { entry.session.play() }
     }
 
     fun pauseCurrent() {
@@ -258,28 +261,28 @@ object MediaPlaybackController {
     }
 
     fun stopCurrent() {
-        runCatching { current()?.session?.stop() }
+        ignoreErrors { current()?.session?.stop() }
     }
 
     fun next() {
-        runCatching { current()?.session?.nextTrack() }
+        ignoreErrors { current()?.session?.nextTrack() }
     }
 
     fun previous() {
-        runCatching { current()?.session?.previousTrack() }
+        ignoreErrors { current()?.session?.previousTrack() }
     }
 
     fun seekForward() {
-        runCatching { current()?.session?.seekForward() }
+        ignoreErrors { current()?.session?.seekForward() }
     }
 
     fun seekBackward() {
-        runCatching { current()?.session?.seekBackward() }
+        ignoreErrors { current()?.session?.seekBackward() }
     }
 
     fun seekTo(positionMs: Long) {
         val entry = current() ?: return
-        runCatching { entry.session.seekTo(positionMs / 1000.0, false) }
+        ignoreErrors { entry.session.seekTo(positionMs / 1000.0, false) }
         entry.positionMs = positionMs
         entry.positionStamp = SystemClock.elapsedRealtime()
     }
@@ -296,14 +299,14 @@ object MediaPlaybackController {
             .setOnAudioFocusChangeListener(focusListener)
             .build()
         focusRequest = request
-        runCatching { manager.requestAudioFocus(request) }
+        ignoreErrors { manager.requestAudioFocus(request) }
     }
 
     private fun abandonFocus() {
         val request = focusRequest ?: return
         focusRequest = null
         val manager = appContext.getSystemService(AudioManager::class.java) ?: return
-        runCatching { manager.abandonAudioFocusRequest(request) }
+        ignoreErrors { manager.abandonAudioFocusRequest(request) }
     }
 
     private fun releaseFocusIfIdle() {

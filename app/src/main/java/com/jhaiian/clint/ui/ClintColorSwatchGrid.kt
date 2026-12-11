@@ -49,8 +49,6 @@ fun swatchContentColor(color: Int): Color =
 fun ClintColorSwatchGrid(
     presets: List<Int>,
     selected: Int,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     labels: List<String> = emptyList(),
@@ -117,8 +115,6 @@ fun ClintColorSwatchGrid(
     if (pickerOpen) {
         ClintColorPickerDialog(
             initial = Color(selected),
-            hideStatusBar = hideStatusBar,
-            hideSystemNavigation = hideSystemNavigation,
             onDismiss = { pickerOpen = false }
         ) { picked ->
             onSelect(picked.copy(alpha = 1f).toArgb())

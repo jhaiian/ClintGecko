@@ -22,9 +22,9 @@ import androidx.core.view.WindowCompat
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
 import com.jhaiian.clint.base.ClintActivity
-import com.jhaiian.clint.setup.DefaultChip
-import com.jhaiian.clint.setup.SectionLabel
-import com.jhaiian.clint.setup.SelectableCard
+import com.jhaiian.clint.ui.DefaultChip
+import com.jhaiian.clint.ui.SectionLabel
+import com.jhaiian.clint.ui.SelectableCard
 import com.jhaiian.clint.ui.rememberMaxContentWidth
 import com.jhaiian.clint.settings.site.AddSiteDialog
 import com.jhaiian.clint.settings.site.AddSiteModeDialog
@@ -62,10 +62,7 @@ class SitePermissionActivity : ClintActivity() {
 
         val type = intent.getStringExtra(EXTRA_TYPE) ?: SitePermissionDatabase.TYPE_CAMERA
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        val theme = prefs.getString("app_theme", "system") ?: "system"
-        val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
-        val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
-        val defaultBehaviorKey = "site_perm_default_$type"
+        val defaultBehaviorKey = SitePermissionManager.defaultBehaviorKey(type)
         val isOpenInApp = type == SitePermissionDatabase.TYPE_OPEN_IN_APP
 
         val listState = SiteListUiState()
@@ -75,7 +72,7 @@ class SitePermissionActivity : ClintActivity() {
         reload()
 
         setContent {
-            ClintComposeTheme(theme = theme) {
+            ClintComposeTheme {
                 val colors = LocalClintColors.current
                 val maxContentWidth = rememberMaxContentWidth(this)
                 var defaultBehavior by remember {
@@ -145,7 +142,6 @@ class SitePermissionActivity : ClintActivity() {
                     if (listState.addDialogOpen && isOpenInApp) {
                         AddSiteModeDialog(
                             title = stringResource(R.string.site_permission_add_exception),
-                            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                             options = listOf(
                                 SitePermissionDatabase.STATE_STAY to R.string.open_in_app_mode_stay,
                                 SitePermissionDatabase.STATE_OPEN to R.string.open_in_app_mode_open,
@@ -161,7 +157,6 @@ class SitePermissionActivity : ClintActivity() {
                     } else if (listState.addDialogOpen) {
                         AddSiteDialog(
                             title = stringResource(R.string.site_permission_add_exception),
-                            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                             showStateChoice = true,
                             onConfirm = { origin, allowed ->
                                 val state = if (allowed) SitePermissionDatabase.STATE_ALLOW else SitePermissionDatabase.STATE_DENY
@@ -175,10 +170,9 @@ class SitePermissionActivity : ClintActivity() {
                     if (listState.deleteConfirmOpen) {
                         SiteListDeleteConfirmDialog(
                             title = stringResource(R.string.site_permission_delete_confirm_title),
-                            message = stringResource(R.string.site_permission_delete_confirm_message, listState.selectedOrigins.size),
-                            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
+                            message = stringResource(R.string.site_permission_delete_confirm_message, listState.selectedKeys.size),
                             onConfirm = {
-                                listState.selectedOrigins.forEach { origin -> SitePermissionManager.deleteEntry(this@SitePermissionActivity, origin, type) }
+                                listState.selectedKeys.forEach { origin -> SitePermissionManager.deleteEntry(this@SitePermissionActivity, origin, type) }
                                 listState.removeSelectedItems()
                                 listState.deleteConfirmOpen = false
                                 Toast.makeText(this@SitePermissionActivity, getString(R.string.site_permission_items_deleted), Toast.LENGTH_SHORT).show()

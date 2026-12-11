@@ -2,7 +2,9 @@ package com.jhaiian.clint.ui
 
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.jhaiian.clint.ui.theme.LocalClintColors
 
@@ -17,13 +19,13 @@ fun ClintSlider(
     onValueChangeFinished: (() -> Unit)? = null
 ) {
     val colors = LocalClintColors.current
+    val state = remember(steps, valueRange) { SliderState(value, steps, valueRange) }
+    state.value = value
     Slider(
-        value = value,
+        state = state,
         onValueChange = onValueChange,
         modifier = modifier,
         enabled = enabled,
-        valueRange = valueRange,
-        steps = steps,
         onValueChangeFinished = onValueChangeFinished,
         colors = SliderDefaults.colors(
             thumbColor = colors.primary,

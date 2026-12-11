@@ -1,8 +1,7 @@
-@file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+@file:OptIn(UnstableApi::class)
 
 package com.jhaiian.clint.mediacapture.download
 
-import android.content.Context
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
@@ -10,6 +9,7 @@ import androidx.media3.common.Format
 import androidx.media3.muxer.BufferInfo
 import androidx.media3.muxer.Mp4Muxer
 import androidx.media3.muxer.SeekableMuxerOutput
+import com.jhaiian.clint.util.ignoreErrors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
@@ -17,6 +17,8 @@ import java.io.File
 import java.io.FileOutputStream
 import java.nio.ByteBuffer
 import java.util.Locale
+import androidx.annotation.OptIn
+import androidx.media3.common.util.UnstableApi
 
 data class RemuxResult(val success: Boolean, val errorMessage: String?)
 
@@ -47,7 +49,7 @@ object MediaRemuxer {
             } catch (e: Exception) {
                 MuxVerification.UNREADABLE
             } finally {
-                runCatching { extractor.release() }
+                ignoreErrors { extractor.release() }
             }
         }
 
@@ -84,34 +86,6 @@ object MediaRemuxer {
         }
     }
 
-    suspend fun remux(
-        @Suppress("UNUSED_PARAMETER") context: Context,
-        inputPaths: List<String>,
-        outputPath: String,
-        audioLanguage: String? = null,
-        onProgress: ((Int) -> Unit)? = null
-    ): RemuxResult {
-        if (inputPaths.isEmpty()) return RemuxResult(false, null)
-        return withContext(Dispatchers.IO) {
-            val extractors = mutableListOf<MediaExtractor>()
-            try {
-                for (path in inputPaths) {
-                    val extractor = MediaExtractor()
-                    extractor.setDataSource(path)
-                    extractors += extractor
-                }
-                val totalBytes = inputPaths.sumOf { runCatching { File(it).length() }.getOrDefault(0L) }
-                remuxTracks(extractors, totalBytes, outputPath, audioLanguage, onProgress) { isActive }
-            } catch (e: CancelledRemuxException) {
-                RemuxResult(false, e.message)
-            } catch (e: Exception) {
-                RemuxResult(false, e.message)
-            } finally {
-                extractors.forEach { runCatching { it.release() } }
-            }
-        }
-    }
-
     suspend fun remuxSegments(
         inputs: List<List<File>>,
         outputPath: String,
@@ -137,8 +111,8 @@ object MediaRemuxer {
             } catch (e: Exception) {
                 RemuxResult(false, e.message)
             } finally {
-                extractors.forEach { runCatching { it.release() } }
-                sources.forEach { runCatching { it.close() } }
+                extractors.forEach { ignoreErrors { it.release() } }
+                sources.forEach { ignoreErrors { it.close() } }
             }
         }
     }
@@ -324,7 +298,7 @@ object MediaRemuxer {
                 .setSampleCopyingEnabled(true)
                 .build()
         } catch (e: Exception) {
-            runCatching { outputStream.close() }
+            ignoreErrors { outputStream.close() }
             return RemuxResult(false, e.message)
         }
 
@@ -455,10 +429,10 @@ object MediaRemuxer {
             onProgress?.invoke(100)
             RemuxResult(true, null)
         } catch (e: CancelledRemuxException) {
-            runCatching { muxer.close() }
+            ignoreErrors { muxer.close() }
             RemuxResult(false, "Cancelled")
         } catch (e: Exception) {
-            runCatching { muxer.close() }
+            ignoreErrors { muxer.close() }
             RemuxResult(false, e.message)
         }
     }

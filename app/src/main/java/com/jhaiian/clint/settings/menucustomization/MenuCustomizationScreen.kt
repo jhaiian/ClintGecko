@@ -1,10 +1,10 @@
 package com.jhaiian.clint.settings.menucustomization
 
+import com.jhaiian.clint.ui.ClintDropdownMenu
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -47,7 +47,6 @@ import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ToggleOn
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -91,7 +90,6 @@ import com.jhaiian.clint.browser.menu.icon
 import com.jhaiian.clint.browser.menu.titleRes
 import com.jhaiian.clint.ui.AdaptiveWidthContainer
 import com.jhaiian.clint.ui.ClintSwitch
-import com.jhaiian.clint.ui.listscreen.PopupShape
 import com.jhaiian.clint.ui.theme.LocalClintColors
 
 @Composable
@@ -588,12 +586,9 @@ private fun <T> MenuOptionsDropdown(
     onPick: (T) -> Unit
 ) {
     val colors = LocalClintColors.current
-    DropdownMenu(
+    ClintDropdownMenu(
         expanded = expanded,
-        onDismissRequest = onDismiss,
-        shape = PopupShape,
-        containerColor = colors.popupBackground,
-        border = BorderStroke(1.dp, colors.popupStroke)
+        onDismissRequest = onDismiss
     ) {
         options.forEach { (icon, label, value) ->
             DropdownMenuItem(

@@ -17,14 +17,18 @@ import androidx.core.app.NotificationCompat
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
 import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
+import com.jhaiian.clint.util.ignoreErrors
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.jhaiian.clint.util.get
 
 internal object DownloadNotificationHelper {
 
     const val DOWNLOAD_GROUP_KEY = "com.jhaiian.clint.downloads.GROUP"
     private const val COMPLETE_TAG = "com.jhaiian.clint.downloads.COMPLETE"
+    private const val ACTION_OPEN_DOWNLOAD = "com.jhaiian.clint.downloads.OPEN"
+    private const val EXTRA_REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing"
     private const val PROGRESS_NOTIFY_INTERVAL_MS = 1000L
     private const val GLOBAL_WINDOW_MS = 1000L
     private const val GLOBAL_PROGRESS_POSTS_PER_WINDOW = 4
@@ -43,8 +47,7 @@ internal object DownloadNotificationHelper {
 
     private fun takeGlobalSlot(force: Boolean): Boolean = recordPost(enforceLimit = !force)
 
-    private fun stateKey(item: DownloadItem): String =
-        "${item.status}|${item.waitingForNetwork}|${item.waitingForUnmetered}|${item.waitingForSchedule}|${item.waitingForCustomSchedule}"
+    private fun stateKey(item: DownloadItem): String = "${item.status}|${item.wait}"
 
     private fun isStillWorking(id: Int): Boolean {
         val status = ClintDownloadManager.downloadsFlow.value.firstOrNull { it.id == id }?.status ?: return false
@@ -111,13 +114,7 @@ internal object DownloadNotificationHelper {
     }
 
     fun buildSummaryNotification(context: Context, activeCount: Int): Notification {
-        val downloadsIntent = Intent(context, DownloadsActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        }
-        val downloadsPi = PendingIntent.getActivity(
-            context, 0, downloadsIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val downloadsPi = downloadsListPendingIntent(context)
         val text = if (activeCount > 0)
             context.resources.getQuantityString(R.plurals.download_notification_group_summary, activeCount, activeCount)
         else
@@ -248,21 +245,14 @@ internal object DownloadNotificationHelper {
             }
         }
 
-        val downloadsIntent = Intent(context, DownloadsActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        }
-        val downloadsPi = PendingIntent.getActivity(
-            context, item.id + 50000, downloadsIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val downloadsPi = downloadsListPendingIntent(context)
 
         val contentText = if (metaText != null) "$statusText  \u2022  $metaText" else statusText
 
         if (appearance.notifLiveUpdate && canPostLiveUpdates(context)) {
             val posted = runCatching {
                 postLiveProgressNotification(
-                    context, nm, item, appearance,
-                    statusText, metaText, contentText,
+                    context, nm, item, appearance, contentText,
                     progress, indeterminate, showPause, downloadsPi
                 )
             }.isSuccess
@@ -355,7 +345,21 @@ internal object DownloadNotificationHelper {
             .let { nm.notify(item.id, it) }
     }
 
-    fun showPausedNotification(context: Context, item: DownloadItem) {
+    fun showStoppedNotification(context: Context, item: DownloadItem) {
+        when {
+            item.status == DownloadStatus.QUEUED -> showQueuedNotification(context, item)
+            item.status != DownloadStatus.PAUSED -> Unit
+            else -> when (item.wait) {
+                DownloadWait.NETWORK -> showWaitingNetworkNotification(context, item)
+                DownloadWait.UNMETERED -> showWaitingUnmeteredNotification(context, item)
+                DownloadWait.SCHEDULE -> showWaitingScheduleNotification(context, item)
+                DownloadWait.CUSTOM_SCHEDULE -> showWaitingCustomScheduleNotification(context, item)
+                DownloadWait.NONE, DownloadWait.SYSTEM -> showPausedNotification(context, item)
+            }
+        }
+    }
+
+    private fun showPausedNotification(context: Context, item: DownloadItem) {
         showWaitingStateNotification(
             context, item,
             label = context.getString(R.string.download_notification_paused),
@@ -365,7 +369,7 @@ internal object DownloadNotificationHelper {
         )
     }
 
-    fun showWaitingUnmeteredNotification(context: Context, item: DownloadItem) {
+    private fun showWaitingUnmeteredNotification(context: Context, item: DownloadItem) {
         showWaitingStateNotification(
             context, item,
             label = context.getString(R.string.download_notification_waiting_unmetered),
@@ -375,7 +379,7 @@ internal object DownloadNotificationHelper {
         )
     }
 
-    fun showWaitingNetworkNotification(context: Context, item: DownloadItem) {
+    private fun showWaitingNetworkNotification(context: Context, item: DownloadItem) {
         showWaitingStateNotification(
             context, item,
             label = context.getString(R.string.download_notification_waiting_network),
@@ -385,7 +389,7 @@ internal object DownloadNotificationHelper {
         )
     }
 
-    fun showWaitingScheduleNotification(context: Context, item: DownloadItem) {
+    private fun showWaitingScheduleNotification(context: Context, item: DownloadItem) {
         showWaitingStateNotification(
             context, item,
             label = context.getString(R.string.download_notification_waiting_schedule),
@@ -395,7 +399,7 @@ internal object DownloadNotificationHelper {
         )
     }
 
-    fun showWaitingCustomScheduleNotification(context: Context, item: DownloadItem) {
+    private fun showWaitingCustomScheduleNotification(context: Context, item: DownloadItem) {
         showWaitingStateNotification(
             context, item,
             label = context.getString(
@@ -458,21 +462,16 @@ internal object DownloadNotificationHelper {
         if (!isPushEnabled(context)) return
 
         val openIntent = Intent(context, DownloadsActivity::class.java).apply {
+            action = ACTION_OPEN_DOWNLOAD
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             putExtra(DownloadsActivity.EXTRA_OPEN_ID, item.id)
         }
         val openPi = PendingIntent.getActivity(
-            context, item.id + 10000, openIntent,
+            context, item.id, openIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val downloadsIntent = Intent(context, DownloadsActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        }
-        val downloadsPi = PendingIntent.getActivity(
-            context, item.id + 20000, downloadsIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val downloadsPi = downloadsListPendingIntent(context)
 
         val appearance = appearance(context)
         val builder = NotificationCompat.Builder(
@@ -501,13 +500,7 @@ internal object DownloadNotificationHelper {
             nm.cancel(item.id)
             return
         }
-        val downloadsIntent = Intent(context, DownloadsActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        }
-        val downloadsPi = PendingIntent.getActivity(
-            context, item.id + 30000, downloadsIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val downloadsPi = downloadsListPendingIntent(context)
         NotificationCompat.Builder(context, ClintDownloadManager.EVENT_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_24)
             .setContentTitle(item.filename)
@@ -525,13 +518,7 @@ internal object DownloadNotificationHelper {
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.cancel(item.id)
         if (!isPushEnabled(context)) return
-        val downloadsIntent = Intent(context, DownloadsActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        }
-        val downloadsPi = PendingIntent.getActivity(
-            context, item.id + 60000, downloadsIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val downloadsPi = downloadsListPendingIntent(context)
         val retryText = if (item.retryDelaySec > 0)
             context.getString(R.string.download_notification_retrying_in, item.retryDelaySec)
         else
@@ -553,14 +540,7 @@ internal object DownloadNotificationHelper {
     }
 
     @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.BAKLAVA)
-    fun supportsLiveUpdates(): Boolean = when {
-        Build.VERSION.SDK_INT > Build.VERSION_CODES.BAKLAVA -> true
-        Build.VERSION.SDK_INT == Build.VERSION_CODES.BAKLAVA -> sdkIntFull() >= Build.VERSION_CODES_FULL.BAKLAVA_1
-        else -> false
-    }
-
-    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
-    private fun sdkIntFull(): Int = runCatching { Build.VERSION.SDK_INT_FULL }.getOrDefault(0)
+    fun supportsLiveUpdates(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA
 
     @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.BAKLAVA)
     fun canPostLiveUpdates(context: Context): Boolean =
@@ -573,8 +553,6 @@ internal object DownloadNotificationHelper {
         nm: NotificationManager,
         item: DownloadItem,
         appearance: DownloadAppearance,
-        statusText: String,
-        metaText: String?,
         contentText: String,
         progress: Int,
         indeterminate: Boolean,
@@ -583,14 +561,15 @@ internal object DownloadNotificationHelper {
     ) {
         val builder = Notification.Builder(context, ClintDownloadManager.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_24)
-            .setContentTitle(if (indeterminate) statusText else "$progress%")
-            .setContentText(item.filename)
-            .setSubText(if (indeterminate) metaText else contentText)
+            .setContentTitle(item.filename)
+            .setContentText(contentText)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(Notification.CATEGORY_PROGRESS)
             .setContentIntent(contentIntent)
-            .setRequestPromotedOngoing(true)
+
+        builder.extras.putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, true)
+        ignoreErrors { builder.setRequestPromotedOngoing(true) }
 
         if (!indeterminate) {
             builder.setShortCriticalText("$progress%")
@@ -606,14 +585,9 @@ internal object DownloadNotificationHelper {
             builder.setStyle(Notification.BigTextStyle().bigText(contentText))
         }
 
-        if (appearance.notifActions) {
-            if (showPause) {
-                builder.addAction(
-                    liveAction(context, android.R.drawable.ic_media_pause, R.string.action_pause, pausePendingIntent(context, item.id))
-                )
-            }
+        if (showPause && appearance.notifActions) {
             builder.addAction(
-                liveAction(context, android.R.drawable.ic_menu_close_clear_cancel, R.string.action_cancel, cancelPendingIntent(context, item.id))
+                liveAction(context, android.R.drawable.ic_media_pause, R.string.action_pause, pausePendingIntent(context, item.id))
             )
         }
 
@@ -627,12 +601,18 @@ internal object DownloadNotificationHelper {
         DownloadAppearance.read(PreferenceManager.getDefaultSharedPreferences(context))
 
     private fun isPushEnabled(context: Context): Boolean =
-        PreferenceManager.getDefaultSharedPreferences(context)
-            .getBoolean(DownloadSettingsKeys.PREF_PUSH_NOTIFICATIONS, DownloadSettingsKeys.DEFAULT_PUSH_NOTIFICATIONS)
+        PreferenceManager.getDefaultSharedPreferences(context)[DownloadSettingsKeys.PUSH_NOTIFICATIONS]
+
+    private fun downloadsListPendingIntent(context: Context): PendingIntent =
+        PendingIntent.getActivity(
+            context, 0,
+            Intent(context, DownloadsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 
     private fun pausePendingIntent(context: Context, id: Int): PendingIntent =
         PendingIntent.getBroadcast(
-            context, id + 40000,
+            context, id,
             Intent(context, DownloadActionReceiver::class.java).apply {
                 action = DownloadActionReceiver.ACTION_PAUSE
                 putExtra(DownloadActionReceiver.EXTRA_ID, id)
@@ -642,19 +622,9 @@ internal object DownloadNotificationHelper {
 
     private fun resumePendingIntent(context: Context, id: Int): PendingIntent =
         PendingIntent.getBroadcast(
-            context, id + 50000,
+            context, id,
             Intent(context, DownloadActionReceiver::class.java).apply {
                 action = DownloadActionReceiver.ACTION_RESUME
-                putExtra(DownloadActionReceiver.EXTRA_ID, id)
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-    private fun cancelPendingIntent(context: Context, id: Int): PendingIntent =
-        PendingIntent.getBroadcast(
-            context, id + 70000,
-            Intent(context, DownloadActionReceiver::class.java).apply {
-                action = DownloadActionReceiver.ACTION_CANCEL
                 putExtra(DownloadActionReceiver.EXTRA_ID, id)
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -679,14 +649,9 @@ internal object DownloadNotificationHelper {
                 if (item.activeStartedAt > 0L) System.currentTimeMillis() - item.activeStartedAt else 0L
         val elapsedStr = if (elapsedMs >= 1000L) formatElapsed(elapsedMs / 1000L) else null
         if (speed <= 0L) return elapsedStr
-        val remaining = item.totalBytes - item.bytesDownloaded
-        val speedEta = if (item.totalBytes <= 0L || remaining <= 0L)
-            context.getString(R.string.download_speed_only, formatFileSize(speed))
-        else {
-
-            val etaSpeed = item.averageSpeedBytesPerSec().takeIf { it > 0L } ?: speed
-            context.getString(R.string.download_speed_eta, formatFileSize(speed), formatEta(context, remaining / etaSpeed))
-        }
+        val eta = DownloadEta.secondsLeft(item)
+        val speedEta = if (eta == null) context.getString(R.string.download_speed_only, formatFileSize(speed))
+        else context.getString(R.string.download_speed_eta, formatFileSize(speed), formatEta(context, eta))
         return if (elapsedStr != null) "$speedEta  \u2022  $elapsedStr" else speedEta
     }
 
@@ -694,12 +659,6 @@ internal object DownloadNotificationHelper {
         seconds < 60 -> "${seconds}s"
         seconds < 3600 -> "${seconds / 60}m ${seconds % 60}s"
         else -> "${seconds / 3600}h ${(seconds % 3600) / 60}m"
-    }
-
-    private fun formatEta(context: Context, seconds: Long): String = when {
-        seconds < 60 -> context.getString(R.string.download_eta_seconds, seconds)
-        seconds < 3600 -> context.getString(R.string.download_eta_minutes, seconds / 60, seconds % 60)
-        else -> context.getString(R.string.download_eta_hours, seconds / 3600, (seconds % 3600) / 60)
     }
 
 }

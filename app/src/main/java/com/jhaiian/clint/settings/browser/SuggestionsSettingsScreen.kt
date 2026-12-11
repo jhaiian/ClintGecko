@@ -10,9 +10,6 @@ import com.jhaiian.clint.settings.common.SettingsScreenScaffold
 fun SuggestionsSettingsPane(activity: SettingsActivity) {
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(activity) }
     SettingsScreenScaffold {
-        SuggestionSettingsSection(
-            hideStatusBar = prefs.getBoolean("hide_status_bar", false),
-            hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
-        )
+        SuggestionSettingsSection()
     }
 }

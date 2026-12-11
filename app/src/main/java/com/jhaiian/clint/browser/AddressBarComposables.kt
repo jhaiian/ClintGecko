@@ -87,6 +87,37 @@ import com.jhaiian.clint.extensions.ExtensionIconTile
 import com.jhaiian.clint.extensions.ExtensionInfo
 import com.jhaiian.clint.extensions.ExtensionStatus
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import androidx.compose.material.icons.Icons
+import com.jhaiian.clint.browser.menu.ExtensionsSearchBarButton
+import com.jhaiian.clint.browser.menu.MenuTriggerButton
+import com.jhaiian.clint.browser.menu.onMenuExtensionClick
+import com.jhaiian.clint.browser.menu.onMenuOpenExtensionSettings
+import com.jhaiian.clint.browser.toolbar.ToolbarButton
+import com.jhaiian.clint.browser.toolbar.searchBarShape
+import com.jhaiian.clint.mediacapture.MediaCaptureStore
+import com.jhaiian.clint.profiles.ProfileToolbarButton
+import com.jhaiian.clint.translation.EmptyPageTranslationState
+import com.jhaiian.clint.ui.status.formatCompactCount
+import com.jhaiian.clint.util.stripUrlForDisplay
+
+@Composable
+private fun AddressBarHomeButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalClintColors.current
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick)
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Home,
+            contentDescription = stringResource(R.string.home),
+            tint = colors.iconTint,
+            modifier = Modifier.size(22.dp)
+        )
+    }
+}
 
 @Composable
 internal fun AddressBarRow(
@@ -103,6 +134,7 @@ internal fun AddressBarRow(
     onSwipeTabChange: (Int) -> Boolean,
     onSiteInfoClick: () -> Unit = {},
     showHomeButton: Boolean = false,
+    homeButtonOnRight: Boolean = false,
     stripUrlScheme: Boolean = false,
     onHomeClick: () -> Unit = {},
     openTabsSwipeDirection: Int = 0,
@@ -112,7 +144,7 @@ internal fun AddressBarRow(
     val colors = LocalClintColors.current
     val density = LocalDensity.current
     val mediaCaptureCount = if (isMediaCaptureEnabled && activeTabId != null) {
-        val items by com.jhaiian.clint.mediacapture.MediaCaptureStore.observe(activeTabId).collectAsState()
+        val items by MediaCaptureStore.observe(activeTabId).collectAsState()
         items.size
     } else 0
     val addressBarHint = stringResource(
@@ -126,9 +158,9 @@ internal fun AddressBarRow(
     var showEditMenu by remember { mutableStateOf(false) }
     var canPaste by remember { mutableStateOf(false) }
     val activeWebView = remember(activeTabId, activity.uiState.tabsRevision) {
-        activity.tabManager.tabs.firstOrNull { it.id == activeTabId }?.webView
+        activity.tabManager.find(activeTabId)?.webView
     }
-    val translationState by (activeWebView?.translator?.state ?: com.jhaiian.clint.translation.EmptyPageTranslationState).collectAsState()
+    val translationState by (activeWebView?.translator?.state ?: EmptyPageTranslationState).collectAsState()
     val showTranslateButton = activity.uiState.showTranslateButton && addressBarText.isNotEmpty() &&
         (translationState.canTranslate || translationState.isRequested)
     var dragOffset by remember { mutableFloatStateOf(0f) }
@@ -152,32 +184,18 @@ internal fun AddressBarRow(
     ) {
         if (isIncognito) {
             Icon(
-                imageVector = androidx.compose.material.icons.Icons.Filled.VisibilityOff,
+                imageVector = Icons.Filled.VisibilityOff,
                 contentDescription = stringResource(R.string.incognito),
                 tint = colors.iconTint,
                 modifier = Modifier.padding(end = 8.dp).size(20.dp)
             )
         }
-        if (showHomeButton) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .padding(end = 6.dp)
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .clickable(onClick = onHomeClick)
-            ) {
-                Icon(
-                    imageVector = androidx.compose.material.icons.Icons.Filled.Home,
-                    contentDescription = stringResource(R.string.home),
-                    tint = colors.iconTint,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
+        if (showHomeButton && !homeButtonOnRight) {
+            AddressBarHomeButton(onClick = onHomeClick, modifier = Modifier.padding(end = 6.dp))
         }
         Surface(
             color = colors.addressBarColor,
-            shape = com.jhaiian.clint.browser.toolbar.searchBarShape(activity.uiState.toolbarLayout.searchShape),
+            shape = searchBarShape(activity.uiState.toolbarLayout.searchShape),
             modifier = Modifier
                 .weight(1f)
                 .height(if (activity.uiState.toolbarLayout.compact) 40.dp else 48.dp)
@@ -271,7 +289,7 @@ internal fun AddressBarRow(
                         )
                 ) {
                     Icon(
-                        imageVector = if (!hasSiteInfo) androidx.compose.material.icons.Icons.Filled.Search else if (isSecure) androidx.compose.material.icons.Icons.Filled.Lock else androidx.compose.material.icons.Icons.Filled.LockOpen,
+                        imageVector = if (!hasSiteInfo) Icons.Filled.Search else if (isSecure) Icons.Filled.Lock else Icons.Filled.LockOpen,
                         contentDescription = if (hasSiteInfo) stringResource(R.string.site_info_title) else null,
                         tint = colors.iconTint,
                         modifier = Modifier.size(20.dp)
@@ -293,7 +311,7 @@ internal fun AddressBarRow(
                     modifier = Modifier.padding(start = 4.dp).weight(1f)
                 ) { text ->
                     Text(
-                        text = if (text.isEmpty()) addressBarHint else if (stripUrlScheme) com.jhaiian.clint.util.stripUrlForDisplay(text) else text,
+                        text = if (text.isEmpty()) addressBarHint else if (stripUrlScheme) stripUrlForDisplay(text) else text,
                         color = if (text.isEmpty()) colors.secondaryText else colors.onSurface,
                         fontSize = 16.sp,
                         maxLines = 1,
@@ -320,7 +338,7 @@ internal fun AddressBarRow(
                             )
                         } else {
                             Icon(
-                                imageVector = androidx.compose.material.icons.Icons.Filled.Translate,
+                                imageVector = Icons.Filled.Translate,
                                 contentDescription = stringResource(R.string.translation_menu_translate),
                                 tint = if (translationState.isTranslated) colors.primary else colors.iconTint,
                                 modifier = Modifier.size(20.dp)
@@ -330,18 +348,21 @@ internal fun AddressBarRow(
                 }
             }
         }
+        if (showHomeButton && homeButtonOnRight) {
+            AddressBarHomeButton(onClick = onHomeClick, modifier = Modifier.padding(start = 6.dp))
+        }
         activity.uiState.toolbarLayout.visibleButtons.forEach { button ->
             when (button) {
-                com.jhaiian.clint.browser.toolbar.ToolbarButton.EXTENSIONS -> {
+                ToolbarButton.EXTENSIONS -> {
                     val pinnedLimit = ClintExtensions.pinnedLimit(LocalConfiguration.current.screenWidthDp)
                     val pinnedExtensions = visiblePinnedExtensions(isIncognito)
                     val overflowIds = pinnedExtensions.drop(pinnedLimit).map { it.id }.toSet()
                     PinnedExtensionButtons(activity, pinnedExtensions.take(pinnedLimit))
                     if (ClintExtensions.buttonPinned || overflowIds.isNotEmpty()) {
-                        com.jhaiian.clint.browser.menu.ExtensionsSearchBarButton(activity, overflowIds)
+                        ExtensionsSearchBarButton(activity, overflowIds)
                     }
                 }
-                com.jhaiian.clint.browser.toolbar.ToolbarButton.MEDIA_CAPTURE -> {
+                ToolbarButton.MEDIA_CAPTURE -> {
                     if (isMediaCaptureEnabled) {
                         Box(
                             modifier = Modifier
@@ -356,7 +377,7 @@ internal fun AddressBarRow(
                                     .clickable(onClick = onMediaCaptureClick)
                             ) {
                                 Icon(
-                                    imageVector = androidx.compose.material.icons.Icons.Filled.VideoLibrary,
+                                    imageVector = Icons.Filled.VideoLibrary,
                                     contentDescription = stringResource(R.string.menu_media_capture),
                                     tint = colors.iconTint,
                                     modifier = Modifier.size(20.dp)
@@ -375,7 +396,7 @@ internal fun AddressBarRow(
                                         .padding(horizontal = 3.dp)
                                 ) {
                                     Text(
-                                        text = com.jhaiian.clint.ui.status.formatCompactCount(mediaCaptureCount.toLong()),
+                                        text = formatCompactCount(mediaCaptureCount.toLong()),
                                         color = colors.onPrimary,
                                         fontSize = 9.sp,
                                         lineHeight = 9.sp,
@@ -387,10 +408,10 @@ internal fun AddressBarRow(
                         }
                     }
                 }
-                com.jhaiian.clint.browser.toolbar.ToolbarButton.PROFILE -> {
-                    if (!isIncognito) com.jhaiian.clint.profiles.ProfileToolbarButton(activity)
+                ToolbarButton.PROFILE -> {
+                    if (!isIncognito) ProfileToolbarButton(activity)
                 }
-                com.jhaiian.clint.browser.toolbar.ToolbarButton.TAB_COUNT -> {
+                ToolbarButton.TAB_COUNT -> {
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
@@ -428,9 +449,9 @@ internal fun AddressBarRow(
                         )
                     }
                 }
-                com.jhaiian.clint.browser.toolbar.ToolbarButton.MENU -> {
+                ToolbarButton.MENU -> {
                     Box(modifier = Modifier.padding(start = 4.dp).size(40.dp), contentAlignment = Alignment.Center) {
-                        com.jhaiian.clint.browser.menu.MenuTriggerButton(activity)
+                        MenuTriggerButton(activity)
                     }
                 }
             }

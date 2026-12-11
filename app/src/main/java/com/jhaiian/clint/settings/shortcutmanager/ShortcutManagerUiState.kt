@@ -1,57 +1,49 @@
 package com.jhaiian.clint.settings.shortcutmanager
 
+import com.jhaiian.clint.ui.listscreen.SelectionState
+import com.jhaiian.clint.browser.dialogs.CreateShortcutRequest
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.jhaiian.clint.shortcuts.WebAppShortcut
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
-import com.jhaiian.clint.ui.listscreen.ListSortKey
 import com.jhaiian.clint.ui.listscreen.ListSortOrder
 
-class ShortcutManagerUiState {
+enum class ShortcutSortKey(val key: String) {
+    CUSTOM("custom"), NAME("name"), CREATED("created"), LAST_OPENED("last_opened");
+
+    companion object {
+        fun of(key: String?): ShortcutSortKey = entries.firstOrNull { it.key == key } ?: CREATED
+    }
+}
+
+class ShortcutManagerUiState : SelectionState<String>() {
     var shortcuts by mutableStateOf<List<WebAppShortcut>>(emptyList())
+    var pinnedIds by mutableStateOf<Set<String>>(emptySet())
+    var pinSupported by mutableStateOf(true)
     var iconRevision by mutableStateOf(0)
     var confirmDialog by mutableStateOf<ConfirmDialogConfig?>(null)
 
     var searchQuery by mutableStateOf("")
     var isSearchMode by mutableStateOf(false)
-    var sortKey by mutableStateOf(ListSortKey.DATE_ADDED)
+    var sortKey by mutableStateOf(ShortcutSortKey.CREATED)
     var sortOrder by mutableStateOf(ListSortOrder.DESCENDING)
     var sortMenuOpen by mutableStateOf(false)
+    var overflowMenuOpen by mutableStateOf(false)
 
-    var selectedIds by mutableStateOf<Set<String>>(emptySet())
-    var isInSelectionMode by mutableStateOf(false)
+    var folderFilter by mutableStateOf<String?>(null)
+    var moveToFolderIds by mutableStateOf<List<String>?>(null)
+    var renamingFolder by mutableStateOf<String?>(null)
+    var createRequest by mutableStateOf<CreateShortcutRequest?>(null)
+
     var selectionOptionsMenuOpen by mutableStateOf(false)
     var deleteConfirm by mutableStateOf<ConfirmDialogConfig?>(null)
 
-    val selectedCount get() = selectedIds.size
+    val folders: List<String>
+        get() = shortcuts.mapNotNull { it.folder }.distinct().sortedBy { it.lowercase() }
 
-    fun toggleSelection(id: String) {
-        selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id
-    }
-
-    fun enterSelectionWith(id: String) {
-        isInSelectionMode = true
-        selectedIds = selectedIds + id
-    }
-
-    fun selectAll(displayed: List<WebAppShortcut>) {
-        selectedIds = selectedIds + displayed.map { it.id }
-    }
-
-    fun invertSelection(displayed: List<WebAppShortcut>) {
-        val displayedIds = displayed.map { it.id }.toSet()
-        selectedIds = (selectedIds - displayedIds) + (displayedIds - selectedIds)
-    }
-
-    fun deselectAll() {
-        selectedIds = emptySet()
-    }
-
-    fun exitSelectionMode() {
-        isInSelectionMode = false
-        selectedIds = emptySet()
-    }
+    val missingFromHomeScreen: List<WebAppShortcut>
+        get() = if (pinSupported) shortcuts.filter { it.id !in pinnedIds } else emptyList()
 
     fun closeSearch() {
         isSearchMode = false

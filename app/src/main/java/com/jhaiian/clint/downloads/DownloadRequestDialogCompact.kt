@@ -1,7 +1,7 @@
 package com.jhaiian.clint.downloads
 
+import com.jhaiian.clint.ui.ClintDropdownMenu
 import android.net.Uri
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,9 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Link
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -45,7 +43,6 @@ import com.jhaiian.clint.ui.ClintCompactTextField
 import com.jhaiian.clint.ui.ClintScheduleDateTimeRows
 import com.jhaiian.clint.ui.ClintSlider
 import com.jhaiian.clint.ui.ClintSwitch
-import com.jhaiian.clint.ui.listscreen.PopupShape
 import com.jhaiian.clint.ui.theme.LocalClintColors
 
 @Composable
@@ -61,6 +58,7 @@ internal fun CompactDownloadRequestContent(
     fileSizeText: String,
     canPlay: Boolean,
     onPlay: () -> Unit,
+    onPlayWithLucky: (() -> Unit)?,
     locationMode: String,
     onLocationModeSelected: (String) -> Unit,
     customUri: Uri?,
@@ -94,9 +92,7 @@ internal fun CompactDownloadRequestContent(
     scheduleEnabled: Boolean,
     onScheduleToggle: () -> Unit,
     scheduledMillis: Long,
-    onScheduledMillisChange: (Long) -> Unit,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean
+    onScheduledMillisChange: (Long) -> Unit
 ) {
     val colors = LocalClintColors.current
 
@@ -137,6 +133,7 @@ internal fun CompactDownloadRequestContent(
             }
             Row(Modifier.fillMaxWidth().padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(fileSizeText, color = colors.secondaryText, fontSize = 11.sp, modifier = Modifier.weight(1f).padding(start = 2.dp))
+                if (onPlayWithLucky != null) DownloadLuckyButton(compact = true, onClick = onPlayWithLucky)
                 if (canPlay) DownloadPlayButton(compact = true, onClick = onPlay)
             }
         }
@@ -196,8 +193,6 @@ internal fun CompactDownloadRequestContent(
                     ClintScheduleDateTimeRows(
                         scheduledMillis = scheduledMillis,
                         onScheduledMillisChange = onScheduledMillisChange,
-                        hideStatusBar = hideStatusBar,
-                        hideSystemNavigation = hideSystemNavigation,
                         compact = true
                     )
                 }
@@ -264,16 +259,16 @@ internal fun CompactLocationRow(mode: String, onModeSelected: (String) -> Unit) 
             Text(modeLabel, color = colors.primary, fontSize = 13.sp, maxLines = 1, modifier = Modifier.padding(start = 8.dp))
             Icon(Icons.Filled.ArrowDownward, contentDescription = null, tint = colors.iconTint, modifier = Modifier.padding(start = 4.dp).size(16.dp))
         }
-        DropdownMenu(
-            expanded = menuOpen, onDismissRequest = { menuOpen = false },
-            shape = PopupShape, containerColor = colors.popupBackground, border = BorderStroke(1.dp, colors.popupStroke)
+        ClintDropdownMenu(
+            expanded = menuOpen,
+            onDismissRequest = { menuOpen = false }
         ) {
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.download_location_option_default), color = colors.onSurface, fontSize = 14.sp) },
+                text = { Text(stringResource(R.string.download_location_option_default), color = colors.popupText, fontSize = 14.sp) },
                 onClick = { menuOpen = false; onModeSelected(DownloadSettingsKeys.MODE_DEFAULT) }
             )
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.download_location_option_custom), color = colors.onSurface, fontSize = 14.sp) },
+                text = { Text(stringResource(R.string.download_location_option_custom), color = colors.popupText, fontSize = 14.sp) },
                 onClick = { menuOpen = false; onModeSelected(DownloadSettingsKeys.MODE_CUSTOM) }
             )
         }
@@ -311,12 +306,12 @@ internal fun CompactSpeedLimitRow(
                 Text(unitLabel, color = colors.onSurface, fontSize = 13.sp, maxLines = 1)
                 Icon(Icons.Filled.ArrowDownward, contentDescription = null, tint = colors.iconTint, modifier = Modifier.padding(start = 2.dp).size(16.dp))
             }
-            DropdownMenu(
-                expanded = menuOpen, onDismissRequest = { menuOpen = false },
-                shape = PopupShape, containerColor = colors.popupBackground, border = BorderStroke(1.dp, colors.popupStroke)
+            ClintDropdownMenu(
+                expanded = menuOpen,
+                onDismissRequest = { menuOpen = false }
             ) {
-                DropdownMenuItem(text = { Text(kbLabel, color = colors.onSurface, fontSize = 14.sp) }, onClick = { onUnitChange(kbLabel); menuOpen = false })
-                DropdownMenuItem(text = { Text(mbLabel, color = colors.onSurface, fontSize = 14.sp) }, onClick = { onUnitChange(mbLabel); menuOpen = false })
+                DropdownMenuItem(text = { Text(kbLabel, color = colors.popupText, fontSize = 14.sp) }, onClick = { onUnitChange(kbLabel); menuOpen = false })
+                DropdownMenuItem(text = { Text(mbLabel, color = colors.popupText, fontSize = 14.sp) }, onClick = { onUnitChange(mbLabel); menuOpen = false })
             }
         }
     }

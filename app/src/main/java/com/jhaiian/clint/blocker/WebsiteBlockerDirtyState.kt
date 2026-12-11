@@ -1,16 +1,11 @@
 package com.jhaiian.clint.blocker
 
-internal fun WebsiteBlockerActivity.effectiveCategories(): List<WebsiteBlockerCategory> {
-    val all = categoryDb.getAll()
-    return all.map { row -> uiState.pendingEnabledOverrides[row.id]?.let { row.copy(isEnabled = it) } ?: row }
-}
-
 internal fun WebsiteBlockerActivity.refreshCategoryDisplay() {
-    uiState.categories = effectiveCategories()
+    uiState.categories = blocker.categories(uiState.pendingEnabledOverrides)
 }
 
 internal fun WebsiteBlockerActivity.setPendingEnabled(id: String, enabled: Boolean) {
-    val baseline = id in uiState.compiledEnabledIds
+    val baseline = blocker.categories().firstOrNull { it.id == id }?.isEnabled == true
     uiState.pendingEnabledOverrides = if (enabled == baseline) {
         uiState.pendingEnabledOverrides - id
     } else {

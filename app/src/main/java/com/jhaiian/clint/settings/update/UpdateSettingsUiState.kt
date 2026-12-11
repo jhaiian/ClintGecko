@@ -7,9 +7,7 @@ import androidx.compose.runtime.setValue
 class UpdateSettingsUiState(
     initialCheckOnLaunch: Boolean,
     initialSkipOnMetered: Boolean,
-    initialBetaChannel: Boolean,
-    val hideStatusBar: Boolean,
-val hideSystemNavigation: Boolean
+    initialBetaChannel: Boolean
 ) {
     var checkOnLaunch by mutableStateOf(initialCheckOnLaunch)
     var skipOnMetered by mutableStateOf(initialSkipOnMetered)

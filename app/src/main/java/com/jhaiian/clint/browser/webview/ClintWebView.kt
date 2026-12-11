@@ -7,18 +7,17 @@ import android.util.Base64
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.webkit.ValueCallback
 import android.widget.FrameLayout
-import androidx.core.content.ContextCompat
 import com.jhaiian.clint.R
-import com.jhaiian.clint.browser.dialogs.JsDialogType
 import com.jhaiian.clint.browser.home.CLINT_HOME_URL
 import com.jhaiian.clint.browser.home.isClintHomeUrl
 import com.jhaiian.clint.browser.longshot.LongShot
 import com.jhaiian.clint.media.MediaPlaybackController
 import com.jhaiian.clint.media.TabAudioState
+import com.jhaiian.clint.util.ignoreErrors
 import org.json.JSONArray
 import org.json.JSONObject
+import com.jhaiian.clint.shortcuts.WebAppManifest
 import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.BasicSelectionActionDelegate
 import org.mozilla.geckoview.ContentBlocking
@@ -27,13 +26,29 @@ import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.GeckoView
-import org.mozilla.geckoview.MediaSession
 import org.mozilla.geckoview.PanZoomController
 import org.mozilla.geckoview.WebExtension
 import org.mozilla.geckoview.WebRequestError
 import org.mozilla.geckoview.WebResponse
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicInteger
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.ContextWrapper
+import android.view.ActionMode
+import android.view.Menu
+import android.view.MenuItem
+import android.view.ViewConfiguration
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
+import android.widget.Toast
+import androidx.preference.PreferenceManager
+import com.jhaiian.clint.browser.dialogs.SelectPickerOption
+import com.jhaiian.clint.crash.GeckoCrashReports
+import com.jhaiian.clint.downloads.ResponseDownloads
+import com.jhaiian.clint.extensions.ClintExtensions
+import com.jhaiian.clint.privacy.IncognitoKeyboard
+import com.jhaiian.clint.translation.ClintTranslations
+import com.jhaiian.clint.translation.PageTranslator
 
 typealias PromptResponse = GeckoSession.PromptDelegate.PromptResponse
 
@@ -50,15 +65,15 @@ class ClintWebView(
 ) : FrameLayout(context) {
 
     val geckoView = object : GeckoView(context) {
-        override fun onCreateInputConnection(outAttrs: android.view.inputmethod.EditorInfo): android.view.inputmethod.InputConnection? {
+        override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? {
             val connection = super.onCreateInputConnection(outAttrs)
-            if (isPrivate && com.jhaiian.clint.privacy.IncognitoKeyboard.isEnabled(context)) {
-                com.jhaiian.clint.privacy.IncognitoKeyboard.apply(outAttrs)
+            if (isPrivate && IncognitoKeyboard.isEnabled(context)) {
+                IncognitoKeyboard.apply(outAttrs)
             }
             return connection
         }
 
-        @android.annotation.SuppressLint("ClickableViewAccessibility")
+        @SuppressLint("ClickableViewAccessibility")
         override fun onTouchEvent(event: MotionEvent): Boolean {
             if (event.actionMasked != MotionEvent.ACTION_DOWN) return super.onTouchEvent(event)
             val downTime = event.downTime
@@ -94,12 +109,12 @@ class ClintWebView(
     private var dragStartY = 0f
     private var dragLastY = 0f
     private var dragging = false
-    private val dragTouchSlop = android.view.ViewConfiguration.get(context).scaledTouchSlop
+    private val dragTouchSlop = ViewConfiguration.get(context).scaledTouchSlop
     val session: GeckoSession
-    val translator: com.jhaiian.clint.translation.PageTranslator
-    private val cover = android.view.View(context).apply {
-        visibility = android.view.View.GONE
-        importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
+    val translator: PageTranslator
+    private val cover = View(context).apply {
+        visibility = View.GONE
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }
     private val hideCoverRunnable = Runnable { hideCover() }
     private val detachDeactivateRunnable = Runnable {
@@ -120,15 +135,15 @@ class ClintWebView(
     var dragScrollListener: ((Int) -> Unit)? = null
     var touchObserver: ((MotionEvent) -> Unit)? = null
     var cookieStoreId: String? = null
-    var selectPromptHandler: ((String, List<com.jhaiian.clint.browser.dialogs.SelectPickerOption>, Boolean, (List<String>) -> Unit, () -> Unit) -> Unit)? = null
+    var selectPromptHandler: ((String, List<SelectPickerOption>, Boolean, (List<String>) -> Unit, () -> Unit) -> Unit)? = null
     var autofillAllowed: Boolean = true
         set(value) {
             field = value
             geckoView.setAutofillEnabled(value)
             geckoView.importantForAutofill = if (value) {
-                android.view.View.IMPORTANT_FOR_AUTOFILL_YES
+                View.IMPORTANT_FOR_AUTOFILL_YES
             } else {
-                android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+                View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
             }
         }
     var clipboardPermissionHandler: ((String, (Boolean) -> Unit) -> Unit)? = null
@@ -142,14 +157,12 @@ class ClintWebView(
     private var lastFailedUrl: String? = null
     private var awaitingRealLoad = false
     private var homeShown = false
-    var progress: Int = 0
-        private set
+    val pageState = PageState()
+    val progress: Int get() = pageState.progress
     var isSecure: Boolean = false
         private set
     var securityInfo: GeckoSession.ProgressDelegate.SecurityInformation? = null
         private set
-    private var canGoBackState = false
-    private var canGoForwardState = false
     private var scrollYValue = 0
     private var destroyed = false
     private var extensionAttached = false
@@ -166,8 +179,7 @@ class ClintWebView(
     val audioState = TabAudioState()
     val isMediaPlaying: Boolean get() = MediaPlaybackController.isPlaying(this)
 
-    private val evalSeq = AtomicInteger()
-    private val pendingEval = ConcurrentHashMap<String, (String?) -> Unit>()
+    private val evalRpc = PortRpc<String>()
     private val queuedEvals = ArrayList<JSONObject>()
     private var topPort: WebExtension.Port? = null
     private val ports = ArrayList<WebExtension.Port>()
@@ -205,7 +217,7 @@ class ClintWebView(
             return when (msg.optString("k")) {
                 "call" -> handleCall(msg)
                 "evalRes" -> {
-                    pendingEval.remove(msg.optString("id"))?.invoke(msg.optString("v"))
+                    evalRpc.resolve(msg.optInt("id"), msg.optString("v"))
                     null
                 }
                 "media" -> {
@@ -228,7 +240,7 @@ class ClintWebView(
         val args = msg.optJSONArray("a") ?: JSONArray()
         ClintGecko.bridgeExecutor.execute {
             val out = JSONObject()
-            runCatching {
+            ignoreErrors {
                 val value = invokeBridge(iface, method, args)
                 if (value != null) out.put("r", value)
             }
@@ -269,14 +281,14 @@ class ClintWebView(
 
     fun rescanMedia() {
         val message = mediaScanMessage(true)
-        ArrayList(ports).forEach { runCatching { it.postMessage(message) } }
+        ArrayList(ports).forEach { ignoreErrors { it.postMessage(message) } }
     }
 
     fun setAudioMuted(muted: Boolean) {
         audioState.muted = muted
         MediaPlaybackController.applyNativeMute(this, muted)
         val message = muteMessage(muted)
-        ArrayList(ports).forEach { runCatching { it.postMessage(message) } }
+        ArrayList(ports).forEach { ignoreErrors { it.postMessage(message) } }
     }
 
     fun reapplyAudioMute() {
@@ -288,11 +300,7 @@ class ClintWebView(
     }
 
     fun evaluateJavascript(script: String, callback: ((String?) -> Unit)?) {
-        val id = if (callback != null) evalSeq.incrementAndGet().toString() else ""
-        if (callback != null) {
-            pendingEval[id] = callback
-            ClintGecko.main.postDelayed({ pendingEval.remove(id)?.invoke(null) }, 5000)
-        }
+        val id = callback?.let { evalRpc.open(5000, it).toString() }.orEmpty()
         dispatchToPage(JSONObject().put("k", "eval").put("code", script).put("id", id))
     }
 
@@ -302,27 +310,21 @@ class ClintWebView(
 
     fun broadcastScript(script: String) {
         val message = JSONObject().put("k", "eval").put("code", script).put("id", "")
-        ArrayList(ports).forEach { runCatching { it.postMessage(message) } }
+        ArrayList(ports).forEach { ignoreErrors { it.postMessage(message) } }
     }
 
     fun queryVideoSize(callback: (String?) -> Unit) {
-        val id = evalSeq.incrementAndGet().toString()
-        pendingEval[id] = callback
-        ClintGecko.main.postDelayed({ pendingEval.remove(id)?.invoke(null) }, 5000)
+        val id = evalRpc.open(5000, callback).toString()
         dispatchToPage(JSONObject().put("k", "videoSize").put("id", id))
     }
 
     fun queryLinkText(callback: (String?) -> Unit) {
-        val id = evalSeq.incrementAndGet().toString()
-        pendingEval[id] = callback
-        ClintGecko.main.postDelayed({ pendingEval.remove(id)?.invoke(null) }, 1500)
+        val id = evalRpc.open(1500, callback).toString()
         dispatchToPage(JSONObject().put("k", "linkText").put("id", id))
     }
 
     fun extractReaderContent(callback: (String?) -> Unit) {
-        val id = evalSeq.incrementAndGet().toString()
-        pendingEval[id] = callback
-        ClintGecko.main.postDelayed({ pendingEval.remove(id)?.invoke(null) }, 8000)
+        val id = evalRpc.open(8000, callback).toString()
         dispatchToPage(JSONObject().put("k", "reader").put("id", id))
     }
 
@@ -350,9 +352,7 @@ class ClintWebView(
     }
 
     fun scanPage(query: String, regex: Boolean, matchCase: Boolean, wholeWord: Boolean, callback: (String?) -> Unit) {
-        val id = evalSeq.incrementAndGet().toString()
-        pendingEval[id] = callback
-        ClintGecko.main.postDelayed({ pendingEval.remove(id)?.invoke(null) }, 8000)
+        val id = evalRpc.open(8000, callback).toString()
         dispatchToPage(
             JSONObject().put("k", "find").put("id", id).put("q", query)
                 .put("regex", regex).put("mc", matchCase).put("ww", wholeWord)
@@ -360,9 +360,7 @@ class ClintWebView(
     }
 
     fun selectScanned(index: Int, callback: (Boolean) -> Unit) {
-        val id = evalSeq.incrementAndGet().toString()
-        pendingEval[id] = { callback(it == "1") }
-        ClintGecko.main.postDelayed({ pendingEval.remove(id)?.invoke(null) }, 5000)
+        val id = evalRpc.open(5000) { callback(it == "1") }.toString()
         dispatchToPage(JSONObject().put("k", "findGo").put("id", id).put("i", index))
     }
 
@@ -384,7 +382,9 @@ class ClintWebView(
         if (!destroyed) doLoad(url)
     }
 
-    fun loadUrl(url: String, headers: Map<String, String>) = loadUrl(url)
+    fun loadUrlReplacingHistory(url: String) {
+        if (!destroyed) doLoad(url, replace = true)
+    }
 
     fun loadUrlDeferred(url: String) {
         ClintGecko.main.post { loadUrl(url) }
@@ -399,21 +399,21 @@ class ClintWebView(
         }
     }
 
-    private fun doLoad(url: String) {
+    private fun doLoad(url: String, replace: Boolean = false) {
         if (isClintHomeUrl(url)) {
-            showHome()
+            showHome(replace)
             return
         }
         if (LongShot.isLongShotUrl(url)) {
-            showLongShot(replace = false)
+            showLongShot(replace = replace)
             return
         }
-        if (com.jhaiian.clint.extensions.ClintExtensions.parentalControlsActive()) {
+        if (ClintExtensions.parentalControlsActive()) {
             val uri = Uri.parse(url)
-            if (com.jhaiian.clint.extensions.ClintExtensions.isExtensionPageUrl(uri) &&
-                !com.jhaiian.clint.extensions.ClintExtensions.isPageApproved(this, uri)
+            if (ClintExtensions.isExtensionPageUrl(uri) &&
+                !ClintExtensions.isPageApproved(this, uri)
             ) {
-                com.jhaiian.clint.extensions.ClintExtensions.requestPageAccess(this, uri)
+                ClintExtensions.requestPageAccess(this, uri)
                 return
             }
         }
@@ -421,10 +421,10 @@ class ClintWebView(
         awaitingRealLoad = true
         if (!pagePainted) showCover()
         ensureOpen()
-        session.loadUri(url)
+        if (replace) session.load(GeckoSession.Loader().uri(url).flags(GeckoSession.LOAD_FLAGS_REPLACE_HISTORY)) else session.loadUri(url)
     }
 
-    private fun showHome() {
+    private fun showHome(replace: Boolean = false) {
         homeShown = true
         pagePainted = false
         awaitingRealLoad = false
@@ -433,12 +433,12 @@ class ClintWebView(
         currentTitle = context.getString(R.string.new_tab)
         lastFailedUrl = null
         ensureOpen()
-        session.loadUri("about:blank")
+        if (replace) session.load(GeckoSession.Loader().uri("about:blank").flags(GeckoSession.LOAD_FLAGS_REPLACE_HISTORY)) else session.loadUri("about:blank")
         ClintGecko.main.post {
             if (destroyed) return@post
             webViewClient?.onPageStarted(this, CLINT_HOME_URL)
             webChromeClient?.onReceivedTitle(this, currentTitle.orEmpty())
-            webChromeClient?.onProgressChanged(this, 100)
+            pageState.onFinished()
             webViewClient?.onPageFinished(this, CLINT_HOME_URL)
         }
     }
@@ -460,11 +460,12 @@ class ClintWebView(
             showLongShot(replace = true)
             return
         }
-        if (bypassCache) session.reload(org.mozilla.geckoview.GeckoSession.LOAD_FLAGS_BYPASS_CACHE) else session.reload()
+        if (bypassCache) session.reload(GeckoSession.LOAD_FLAGS_BYPASS_CACHE) else session.reload()
     }
 
     fun stopLoading() {
         if (!destroyed && session.isOpen) session.stop()
+        pageState.onStopped()
     }
 
     fun onBlockedLoadDismissed() {
@@ -477,8 +478,8 @@ class ClintWebView(
         if (!current.isNullOrEmpty()) webViewClient?.onTabUrlRestored(this, current)
     }
 
-    fun canGoBack(): Boolean = canGoBackState
-    fun canGoForward(): Boolean = canGoForwardState
+    fun canGoBack(): Boolean = pageState.canGoBack
+    fun canGoForward(): Boolean = pageState.canGoForward
     fun goBack() {
         if (!destroyed && session.isOpen) session.goBack()
     }
@@ -486,9 +487,6 @@ class ClintWebView(
     fun goForward() {
         if (!destroyed && session.isOpen) session.goForward()
     }
-
-    fun pauseTimers() {}
-    fun resumeTimers() {}
 
     fun onResume() {
         if (destroyed) return
@@ -546,7 +544,7 @@ class ClintWebView(
     private fun coverSurface() {
         if (destroyed || loadingBackground == 0) return
         surfaceComposited = false
-        runCatching { geckoView.coverUntilFirstPaint(loadingBackground) }
+        ignoreErrors { geckoView.coverUntilFirstPaint(loadingBackground) }
     }
 
     private fun showCover() {
@@ -554,16 +552,16 @@ class ClintWebView(
         removeCallbacks(hideCoverRunnable)
         cover.animate().cancel()
         cover.alpha = 1f
-        cover.visibility = android.view.View.VISIBLE
+        cover.visibility = View.VISIBLE
         postDelayed(hideCoverRunnable, 4000)
     }
 
     private fun hideCover() {
         removeCallbacks(hideCoverRunnable)
-        if (cover.visibility != android.view.View.VISIBLE) return
+        if (cover.visibility != View.VISIBLE) return
         cover.animate().cancel()
         cover.animate().alpha(0f).setDuration(120).withEndAction {
-            cover.visibility = android.view.View.GONE
+            cover.visibility = View.GONE
             cover.alpha = 1f
         }.start()
     }
@@ -581,8 +579,8 @@ class ClintWebView(
         queuedEvals.clear()
         ClintGecko.clearForeground(this)
         MediaPlaybackController.onViewReleased(this)
-        runCatching { geckoView.releaseSession() }
-        runCatching { session.close() }
+        ignoreErrors { geckoView.releaseSession() }
+        ignoreErrors { session.close() }
         return true
     }
 
@@ -621,7 +619,7 @@ class ClintWebView(
         destroyed = true
         removeCallbacks(hideCoverRunnable)
         ClintGecko.main.removeCallbacks(detachDeactivateRunnable)
-        pendingEval.clear()
+        evalRpc.clear()
         queuedEvals.clear()
         pendingPopups.toList().forEach { it.decline() }
         pendingPopups.clear()
@@ -632,9 +630,9 @@ class ClintWebView(
         MediaPlaybackController.onViewReleased(this)
         ClintGecko.clearForeground(this)
         ClintGecko.unregisterView(this)
-        runCatching { geckoView.releaseSession() }
-        runCatching { session.close() }
-        runCatching {
+        ignoreErrors { geckoView.releaseSession() }
+        ignoreErrors { session.close() }
+        ignoreErrors {
             session.contentDelegate = null
             session.navigationDelegate = null
             session.progressDelegate = null
@@ -671,7 +669,7 @@ class ClintWebView(
 
     override fun onWindowVisibilityChanged(visibility: Int) {
         super.onWindowVisibilityChanged(visibility)
-        if (visibility == android.view.View.VISIBLE && isAttachedToWindow) recoverIfNeeded()
+        if (visibility == View.VISIBLE && isAttachedToWindow) recoverIfNeeded()
     }
 
     override fun onDetachedFromWindow() {
@@ -689,11 +687,11 @@ class ClintWebView(
         if (max != dynamicToolbarMaxHeight) {
             dynamicToolbarMaxHeight = max
             dynamicToolbarClipping = 0
-            runCatching { geckoView.setDynamicToolbarMaxHeight(max) }
+            ignoreErrors { geckoView.setDynamicToolbarMaxHeight(max) }
         }
         if (clip != dynamicToolbarClipping) {
             dynamicToolbarClipping = clip
-            runCatching { geckoView.setVerticalClipping(clip) }
+            ignoreErrors { geckoView.setVerticalClipping(clip) }
         }
     }
 
@@ -767,11 +765,13 @@ class ClintWebView(
     var trackingPermission: GeckoSession.PermissionDelegate.ContentPermission? = null
         private set
 
+    private var contentFullScreen = false
+
     val hasTrackingProtectionException: Boolean
         get() = trackingPermission?.value == GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW
 
     fun applyTrackingProtection() {
-        runCatching { session.settings.useTrackingProtection = ClintGecko.blocksTrackingContent(isPrivate) }
+        ignoreErrors { session.settings.useTrackingProtection = ClintGecko.blocksTrackingContent(isPrivate) }
     }
 
     fun loadContentBlockingLog(onResult: (List<ContentBlockingController.LogEntry>) -> Unit) {
@@ -804,16 +804,17 @@ class ClintWebView(
             if (url != null && url != "about:blank") awaitingRealLoad = false
             val mapped = mapUrl(url) ?: return
             trackingPermission = perms.firstOrNull { it.permission == GeckoSession.PermissionDelegate.PERMISSION_TRACKING }
+            if (!isPrivate) ClintWebNotifications.reconcile(context, perms)
             currentUrl = mapped
             webViewClient?.doUpdateVisitedHistory(this@ClintWebView, mapped)
         }
 
         override fun onCanGoBack(session: GeckoSession, canGoBack: Boolean) {
-            canGoBackState = canGoBack
+            pageState.onCanGoBack(canGoBack)
         }
 
         override fun onCanGoForward(session: GeckoSession, canGoForward: Boolean) {
-            canGoForwardState = canGoForward
+            pageState.onCanGoForward(canGoForward)
         }
 
         override fun onLoadRequest(
@@ -821,13 +822,16 @@ class ClintWebView(
             request: GeckoSession.NavigationDelegate.LoadRequest
         ): GeckoResult<AllowOrDeny>? {
             if (LongShot.isLongShotAddress(request.uri)) return GeckoResult.fromValue(AllowOrDeny.DENY)
-            if (com.jhaiian.clint.extensions.ClintExtensions.isXpiUrl(request.uri) &&
-                com.jhaiian.clint.extensions.ClintExtensions.installFromWeb(request.uri)
+            if (ClintExtensions.isXpiUrl(request.uri) &&
+                ClintExtensions.installFromWeb(request.uri)
             ) {
                 return GeckoResult.fromValue(AllowOrDeny.DENY)
             }
+            if (!request.isRedirect && request.hasUserGesture && webViewClient?.leavesLinkScope(request.uri) == true) {
+                return GeckoResult.fromValue(AllowOrDeny.DENY)
+            }
             if (request.target == GeckoSession.NavigationDelegate.TARGET_WINDOW_NEW) {
-                return GeckoResult.fromValue(AllowOrDeny.ALLOW)
+                return GeckoResult.fromValue(if (contentFullScreen) AllowOrDeny.DENY else AllowOrDeny.ALLOW)
             }
             val client = webViewClient ?: return GeckoResult.fromValue(AllowOrDeny.ALLOW)
             val deny = runCatching {
@@ -838,10 +842,10 @@ class ClintWebView(
 
         override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession>? {
             val chrome = webChromeClient ?: return GeckoResult.fromValue(null)
-            if (destroyed || !chrome.acceptsNewWindow(uri)) return GeckoResult.fromValue(null)
-            val extensionsFirst = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+            if (destroyed || contentFullScreen || !chrome.acceptsNewWindow(uri)) return GeckoResult.fromValue(null)
+            val extensionsFirst = PreferenceManager.getDefaultSharedPreferences(context)
                 .getBoolean("popup_extensions_first", true)
-            val trusted = extensionsFirst && com.jhaiian.clint.extensions.ClintExtensions.hasRequestBlocker(isPrivate)
+            val trusted = extensionsFirst && ClintExtensions.hasRequestBlocker(isPrivate)
             val (popup, result) = createPopupWindow(uri, skipPrompt = trusted)
             chrome.onPopupWindow(popup)
             return result
@@ -864,7 +868,7 @@ class ClintWebView(
 
         override fun onPageStart(session: GeckoSession, url: String) {
             if (url == "about:blank" && (awaitingRealLoad || recoveryPending || !session.isOpen)) return
-            progress = 0
+            pageState.onStarted()
             translator.reset()
             if (url.startsWith(ERROR_PAGE_PREFIX)) hideCover() else if (url != "about:blank" && !isClintHomeUrl(url) && !pagePainted) showCover()
             if (!url.startsWith(ERROR_PAGE_PREFIX)) lastFailedUrl = null
@@ -874,15 +878,13 @@ class ClintWebView(
 
         override fun onPageStop(session: GeckoSession, success: Boolean) {
             if ((awaitingRealLoad && (currentUrl.isNullOrEmpty() || isClintHomeUrl(currentUrl))) || recoveryPending || !session.isOpen) return
-            progress = 100
+            pageState.onFinished()
             if (!isClintHomeUrl(currentUrl)) hideCover()
-            webChromeClient?.onProgressChanged(this@ClintWebView, 100)
             webViewClient?.onPageFinished(this@ClintWebView, currentUrl.orEmpty())
         }
 
         override fun onProgressChange(session: GeckoSession, progress: Int) {
-            this@ClintWebView.progress = progress
-            webChromeClient?.onProgressChanged(this@ClintWebView, progress)
+            pageState.onProgress(progress)
         }
 
         override fun onSecurityChange(session: GeckoSession, securityInfo: GeckoSession.ProgressDelegate.SecurityInformation) {
@@ -891,39 +893,7 @@ class ClintWebView(
         }
     }
 
-    private val mediaDelegate = object : MediaSession.Delegate {
-        override fun onActivated(session: GeckoSession, mediaSession: MediaSession) {
-            MediaPlaybackController.onActivated(this@ClintWebView, mediaSession)
-        }
-
-        override fun onDeactivated(session: GeckoSession, mediaSession: MediaSession) {
-            MediaPlaybackController.onDeactivated(this@ClintWebView)
-        }
-
-        override fun onMetadata(session: GeckoSession, mediaSession: MediaSession, meta: MediaSession.Metadata) {
-            MediaPlaybackController.onMetadata(this@ClintWebView, mediaSession, meta.title, meta.artist, meta.album, meta.artwork)
-        }
-
-        override fun onFeatures(session: GeckoSession, mediaSession: MediaSession, features: Long) {
-            MediaPlaybackController.onFeatures(this@ClintWebView, mediaSession, features)
-        }
-
-        override fun onPlay(session: GeckoSession, mediaSession: MediaSession) {
-            MediaPlaybackController.onPlay(this@ClintWebView, mediaSession)
-        }
-
-        override fun onPause(session: GeckoSession, mediaSession: MediaSession) {
-            MediaPlaybackController.onPause(this@ClintWebView, mediaSession)
-        }
-
-        override fun onStop(session: GeckoSession, mediaSession: MediaSession) {
-            MediaPlaybackController.onPause(this@ClintWebView, mediaSession)
-        }
-
-        override fun onPositionState(session: GeckoSession, mediaSession: MediaSession, state: MediaSession.PositionState) {
-            MediaPlaybackController.onPositionState(this@ClintWebView, mediaSession, state.duration, state.position, state.playbackRate)
-        }
-    }
+    private val mediaDelegate = ClintMediaSessionDelegate(this)
 
     private val scrollDelegate = object : GeckoSession.ScrollDelegate {
         override fun onScrollChanged(session: GeckoSession, scrollX: Int, scrollY: Int) {
@@ -956,6 +926,7 @@ class ClintWebView(
         }
 
         override fun onFullScreen(session: GeckoSession, fullScreen: Boolean) {
+            contentFullScreen = fullScreen
             if (fullScreen) {
                 webChromeClient?.onShowCustomView(this@ClintWebView, CustomViewCallback { session.exitFullScreen() })
             } else {
@@ -977,20 +948,20 @@ class ClintWebView(
         override fun onExternalResponse(session: GeckoSession, response: WebResponse) {
             val headers = response.headers
             fun header(name: String): String? = headers.entries.firstOrNull { it.key.equals(name, true) }?.value
-            if (com.jhaiian.clint.downloads.ResponseDownloads.isInline(response.uri) &&
+            if (ResponseDownloads.isInline(response.uri) &&
                 (response.body != null || !response.uri.startsWith("blob:", true))
             ) {
-                if (!com.jhaiian.clint.downloads.ResponseDownloads.save(context, response)) {
-                    android.widget.Toast.makeText(context, R.string.download_response_failed, android.widget.Toast.LENGTH_SHORT).show()
+                if (!ResponseDownloads.save(context, response)) {
+                    Toast.makeText(context, R.string.download_response_failed, Toast.LENGTH_SHORT).show()
                 }
                 return
             }
-            runCatching { response.body?.close() }
-            if (com.jhaiian.clint.extensions.ClintExtensions.isXpiMime(
+            ignoreErrors { response.body?.close() }
+            if (ClintExtensions.isXpiMime(
                     header("Content-Type")?.substringBefore(';')?.trim(),
                     header("Content-Disposition"),
                     response.uri
-                ) && com.jhaiian.clint.extensions.ClintExtensions.installFromWeb(response.uri)
+                ) && ClintExtensions.installFromWeb(response.uri)
             ) return
             downloadListener?.onDownloadStart(
                 response.uri,
@@ -1005,19 +976,24 @@ class ClintWebView(
             webChromeClient?.onCloseWindow()
         }
 
+        override fun onWebAppManifest(session: GeckoSession, manifest: JSONObject) {
+            val base = currentUrl ?: return
+            pageState.onManifest(WebAppManifest.parse(manifest, base))
+        }
+
         override fun onCrash(session: GeckoSession) {
-            com.jhaiian.clint.crash.GeckoCrashReports.onContentProcessGone(context, killed = false)
+            GeckoCrashReports.onContentProcessGone(context, killed = false)
             markForRecovery()
         }
 
         override fun onKill(session: GeckoSession) {
-            com.jhaiian.clint.crash.GeckoCrashReports.onContentProcessGone(context, killed = true)
+            GeckoCrashReports.onContentProcessGone(context, killed = true)
             markForRecovery()
         }
     }
 
     private fun isWindowActive(): Boolean =
-        isAttachedToWindow && windowVisibility == android.view.View.VISIBLE
+        isAttachedToWindow && windowVisibility == View.VISIBLE
 
     private fun markForRecovery() {
         if (destroyed) return
@@ -1030,14 +1006,15 @@ class ClintWebView(
     private fun reopenSession() {
         neverOpened = false
         pagePainted = false
+        contentFullScreen = false
         sessionDeactivated = false
-        runCatching { geckoView.releaseSession() }
+        ignoreErrors { geckoView.releaseSession() }
         if (!session.isOpen) session.open(ClintGecko.runtime)
         geckoView.setSession(session)
         coverSurface()
         extensionAttached = false
         ClintGecko.registerView(this)
-        com.jhaiian.clint.extensions.ClintExtensions.onSessionReopened(session)
+        ClintExtensions.onSessionReopened(session)
     }
 
     private fun recoverNow() {
@@ -1072,220 +1049,11 @@ class ClintWebView(
         return false
     }
 
-    private val permissionDelegate = object : GeckoSession.PermissionDelegate {
-        override fun onContentPermissionRequest(
-            session: GeckoSession,
-            perm: GeckoSession.PermissionDelegate.ContentPermission
-        ): GeckoResult<Int>? {
-            val allow = GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW
-            val deny = GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY
-            return when (perm.permission) {
-                GeckoSession.PermissionDelegate.PERMISSION_GEOLOCATION -> {
-                    val result = GeckoResult<Int>()
-                    val client = webChromeClient
-                    if (client == null) {
-                        result.complete(deny)
-                    } else {
-                        client.onGeolocationPermissionsShowPrompt(perm.uri, GeolocationCallback { _, ok, _ ->
-                            result.complete(if (ok) allow else deny)
-                        })
-                    }
-                    result
-                }
-                GeckoSession.PermissionDelegate.PERMISSION_AUTOPLAY_INAUDIBLE ->
-                    GeckoResult.fromValue(allow)
-                GeckoSession.PermissionDelegate.PERMISSION_AUTOPLAY_AUDIBLE ->
-                    GeckoResult.fromValue(if (settings.mediaPlaybackRequiresUserGesture) deny else allow)
-                GeckoSession.PermissionDelegate.PERMISSION_PERSISTENT_STORAGE,
-                GeckoSession.PermissionDelegate.PERMISSION_MEDIA_KEY_SYSTEM_ACCESS ->
-                    GeckoResult.fromValue(allow)
-                else -> GeckoResult.fromValue(deny)
-            }
-        }
+    private val permissionDelegate = ClintPermissionDelegate(this)
 
-        override fun onAndroidPermissionsRequest(
-            session: GeckoSession,
-            permissions: Array<out String>?,
-            callback: GeckoSession.PermissionDelegate.Callback
-        ) {
-            val granted = permissions.orEmpty().all {
-                ContextCompat.checkSelfPermission(context, it) == android.content.pm.PackageManager.PERMISSION_GRANTED
-            }
-            if (granted) callback.grant() else callback.reject()
-        }
+    private val promptDelegate = ClintPromptDelegate(this)
 
-        override fun onMediaPermissionRequest(
-            session: GeckoSession,
-            uri: String,
-            video: Array<out GeckoSession.PermissionDelegate.MediaSource>?,
-            audio: Array<out GeckoSession.PermissionDelegate.MediaSource>?,
-            callback: GeckoSession.PermissionDelegate.MediaCallback
-        ) {
-            val client = webChromeClient
-            val resources = ArrayList<String>()
-            if (!video.isNullOrEmpty()) resources.add(ClintPermissionRequest.RESOURCE_VIDEO_CAPTURE)
-            if (!audio.isNullOrEmpty()) resources.add(ClintPermissionRequest.RESOURCE_AUDIO_CAPTURE)
-            if (client == null || resources.isEmpty()) {
-                callback.reject()
-                return
-            }
-            client.onPermissionRequest(
-                ClintPermissionRequest(
-                    origin = Uri.parse(uri),
-                    resources = resources.toTypedArray(),
-                    onGrant = { granted ->
-                        val v = if (ClintPermissionRequest.RESOURCE_VIDEO_CAPTURE in granted) video?.firstOrNull() else null
-                        val a = if (ClintPermissionRequest.RESOURCE_AUDIO_CAPTURE in granted) audio?.firstOrNull() else null
-                        if (v == null && a == null) callback.reject() else callback.grant(v, a)
-                    },
-                    onDeny = { callback.reject() }
-                )
-            )
-        }
-    }
-
-    private val promptDelegate = object : GeckoSession.PromptDelegate {
-        private fun dialog(
-            type: JsDialogType,
-            message: String?,
-            default: String,
-            onConfirm: (String) -> Unit,
-            onCancel: () -> Unit
-        ) {
-            val client = webChromeClient
-            if (client == null) {
-                onCancel()
-                return
-            }
-            client.dispatchJsDialog(type, currentUrl.orEmpty(), message.orEmpty(), default, onConfirm, onCancel)
-        }
-
-        override fun onAlertPrompt(session: GeckoSession, prompt: GeckoSession.PromptDelegate.AlertPrompt): GeckoResult<PromptResponse>? {
-            val result = GeckoResult<PromptResponse>()
-            dialog(JsDialogType.Alert, prompt.message, "", { result.complete(prompt.dismiss()) }, { result.complete(prompt.dismiss()) })
-            return result
-        }
-
-        override fun onButtonPrompt(session: GeckoSession, prompt: GeckoSession.PromptDelegate.ButtonPrompt): GeckoResult<PromptResponse>? {
-            val result = GeckoResult<PromptResponse>()
-            dialog(
-                JsDialogType.Confirm, prompt.message, "",
-                { result.complete(prompt.confirm(GeckoSession.PromptDelegate.ButtonPrompt.Type.POSITIVE)) },
-                { result.complete(prompt.confirm(GeckoSession.PromptDelegate.ButtonPrompt.Type.NEGATIVE)) }
-            )
-            return result
-        }
-
-        override fun onTextPrompt(session: GeckoSession, prompt: GeckoSession.PromptDelegate.TextPrompt): GeckoResult<PromptResponse>? {
-            val result = GeckoResult<PromptResponse>()
-            dialog(
-                JsDialogType.Prompt, prompt.message, prompt.defaultValue.orEmpty(),
-                { value -> result.complete(prompt.confirm(value)) },
-                { result.complete(prompt.dismiss()) }
-            )
-            return result
-        }
-
-        override fun onBeforeUnloadPrompt(session: GeckoSession, prompt: GeckoSession.PromptDelegate.BeforeUnloadPrompt): GeckoResult<PromptResponse>? {
-            val result = GeckoResult<PromptResponse>()
-            dialog(
-                JsDialogType.BeforeUnload, prompt.title, "",
-                { result.complete(prompt.confirm(AllowOrDeny.ALLOW)) },
-                { result.complete(prompt.confirm(AllowOrDeny.DENY)) }
-            )
-            return result
-        }
-
-        override fun onPopupPrompt(session: GeckoSession, prompt: GeckoSession.PromptDelegate.PopupPrompt): GeckoResult<PromptResponse>? =
-            GeckoResult.fromValue(prompt.confirm(AllowOrDeny.ALLOW))
-
-        override fun onAuthPrompt(session: GeckoSession, prompt: GeckoSession.PromptDelegate.AuthPrompt): GeckoResult<PromptResponse>? {
-            val result = GeckoResult<PromptResponse>()
-            val client = webClientOrNull()
-            if (client == null) {
-                result.complete(prompt.dismiss())
-                return result
-            }
-            val host = runCatching { Uri.parse(prompt.authOptions.uri).host }.getOrNull() ?: currentUrl.orEmpty()
-            client.onAuthRequest(
-                this@ClintWebView, host, prompt.message,
-                { user, pass -> result.complete(prompt.confirm(user, pass)) },
-                { result.complete(prompt.dismiss()) }
-            )
-            return result
-        }
-
-        override fun onChoicePrompt(session: GeckoSession, prompt: GeckoSession.PromptDelegate.ChoicePrompt): GeckoResult<PromptResponse>? {
-            val handler = selectPromptHandler ?: return null
-            if (prompt.type == GeckoSession.PromptDelegate.ChoicePrompt.Type.MENU) return null
-            val multiple = prompt.type == GeckoSession.PromptDelegate.ChoicePrompt.Type.MULTIPLE
-            val options = ArrayList<com.jhaiian.clint.browser.dialogs.SelectPickerOption>()
-            for (choice in prompt.choices) {
-                val children = choice.items
-                if (children != null && children.isNotEmpty()) {
-                    for (child in children) {
-                        if (child.separator) continue
-                        options.add(com.jhaiian.clint.browser.dialogs.SelectPickerOption(child.id, child.label.orEmpty(), child.selected, child.disabled || choice.disabled, choice.label.orEmpty()))
-                    }
-                } else if (!choice.separator) {
-                    options.add(com.jhaiian.clint.browser.dialogs.SelectPickerOption(choice.id, choice.label.orEmpty(), choice.selected, choice.disabled, null))
-                }
-            }
-            if (options.isEmpty()) return null
-            val result = GeckoResult<PromptResponse>()
-            val finished = java.util.concurrent.atomic.AtomicBoolean(false)
-            handler(
-                prompt.title.orEmpty(),
-                options,
-                multiple,
-                { values ->
-                    if (finished.compareAndSet(false, true)) {
-                        result.complete(
-                            when {
-                                multiple -> prompt.confirm(values.toTypedArray())
-                                values.isNotEmpty() -> prompt.confirm(values[0])
-                                else -> prompt.dismiss()
-                            }
-                        )
-                    }
-                },
-                {
-                    if (finished.compareAndSet(false, true)) result.complete(prompt.dismiss())
-                }
-            )
-            return result
-        }
-
-        override fun onFilePrompt(session: GeckoSession, prompt: GeckoSession.PromptDelegate.FilePrompt): GeckoResult<PromptResponse>? {
-            val result = GeckoResult<PromptResponse>()
-            val client = webChromeClient
-            val multiple = prompt.type == GeckoSession.PromptDelegate.FilePrompt.Type.MULTIPLE
-            val callback = ValueCallback<Array<Uri>> { uris ->
-                if (uris == null || uris.isEmpty()) {
-                    result.complete(prompt.dismiss())
-                    return@ValueCallback
-                }
-                UploadCache.copyAsync(context, uris) { files ->
-                    when {
-                        files.isEmpty() -> result.complete(prompt.dismiss())
-                        multiple -> result.complete(prompt.confirm(context, files))
-                        else -> result.complete(prompt.confirm(context, files[0]))
-                    }
-                }
-            }
-            val params = FileChooserParams(
-                prompt.mimeTypes?.let { arrayOf(*it) },
-                if (multiple) FileChooserParams.MODE_OPEN_MULTIPLE else FileChooserParams.MODE_OPEN,
-                prompt.capture != GeckoSession.PromptDelegate.FilePrompt.Capture.NONE
-            )
-            if (client == null || !client.onShowFileChooser(callback, params)) callback.onReceiveValue(null)
-            return result
-        }
-
-        private fun webClientOrNull(): ClintWebViewClient? = webViewClient
-    }
-
-    private inner class ClipboardSelectionDelegate(activity: android.app.Activity) : BasicSelectionActionDelegate(activity) {
+    private inner class ClipboardSelectionDelegate(activity: Activity) : BasicSelectionActionDelegate(activity) {
         private var pending: GeckoResult<AllowOrDeny>? = null
 
         private fun finish(result: GeckoResult<AllowOrDeny>, allow: Boolean) {
@@ -1316,15 +1084,15 @@ class ClintWebView(
             clipboardDismissHandler?.invoke()
         }
 
-        override fun onPrepareActionMode(actionMode: android.view.ActionMode, menu: android.view.Menu): Boolean {
+        override fun onPrepareActionMode(actionMode: ActionMode, menu: Menu): Boolean {
             val changed = super.onPrepareActionMode(actionMode, menu)
             val selection = getSelection()
             val show = findRequestHandler != null && selection != null && selection.text.isNotBlank() &&
                 (selection.flags and GeckoSession.SelectionActionDelegate.FLAG_IS_PASSWORD) == 0
             val existing = menu.findItem(FIND_MENU_ID)
             if (show && existing == null) {
-                menu.add(android.view.Menu.NONE, FIND_MENU_ID, FIND_MENU_ORDER, this@ClintWebView.context.getString(R.string.menu_find_in_page))
-                    .setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_NEVER)
+                menu.add(Menu.NONE, FIND_MENU_ID, FIND_MENU_ORDER, this@ClintWebView.context.getString(R.string.menu_find_in_page))
+                    .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
                 return true
             }
             if (!show && existing != null) {
@@ -1334,7 +1102,7 @@ class ClintWebView(
             return changed
         }
 
-        override fun onActionItemClicked(actionMode: android.view.ActionMode, menuItem: android.view.MenuItem): Boolean {
+        override fun onActionItemClicked(actionMode: ActionMode, menuItem: MenuItem): Boolean {
             if (menuItem.itemId != FIND_MENU_ID) return super.onActionItemClicked(actionMode, menuItem)
             val text = getSelection()?.text?.replace(Regex("\\s+"), " ")?.trim()?.take(FIND_SELECTION_MAX_CHARS).orEmpty()
             clearSelection()
@@ -1343,10 +1111,10 @@ class ClintWebView(
         }
     }
 
-    private fun findActivity(): android.app.Activity? {
+    private fun findActivity(): Activity? {
         var ctx: Context? = context
-        while (ctx is android.content.ContextWrapper) {
-            if (ctx is android.app.Activity) return ctx
+        while (ctx is ContextWrapper) {
+            if (ctx is Activity) return ctx
             ctx = ctx.baseContext
         }
         return null
@@ -1364,8 +1132,8 @@ class ClintWebView(
         session.scrollDelegate = scrollDelegate
         session.mediaSessionDelegate = mediaDelegate
         session.contentBlockingDelegate = object : ContentBlocking.Delegate {}
-        translator = com.jhaiian.clint.translation.PageTranslator(session) {
-            com.jhaiian.clint.translation.ClintTranslations.offerHandler?.invoke(this@ClintWebView)
+        translator = PageTranslator(session) {
+            ClintTranslations.offerHandler?.invoke(this@ClintWebView)
         }
         session.translationsSessionDelegate = translator.delegate
         findActivity()?.let { session.selectionActionDelegate = ClipboardSelectionDelegate(it) }
@@ -1397,14 +1165,13 @@ class ClintWebView(
             rawUrl = url
             currentUrl = url
             pagePainted = true
-            progress = 100
+            pageState.onFinished()
             hideCover()
             webViewClient?.doUpdateVisitedHistory(this, url)
             if (!title.isNullOrEmpty()) {
                 currentTitle = title
                 webChromeClient?.onReceivedTitle(this, title)
             }
-            webChromeClient?.onProgressChanged(this, 100)
         }
         if (isWindowActive() && !paused) activateSession()
     }

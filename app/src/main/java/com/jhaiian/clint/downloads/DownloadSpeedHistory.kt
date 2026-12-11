@@ -25,13 +25,11 @@ object DownloadSpeedHistory {
 
     private var job: Job? = null
 
-    private val TRANSFERRING = setOf(DownloadStatus.DOWNLOADING, DownloadStatus.CONNECTING, DownloadStatus.RETRYING)
-
     internal fun start(scope: CoroutineScope, source: StateFlow<List<DownloadItem>>) {
         if (job != null) return
         job = scope.launch {
             source
-                .map { list -> list.any { it.status in TRANSFERRING } }
+                .map { list -> list.any { it.status in DownloadStatus.ON_NETWORK } }
                 .distinctUntilChanged()
                 .collectLatest { active ->
                     if (!active) {
@@ -48,7 +46,7 @@ object DownloadSpeedHistory {
     }
 
     private fun record(items: List<DownloadItem>) {
-        val working = items.filter { it.status in TRANSFERRING }
+        val working = items.filter { it.status in DownloadStatus.ON_NETWORK }
         val alive = items.filter { it.status in DownloadStatus.NOT_FINISHED }.map { it.id }.toSet()
         _perItem.update { previous ->
             val next = previous.filterKeys { it in alive }.toMutableMap()

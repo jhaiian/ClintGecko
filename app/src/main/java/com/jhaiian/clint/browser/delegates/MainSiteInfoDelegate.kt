@@ -54,6 +54,7 @@ internal fun MainActivity.openSiteInfo(): Boolean {
         val permissions = withContext(Dispatchers.IO) { loadSiteInfoPermissions(host) }
         uiState.siteInfoRequest = SiteInfoRequest(
             url = url,
+            isIncognito = tab.isIncognito,
             host = host,
             isSecure = isSecure,
             isCertificateException = security?.isException == true,

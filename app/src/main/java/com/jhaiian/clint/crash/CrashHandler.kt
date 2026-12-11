@@ -3,6 +3,7 @@ package com.jhaiian.clint.crash
 import android.content.Context
 import android.os.Build
 import androidx.core.content.pm.PackageInfoCompat
+import com.jhaiian.clint.util.ignoreErrors
 import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter
@@ -21,6 +22,7 @@ class CrashHandler(private val context: Context) : Thread.UncaughtExceptionHandl
         val FILE_DATE_FORMAT = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US)
 
         fun install(context: Context) {
+            if (Thread.getDefaultUncaughtExceptionHandler() is CrashHandler) return
             Thread.setDefaultUncaughtExceptionHandler(CrashHandler(context.applicationContext))
         }
 
@@ -80,7 +82,7 @@ class CrashHandler(private val context: Context) : Thread.UncaughtExceptionHandl
                     base = "crash_${stamp}_gecko$index"
                 }
                 if (minidump != null && minidump.isFile) {
-                    runCatching { minidump.copyTo(File(dir, "$base.dmp"), overwrite = true) }
+                    ignoreErrors { minidump.copyTo(File(dir, "$base.dmp"), overwrite = true) }
                 }
                 val file = File(dir, "$base.txt")
                 file.writeText(body)

@@ -31,8 +31,6 @@ fun shortcutProfileFieldVisible(context: Context, profileId: String): Boolean =
 @Composable
 fun ShortcutProfileField(
     profileId: String,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onPick: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -71,8 +69,6 @@ fun ShortcutProfileField(
     if (showPicker) {
         ProfilePickerDialog(
             profiles = profiles,
-            hideStatusBar = hideStatusBar,
-            hideSystemNavigation = hideSystemNavigation,
             onPick = { id ->
                 showPicker = false
                 onPick(id)

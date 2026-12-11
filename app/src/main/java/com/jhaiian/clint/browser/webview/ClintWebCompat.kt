@@ -1,6 +1,8 @@
 package com.jhaiian.clint.browser.webview
 
 import android.net.Uri
+import android.app.Activity
+import android.content.Intent
 
 fun interface CustomViewCallback {
     fun onCustomViewHidden()
@@ -19,8 +21,8 @@ class FileChooserParams(
         const val MODE_OPEN = 0
         const val MODE_OPEN_MULTIPLE = 1
 
-        fun parseResult(resultCode: Int, data: android.content.Intent?): Array<Uri>? {
-            if (resultCode != android.app.Activity.RESULT_OK || data == null) return null
+        fun parseResult(resultCode: Int, data: Intent?): Array<Uri>? {
+            if (resultCode != Activity.RESULT_OK || data == null) return null
             val clip = data.clipData
             if (clip != null && clip.itemCount > 0) {
                 return Array(clip.itemCount) { clip.getItemAt(it).uri }

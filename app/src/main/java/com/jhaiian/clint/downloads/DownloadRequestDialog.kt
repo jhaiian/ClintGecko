@@ -1,13 +1,13 @@
 package com.jhaiian.clint.downloads
+import com.jhaiian.clint.ui.ClintDropdownTextItem
+import com.jhaiian.clint.ui.ClintDropdownMenu
 import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.PlayArrow
 
 import com.jhaiian.clint.R
 
 import android.net.Uri
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,9 +21,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,7 +39,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -58,12 +56,17 @@ import com.jhaiian.clint.ui.ClintSlider
 import com.jhaiian.clint.ui.ClintSwitch
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogHost
-import com.jhaiian.clint.ui.listscreen.PopupShape
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import com.jhaiian.clint.util.formatFileSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Calendar
+import androidx.compose.material.icons.Icons
+import androidx.compose.ui.unit.TextUnit
+import androidx.preference.PreferenceManager
+import com.jhaiian.clint.lucky.luckyIcon
+import okhttp3.Request
+import com.jhaiian.clint.util.get
 
 data class DownloadRequestSubmission(
     val filename: String,
@@ -82,7 +85,6 @@ data class DownloadRequestSubmission(
 
 @Composable
 fun DownloadRequestDialog(
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     url: String,
     onCopyLink: () -> Unit,
     initialFilename: String,
@@ -110,6 +112,7 @@ fun DownloadRequestDialog(
     batchCount: Int = 0,
     largestFileBytes: Long = -1L,
     onPlay: ((filename: String) -> Unit)? = null,
+    onPlayWithLucky: ((filename: String) -> Unit)? = null,
     fragmentManager: FragmentManager,
     onLaunchFolderPicker: (onPicked: (Uri) -> Unit) -> Unit,
     onDismiss: () -> Unit,
@@ -117,7 +120,7 @@ fun DownloadRequestDialog(
 ) {
     val context = LocalContext.current
     val colors = LocalClintColors.current
-    val prefs = remember { androidx.preference.PreferenceManager.getDefaultSharedPreferences(context) }
+    val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
     val keyboardController = LocalSoftwareKeyboardController.current
     val filenameFocusRequester = remember { FocusRequester() }
 
@@ -182,11 +185,11 @@ fun DownloadRequestDialog(
     var blockingError by remember { mutableStateOf<ConfirmDialogConfig?>(null) }
 
     val compact = remember {
-        prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_DIALOG_UI, DownloadSettingsKeys.DEFAULT_DOWNLOAD_DIALOG_UI) == DownloadSettingsKeys.DIALOG_UI_COMPACT
+        prefs[DownloadSettingsKeys.DOWNLOAD_DIALOG_UI] == DownloadSettingsKeys.DIALOG_UI_COMPACT
     }
     val footerButtonModifier = if (compact) Modifier.height(36.dp) else Modifier
     val footerButtonPadding = if (compact) PaddingValues(horizontal = 12.dp, vertical = 0.dp) else ButtonDefaults.TextButtonContentPadding
-    val footerTextSize = if (compact) 13.sp else androidx.compose.ui.unit.TextUnit.Unspecified
+    val footerTextSize = if (compact) 13.sp else TextUnit.Unspecified
 
     fun pickCustomFolder() {
         onLaunchFolderPicker { uri ->
@@ -255,6 +258,10 @@ fun DownloadRequestDialog(
     fun playVideo() {
         onPlay?.invoke(if (extension.isNotBlank()) "$filename.$extension" else filename)
     }
+    val canPlayWithLucky = canPlay && onPlayWithLucky != null
+    fun playWithLucky() {
+        onPlayWithLucky?.invoke(filename)
+    }
 
     fun toggleSchedule() {
         scheduleEnabled = !scheduleEnabled
@@ -271,7 +278,6 @@ fun DownloadRequestDialog(
 
     ClintDialog(
         title = stringResource(R.string.download_dialog_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         compact = compact,
         footer = {
@@ -313,6 +319,7 @@ fun DownloadRequestDialog(
                 filenameFocusRequester = filenameFocusRequester,
                 fileSizeText = fileSizeText,
                 canPlay = canPlay, onPlay = { playVideo() },
+                onPlayWithLucky = if (canPlayWithLucky) ({ playWithLucky() }) else null,
                 locationMode = locationMode, onLocationModeSelected = { selectLocationMode(it) },
                 customUri = customUri, onPickFolder = { pickCustomFolder() }, onSelectFolder = { customUri = it },
                 showStorageInfo = showStorageInfo, storageInfoText = storageInfoText,
@@ -330,8 +337,7 @@ fun DownloadRequestDialog(
                 speedUnitLabel = speedUnitLabel, kbLabel = kbLabel, mbLabel = mbLabel, onSpeedUnitChange = { speedUnitLabel = it },
                 showSchedule = showSchedule,
                 scheduleEnabled = scheduleEnabled, onScheduleToggle = { toggleSchedule() },
-                scheduledMillis = scheduledMillis, onScheduledMillisChange = { scheduledMillis = it },
-                hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation
+                scheduledMillis = scheduledMillis, onScheduledMillisChange = { scheduledMillis = it }
             )
         } else {
             Column(Modifier.padding(horizontal = 14.dp, vertical = 2.dp)) {
@@ -351,7 +357,7 @@ fun DownloadRequestDialog(
                     SettingsSection(colors.dialogSectionBackground, bottomSpacing = 8.dp) {
                         Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                androidx.compose.material.icons.Icons.Filled.Link,
+                                Icons.Filled.Link,
                                 contentDescription = stringResource(R.string.download_dialog_link_clip_label),
                                 tint = colors.iconTint,
                                 modifier = Modifier.size(18.dp).clickable { onCopyLink() }.padding(2.dp)
@@ -381,6 +387,7 @@ fun DownloadRequestDialog(
                             }
                             Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(fileSizeText, color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                if (canPlayWithLucky) DownloadLuckyButton(compact = false, onClick = { playWithLucky() })
                                 if (canPlay) DownloadPlayButton(compact = false, onClick = { playVideo() })
                             }
                         }
@@ -404,20 +411,18 @@ fun DownloadRequestDialog(
                                         color = colors.onSurface, fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp)
                                     )
                                 }
-                                Icon(androidx.compose.material.icons.Icons.Filled.ArrowDownward, contentDescription = null, tint = colors.iconTint)
+                                Icon(Icons.Filled.ArrowDownward, contentDescription = null, tint = colors.iconTint)
                             }
-                            DropdownMenu(
-                                expanded = locationMenuOpen, onDismissRequest = { locationMenuOpen = false },
-                                modifier = Modifier.width(with(density) { locationAnchorWidthPx.toDp() }),
-                                shape = PopupShape, containerColor = colors.popupBackground, border = BorderStroke(1.dp, colors.popupStroke)
+                            ClintDropdownMenu(
+                                expanded = locationMenuOpen,
+                                onDismissRequest = { locationMenuOpen = false },
+                                modifier = Modifier.width(with(density) { locationAnchorWidthPx.toDp() })
                             ) {
-                                DropdownMenuItem(text = { Text(stringResource(R.string.download_location_option_default), color = colors.onSurface) }, onClick = {
-                                    locationMode = DownloadSettingsKeys.MODE_DEFAULT; locationMenuOpen = false
-                                })
-                                DropdownMenuItem(text = { Text(stringResource(R.string.download_location_option_custom), color = colors.onSurface) }, onClick = {
+                                ClintDropdownTextItem(stringResource(R.string.download_location_option_default)) { locationMode = DownloadSettingsKeys.MODE_DEFAULT; locationMenuOpen = false }
+                                ClintDropdownTextItem(stringResource(R.string.download_location_option_custom)) {
                                     locationMenuOpen = false
                                     selectLocationMode(DownloadSettingsKeys.MODE_CUSTOM)
-                                })
+                                }
                             }
                         }
                         if (locationMode == DownloadSettingsKeys.MODE_CUSTOM) {
@@ -543,15 +548,15 @@ fun DownloadRequestDialog(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(speedUnitLabel, color = colors.onSurface, fontSize = 14.sp)
-                                        Icon(androidx.compose.material.icons.Icons.Filled.ArrowDownward, contentDescription = null, tint = colors.iconTint, modifier = Modifier.padding(start = 2.dp))
+                                        Icon(Icons.Filled.ArrowDownward, contentDescription = null, tint = colors.iconTint, modifier = Modifier.padding(start = 2.dp))
                                     }
-                                    DropdownMenu(
-                                        expanded = speedUnitMenuOpen, onDismissRequest = { speedUnitMenuOpen = false },
-                                        shape = PopupShape, containerColor = colors.popupBackground, border = BorderStroke(1.dp, colors.popupStroke),
+                                    ClintDropdownMenu(
+                                        expanded = speedUnitMenuOpen,
+                                        onDismissRequest = { speedUnitMenuOpen = false },
                                         modifier = Modifier.width(120.dp)
                                     ) {
-                                        DropdownMenuItem(text = { Text(kbLabel, color = colors.onSurface) }, onClick = { speedUnitLabel = kbLabel; speedUnitMenuOpen = false })
-                                        DropdownMenuItem(text = { Text(mbLabel, color = colors.onSurface) }, onClick = { speedUnitLabel = mbLabel; speedUnitMenuOpen = false })
+                                        ClintDropdownTextItem(kbLabel) { speedUnitLabel = kbLabel; speedUnitMenuOpen = false }
+                                        ClintDropdownTextItem(mbLabel) { speedUnitLabel = mbLabel; speedUnitMenuOpen = false }
                                     }
                                 }
                             }
@@ -570,9 +575,7 @@ fun DownloadRequestDialog(
                                 if (scheduleEnabled) {
                                     ClintScheduleDateTimeRows(
                                         scheduledMillis = scheduledMillis,
-                                        onScheduledMillisChange = { scheduledMillis = it },
-                                        hideStatusBar = hideStatusBar,
-                                        hideSystemNavigation = hideSystemNavigation
+                                        onScheduledMillisChange = { scheduledMillis = it }
                                     )
                                 }
                             }
@@ -583,7 +586,7 @@ fun DownloadRequestDialog(
         }
     }
 
-    ConfirmDialogHost(blockingError, hideStatusBar, hideSystemNavigation) { blockingError = null }
+    ConfirmDialogHost(blockingError) { blockingError = null }
 }
 
 @Composable
@@ -595,7 +598,7 @@ internal fun DownloadPlayButton(compact: Boolean, onClick: () -> Unit) {
         contentPadding = PaddingValues(horizontal = if (compact) 8.dp else 12.dp, vertical = 0.dp)
     ) {
         Icon(
-            androidx.compose.material.icons.Icons.Filled.PlayArrow,
+            Icons.Filled.PlayArrow,
             contentDescription = null,
             tint = colors.primary,
             modifier = Modifier.size(if (compact) 16.dp else 20.dp)
@@ -604,8 +607,21 @@ internal fun DownloadPlayButton(compact: Boolean, onClick: () -> Unit) {
             stringResource(R.string.action_play),
             color = colors.primary,
             fontWeight = FontWeight.Medium,
-            fontSize = if (compact) 13.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
+            fontSize = if (compact) 13.sp else TextUnit.Unspecified,
             modifier = Modifier.padding(start = 4.dp)
+        )
+    }
+}
+
+@Composable
+internal fun DownloadLuckyButton(compact: Boolean, onClick: () -> Unit) {
+    val colors = LocalClintColors.current
+    IconButton(onClick = onClick, modifier = Modifier.size(if (compact) 32.dp else 40.dp)) {
+        Icon(
+            luckyIcon(),
+            contentDescription = stringResource(R.string.lucky_play_with),
+            tint = colors.primary,
+            modifier = Modifier.size(if (compact) 18.dp else 22.dp)
         )
     }
 }
@@ -623,7 +639,7 @@ private fun probeDownload(url: String, userAgent: String, initialFilename: Strin
     var contentType: String? = null
     var contentDisposition: String? = null
     try {
-        val request = okhttp3.Request.Builder().url(url).head().header("User-Agent", userAgent).build()
+        val request = Request.Builder().url(url).head().header("User-Agent", userAgent).build()
         ClintDownloadManager.httpClient.newCall(request).execute().use { response ->
             if (response.isSuccessful) {
                 size = response.header("Content-Length")?.toLongOrNull() ?: -1L
@@ -640,7 +656,7 @@ private fun probeDownload(url: String, userAgent: String, initialFilename: Strin
     )
     if (size > 0L && !DownloadFilenameResolver.needsSniffing(filename)) return DownloadProbeResult(size, filename)
     try {
-        val request = okhttp3.Request.Builder().url(url).get()
+        val request = Request.Builder().url(url).get()
             .header("User-Agent", userAgent)
             .header("Range", "bytes=0-${DownloadFilenameResolver.SNIFF_BYTES - 1}")
             .build()

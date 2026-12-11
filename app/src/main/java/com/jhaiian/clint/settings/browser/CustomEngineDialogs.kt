@@ -1,8 +1,8 @@
 package com.jhaiian.clint.settings.browser
 
-import androidx.compose.foundation.layout.Arrangement
+import com.jhaiian.clint.ui.ClintDialogButton
+import com.jhaiian.clint.ui.ClintDialogFooter
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -13,7 +13,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,7 +33,7 @@ import com.jhaiian.clint.browser.isValidCustomSearchSuggestionsApiUrl
 import com.jhaiian.clint.browser.newCustomSearchEngineId
 import com.jhaiian.clint.settings.common.SettingsPickerOptionBottomSpacing
 import com.jhaiian.clint.settings.common.SettingsPickerOptionContentPadding
-import com.jhaiian.clint.setup.SelectableCard
+import com.jhaiian.clint.ui.SelectableCard
 import com.jhaiian.clint.ui.ClintDialog
 import com.jhaiian.clint.ui.ClintOutlinedTextField
 import com.jhaiian.clint.ui.ClintRadioButton
@@ -99,7 +98,6 @@ internal fun CustomEngineOptions(
 internal fun CustomEngineEditorDialog(
     initial: CustomSearchEngine?,
     forSuggestions: Boolean,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onSave: (CustomSearchEngine) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -122,34 +120,27 @@ internal fun CustomEngineEditorDialog(
         title = stringResource(
             if (forSuggestions) R.string.custom_search_suggestions_api_dialog_title else R.string.custom_search_engine_dialog_title
         ),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(
-                    onClick = {
-                        val trimmedName = name.trim()
-                        val trimmedUrl = url.trim()
-                        val validUrl = if (forSuggestions) isValidCustomSearchSuggestionsApiUrl(trimmedUrl) else isValidCustomSearchEngineUrl(trimmedUrl)
-                        nameError = if (trimmedName.isBlank()) requiredMessage else null
-                        urlError = if (!validUrl) urlErrorMessage else null
-                        if (nameError == null && urlError == null) {
-                            onSave(
-                                CustomSearchEngine(
-                                    id = initial?.id ?: newCustomSearchEngineId(),
-                                    name = trimmedName,
-                                    searchUrl = if (forSuggestions) initial?.searchUrl.orEmpty() else trimmedUrl,
-                                    suggestUrl = if (forSuggestions) trimmedUrl else initial?.suggestUrl.orEmpty(),
-                                    description = description.trim()
-                                )
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+                ClintDialogButton(stringResource(R.string.action_save)) {
+                    val trimmedName = name.trim()
+                    val trimmedUrl = url.trim()
+                    val validUrl = if (forSuggestions) isValidCustomSearchSuggestionsApiUrl(trimmedUrl) else isValidCustomSearchEngineUrl(trimmedUrl)
+                    nameError = if (trimmedName.isBlank()) requiredMessage else null
+                    urlError = if (!validUrl) urlErrorMessage else null
+                    if (nameError == null && urlError == null) {
+                        onSave(
+                            CustomSearchEngine(
+                                id = initial?.id ?: newCustomSearchEngineId(),
+                                name = trimmedName,
+                                searchUrl = if (forSuggestions) initial?.searchUrl.orEmpty() else trimmedUrl,
+                                suggestUrl = if (forSuggestions) trimmedUrl else initial?.suggestUrl.orEmpty(),
+                                description = description.trim()
                             )
-                        }
+                        )
                     }
-                ) {
-                    Text(stringResource(R.string.action_save), color = colors.primary, fontWeight = FontWeight.Medium)
                 }
             }
         }

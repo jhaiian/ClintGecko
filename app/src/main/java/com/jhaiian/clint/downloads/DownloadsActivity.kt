@@ -39,6 +39,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import android.app.Activity
+import android.content.Context
+import com.jhaiian.clint.browser.webview.ClintGecko
+import com.jhaiian.clint.lucky.LuckyHandoff
+import com.jhaiian.clint.profiles.ActiveProfile
+import com.jhaiian.clint.settings.SettingsActivity
+import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
+import com.jhaiian.clint.ui.listscreen.ConfirmDialogHost
+import com.jhaiian.clint.util.get
+import com.jhaiian.clint.util.copyToClipboard
+import com.jhaiian.clint.browser.refreshlink.RefreshLinkTarget
 
 open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity, ConfirmDialogHostActivity {
 
@@ -48,14 +59,14 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
 
     override val snackbarHostState = SnackbarHostState()
 
-    override var confirmDialogConfig: com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig?
+    override var confirmDialogConfig: ConfirmDialogConfig?
         get() = uiState.confirmDialogConfig
         set(value) { uiState.confirmDialogConfig = value }
 
     companion object {
         const val EXTRA_OPEN_ID = "open_download_id"
 
-        fun open(context: android.content.Context) {
+        fun open(context: Context) {
             context.startActivity(
                 Intent(context, DownloadsActivity::class.java).apply {
                     addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -73,7 +84,7 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
     internal val manualFolderPickerLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        if (result.resultCode == android.app.Activity.RESULT_OK) {
+        if (result.resultCode == Activity.RESULT_OK) {
             val uri = result.data?.data ?: return@registerForActivityResult
             manualFolderPickerCallback?.invoke(uri)
         }
@@ -108,7 +119,7 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
     }
 
     private fun submitManualDownload(submission: ManualDownloadSubmission, onDismiss: () -> Unit, onRename: () -> Unit) {
-        val ua = submission.userAgent.ifBlank { com.jhaiian.clint.browser.webview.ClintGecko.defaultUserAgent() }
+        val ua = submission.userAgent.ifBlank { ClintGecko.defaultUserAgent() }
         performManualDownload(
             submission = submission,
             userAgent = ua,
@@ -152,18 +163,13 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
         handleOpenIntent(intent)
         handleDownloaderIntent(intent)
 
-        val theme = prefs.getString("app_theme", "system") ?: "system"
-        val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
-        val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
-
         if (isDownloadReceiver) {
             setContent {
-                ClintComposeTheme(theme = theme) {
+                ClintComposeTheme {
                     Box {
                         if (uiState.manualDownloadDialogOpen) {
                             androidx.compose.runtime.key(uiState.manualDownloadPrefillUrl, uiState.manualDownloadSession) {
                                 DownloadManualDialog(
-                                    hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                                     prefillUrl = uiState.manualDownloadPrefillUrl,
                                     session = uiState.manualDownloadSession,
                                     onDismiss = { finish() },
@@ -171,9 +177,9 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
                                 )
                             }
                         }
-                        com.jhaiian.clint.ui.listscreen.ConfirmDialogHost(uiState.confirmDialogConfig, hideStatusBar, hideSystemNavigation) { uiState.confirmDialogConfig = null }
+                        ConfirmDialogHost(uiState.confirmDialogConfig) { uiState.confirmDialogConfig = null }
                         uiState.conflictDialogRequest?.let { req ->
-                            DownloadConflictDialog(req, hideStatusBar, hideSystemNavigation) { uiState.conflictDialogRequest = null }
+                            DownloadConflictDialog(req) { uiState.conflictDialogRequest = null }
                         }
                         overlayContent?.invoke()
                     }
@@ -183,14 +189,14 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
         }
 
         setContent {
-            ClintComposeTheme(theme = theme) {
+            ClintComposeTheme {
                 val maxContentWidth = rememberMaxContentWidth(this)
                 val everyItem by ClintDownloadManager.downloadsFlow.collectAsState()
-                val activeProfileId = remember { com.jhaiian.clint.profiles.ActiveProfile.id(this@DownloadsActivity) }
+                val activeProfileId = remember { ActiveProfile.id(this@DownloadsActivity) }
                 val allItems = remember(everyItem) { everyItem.filter { it.isIncognito || it.profileId == activeProfileId } }
 
                 LaunchedEffect(allItems) {
-                    val keepScreenOnEnabled = prefs.getBoolean(DownloadSettingsKeys.PREF_KEEP_SCREEN_ON, DownloadSettingsKeys.DEFAULT_KEEP_SCREEN_ON)
+                    val keepScreenOnEnabled = prefs[DownloadSettingsKeys.KEEP_SCREEN_ON]
                     val hasPendingDownloads = allItems.any { it.status in DownloadStatus.NOT_FINISHED }
                     if (keepScreenOnEnabled && hasPendingDownloads) {
                         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -214,12 +220,11 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
                         allItems = allItems,
                         tick = tick,
                         maxContentWidth = maxContentWidth,
-                        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                         onExit = { finish() },
                         onOpenItem = { item -> handleOpenItem(item) },
                         onDownloadSettingsClick = {
-                            startActivity(Intent(this@DownloadsActivity, com.jhaiian.clint.settings.SettingsActivity::class.java)
-                                .putExtra(com.jhaiian.clint.settings.SettingsActivity.EXTRA_OPEN_FRAGMENT, "download_settings"))
+                            startActivity(Intent(this@DownloadsActivity, SettingsActivity::class.java)
+                                .putExtra(SettingsActivity.EXTRA_OPEN_FRAGMENT, "download_settings"))
                         },
                         onPause = { id -> ClintDownloadManager.pauseByUser(this@DownloadsActivity, id) },
                         onResume = { id -> ClintDownloadManager.resume(this@DownloadsActivity, id) },
@@ -238,21 +243,22 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
                             onCopyLink = { item -> copyDownloadLink(item) },
                             onCopyFilename = { item -> copyFileName(item) },
                             onCopyPath = { item -> copyFilePath(item) },
-                            onProperties = { item -> uiState.propertiesItem = item }
+                            onProperties = { item -> uiState.propertiesItem = item },
+                            onPlayWithLucky = { item -> playWithLucky(item) }
                         ),
                         onAddClick = { uiState.manualDownloadDialogOpen = true },
                         onDeleteSelectedClick = { items -> uiState.deleteConfirmItems = items },
                         onDeleteConfirmed = { items, deleteFromStorage -> executeDelete(items, deleteFromStorage) },
                         onMultiRedownload = { items -> multiRedownload(items); uiState.exitSelectionMode() },
-                        onMultiCopyLink = { items -> multiCopyToClipboard(items.joinToString("\n") { it.url }, getString(R.string.download_menu_link_copied)) },
-                        onMultiCopyFilename = { items -> multiCopyToClipboard(items.joinToString("\n") { it.filename }, getString(R.string.download_menu_filename_copied)) },
-                        onMultiCopyPath = { items -> multiCopyToClipboard(items.joinToString("\n") { pathFor(it) }, getString(R.string.download_menu_path_copied)) },
+                        onMultiCopyLink = { items -> copyToClipboard("", items.joinToString("\n") { it.url }, getString(R.string.download_menu_link_copied)) },
+                        onMultiCopyFilename = { items -> copyToClipboard("", items.joinToString("\n") { it.filename }, getString(R.string.download_menu_filename_copied)) },
+                        onMultiCopyPath = { items -> copyToClipboard("", items.joinToString("\n") { pathFor(it) }, getString(R.string.download_menu_path_copied)) },
                         onSubmitManualDownload = { submission, onDismiss, onRename -> submitManualDownload(submission, onDismiss, onRename) }
                     )
                     }
-                    com.jhaiian.clint.ui.listscreen.ConfirmDialogHost(uiState.confirmDialogConfig, hideStatusBar, hideSystemNavigation) { uiState.confirmDialogConfig = null }
+                    ConfirmDialogHost(uiState.confirmDialogConfig) { uiState.confirmDialogConfig = null }
                     uiState.conflictDialogRequest?.let { req ->
-                        DownloadConflictDialog(req, hideStatusBar, hideSystemNavigation) { uiState.conflictDialogRequest = null }
+                        DownloadConflictDialog(req) { uiState.conflictDialogRequest = null }
                     }
                     overlayContent?.invoke()
                     ClintSnackbarHost(hostState = snackbarHostState)
@@ -343,7 +349,7 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
     }
 
     private fun handleApkOpen(item: DownloadItem) {
-        uiState.confirmDialogConfig = com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig(
+        uiState.confirmDialogConfig = ConfirmDialogConfig(
             title = getString(R.string.install_apk_dialog_title),
             message = getString(R.string.install_apk_dialog_message, item.filename),
             positiveLabel = getString(R.string.install_apk_dialog_confirm),
@@ -356,7 +362,7 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
     }
 
     private fun showInstallPermissionDialog(item: DownloadItem) {
-        uiState.confirmDialogConfig = com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig(
+        uiState.confirmDialogConfig = ConfirmDialogConfig(
             title = getString(R.string.install_apk_permission_title),
             message = getString(R.string.install_apk_permission_message),
             positiveLabel = getString(R.string.action_open_settings),
@@ -386,7 +392,7 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
     }
 
     private fun multiRedownload(items: List<DownloadItem>) {
-        uiState.confirmDialogConfig = com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig(
+        uiState.confirmDialogConfig = ConfirmDialogConfig(
             title = getString(R.string.redownload_multi_confirm_title, items.size),
             message = getString(R.string.redownload_multi_confirm_message),
             positiveLabel = getString(R.string.redownload_confirm_action),
@@ -400,14 +406,6 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
             },
             negativeLabel = getString(R.string.action_cancel)
         )
-    }
-
-    private fun multiCopyToClipboard(text: String, toastMessage: String) {
-        val clipboard = getSystemService(android.content.ClipboardManager::class.java)
-        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("", text))
-        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
-            Toast.makeText(this, toastMessage, Toast.LENGTH_SHORT).show()
-        }
     }
 
     private fun shareFile(item: DownloadItem) {
@@ -428,66 +426,11 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
     }
 
     private fun openFolder(item: DownloadItem) {
-        when {
-            item.file != null -> {
-                val parent = item.file.parentFile ?: return
-                val standardDownloads = android.os.Environment
-                    .getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
-                val isStandardDownloads = try {
-                    parent.canonicalPath == standardDownloads.canonicalPath
-                } catch (_: Exception) { false }
-
-                if (isStandardDownloads) {
-                    try {
-                        startActivity(Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS))
-                        return
-                    } catch (_: Exception) {}
-                }
-
-                val externalRoot = android.os.Environment.getExternalStorageDirectory().absolutePath
-                val relative = parent.absolutePath.removePrefix(externalRoot).trimStart('/')
-                val docUri = Uri.parse(
-                    "content://com.android.externalstorage.documents/document/primary:" +
-                        Uri.encode(relative, "/")
-                )
-                try {
-                    startActivity(Intent(Intent.ACTION_VIEW).apply {
-                        setDataAndType(docUri, "vnd.android.document/directory")
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    })
-                } catch (_: Exception) {
-                    try {
-                        startActivity(Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS))
-                    } catch (_: Exception) {
-                        showOpenFolderError(parent.absolutePath)
-                    }
-                }
-            }
-            item.contentUri != null -> {
-                val treeUri = Uri.parse(item.contentUri)
-                try {
-                    val docUri = android.provider.DocumentsContract.buildDocumentUriUsingTree(
-                        treeUri,
-                        android.provider.DocumentsContract.getTreeDocumentId(treeUri)
-                    )
-                    startActivity(Intent(Intent.ACTION_VIEW).apply {
-                        setDataAndType(docUri, "vnd.android.document/directory")
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    })
-                } catch (_: Exception) {
-                    try {
-                        startActivity(Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS))
-                    } catch (_: Exception) {
-                        showOpenFolderError(treeUri.path ?: treeUri.toString())
-                    }
-                }
-            }
-            else -> return
-        }
+        DownloadFolderOpener.open(this, item.file, item.contentUri)?.let(::showOpenFolderError)
     }
 
     private fun showOpenFolderError(path: String) {
-        uiState.confirmDialogConfig = com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig(
+        uiState.confirmDialogConfig = ConfirmDialogConfig(
             title = getString(R.string.open_folder_error_title),
             message = getString(R.string.open_folder_error_message, path),
             positiveLabel = getString(R.string.action_ok)
@@ -495,7 +438,7 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
     }
 
     private fun redownload(item: DownloadItem) {
-        uiState.confirmDialogConfig = com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig(
+        uiState.confirmDialogConfig = ConfirmDialogConfig(
             title = getString(R.string.redownload_confirm_title),
             message = getString(R.string.redownload_confirm_message),
             positiveLabel = getString(R.string.redownload_confirm_action),
@@ -509,19 +452,11 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
     }
 
     private fun copyDownloadLink(item: DownloadItem) {
-        val clipboard = getSystemService(android.content.ClipboardManager::class.java)
-        clipboard.setPrimaryClip(android.content.ClipData.newPlainText(getString(R.string.download_dialog_link_clip_label), item.mega?.link?.takeIf { it.isNotBlank() } ?: item.url))
-        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
-            Toast.makeText(this, getString(R.string.download_menu_link_copied), Toast.LENGTH_SHORT).show()
-        }
+        copyToClipboard(getString(R.string.download_dialog_link_clip_label), item.mega?.link?.takeIf { it.isNotBlank() } ?: item.url, getString(R.string.download_menu_link_copied))
     }
 
     private fun copyFileName(item: DownloadItem) {
-        val clipboard = getSystemService(android.content.ClipboardManager::class.java)
-        clipboard.setPrimaryClip(android.content.ClipData.newPlainText(getString(R.string.download_menu_copy_filename), item.filename))
-        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
-            Toast.makeText(this, getString(R.string.download_menu_filename_copied), Toast.LENGTH_SHORT).show()
-        }
+        copyToClipboard(getString(R.string.download_menu_copy_filename), item.filename, getString(R.string.download_menu_filename_copied))
     }
 
     private fun copyFilePath(item: DownloadItem) {
@@ -541,11 +476,7 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
             }
             else -> return
         }
-        val clipboard = getSystemService(android.content.ClipboardManager::class.java)
-        clipboard.setPrimaryClip(android.content.ClipData.newPlainText(getString(R.string.download_menu_copy_path), path))
-        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
-            Toast.makeText(this, getString(R.string.download_menu_path_copied), Toast.LENGTH_SHORT).show()
-        }
+        copyToClipboard(getString(R.string.download_menu_copy_path), path, getString(R.string.download_menu_path_copied))
     }
 
     private fun openFile(item: DownloadItem) {
@@ -564,16 +495,19 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
         } catch (_: Exception) {}
     }
 
+    private fun playWithLucky(item: DownloadItem) {
+        val ext = item.filename.substringAfterLast('.').lowercase()
+        val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
+        val uri = when {
+            item.file != null -> runCatching { FileProvider.getUriForFile(this, "$packageName.fileprovider", item.file) }.getOrNull()
+            item.contentUri != null -> Uri.parse(item.contentUri)
+            else -> null
+        } ?: return
+        LuckyHandoff.playFile(this, uri, item.filename.substringBeforeLast('.'), mime)
+    }
+
     private fun openBrowserForRefreshLink(item: DownloadItem) {
-        val intent = Intent(this, com.jhaiian.clint.browser.MainActivity::class.java).apply {
-            putExtra(com.jhaiian.clint.browser.MainActivity.EXTRA_REFRESH_LINK_MODE, true)
-            putExtra(com.jhaiian.clint.browser.MainActivity.EXTRA_REFRESH_LINK_DOWNLOAD_ID, item.id)
-            putExtra(com.jhaiian.clint.browser.MainActivity.EXTRA_REFRESH_LINK_FILENAME, item.filename)
-            putExtra(com.jhaiian.clint.browser.MainActivity.EXTRA_REFRESH_LINK_ORIGINAL_URL, item.url)
-            putExtra(com.jhaiian.clint.browser.MainActivity.EXTRA_REFRESH_LINK_ORIGINAL_REFERER, item.referer)
-            putExtra(com.jhaiian.clint.browser.MainActivity.EXTRA_REFRESH_LINK_PAGE_URL, item.pageUrl.ifBlank { item.streamPageUrl })
-        }
-        startActivity(intent)
+        startActivity(RefreshLinkTarget.of(item).intent(this))
     }
 
 }

@@ -1,28 +1,22 @@
 package com.jhaiian.clint.downloads
 
-import android.app.NotificationManager
 import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
-import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
 import com.jhaiian.clint.downloads.mega.MegaApi
-import com.jhaiian.clint.downloads.mega.MegaCtrDecryptor
 import com.jhaiian.clint.downloads.mega.MegaErrors
 import com.jhaiian.clint.downloads.mega.MegaException
 import com.jhaiian.clint.downloads.mega.MegaPaths
-import com.jhaiian.clint.downloads.mega.MegaRanges
 import com.jhaiian.clint.util.formatFileSize
-import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
+import com.jhaiian.clint.util.ignoreErrors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
@@ -39,10 +33,8 @@ import java.io.SequenceInputStream
 import java.net.Socket
 import java.nio.ByteBuffer
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicLong
-import java.util.concurrent.atomic.AtomicReference
+import java.io.ByteArrayInputStream
+import java.io.InputStream
 
 internal object DownloadWorker {
 
@@ -54,12 +46,8 @@ internal object DownloadWorker {
     private const val SPEED_WINDOW_MS = 400L
     private const val COPY_BUFFER_BYTES = 256 * 1024
     private const val SAF_COPY_BUFFER_BYTES = 256 * 1024
-    private const val MAX_RETRY_DELAY_SEC = 600L
     private const val MAX_PARALLEL_RESTARTS = 2
     private const val NON_RESUMABLE_READ_TIMEOUT_SEC = 3600L
-    internal const val MEGA_QUOTA_HTTP_CODE = 509
-
-    internal enum class FailureKind { TRANSIENT, SERVER_REJECTED, DISK_FULL, NEEDS_USER_ACTION }
 
     private class SafAccessException(message: String) : IOException(message)
 
@@ -78,21 +66,13 @@ internal object DownloadWorker {
     }
 
     private fun extendReadTimeout(response: Response, socketHolder: SocketHolder) {
-        runCatching {
+        ignoreErrors {
             response.body.source().timeout().timeout(NON_RESUMABLE_READ_TIMEOUT_SEC, TimeUnit.SECONDS)
             if (response.protocol == Protocol.HTTP_1_1 || response.protocol == Protocol.HTTP_1_0) {
                 socketHolder.socket?.soTimeout = TimeUnit.SECONDS.toMillis(NON_RESUMABLE_READ_TIMEOUT_SEC).toInt()
             }
         }
     }
-
-    private fun finalizeElapsed(item: DownloadItem): DownloadItem =
-        if (item.activeStartedAt > 0L) {
-            item.copy(
-                activeElapsedMs = item.activeElapsedMs + (System.currentTimeMillis() - item.activeStartedAt),
-                activeStartedAt = 0L
-            )
-        } else item
 
     internal fun DownloadItem.resetRetriesIfProgressed(startBytes: Long): DownloadItem =
         if (retryAttempt > 0 && bytesDownloaded > startBytes) copy(retryAttempt = 0) else this
@@ -106,16 +86,16 @@ internal object DownloadWorker {
     internal fun isCompleteInSafTemp(context: Context, item: DownloadItem): Boolean =
         DownloadFileHelper.isSafCustomMode(context, item) && DownloadFileHelper.isInTempDir(context, item.file) && isCompleteOnDisk(context, item)
 
-    private suspend fun finishDownloaded(context: Context, downloaded: DownloadItem, safMode: Boolean) {
+    private suspend fun finishDownloaded(context: Context, downloaded: DownloadItem, viaTemp: Boolean) {
         if (DownloadTarget.of(downloaded) is DownloadTarget.Document) {
             finishDocument(context, downloaded)
             return
         }
-        if (safMode) {
+        if (viaTemp) {
             moveTempToSaf(context, downloaded)
             return
         }
-        var item = finalizeElapsed(downloaded)
+        var item = downloaded
         val partFile = item.file?.takeIf { DownloadFileHelper.isPartFile(it) }
         if (partFile != null) {
             val promoted = withContext(Dispatchers.IO) { DownloadFileHelper.promotePartFile(partFile) }
@@ -125,15 +105,11 @@ internal object DownloadWorker {
                 DownloadLog.w(item.id, "FILE") { "Could not rename ${partFile.name}; keeping the finished file under its temporary name" }
             }
         }
-        item = item.copy(completedAt = System.currentTimeMillis(), status = DownloadStatus.COMPLETE)
-        ClintDownloadManager.persistDownload(item)
-        ClintDownloadManager.publish(item)
-        ClintDownloadManager.onDownloadCompleted(context, item)
-        ClintDownloadManager.tryDequeueNext(context)
+        DownloadLifecycle.complete(context, item)
     }
 
     private suspend fun finishDocument(context: Context, downloaded: DownloadItem) {
-        var item = finalizeElapsed(downloaded)
+        var item = downloaded
         val partUri = item.contentUri?.let(Uri::parse)
         if (partUri != null) {
             val desiredName = item.filename
@@ -145,17 +121,13 @@ internal object DownloadWorker {
                 DownloadLog.w(item.id, "FILE") { "Could not rename the finished file in the chosen folder; it keeps its temporary name" }
             }
         }
-        item = item.copy(completedAt = System.currentTimeMillis(), status = DownloadStatus.COMPLETE, copyProgress = 100)
-        ClintDownloadManager.persistDownload(item)
-        ClintDownloadManager.publish(item)
-        ClintDownloadManager.onDownloadCompleted(context, item)
-        ClintDownloadManager.tryDequeueNext(context)
+        DownloadLifecycle.complete(context, item.copy(copyProgress = 100))
     }
 
     private suspend fun restartFromScratch(context: Context, item: DownloadItem) {
         withContext(Dispatchers.IO) { DownloadTarget.of(item)?.delete(context) }
         ClintDownloadManager.requestNextAttempt(
-            finalizeElapsed(item).copy(
+            item.withClockStopped().copy(
                 bytesDownloaded = 0L, file = null, contentUri = null, resumable = false, partMap = "", completedPartsMask = 0L,
                 partOffsets = "", partProgress = emptyList(), etag = null, lastModified = null, speedBytesPerSec = 0L
             )
@@ -169,42 +141,22 @@ internal object DownloadWorker {
         return totalBytes <= 0L || total == totalBytes
     }
 
-    internal fun httpFailureKind(code: Int): FailureKind = when (code) {
-        408, 425, 429 -> FailureKind.TRANSIENT
-        in 400..499 -> FailureKind.SERVER_REJECTED
-        else -> FailureKind.TRANSIENT
-    }
-
     private fun safFailureKind(e: Throwable): FailureKind = when {
         e is SafAccessException || e is SecurityException -> FailureKind.NEEDS_USER_ACTION
-        isDiskFull(e.message.orEmpty()) -> FailureKind.DISK_FULL
-        else -> FailureKind.TRANSIENT
-    }
-
-    private fun backoffSeconds(baseSeconds: Long, attempt: Int): Long {
-        val base = baseSeconds.coerceAtLeast(1L)
-        val exponential = base shl (attempt - 1).coerceIn(0, 16)
-        val capped = maxOf(base, minOf(MAX_RETRY_DELAY_SEC, exponential))
-        return capped + kotlin.random.Random.nextLong(0L, capped / 5L + 1L)
+        else -> DownloadRetryPolicy.kindOfMessage(e.message.orEmpty())
     }
 
     suspend fun run(context: Context, initialItem: DownloadItem) {
         var item = initialItem
 
         if (item.unmeteredOnly && !DownloadNetworkMonitor.isNetworkUnmetered(context)) {
-            DownloadNetworkMonitor.unmeteredPausedIds.add(item.id)
-            item = item.copy(status = DownloadStatus.PAUSED, waitingForUnmetered = true, speedBytesPerSec = 0L)
-            ClintDownloadManager.persistDownload(item)
-            ClintDownloadManager.publish(item)
-            context.getSystemService(NotificationManager::class.java).cancel(item.id)
-            DownloadNotificationHelper.showWaitingUnmeteredNotification(context, item)
+            DownloadLifecycle.park(context, item.copy(status = DownloadStatus.PAUSED, wait = DownloadWait.UNMETERED, speedBytesPerSec = 0L))
             return
         }
 
-        val directCustomDir = DownloadFileHelper.resolveDirectCustomDir(context, item)
-
-        val safMode = DownloadFileHelper.isSafCustomMode(context, item) &&
-            (directCustomDir == null || DownloadFileHelper.isInTempDir(context, item.file))
+        val placement = DownloadPlacement.of(context, item)
+        val safMode = placement.viaTemp
+        val source = DownloadSource.of(item)
         val speedLimiter = ClintDownloadManager.activeSpeedLimiters.getOrPut(item.id) {
             SpeedLimiter(item.speedLimitBytesPerSec)
         }
@@ -281,11 +233,8 @@ internal object DownloadWorker {
             ClintDownloadManager.publish(item)
             DownloadNotificationHelper.showProgressNotification(context, item)
 
-            val megaRangeRequest = item.mega != null && isResumingFile && item.totalBytes > item.bytesDownloaded
-            val requestUrl = if (megaRangeRequest) MegaRanges.url(item.url, item.bytesDownloaded, item.totalBytes - 1) else item.url
             val socketHolder = SocketHolder()
             val request = Request.Builder()
-                .url(requestUrl)
                 .tag(ClintDownloadManager.CallTag::class.java, ClintDownloadManager.CallTag(item.id))
                 .tag(SocketHolder::class.java, socketHolder)
                 .header("User-Agent", item.userAgent)
@@ -295,17 +244,22 @@ internal object DownloadWorker {
                 .apply {
                     if (item.referer.isNotEmpty()) header("Referer", item.referer)
                     if (item.cookies.isNotEmpty()) header("Cookie", item.cookies)
-                    if (isResumingFile && item.mega == null) {
-                        header("Range", "bytes=${item.bytesDownloaded}-")
-                        (item.etag?.takeIf { it.isNotBlank() && !it.startsWith("W/") }
-                            ?: item.lastModified?.takeIf { it.isNotBlank() && item.restarts == 0 })?.let { header("If-Range", it) }
+                    if (isResumingFile) {
+                        source.applyRange(this, item.url, item.bytesDownloaded, null, item.totalBytes)
+                        if (source.supportsValidators) {
+                            (item.etag?.takeIf { it.isNotBlank() && !it.startsWith("W/") }
+                                ?: item.lastModified?.takeIf { it.isNotBlank() && item.restarts == 0 })?.let { header("If-Range", it) }
+                        }
+                    } else {
+                        url(item.url)
                     }
                 }
                 .build()
+            val requestUrl = request.url.toString()
 
             if (ClintDownloadManager.isRemoved(item.id)) throw CancellationException("removed")
 
-            DownloadLog.i(item.id, "HTTP") { "GET $requestUrl" + if (isResumingFile && !megaRangeRequest) " \u00B7 Range bytes=${item.bytesDownloaded}-" else "" }
+            DownloadLog.i(item.id, "HTTP") { "GET $requestUrl" + (request.header("Range")?.let { " \u00B7 Range $it" } ?: "") }
             val requestStartedAt = System.currentTimeMillis()
             val call = singleConnectionClient.newCall(request)
             val response = withContext(DownloadDispatchers.network) {
@@ -325,9 +279,9 @@ internal object DownloadWorker {
                 throw CancellationException("removed")
             }
 
-            if (ClintDownloadManager.pauseRequested.remove(item.id)) {
+            if (DownloadLifecycle.isStopping(item.id)) {
                 response.close()
-                handlePauseTransition(context, item)
+                DownloadLifecycle.settleStopped(context, item)
                 return
             }
 
@@ -349,18 +303,11 @@ internal object DownloadWorker {
                 }
                 DownloadLog.e(item.id, "HTTP") { "Server refused the request with ${response.code} ${response.message}" }
                 response.close()
-                if (item.mega != null && response.code == MEGA_QUOTA_HTTP_CODE) {
-                    fail(context, item, context.getString(R.string.mega_error_quota), kind = FailureKind.TRANSIENT)
-                    return
-                }
-                fail(context, item, "Server error ${response.code}", kind = httpFailureKind(response.code))
+                DownloadLifecycle.fail(context, item, source.limitFailure(context, response.code) ?: source.failure(response.code))
                 return
             }
 
-            val serverAcceptedRange = if (megaRangeRequest) {
-                response.code == 200 &&
-                    response.header("Content-Length")?.toLongOrNull().let { it == null || it == item.totalBytes - item.bytesDownloaded }
-            } else response.code == 206
+            val serverAcceptedRange = isResumingFile && source.acceptedResume(response, item.bytesDownloaded, item.totalBytes)
 
             if (isResumingFile && serverAcceptedRange &&
                 !contentRangeMatches(response.header("Content-Range"), item.bytesDownloaded, item.totalBytes)
@@ -384,12 +331,12 @@ internal object DownloadWorker {
                     runInterruptible { DownloadFilenameResolver.readHead(rawStream) }
                 }
                 peekedBytes = head
-                if (looksLikeErrorPage || (item.mega == null && DownloadFilenameResolver.looksLikePlaceholder(item.filename, contentType, head))) {
+                if (looksLikeErrorPage || (!source.keepsFilename && DownloadFilenameResolver.looksLikePlaceholder(item.filename, contentType, head))) {
                     DownloadLog.e(item.id, "RESUME") {
                         "Server ignored the range request and returned ${contentType ?: "an unknown type"} instead of the file; the link has probably expired. The downloaded part is kept"
                     }
                     response.close()
-                    fail(context, item, context.getString(R.string.download_error_link_expired))
+                    DownloadLifecycle.fail(context, item, context.getString(R.string.download_error_link_expired))
                     return
                 }
                 DownloadLog.w(item.id, "RESUME") { "Server ignored the range request (HTTP ${response.code}); restarting from the beginning" }
@@ -407,7 +354,7 @@ internal object DownloadWorker {
             } else {
                 val beforeProbe = item
                 item = item.copy(
-                    resumable = item.mega != null || response.header("Accept-Ranges") == "bytes",
+                    resumable = source.alwaysResumable || response.header("Accept-Ranges") == "bytes",
                     totalBytes = response.header("Content-Length")?.toLongOrNull() ?: -1L,
                     bytesDownloaded = 0L,
                     etag = response.header("ETag"),
@@ -424,7 +371,7 @@ internal object DownloadWorker {
                 }
                 peekedBytes = peeked
 
-                if (beforeProbe.totalBytes > 0L && beforeProbe.mega == null &&
+                if (beforeProbe.totalBytes > 0L && !source.keepsFilename &&
                     DownloadFilenameResolver.looksLikePlaceholder(beforeProbe.filename, response.header("Content-Type"), peeked)
                 ) {
                     DownloadLog.e(item.id, "HTTP") {
@@ -432,11 +379,11 @@ internal object DownloadWorker {
                             "${response.header("Content-Type") ?: "an unknown type"} instead; the link has probably expired"
                     }
                     response.close()
-                    fail(context, beforeProbe, context.getString(R.string.download_error_link_expired))
+                    DownloadLifecycle.fail(context, beforeProbe, context.getString(R.string.download_error_link_expired))
                     return
                 }
 
-                val finalFilename = if (item.mega != null) item.filename else DownloadFilenameResolver.refine(
+                val finalFilename = if (source.keepsFilename) item.filename else DownloadFilenameResolver.refine(
                     item.filename,
                     response.header("Content-Type"),
                     peeked
@@ -452,17 +399,12 @@ internal object DownloadWorker {
                             is DownloadTarget.Document -> initialItem.filename
                         }
                     } else {
-                        if (existing != null) runCatching { existing.delete(context) }
+                        if (existing != null) ignoreErrors { existing.delete(context) }
                         val document = if (safMode) SafDirectWriter.createPart(context, planned, finalFilename) else null
                         if (document != null) {
                             DownloadTarget.Document(document.uri) to document.finalName
                         } else {
-                            val rawDestDir = directCustomDir
-                                ?: if (safMode) DownloadFileHelper.tempDownloadDir(context) else DownloadFileHelper.resolveDownloadDir()
-                            val destDir = if (safMode) rawDestDir else MegaPaths.localDir(DownloadCategories.resolveDir(planned.categorizeEnabled, rawDestDir, finalFilename), planned)
-                            destDir.mkdirs()
-                            val file = if (safMode) DownloadFileHelper.uniqueFile(destDir, finalFilename)
-                            else DownloadFileHelper.uniquePartFile(destDir, finalFilename)
+                            val file = placement.reserve(finalFilename)
                             DownloadTarget.Local(file) to DownloadFileHelper.finalNameOf(file)
                         }
                     }
@@ -481,7 +423,7 @@ internal object DownloadWorker {
                     if (free >= 0L && free < item.totalBytes + SPACE_MARGIN_BYTES) {
                         DownloadLog.e(item.id, "STORAGE") { "Not enough space: needs ${DownloadLog.formatBytes(item.totalBytes)}, ${DownloadLog.formatBytes(free)} free" }
                         response.close()
-                        fail(
+                        DownloadLifecycle.fail(
                             context, item,
                             context.getString(R.string.download_error_not_enough_space, formatFileSize(item.totalBytes), formatFileSize(free)),
                             scheduleRetry = false
@@ -492,8 +434,8 @@ internal object DownloadWorker {
                     if (allocated == null) return
                     item = allocated
 
-                    if (ClintDownloadManager.pauseRequested.remove(item.id)) {
-                        handlePauseTransition(context, item)
+                    if (DownloadLifecycle.isStopping(item.id)) {
+                        DownloadLifecycle.settleStopped(context, item)
                         return
                     }
 
@@ -513,7 +455,7 @@ internal object DownloadWorker {
             val inputStream = if (effectiveResume) {
                 rawStream
             } else {
-                SequenceInputStream(java.io.ByteArrayInputStream(peekedBytes ?: ByteArray(0)), rawStream)
+                SequenceInputStream(ByteArrayInputStream(peekedBytes ?: ByteArray(0)), rawStream)
             }
 
             if (!item.resumable) extendReadTimeout(response, socketHolder)
@@ -530,17 +472,17 @@ internal object DownloadWorker {
                 }
             }
 
-            val copyResult = copyToFile(context, item, call, inputStream, outputTarget, writeStartPos, speedLimiter) { transferredBytes = it }
+            val copyResult = copyToFile(context, item, call, inputStream, outputTarget, writeStartPos, TransferMeter(item.id, speedLimiter), source.cipher()) { transferredBytes = it }
             item = copyResult.item
 
             if (!copyResult.completed) {
-                handlePauseTransition(context, item)
+                DownloadLifecycle.settleStopped(context, item)
                 return
             }
 
             if (item.totalBytes > 0L && item.bytesDownloaded != item.totalBytes) {
                 DownloadLog.e(item.id, "VERIFY") { "Size check failed: received ${item.bytesDownloaded} of ${item.totalBytes} bytes" }
-                fail(
+                DownloadLifecycle.fail(
                     context, item.resetRetriesIfProgressed(initialItem.bytesDownloaded),
                     context.getString(R.string.download_error_size_mismatch, formatFileSize(item.bytesDownloaded), formatFileSize(item.totalBytes))
                 )
@@ -568,7 +510,7 @@ internal object DownloadWorker {
             }
         } catch (e: MegaException) {
             DownloadLog.e(item.id, "MEGA") { "MEGA refused the link request (code ${e.code})" }
-            fail(
+            DownloadLifecycle.fail(
                 context, item, MegaErrors.message(context, e),
                 kind = if (e.isPermanent) FailureKind.NEEDS_USER_ACTION else FailureKind.TRANSIENT
             )
@@ -581,40 +523,11 @@ internal object DownloadWorker {
         return item.copy(url = info.downloadUrl)
     }
 
-    private suspend fun handlePauseTransition(context: Context, item: DownloadItem) {
-        if (ClintDownloadManager.stoppedStatusFor(item.id) == DownloadStatus.QUEUED) {
-            val queued = finalizeElapsed(item).copy(status = DownloadStatus.QUEUED, speedBytesPerSec = 0L)
-            ClintDownloadManager.persistDownload(queued)
-            ClintDownloadManager.publish(queued)
-            DownloadNotificationHelper.showQueuedNotification(context, queued)
-            ClintDownloadManager.tryDequeueNext(context)
-            return
-        }
-        var paused = finalizeElapsed(item)
-        val waitingForSchedule = paused.id in DownloadScheduleMonitor.scheduleWaitingIds
-        val waitingForUnmetered = !waitingForSchedule && paused.id in DownloadNetworkMonitor.unmeteredPausedIds
-        paused = paused.copy(
-            status = DownloadStatus.PAUSED, speedBytesPerSec = 0L,
-            waitingForSchedule = waitingForSchedule, waitingForUnmetered = waitingForUnmetered
-        )
-        ClintDownloadManager.persistDownload(paused)
-        ClintDownloadManager.publish(paused)
-        context.getSystemService(NotificationManager::class.java).cancel(paused.id)
-        if (waitingForSchedule) {
-            DownloadNotificationHelper.showWaitingScheduleNotification(context, paused)
-        } else if (waitingForUnmetered) {
-            DownloadNotificationHelper.showWaitingUnmeteredNotification(context, paused)
-        } else {
-            DownloadNotificationHelper.showPausedNotification(context, paused)
-        }
-        ClintDownloadManager.tryDequeueNext(context)
-    }
-
     private suspend fun handleAttemptFailure(context: Context, item: DownloadItem, e: Throwable) {
         val cancelled = e is CancellationException || !currentCoroutineContext().isActive
-        if (!cancelled && item.status != DownloadStatus.PAUSED && ClintDownloadManager.pauseRequested.remove(item.id)) {
+        if (!cancelled && item.status != DownloadStatus.PAUSED && DownloadLifecycle.isStopping(item.id)) {
             DownloadLog.i(item.id, "USER") { "Connection closed for pause" }
-            handlePauseTransition(context, item)
+            DownloadLifecycle.settleStopped(context, item)
             return
         }
         if (cancelled) {
@@ -629,7 +542,7 @@ internal object DownloadWorker {
                         withContext(Dispatchers.IO) { DownloadTarget.of(item)?.delete(context) }
                     }
                 } else {
-                    fail(context, item, e.message ?: context.getString(R.string.download_error_unknown))
+                    DownloadLifecycle.fail(context, item, e.message ?: context.getString(R.string.download_error_unknown))
                 }
             }
         }
@@ -646,73 +559,60 @@ internal object DownloadWorker {
         context: Context,
         item: DownloadItem,
         call: Call,
-        inputStream: java.io.InputStream,
+        inputStream: InputStream,
         target: DownloadTarget,
         writeStartPos: Long,
-        speedLimiter: SpeedLimiter,
+        meter: TransferMeter,
+        cipher: ChunkCipher?,
         onProgress: (Long) -> Unit
     ): CopyResult {
         val id = item.id
         var downloaded = item.bytesDownloaded
-        var speed = item.speedBytesPerSec
+        val sampler = SpeedSampler(SPEED_WINDOW_MS, downloaded, item.speedBytesPerSec)
         var reachedEof = false
         var lastPublishAt = 0L
-        var lastSpeedBytes = downloaded
-        var lastSpeedTime = System.currentTimeMillis()
         var lastCheckpointTime = System.currentTimeMillis()
 
-        fun snapshot(): DownloadItem = item.copy(bytesDownloaded = downloaded, speedBytesPerSec = speed)
+        fun snapshot(): DownloadItem = item.copy(bytesDownloaded = downloaded, speedBytesPerSec = sampler.speed)
 
         coroutineScope {
             val pauseWatcher = launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
                 try {
-                    while (!ClintDownloadManager.pauseRequested.contains(id)) delay(MONITOR_TICK_MS)
+                    while (!DownloadLifecycle.isStopping(id)) delay(MONITOR_TICK_MS)
                 } finally {
                     call.cancel()
-                    runCatching { inputStream.close() }
+                    ignoreErrors { inputStream.close() }
                 }
             }
             try {
                 withContext(DownloadDispatchers.network) {
                     runInterruptible {
                         target.openChannel(context).use { channel ->
-                            val decryptor = item.mega?.let { MegaCtrDecryptor(it) }
                             var position = writeStartPos
                             inputStream.use { input ->
                                 val reader = BatchedReader(input, ByteArray(COPY_BUFFER_BYTES))
                                 while (true) {
                                     if (ClintDownloadManager.isRemoved(id)) throw CancellationException("removed")
-                                    if (ClintDownloadManager.pauseRequested.contains(id)) break
-                                    val batch = minOf(
-                                        speedLimiter.batchBytes(COPY_BUFFER_BYTES),
-                                        ClintDownloadManager.globalSpeedLimiter.batchBytes(COPY_BUFFER_BYTES)
-                                    )
+                                    if (DownloadLifecycle.isStopping(id)) break
                                     val read = try {
-                                        reader.fill(batch)
+                                        reader.fill(meter.batch(COPY_BUFFER_BYTES))
                                     } catch (e: IOException) {
                                         if (ClintDownloadManager.isRemoved(id)) throw CancellationException("removed")
-                                        if (ClintDownloadManager.pauseRequested.contains(id)) break else throw e
+                                        if (DownloadLifecycle.isStopping(id)) break else throw e
                                     }
                                     if (read == -1) {
-                                        if (ClintDownloadManager.pauseRequested.contains(id)) break
+                                        if (DownloadLifecycle.isStopping(id)) break
                                         reachedEof = true
                                         break
                                     }
-                                    decryptor?.process(position, reader.buffer, 0, read)
+                                    cipher?.process(position, reader.buffer, 0, read)
                                     val chunk = ByteBuffer.wrap(reader.buffer, 0, read)
                                     while (chunk.hasRemaining()) position += channel.write(chunk, position)
                                     downloaded += read
                                     onProgress(downloaded)
-                                    ClintDownloadManager.noteActivity(id)
-                                    speedLimiter.acquire(read)
-                                    ClintDownloadManager.globalSpeedLimiter.acquire(read)
+                                    meter.record(read)
                                     val now = System.currentTimeMillis()
-                                    val elapsed = now - lastSpeedTime
-                                    if (elapsed >= SPEED_WINDOW_MS) {
-                                        speed = (downloaded - lastSpeedBytes) * 1000L / elapsed
-                                        lastSpeedBytes = downloaded
-                                        lastSpeedTime = now
-                                    }
+                                    sampler.sample(downloaded, now)
                                     if (now - lastPublishAt >= PUBLISH_INTERVAL_MS) {
                                         lastPublishAt = now
                                         val current = snapshot()
@@ -721,7 +621,7 @@ internal object DownloadWorker {
                                     }
                                     if (now - lastCheckpointTime >= PROGRESS_CHECKPOINT_INTERVAL_MS) {
                                         lastCheckpointTime = now
-                                        runCatching { channel.force(false) }
+                                        ignoreErrors { channel.force(false) }
                                         ClintDownloadManager.checkpointProgress(
                                             id, downloaded, 0L, "", generation = item.generation
                                         )
@@ -744,12 +644,7 @@ internal object DownloadWorker {
         val tempFile = item.file
 
         if (treeUri == null || tempFile == null) {
-            item = finalizeElapsed(item)
-            item = item.copy(completedAt = System.currentTimeMillis(), status = DownloadStatus.COMPLETE)
-            ClintDownloadManager.persistDownload(item)
-            ClintDownloadManager.publish(item)
-            ClintDownloadManager.onDownloadCompleted(context, item)
-            ClintDownloadManager.tryDequeueNext(context)
+            DownloadLifecycle.complete(context, item)
             return
         }
 
@@ -813,20 +708,15 @@ internal object DownloadWorker {
             DownloadNotificationHelper.showDeletingTempNotification(context, item)
             withContext(Dispatchers.IO) { tempFile.delete() }
 
-            item = finalizeElapsed(item)
-            item = item.copy(completedAt = System.currentTimeMillis(), status = DownloadStatus.COMPLETE)
-            ClintDownloadManager.persistDownload(item)
-            ClintDownloadManager.publish(item)
-            ClintDownloadManager.onDownloadCompleted(context, item)
-            ClintDownloadManager.tryDequeueNext(context)
+            DownloadLifecycle.complete(context, item)
         } catch (e: Throwable) {
             if (copied) {
-                runCatching { tempFile.delete() }
+                ignoreErrors { tempFile.delete() }
             } else {
-                createdDoc?.let { doc -> runCatching { doc.delete() } }
+                createdDoc?.let { doc -> ignoreErrors { doc.delete() } }
             }
             if (e is CancellationException) {
-                if (ClintDownloadManager.isRemoved(initialItem.id)) runCatching { tempFile.delete() }
+                if (ClintDownloadManager.isRemoved(initialItem.id)) ignoreErrors { tempFile.delete() }
                 throw e
             }
             if (item.status != DownloadStatus.PAUSED) {
@@ -834,7 +724,7 @@ internal object DownloadWorker {
                     "Copying to the chosen folder failed (${e.javaClass.simpleName}: ${e.message})" +
                         if (copied) "" else "; the downloaded file is kept so only the copy is retried"
                 }
-                fail(
+                DownloadLifecycle.fail(
                     context, item, e.message ?: context.getString(R.string.download_error_unknown),
                     kind = if (copied) null else safFailureKind(e)
                 )
@@ -848,7 +738,7 @@ internal object DownloadWorker {
         ClintDownloadManager.publish(item)
         DownloadNotificationHelper.showAllocationNotification(context, item)
 
-        if (item.id in ClintDownloadManager.removedIds) {
+        if (ClintDownloadManager.isRemoved(item.id)) {
             withContext(Dispatchers.IO) { target.delete(context) }
             ClintDownloadManager.persistDownload(item)
             ClintDownloadManager.publish(item)
@@ -867,7 +757,7 @@ internal object DownloadWorker {
         } catch (e: Throwable) {
             if (e is CancellationException) throw e
             withContext(Dispatchers.IO) { target.delete(context) }
-            fail(context, item, e.message ?: context.getString(R.string.download_error_unknown), scheduleRetry = false)
+            DownloadLifecycle.fail(context, item, e.message ?: context.getString(R.string.download_error_unknown), scheduleRetry = false)
             null
         }
     }
@@ -890,10 +780,9 @@ internal object DownloadWorker {
         }
         when (outcome) {
             is ParallelOutcome.Completed -> finishDownloaded(context, outcome.item, safMode)
-            is ParallelOutcome.Paused -> handlePauseTransition(context, outcome.item)
+            is ParallelOutcome.Paused -> DownloadLifecycle.settleStopped(context, outcome.item)
             is ParallelOutcome.FallbackSingle -> {
-                var item = outcome.item.copy(parallelRateLimited = true, speedBytesPerSec = 0L)
-                item = finalizeElapsed(item)
+                val item = outcome.item.copy(parallelRateLimited = true, speedBytesPerSec = 0L).withClockStopped()
                 ClintDownloadManager.persistDownload(item)
                 ClintDownloadManager.publish(item)
                 if (outcome.waitMs > 0L) delay(outcome.waitMs)
@@ -909,7 +798,7 @@ internal object DownloadWorker {
                     }
                 }
                 withContext(Dispatchers.IO) { target.delete(context) }
-                val item = finalizeElapsed(outcome.item).copy(
+                val item = outcome.item.withClockStopped().copy(
                     bytesDownloaded = 0L, partMap = "", completedPartsMask = 0L, partOffsets = "",
                     partProgress = emptyList(), etag = null, lastModified = null, speedBytesPerSec = 0L,
                     restarts = restarts, parallelRateLimited = outcome.item.parallelRateLimited || singleConnection
@@ -918,131 +807,11 @@ internal object DownloadWorker {
                 ClintDownloadManager.publish(item)
                 ClintDownloadManager.requestNextAttempt(item)
             }
-            is ParallelOutcome.Failed -> fail(
+            is ParallelOutcome.Failed -> DownloadLifecycle.fail(
                 context,
-                finalizeElapsed(outcome.item).resetRetriesIfProgressed(initialItem.bytesDownloaded),
-                outcome.message
+                outcome.item.withClockStopped().resetRetriesIfProgressed(initialItem.bytesDownloaded),
+                outcome.failure
             )
-        }
-    }
-
-    private fun isServerError(msg: String): Boolean {
-        val match = Regex("Server error (\\d+)").find(msg) ?: return false
-        val code = match.groupValues[1].toIntOrNull() ?: return false
-        return code in 400..499 && code != 429
-    }
-
-    private fun isDiskFull(msg: String): Boolean = msg.contains("No space left on device", ignoreCase = true)
-
-    private fun classify(msg: String): FailureKind = when {
-        isServerError(msg) -> FailureKind.SERVER_REJECTED
-        isDiskFull(msg) -> FailureKind.DISK_FULL
-        else -> FailureKind.TRANSIENT
-    }
-
-    suspend fun fail(
-        context: Context,
-        initialItem: DownloadItem,
-        msg: String,
-        scheduleRetry: Boolean = true,
-        kind: FailureKind? = null
-    ) {
-        currentCoroutineContext().ensureActive()
-        if (ClintDownloadManager.isStale(initialItem)) return
-        val ctx = ClintDownloadManager.appContext ?: context
-        var item = initialItem
-        val failureKind = kind ?: classify(msg).let {
-            if (it == FailureKind.SERVER_REJECTED && initialItem.mega != null) FailureKind.TRANSIENT else it
-        }
-
-        if (scheduleRetry &&
-            failureKind == FailureKind.TRANSIENT &&
-            item.generation != 0L &&
-            item.id !in ClintDownloadManager.removedIds &&
-            !DownloadNetworkMonitor.isNetworkAvailable(ctx)
-        ) {
-            DownloadLog.w(item.id, "NETWORK") { "No network after error \"$msg\"; waiting for a connection" }
-            item = finalizeElapsed(item)
-            item = item.copy(
-                status = DownloadStatus.PAUSED, waitingForNetwork = true, speedBytesPerSec = 0L,
-                retryAttempt = 0, retryDelaySec = 0, errorMessage = null
-            )
-            DownloadNetworkMonitor.networkWaitingIds.add(item.id)
-            context.getSystemService(NotificationManager::class.java).cancel(item.id)
-            DownloadNotificationHelper.showWaitingNetworkNotification(ctx, item)
-            ClintDownloadManager.persistDownload(item)
-            ClintDownloadManager.publish(item)
-            ClintDownloadManager.tryDequeueNext(ctx)
-            if (DownloadNetworkMonitor.isNetworkAvailable(ctx) && DownloadNetworkMonitor.networkWaitingIds.remove(item.id)) {
-                ClintDownloadManager.resume(ctx, item.id)
-            }
-            return
-        }
-
-        val prefs = PreferenceManager.getDefaultSharedPreferences(ctx)
-        val retryEnabled = ClintDownloadManager.withLiveSettings(item).retryEnabled
-        val retryUnrecoverable = prefs.getBoolean(
-            DownloadSettingsKeys.PREF_RETRY_UNRECOVERABLE, DownloadSettingsKeys.DEFAULT_RETRY_UNRECOVERABLE
-        )
-        val retryCount = prefs.getInt(
-            DownloadSettingsKeys.PREF_RETRY_COUNT, DownloadSettingsKeys.DEFAULT_RETRY_COUNT
-        )
-        val retryInterval = prefs.getInt(
-            DownloadSettingsKeys.PREF_RETRY_INTERVAL, DownloadSettingsKeys.DEFAULT_RETRY_INTERVAL
-        ).toLong()
-
-        val serverError = failureKind == FailureKind.SERVER_REJECTED
-        val diskFull = failureKind == FailureKind.DISK_FULL
-        val needsUserAction = failureKind == FailureKind.NEEDS_USER_ACTION
-        val displayMsg = if (diskFull) context.getString(R.string.download_error_disk_full) else msg
-        val canRetry = scheduleRetry &&
-            !needsUserAction &&
-            item.generation != 0L &&
-            retryEnabled &&
-            (retryUnrecoverable || (!serverError && !diskFull)) &&
-            item.id !in ClintDownloadManager.removedIds &&
-            (retryCount == 0 || item.retryAttempt < retryCount)
-        val delaySeconds = if (canRetry) backoffSeconds(retryInterval, item.retryAttempt + 1) else 0L
-
-        DownloadLog.i(item.id, "RETRY") {
-            "Error \"$msg\" \u00B7 ${failureKind.name.lowercase()} \u00B7 retry enabled $retryEnabled \u00B7 " +
-                "attempt ${item.retryAttempt + 1}/${if (retryCount == 0) "\u221E" else retryCount} \u00B7 " +
-                if (canRetry) "retrying in ${delaySeconds}s" else "giving up"
-        }
-        if (canRetry) {
-            item = item.copy(
-                retryAttempt = item.retryAttempt + 1,
-                status = DownloadStatus.RETRYING,
-                retryDelaySec = delaySeconds.toInt(),
-                lastErrorWasServerError = serverError,
-                errorMessage = displayMsg,
-                speedBytesPerSec = 0L
-            )
-            ClintDownloadManager.persistDownload(item)
-            ClintDownloadManager.publish(item)
-            if (item.retryAttempt == 1) {
-                DownloadNotificationHelper.showRetryingNotification(ctx, item)
-            }
-            delay(delaySeconds * 1000L)
-            if (item.id in ClintDownloadManager.removedIds || ClintDownloadManager.isStale(item)) {
-
-            } else if (ClintDownloadManager.pauseRequested.remove(item.id)) {
-                item = item.copy(retryDelaySec = 0)
-                handlePauseTransition(context, item)
-            } else {
-                item = ClintDownloadManager.withLiveSettings(item.copy(retryDelaySec = 0))
-                ClintDownloadManager.publish(item)
-                ClintDownloadManager.requestNextAttempt(item)
-            }
-        } else if (item.id !in ClintDownloadManager.removedIds) {
-            item = item.copy(
-                retryAttempt = 0, status = DownloadStatus.FAILED,
-                lastErrorWasServerError = serverError, errorMessage = displayMsg
-            )
-            ClintDownloadManager.persistDownload(item)
-            ClintDownloadManager.publish(item)
-            DownloadNotificationHelper.showFailedNotification(context, item)
-            ClintDownloadManager.tryDequeueNext(context)
         }
     }
 }

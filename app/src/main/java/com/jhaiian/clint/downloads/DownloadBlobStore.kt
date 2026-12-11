@@ -2,6 +2,7 @@ package com.jhaiian.clint.downloads
 
 import android.content.Context
 import android.util.Base64
+import com.jhaiian.clint.util.ignoreErrors
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
@@ -69,7 +70,7 @@ internal object DownloadBlobStore {
 
     fun sweep(context: Context, olderThan: Long) {
         File(context.cacheDir, DIR).listFiles()?.forEach { file ->
-            if (file.isFile && file.lastModified() < olderThan) runCatching { file.delete() }
+            if (file.isFile && file.lastModified() < olderThan) ignoreErrors { file.delete() }
         }
     }
 }

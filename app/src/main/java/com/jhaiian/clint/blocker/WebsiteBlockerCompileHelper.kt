@@ -1,9 +1,6 @@
 package com.jhaiian.clint.blocker
 
 import com.jhaiian.clint.R
-import com.jhaiian.clint.blocker.engine.WebsiteBlockerCompiler
-import com.jhaiian.clint.blocker.engine.WebsiteBlockerPaths
-import com.jhaiian.clint.blocker.engine.WebsiteBlockerWebIntegration
 import com.jhaiian.clint.ui.status.formatElapsedSeconds
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
 import com.jhaiian.clint.util.formatFileSize
@@ -41,31 +38,7 @@ internal fun WebsiteBlockerActivity.startCompile() {
     activeJob = activityScope.launch {
         uiState.bannerText = null
 
-        if (pending.isNotEmpty()) {
-            uiState.isDownloadRunning = true
-            for (category in pending) {
-                uiState.downloadProgress = WebsiteBlockerDownloadProgress(category.id, 0, 0)
-                val file = WebsiteBlockerPaths.categoryFile(this@startCompile, category.id)
-                val result = WebsiteBlockerDownloader.download(
-                    url = category.downloadUrl, destination = file,
-                    etag = category.etag, lastModified = category.lastModified
-                ) { bytesRead, contentLength ->
-                    uiState.downloadProgress = WebsiteBlockerDownloadProgress(category.id, bytesRead, contentLength)
-                }
-                if (result is WebsiteBlockerDownloader.Result.Success) {
-                    categoryDb.updateDownloadState(
-                        id = category.id, isDownloaded = true, downloadedAt = System.currentTimeMillis(),
-                        domainCount = countDomains(file), fileSizeBytes = file.length(),
-                        etag = result.etag, lastModified = result.lastModified
-                    )
-                } else if (result is WebsiteBlockerDownloader.Result.Failure) {
-                    uiState.bannerText = result.message
-                }
-            }
-            uiState.downloadProgress = null
-            uiState.isDownloadRunning = false
-            refreshCategoryDisplay()
-        }
+        if (pending.isNotEmpty()) downloadAll(pending, force = false)
 
         uiState.isCompileRunning = true
         val compileStartMs = System.currentTimeMillis()
@@ -86,14 +59,7 @@ internal fun WebsiteBlockerActivity.startCompile() {
         }
 
         try {
-            val effective = effectiveCategories()
-            val additionalHosts = if (com.jhaiian.clint.blocker.additional.AdditionalWebsitesState.isEnabled(this@startCompile))
-                additionalDb.getAll().map { it.host } else emptyList()
-            val result = WebsiteBlockerCompiler.compile(
-                context = this@startCompile,
-                categories = effective,
-                additionalWebsiteHosts = additionalHosts
-            ) { progress ->
+            val result = blocker.compile(uiState.pendingEnabledOverrides) { progress ->
                 uiState.compileProgress = uiState.compileProgress?.copy(
                     stageText = stageLabelFor(progress.currentLabel),
                     counterText = getString(R.string.shared_compile_progress_list, progress.itemsProcessed, progress.totalItems)
@@ -103,13 +69,8 @@ internal fun WebsiteBlockerActivity.startCompile() {
             uiState.compileProgress = null
 
             if (result.success) {
-                for ((id, enabled) in uiState.pendingEnabledOverrides) {
-                    categoryDb.updateEnabled(id, enabled)
-                }
                 uiState.pendingEnabledOverrides = emptyMap()
                 uiState.bannerText = null
-
-                WebsiteBlockerWebIntegration.onCompileComplete(this@startCompile)
                 reload()
 
                 val fmt = NumberFormat.getNumberInstance()

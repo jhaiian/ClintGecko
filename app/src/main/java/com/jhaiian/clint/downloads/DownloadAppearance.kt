@@ -88,7 +88,7 @@ data class DownloadAppearance(
     val notifSpeed: Boolean = true,
     val notifProgress: Boolean = true,
     val notifQuietComplete: Boolean = false,
-    val notifLiveUpdate: Boolean = true
+    val notifLiveUpdate: Boolean = false
 ) {
     companion object {
         fun read(prefs: SharedPreferences): DownloadAppearance {
@@ -115,7 +115,7 @@ data class DownloadAppearance(
                 notifSpeed = prefs.getBoolean(DownloadAppearanceKeys.NOTIF_SPEED, true),
                 notifProgress = prefs.getBoolean(DownloadAppearanceKeys.NOTIF_PROGRESS, true),
                 notifQuietComplete = prefs.getBoolean(DownloadAppearanceKeys.NOTIF_QUIET_COMPLETE, false),
-                notifLiveUpdate = prefs.getBoolean(DownloadAppearanceKeys.NOTIF_LIVE_UPDATE, true)
+                notifLiveUpdate = prefs.getBoolean(DownloadAppearanceKeys.NOTIF_LIVE_UPDATE, false)
             )
         }
 

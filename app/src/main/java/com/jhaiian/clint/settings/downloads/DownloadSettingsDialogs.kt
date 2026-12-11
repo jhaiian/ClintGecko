@@ -1,4 +1,8 @@
 package com.jhaiian.clint.settings.downloads
+import com.jhaiian.clint.ui.ClintDropdownTextItem
+import com.jhaiian.clint.ui.ClintDropdownMenu
+import com.jhaiian.clint.ui.ClintDialogButton
+import com.jhaiian.clint.ui.ClintDialogFooter
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.Warning
@@ -6,7 +10,6 @@ import androidx.core.graphics.drawable.toBitmap
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,12 +20,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import com.jhaiian.clint.ui.ClintOutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,15 +33,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
-import com.jhaiian.clint.setup.CheckSlot
-import com.jhaiian.clint.setup.SelectableCard
+import com.jhaiian.clint.ui.CheckSlot
+import com.jhaiian.clint.ui.SelectableCard
 import com.jhaiian.clint.settings.common.dialogSectionBackground
 import com.jhaiian.clint.settings.common.SettingsPickerOptionBottomSpacing
 import com.jhaiian.clint.settings.common.SettingsPickerOptionContentPadding
@@ -50,6 +49,20 @@ import com.jhaiian.clint.downloads.SPEED_LIMIT_UNIT_KB
 import com.jhaiian.clint.downloads.SPEED_LIMIT_UNIT_MB
 import com.jhaiian.clint.ui.ClintDialog
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import androidx.compose.foundation.Image
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
+import com.jhaiian.clint.downloads.DownloadManagerAppIds
+import com.jhaiian.clint.downloads.customDownloadManagerLabel
+import com.jhaiian.clint.downloads.isDownloadManagerAppInstalled
+import com.jhaiian.clint.downloads.queryExternalDownloadManagerApps
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val OptionContentPadding = SettingsPickerOptionContentPadding
 private val OptionBottomSpacing = SettingsPickerOptionBottomSpacing
@@ -57,12 +70,11 @@ private val OptionBottomSpacing = SettingsPickerOptionBottomSpacing
 @Composable
 fun DownloadDialogUiDialog(
     current: String,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
     val colors = LocalClintColors.current
-    ClintDialog(title = stringResource(R.string.download_dialog_ui_title), hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation, onDismiss = onDismiss) {
+    ClintDialog(title = stringResource(R.string.download_dialog_ui_title), onDismiss = onDismiss) {
         data class Option(val key: String, val titleRes: Int, val descRes: Int)
         listOf(
             Option(DownloadSettingsKeys.DIALOG_UI_STANDARD, R.string.download_dialog_ui_standard, R.string.download_dialog_ui_standard_desc),
@@ -86,12 +98,11 @@ fun DownloadDialogUiDialog(
 @Composable
 fun DuplicateHandlingDialog(
     current: String,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
     val colors = LocalClintColors.current
-    ClintDialog(title = stringResource(R.string.download_duplicate_handling_title), hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation, onDismiss = onDismiss) {
+    ClintDialog(title = stringResource(R.string.download_duplicate_handling_title), onDismiss = onDismiss) {
         data class Option(val key: String, val titleRes: Int, val descRes: Int)
         listOf(
             Option(DownloadSettingsKeys.DUPLICATE_ASK, R.string.download_duplicate_handling_ask, R.string.download_duplicate_handling_ask_desc),
@@ -122,12 +133,11 @@ internal fun duplicateHandlingLabelRes(value: String): Int = when (value) {
 @Composable
 fun MeasurementSystemDialog(
     current: Boolean,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onSelect: (decimal: Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
     val colors = LocalClintColors.current
-    ClintDialog(title = stringResource(R.string.measurement_system_dialog_title), hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation, onDismiss = onDismiss) {
+    ClintDialog(title = stringResource(R.string.measurement_system_dialog_title), onDismiss = onDismiss) {
         data class Option(val decimal: Boolean, val titleRes: Int, val descRes: Int)
         listOf(
             Option(false, R.string.measurement_system_binary, R.string.measurement_system_binary_desc),
@@ -152,18 +162,16 @@ fun MeasurementSystemDialog(
 fun DownloadManagerDialog(
     current: String,
     customPackage: String?,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onSelect: (appId: String) -> Unit,
     onSelectCustom: (packageName: String) -> Unit,
     onDismiss: () -> Unit
 ) {
     val colors = LocalClintColors.current
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     var pickingApp by remember { mutableStateOf(false) }
     if (pickingApp) {
         CustomDownloadManagerPickerDialog(
-            current = customPackage.takeIf { current == com.jhaiian.clint.downloads.DownloadManagerAppIds.CUSTOM },
-            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
+            current = customPackage.takeIf { current == DownloadManagerAppIds.CUSTOM },
             onSelect = onSelectCustom,
             onDismiss = { pickingApp = false }
         )
@@ -171,17 +179,17 @@ fun DownloadManagerDialog(
     }
     data class Option(val appId: String, val titleRes: Int)
     val options = listOf(
-        Option(com.jhaiian.clint.downloads.DownloadManagerAppIds.CLINT, R.string.download_manager_option_clint),
-        Option(com.jhaiian.clint.downloads.DownloadManagerAppIds.ONEDM, R.string.download_manager_option_1dm),
-        Option(com.jhaiian.clint.downloads.DownloadManagerAppIds.ONEDM_PLUS, R.string.download_manager_option_1dm_plus),
-        Option(com.jhaiian.clint.downloads.DownloadManagerAppIds.ONEDM_LITE, R.string.download_manager_option_1dm_lite),
-        Option(com.jhaiian.clint.downloads.DownloadManagerAppIds.ADM, R.string.download_manager_option_adm)
+        Option(DownloadManagerAppIds.CLINT, R.string.download_manager_option_clint),
+        Option(DownloadManagerAppIds.ONEDM, R.string.download_manager_option_1dm),
+        Option(DownloadManagerAppIds.ONEDM_PLUS, R.string.download_manager_option_1dm_plus),
+        Option(DownloadManagerAppIds.ONEDM_LITE, R.string.download_manager_option_1dm_lite),
+        Option(DownloadManagerAppIds.ADM, R.string.download_manager_option_adm)
     )
-    ClintDialog(title = stringResource(R.string.download_manager_dialog_title), hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation, onDismiss = onDismiss) {
+    ClintDialog(title = stringResource(R.string.download_manager_dialog_title), onDismiss = onDismiss) {
         SettingsSection(colors.dialogSectionBackground, bottomSpacing = 12.dp) {
             Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.Top) {
                 Icon(
-                    androidx.compose.material.icons.Icons.Filled.Warning, contentDescription = null, tint = colors.colorError,
+                    Icons.Filled.Warning, contentDescription = null, tint = colors.colorError,
                     modifier = Modifier.padding(top = 1.dp).size(20.dp)
                 )
                 Column(Modifier.padding(start = 10.dp)) {
@@ -197,7 +205,7 @@ fun DownloadManagerDialog(
             }
         }
         options.forEach { option ->
-            val installed = remember(option.appId) { com.jhaiian.clint.downloads.isDownloadManagerAppInstalled(context, option.appId) }
+            val installed = remember(option.appId) { isDownloadManagerAppInstalled(context, option.appId) }
             val selected = current == option.appId
             Card(
                 onClick = { if (installed) onSelect(option.appId) },
@@ -224,8 +232,8 @@ fun DownloadManagerDialog(
                 }
             }
         }
-        val customSelected = current == com.jhaiian.clint.downloads.DownloadManagerAppIds.CUSTOM
-        val customLabel = remember(customPackage) { customPackage?.let { com.jhaiian.clint.downloads.customDownloadManagerLabel(context, it) } }
+        val customSelected = current == DownloadManagerAppIds.CUSTOM
+        val customLabel = remember(customPackage) { customPackage?.let { customDownloadManagerLabel(context, it) } }
         val customSubtitle = when {
             customPackage == null -> stringResource(R.string.download_manager_custom_choose)
             customLabel == null -> stringResource(R.string.download_manager_not_installed)
@@ -255,21 +263,20 @@ fun DownloadManagerDialog(
     }
 }
 
-private class CustomDownloadManagerEntry(val packageName: String, val label: String, val icon: androidx.compose.ui.graphics.ImageBitmap?)
+private class CustomDownloadManagerEntry(val packageName: String, val label: String, val icon: ImageBitmap?)
 
 @Composable
 private fun CustomDownloadManagerPickerDialog(
     current: String?,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onSelect: (packageName: String) -> Unit,
     onDismiss: () -> Unit
 ) {
     val colors = LocalClintColors.current
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val iconSizePx = with(androidx.compose.ui.platform.LocalDensity.current) { 40.dp.roundToPx() }
-    val apps by androidx.compose.runtime.produceState<List<CustomDownloadManagerEntry>?>(initialValue = null) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            com.jhaiian.clint.downloads.queryExternalDownloadManagerApps(context).map { app ->
+    val context = LocalContext.current
+    val iconSizePx = with(LocalDensity.current) { 40.dp.roundToPx() }
+    val apps by produceState<List<CustomDownloadManagerEntry>?>(initialValue = null) {
+        value = withContext(Dispatchers.IO) {
+            queryExternalDownloadManagerApps(context).map { app ->
                 CustomDownloadManagerEntry(
                     packageName = app.packageName,
                     label = app.label,
@@ -280,11 +287,11 @@ private fun CustomDownloadManagerPickerDialog(
             }
         }
     }
-    ClintDialog(title = stringResource(R.string.download_manager_custom_picker_title), hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation, onDismiss = onDismiss) {
+    ClintDialog(title = stringResource(R.string.download_manager_custom_picker_title), onDismiss = onDismiss) {
         val list = apps
         when {
             list == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                androidx.compose.material3.CircularProgressIndicator(color = colors.primary, modifier = Modifier.size(28.dp))
+                CircularProgressIndicator(color = colors.primary, modifier = Modifier.size(28.dp))
             }
             list.isEmpty() -> Text(
                 stringResource(R.string.download_manager_custom_empty), color = colors.secondaryText, fontSize = 14.sp,
@@ -298,24 +305,24 @@ private fun CustomDownloadManagerPickerDialog(
                     contentPadding = OptionContentPadding, bottomSpacing = OptionBottomSpacing
                 ) {
                     if (app.icon != null) {
-                        androidx.compose.foundation.Image(
+                        Image(
                             bitmap = app.icon, contentDescription = null,
                             modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp))
                         )
                     } else {
                         Icon(
-                            androidx.compose.material.icons.Icons.Filled.Apps, contentDescription = null, tint = colors.iconTint,
+                            Icons.Filled.Apps, contentDescription = null, tint = colors.iconTint,
                             modifier = Modifier.size(36.dp)
                         )
                     }
                     Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
                         Text(
                             app.label, color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold,
-                            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            maxLines = 1, overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             app.packageName, color = colors.secondaryText, fontSize = 12.sp,
-                            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(top = 2.dp)
                         )
                     }
@@ -333,7 +340,6 @@ private fun NumberEntryDialog(
     hint: String,
     initialValue: Int,
     minValue: Int,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onConfirm: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -342,16 +348,11 @@ private fun NumberEntryDialog(
 
     ClintDialog(
         title = title,
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(onClick = { onConfirm(text.toIntOrNull()?.coerceAtLeast(minValue) ?: initialValue) }) {
-                    Text(stringResource(R.string.action_ok), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+                ClintDialogButton(stringResource(R.string.action_ok)) { onConfirm(text.toIntOrNull()?.coerceAtLeast(minValue) ?: initialValue) }
             }
         }
     ) {
@@ -374,28 +375,26 @@ private fun NumberEntryDialog(
 }
 
 @Composable
-fun RetryCountDialog(current: Int, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onConfirm: (Int) -> Unit, onDismiss: () -> Unit) {
+fun RetryCountDialog(current: Int, onConfirm: (Int) -> Unit, onDismiss: () -> Unit) {
     NumberEntryDialog(
         title = stringResource(R.string.download_retry_count_dialog_title),
         message = stringResource(R.string.download_retry_count_dialog_message),
         hint = stringResource(R.string.download_retry_count_dialog_hint),
         initialValue = current,
         minValue = 0,
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onConfirm = onConfirm,
         onDismiss = onDismiss
     )
 }
 
 @Composable
-fun RetryIntervalDialog(current: Int, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onConfirm: (Int) -> Unit, onDismiss: () -> Unit) {
+fun RetryIntervalDialog(current: Int, onConfirm: (Int) -> Unit, onDismiss: () -> Unit) {
     NumberEntryDialog(
         title = stringResource(R.string.download_retry_interval_dialog_title),
         message = stringResource(R.string.download_retry_interval_dialog_message),
         hint = stringResource(R.string.download_retry_interval_dialog_hint),
         initialValue = current,
         minValue = 1,
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onConfirm = onConfirm,
         onDismiss = onDismiss
     )
@@ -405,7 +404,6 @@ fun RetryIntervalDialog(current: Int, hideStatusBar: Boolean, hideSystemNavigati
 fun SpeedLimitDialog(
     currentAmount: Int,
     currentUnit: String,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onConfirm: (amount: Int, unit: String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -416,16 +414,11 @@ fun SpeedLimitDialog(
 
     ClintDialog(
         title = stringResource(R.string.download_speed_limit_dialog_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(onClick = { onConfirm(amountText.toIntOrNull()?.coerceAtLeast(0) ?: 0, unit) }) {
-                    Text(stringResource(R.string.action_ok), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+                ClintDialogButton(stringResource(R.string.action_ok)) { onConfirm(amountText.toIntOrNull()?.coerceAtLeast(0) ?: 0, unit) }
             }
         }
     ) {
@@ -455,24 +448,16 @@ fun SpeedLimitDialog(
                         ) {
                             Text(unitLabel, color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                             Icon(
-                                androidx.compose.material.icons.Icons.Filled.ArrowDownward, contentDescription = null,
+                                Icons.Filled.ArrowDownward, contentDescription = null,
                                 tint = colors.iconTint, modifier = Modifier.padding(start = 4.dp)
                             )
                         }
-                        DropdownMenu(
+                        ClintDropdownMenu(
                             expanded = unitMenuExpanded,
-                            onDismissRequest = { unitMenuExpanded = false },
-                            shape = RoundedCornerShape(16.dp),
-                            containerColor = colors.popupBackground
+                            onDismissRequest = { unitMenuExpanded = false }
                         ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.speed_limit_unit_kb)) },
-                                onClick = { unit = SPEED_LIMIT_UNIT_KB; unitMenuExpanded = false }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.speed_limit_unit_mb)) },
-                                onClick = { unit = SPEED_LIMIT_UNIT_MB; unitMenuExpanded = false }
-                            )
+                            ClintDropdownTextItem(stringResource(R.string.speed_limit_unit_kb)) { unit = SPEED_LIMIT_UNIT_KB; unitMenuExpanded = false }
+                            ClintDropdownTextItem(stringResource(R.string.speed_limit_unit_mb)) { unit = SPEED_LIMIT_UNIT_MB; unitMenuExpanded = false }
                         }
                     }
                 }

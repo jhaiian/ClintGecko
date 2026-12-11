@@ -1,5 +1,6 @@
 package com.jhaiian.clint.setup
 
+import com.jhaiian.clint.browser.toolbar.ToolbarPrefs
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
@@ -32,12 +33,6 @@ private val MenuChoices = listOf(
     LayoutChoice("popup", R.string.menu_style_popup, R.string.menu_style_popup_desc),
     LayoutChoice("bottom_sheet", R.string.menu_style_bottom_sheet, R.string.menu_style_bottom_sheet_desc)
 )
-
-internal fun fullScrollHideMode(position: String): String = when (position) {
-    "bottom" -> "navigation_bar"
-    "split" -> "both"
-    else -> "search_bar"
-}
 
 @Composable
 internal fun SetupLayoutPage(state: SetupUiState, metrics: PageMetrics, scrollState: ScrollState) {
@@ -77,7 +72,7 @@ internal fun SetupLayoutPage(state: SetupUiState, metrics: PageMetrics, scrollSt
                         if (state.addressBarPosition != choice.key) {
                             haptics.tick()
                             state.addressBarPosition = choice.key
-                            state.scrollHideMode = if (hideOnScroll) fullScrollHideMode(choice.key) else "off"
+                            state.scrollHideMode = if (hideOnScroll) ToolbarPrefs.fullScrollHideMode(choice.key) else "off"
                         }
                     },
                     modifier = Modifier.weight(1f)
@@ -125,7 +120,7 @@ internal fun SetupLayoutPage(state: SetupUiState, metrics: PageMetrics, scrollSt
             checked = hideOnScroll,
             onCheckedChange = { enabled ->
                 haptics.toggle(enabled)
-                state.scrollHideMode = if (enabled) fullScrollHideMode(state.addressBarPosition) else "off"
+                state.scrollHideMode = if (enabled) ToolbarPrefs.fullScrollHideMode(state.addressBarPosition) else "off"
             },
             modifier = Modifier.rise(6)
         )

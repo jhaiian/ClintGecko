@@ -24,7 +24,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,24 +50,25 @@ import com.jhaiian.clint.browser.delegates.reopenClosedTab
 import com.jhaiian.clint.ui.ClintDialogStatusBarEffect
 import com.jhaiian.clint.ui.ClintSheetWindowInsets
 import com.jhaiian.clint.ui.rememberClintFavicon
+import com.jhaiian.clint.ui.rememberClintSheetState
 import com.jhaiian.clint.ui.rememberMaxContentWidth
 import com.jhaiian.clint.ui.rememberSheetFlingConnection
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import android.content.res.Configuration
+import android.net.Uri
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun RecentlyClosedSheet(activity: MainActivity, onDismiss: () -> Unit, onReopened: () -> Unit) {
     val colors = LocalClintColors.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberClintSheetState()
     val flingBoundaryConnection = rememberSheetFlingConnection(sheetState)
-    val hideStatusBar = remember { PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("hide_status_bar", false) }
-    val hideSystemNavigation = remember { PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("hide_system_navigation", false) }
     var entries by remember { mutableStateOf<List<ClosedTab>?>(null) }
     val maxContentWidth = rememberMaxContentWidth(activity)
     val configuration = LocalConfiguration.current
-    val isPortrait = configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
+    val isPortrait = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
     val maxSheetHeight = if (isPortrait) {
         (configuration.screenHeightDp.dp * 0.8f).coerceAtLeast(320.dp)
     } else {
@@ -86,7 +86,7 @@ internal fun RecentlyClosedSheet(activity: MainActivity, onDismiss: () -> Unit, 
         containerColor = colors.popupBackground,
         dragHandle = { BottomSheetDefaults.DragHandle(color = colors.divider) }
     ) {
-        ClintDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
+        ClintDialogStatusBarEffect()
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier
@@ -153,7 +153,7 @@ private fun RecentlyClosedRow(entry: ClosedTab, onClick: () -> Unit, onRemove: (
     val colors = LocalClintColors.current
     val favicon = rememberClintFavicon(entry.url)
     val host = remember(entry.url) {
-        runCatching { android.net.Uri.parse(entry.url).host }.getOrNull()
+        runCatching { Uri.parse(entry.url).host }.getOrNull()
             ?.removePrefix("www.")
             ?.takeIf { it.isNotBlank() }
             ?: entry.url

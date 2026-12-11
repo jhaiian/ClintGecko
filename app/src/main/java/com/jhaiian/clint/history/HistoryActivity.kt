@@ -26,13 +26,17 @@ import com.jhaiian.clint.ui.theme.ClintComposeTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import android.content.SharedPreferences
+import com.jhaiian.clint.browser.searchEngineFor
+import com.jhaiian.clint.browser.searchQueryUrlFor
+import com.jhaiian.clint.privacy.DeleteBrowsingDataActivity
 
 class HistoryActivity : ClintActivity(), SnackbarHostActivity {
 
     override val snackbarHostState = SnackbarHostState()
 
     private lateinit var uiState: HistoryUiState
-    private lateinit var prefs: android.content.SharedPreferences
+    private lateinit var prefs: SharedPreferences
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,14 +52,11 @@ class HistoryActivity : ClintActivity(), SnackbarHostActivity {
 
         uiState = HistoryUiState()
         prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        val theme = prefs.getString("app_theme", "system") ?: "system"
-        val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
-        val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
 
         loadHistory()
 
         setContent {
-            ClintComposeTheme(theme = theme) {
+            ClintComposeTheme {
                 val maxContentWidth = rememberMaxContentWidth(this)
 
                 HistoryScreen(
@@ -67,13 +68,13 @@ class HistoryActivity : ClintActivity(), SnackbarHostActivity {
                     onDeleteSelectedClick = { showDeleteConfirm() },
                     onClearAllClick = { showClearAllConfirm() },
                     onDeleteBrowsingDataClick = {
-                        startActivity(Intent(this, com.jhaiian.clint.privacy.DeleteBrowsingDataActivity::class.java))
+                        startActivity(Intent(this, DeleteBrowsingDataActivity::class.java))
                     }
                 )
 
-                ConfirmDialogHost(uiState.deleteConfirm, hideStatusBar, hideSystemNavigation) { uiState.deleteConfirm = null }
-                ConfirmDialogHost(uiState.clearAllConfirm, hideStatusBar, hideSystemNavigation) { uiState.clearAllConfirm = null }
-                ParentalGateHost(uiState.parentalGate, hideStatusBar, hideSystemNavigation) { uiState.parentalGate = null }
+                ConfirmDialogHost(uiState.deleteConfirm) { uiState.deleteConfirm = null }
+                ConfirmDialogHost(uiState.clearAllConfirm) { uiState.clearAllConfirm = null }
+                ParentalGateHost(uiState.parentalGate) { uiState.parentalGate = null }
                 ClintSnackbarHost(hostState = snackbarHostState)
             }
         }
@@ -96,7 +97,7 @@ class HistoryActivity : ClintActivity(), SnackbarHostActivity {
         val url = if (item.query.startsWith("http")) {
             item.query
         } else {
-            com.jhaiian.clint.browser.searchQueryUrlFor(prefs, com.jhaiian.clint.browser.searchEngineFor(prefs), Uri.encode(item.query))
+            searchQueryUrlFor(prefs, searchEngineFor(prefs), Uri.encode(item.query))
         }
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
         intent.setPackage(packageName)

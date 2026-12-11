@@ -30,14 +30,12 @@ class ToolbarCustomizationActivity : ClintActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        val theme = prefs.getString("app_theme", "system") ?: "system"
-        val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
-        val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
         uiState = ToolbarCustomizationUiState(ToolbarCustomizationStore.read(prefs))
-        restartBaseline = restartSettings()
+        restartBaseline = savedInstanceState?.getBooleanArray(STATE_RESTART_BASELINE)
+            ?.let { Triple(it[0], it[1], it[2]) } ?: restartSettings()
 
         setContent {
-            ClintComposeTheme(theme = theme) {
+            ClintComposeTheme {
                 val maxContentWidth = rememberMaxContentWidth(this)
                 var confirm by remember { mutableStateOf<ConfirmDialogConfig?>(null) }
 
@@ -78,15 +76,20 @@ class ToolbarCustomizationActivity : ClintActivity() {
                         }
                     )
 
-                    ConfirmDialogHost(confirm, hideStatusBar, hideSystemNavigation) { confirm = null }
+                    ConfirmDialogHost(confirm) { confirm = null }
                 }
             }
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBooleanArray(STATE_RESTART_BASELINE, restartBaseline.toList().toBooleanArray())
+    }
+
     override fun onStop() {
         super.onStop()
-        if (restartSettings() != restartBaseline) restartApp()
+        if (!isChangingConfigurations && restartSettings() != restartBaseline) restartApp()
     }
 
     private fun restartApp() {
@@ -94,5 +97,9 @@ class ToolbarCustomizationActivity : ClintActivity() {
         val restartIntent = packageManager.getLaunchIntentForPackage(packageName) ?: return
         restartIntent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         startActivity(restartIntent)
+    }
+
+    private companion object {
+        const val STATE_RESTART_BASELINE = "restart_baseline"
     }
 }

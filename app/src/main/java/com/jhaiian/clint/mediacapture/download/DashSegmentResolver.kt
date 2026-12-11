@@ -5,6 +5,8 @@ import com.jhaiian.clint.downloads.ClintDownloadManager
 import java.net.URI
 import okhttp3.Request
 import org.xmlpull.v1.XmlPullParser
+import com.jhaiian.clint.downloads.ContentRangeInfo
+import java.io.StringReader
 
 object DashSegmentResolver {
 
@@ -110,7 +112,7 @@ object DashSegmentResolver {
         StreamRequestHeaders.apply(builder, url, referer, cookies, userAgent, extraHeaders)
         val totalBytes = try {
             ClintDownloadManager.httpClient.newCall(builder.build()).execute().use { resp ->
-                if (resp.code == 206) com.jhaiian.clint.downloads.ContentRangeInfo.parse(resp.header("Content-Range"))?.total else null
+                if (resp.code == 206) ContentRangeInfo.parse(resp.header("Content-Range"))?.total else null
             }
         } catch (_: Exception) {
             null
@@ -138,7 +140,7 @@ object DashSegmentResolver {
     ): ParsedDash? {
         val parser = Xml.newPullParser()
         parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
-        parser.setInput(java.io.StringReader(text))
+        parser.setInput(StringReader(text))
 
         var mpdBase = documentUrl
         var periodBase = documentUrl

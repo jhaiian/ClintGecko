@@ -5,6 +5,8 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import com.jhaiian.clint.profiles.ActiveProfile
+import com.jhaiian.clint.util.ignoreErrors
+import com.jhaiian.clint.widget.BookmarksWidgetUpdater
 import org.json.JSONArray
 import java.io.File
 
@@ -42,7 +44,7 @@ object BookmarkManager {
     private fun migrateLegacyPrefs(context: Context, writable: SQLiteDatabase) {
         val prefs = context.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE)
         val json = prefs.getString(LEGACY_KEY, null) ?: return
-        runCatching {
+        ignoreErrors {
             val array = JSONArray(json)
             for (i in 0 until array.length()) {
                 val obj = array.getJSONObject(i)
@@ -109,7 +111,7 @@ object BookmarkManager {
             put(BookmarkDatabase.COL_FOLDER_CREATED_AT, System.currentTimeMillis())
             put(BookmarkDatabase.COL_FOLDER_PROFILE_ID, pid(context))
         }
-        return db(context).writableDatabase.insert(BookmarkDatabase.FOLDER_TABLE, null, values)
+        return db(context).writableDatabase.insert(BookmarkDatabase.FOLDER_TABLE, null, values).also { BookmarksWidgetUpdater.refresh(context) }
     }
 
     fun renameFolder(context: Context, folderId: Long, name: String) {
@@ -118,6 +120,7 @@ object BookmarkManager {
             BookmarkDatabase.FOLDER_TABLE, values,
             "${BookmarkDatabase.COL_FOLDER_ID} = ?", arrayOf(folderId.toString())
         )
+        BookmarksWidgetUpdater.refresh(context)
     }
 
     fun moveFolder(context: Context, folderId: Long, targetParentId: Long?) {
@@ -129,6 +132,7 @@ object BookmarkManager {
             BookmarkDatabase.FOLDER_TABLE, values,
             "${BookmarkDatabase.COL_FOLDER_ID} = ?", arrayOf(folderId.toString())
         )
+        BookmarksWidgetUpdater.refresh(context)
     }
 
     fun deleteFolderRecursive(context: Context, folderId: Long) {
@@ -140,6 +144,7 @@ object BookmarkManager {
         } finally {
             writable.endTransaction()
         }
+        BookmarksWidgetUpdater.refresh(context)
     }
 
     private fun deleteFolderInternal(writable: SQLiteDatabase, folderId: Long) {
@@ -163,6 +168,7 @@ object BookmarkManager {
             BookmarkDatabase.TABLE, values,
             "${BookmarkDatabase.COL_URL} = ? AND $IN_PROFILE", arrayOf(url, pid(context))
         )
+        BookmarksWidgetUpdater.refresh(context)
     }
 
     fun add(context: Context, bookmark: Bookmark) {
@@ -178,6 +184,7 @@ object BookmarkManager {
         db(context).writableDatabase.insertWithOnConflict(
             BookmarkDatabase.TABLE, null, values, SQLiteDatabase.CONFLICT_IGNORE
         )
+        BookmarksWidgetUpdater.refresh(context)
     }
 
     fun remove(context: Context, url: String) {
@@ -186,6 +193,7 @@ object BookmarkManager {
             "${BookmarkDatabase.COL_URL} = ? AND $IN_PROFILE",
             arrayOf(url, pid(context))
         )
+        BookmarksWidgetUpdater.refresh(context)
     }
 
     fun updateLastVisit(context: Context, url: String) {
@@ -239,12 +247,14 @@ object BookmarkManager {
         db(context).writableDatabase.insertWithOnConflict(
             BookmarkDatabase.TABLE, null, values, SQLiteDatabase.CONFLICT_IGNORE
         )
+        BookmarksWidgetUpdater.refresh(context)
     }
 
     fun removeProfile(context: Context, profileId: String) {
         val writable = db(context).writableDatabase
         writable.delete(BookmarkDatabase.TABLE, IN_PROFILE, arrayOf(profileId))
         writable.delete(BookmarkDatabase.FOLDER_TABLE, "${BookmarkDatabase.COL_FOLDER_PROFILE_ID} = ?", arrayOf(profileId))
+        BookmarksWidgetUpdater.refresh(context)
     }
 
     fun checkpointAndGetDatabaseFile(context: Context): File {

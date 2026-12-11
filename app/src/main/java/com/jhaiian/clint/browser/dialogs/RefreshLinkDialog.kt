@@ -1,7 +1,8 @@
 package com.jhaiian.clint.browser.dialogs
 
+import com.jhaiian.clint.ui.ClintDialogButton
+import com.jhaiian.clint.ui.ClintDialogFooter
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,7 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
@@ -33,25 +32,20 @@ data class RefreshLinkDialogRequest(
 )
 
 @Composable
-internal fun RefreshLinkDialog(request: RefreshLinkDialogRequest, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
+internal fun RefreshLinkDialog(request: RefreshLinkDialogRequest, onDismiss: () -> Unit) {
     val colors = LocalClintColors.current
 
     var updateExisting by remember(request) { mutableStateOf(true) }
 
     ClintDialog(
         title = stringResource(R.string.refresh_link_dialog_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.action_close), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(onClick = {
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_close), onClick = onDismiss)
+                ClintDialogButton(stringResource(R.string.action_ok)) {
                     onDismiss()
                     if (updateExisting) request.onUpdateExisting() else request.onAddNew()
-                }) {
-                    Text(stringResource(R.string.action_ok), color = colors.primary, fontWeight = FontWeight.Medium)
                 }
             }
         }

@@ -3,15 +3,21 @@ package com.jhaiian.clint.mediacapture.download
 import android.content.Context
 import com.jhaiian.clint.downloads.ClintDownloadManager
 import com.jhaiian.clint.downloads.DownloadAutoTuner
-import com.jhaiian.clint.downloads.DownloadCategories
 import com.jhaiian.clint.downloads.DownloadFileHelper
 import com.jhaiian.clint.downloads.DownloadItem
+import com.jhaiian.clint.downloads.DownloadLifecycle
 import com.jhaiian.clint.downloads.DownloadLog
 import com.jhaiian.clint.downloads.DownloadNotificationHelper
+import com.jhaiian.clint.downloads.DownloadPlacement
+import com.jhaiian.clint.downloads.DownloadRetryPolicy
 import com.jhaiian.clint.downloads.DownloadStatus
 import com.jhaiian.clint.downloads.DownloadWorker
+import com.jhaiian.clint.downloads.SpeedSampler
 import com.jhaiian.clint.downloads.StreamStage
+import com.jhaiian.clint.downloads.withClockStarted
+import com.jhaiian.clint.downloads.withClockStopped
 import com.jhaiian.clint.R
+import com.jhaiian.clint.util.ignoreErrors
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
 import org.json.JSONArray
@@ -23,16 +29,10 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import com.jhaiian.clint.downloads.SpeedLimiter
+import java.io.IOException
 
 object StreamDownloadJob {
-
-    private fun DownloadItem.withClockStarted(): DownloadItem =
-        if (activeStartedAt > 0L) this else copy(activeStartedAt = System.currentTimeMillis())
-
-    private fun DownloadItem.withClockStopped(): DownloadItem =
-        if (activeStartedAt > 0L) {
-            copy(activeElapsedMs = activeElapsedMs + (System.currentTimeMillis() - activeStartedAt), activeStartedAt = 0L)
-        } else this
 
     private class TrackSource(val files: List<File>, val extension: String) {
         val length: Long get() = files.sumOf { it.length() }
@@ -92,7 +92,7 @@ object StreamDownloadJob {
         val workDir = File(context.filesDir, "stream_downloads/${current.id}")
 
         fun isCancelled(): Boolean =
-            current.id in ClintDownloadManager.removedIds || current.id in ClintDownloadManager.pauseRequested
+            ClintDownloadManager.isRemoved(current.id) || DownloadLifecycle.isStopping(current.id)
 
         var lastPublishAt = 0L
 
@@ -123,55 +123,24 @@ object StreamDownloadJob {
 
             val locationMode = current.locationMode
             val customLocationUri = current.customLocationUri
-            val directCustomDir = DownloadFileHelper.resolveDirectCustomDir(context, current)
-            val safMode = DownloadFileHelper.isSafCustomMode(context, current) && directCustomDir == null
-            val rawDestDir = directCustomDir
-                ?: if (safMode) DownloadFileHelper.tempDownloadDir(context) else DownloadFileHelper.resolveDownloadDir()
+            val placement = DownloadPlacement.of(context, current)
+            val safMode = placement.viaTemp
             val destinationWritable = safMode ||
                 DownloadFileHelper.isCustomLocationAccessible(context, locationMode, customLocationUri)
             val assembleDirectly = destinationWritable && companionAudioUrl == null
             var directAssembledFile: File? = null
-
-            fun reserveOutput(dir: File, name: String): File =
-                if (safMode) DownloadFileHelper.uniqueFile(dir, name) else DownloadFileHelper.uniquePartFile(dir, name)
 
             fun onTransformProgress(pct: Int) {
                 publishProgressThrottled { it.copy(muxProgress = pct.coerceIn(0, 99)) }
                 DownloadNotificationHelper.showProgressNotificationThrottled(context, current)
             }
 
-            fun planOutput(trackExtension: String): StreamOutputPlan {
-                val hasAudio = companionAudioUrl != null
-                val userExtension = current.filename.substringAfterLast('.', "").trim().takeIf { it.isNotBlank() }
-                val isTs = trackExtension.equals("ts", ignoreCase = true)
-                val wantsTsConversion = current.streamConvertTsToMp4 && !hasAudio && !current.streamPrimaryIsAudio && isTs
-                val wantsAacConversion = current.streamConvertTsToMp4 && !hasAudio && current.streamPrimaryIsAudio && isTs
-                val audioFragmented = current.streamPrimaryIsAudio && !hasAudio && trackExtension == "mp4"
-                val extension = when {
-                    hasAudio -> "mp4"
-                    audioFragmented && userExtension.equals("aac", ignoreCase = true) -> "m4a"
-                    userExtension != null -> userExtension
-                    wantsTsConversion -> "mp4"
-                    wantsAacConversion -> "aac"
-                    audioFragmented -> "m4a"
-                    trackExtension == "mp4" -> "mp4"
-                    else -> "ts"
-                }
-                return StreamOutputPlan(
-                    extension,
-                    wantsTsConversion && !extension.equals("ts", ignoreCase = true),
-                    wantsAacConversion && extension.equals("aac", ignoreCase = true)
-                )
-            }
+            fun planOutput(trackExtension: String): StreamOutputPlan = StreamOutputNaming.plan(
+                current.filename, trackExtension, companionAudioUrl != null, current.streamPrimaryIsAudio, current.streamConvertTsToMp4
+            )
 
-            fun reserveDirectTarget(extension: String): File? {
-                val targetName = "${baseName(current.filename)}.$extension"
-                val dir = if (safMode) rawDestDir else DownloadCategories.resolveDir(current.categorizeEnabled, rawDestDir, targetName)
-                return runCatching {
-                    dir.mkdirs()
-                    if (dir.isDirectory) reserveOutput(dir, targetName).takeIf { it.isFile } else null
-                }.getOrNull()
-            }
+            fun reserveDirectTarget(extension: String): File? =
+                runCatching { placement.reserve("${StreamOutputNaming.baseName(current.filename)}.$extension").takeIf { it.isFile } }.getOrNull()
 
             suspend fun placeTrack(source: TrackSource, target: File, onProgress: (Int) -> Unit) {
                 val single = source.files.singleOrNull()
@@ -191,7 +160,7 @@ object StreamDownloadJob {
                     DownloadNotificationHelper.showProgressNotification(context, current)
                     segments = withContext(Dispatchers.IO) {
                         StreamTrackDownloader.decryptSegments(
-                            segments, current.streamPageUrl, "", current.userAgent, ::isCancelled, current.streamHeaders
+                            segments, current.streamPageUrl, "", current.userAgent, ::isCancelled, StreamRequestHeaders.of(current)
                         ) { done, _ ->
                             publishProgressThrottled { it.copy(segmentsCompleted = done) }
                         }
@@ -217,7 +186,7 @@ object StreamDownloadJob {
                                     }
                                 }
                             } catch (e: Throwable) {
-                                runCatching { assembled.delete() }
+                                ignoreErrors { assembled.delete() }
                                 throw e
                             }
                             directAssembledFile = assembled
@@ -265,18 +234,18 @@ object StreamDownloadJob {
 
                 fun resolveNow(): ResolvedTrack? = resolveTrack(
                     format, url, current.streamPageUrl, current.userAgent, kind, width, height, bandwidth,
-                    current.streamHeaders, representationId
+                    StreamRequestHeaders.of(current), representationId
                 )
 
                 val track = resolveNow()
-                    ?: throw java.io.IOException(context.getString(R.string.download_error_playlist_unavailable))
+                    ?: throw IOException(context.getString(R.string.download_error_playlist_unavailable))
                 val trackSpecs = listOfNotNull(track.initSegment) + track.segments
                 unsupportedEncryption(trackSpecs)?.let { method ->
                     throw StreamUnsupportedException(context.getString(R.string.download_error_stream_encryption_unsupported, method))
                 }
-                prefetchKeys(context, trackSpecs, current.streamPageUrl, current.userAgent, current.streamHeaders, ::isCancelled)
+                prefetchKeys(context, trackSpecs, current.streamPageUrl, current.userAgent, StreamRequestHeaders.of(current), ::isCancelled)
                 val totalSegments = track.segments.size + if (track.initSegment != null) 1 else 0
-                runCatching {
+                ignoreErrors {
                     workDir.mkdirs()
                     File(workDir, "$name.total").writeText(totalSegments.toString())
                 }
@@ -309,20 +278,12 @@ object StreamDownloadJob {
 
                 var completed = existing.size
                 var bytesTotal = bytesAtStart
-                var lastSpeedBytes = bytesAtStart
-                var lastSpeedTime = System.currentTimeMillis()
+                val sampler = SpeedSampler(SPEED_WINDOW_MS, bytesAtStart, current.speedBytesPerSec)
 
                 fun onSegmentComplete(segmentBytes: Long) {
                     completed++
                     bytesTotal += segmentBytes
-                    val now = System.currentTimeMillis()
-                    val elapsed = now - lastSpeedTime
-                    val speed = if (elapsed >= 500) {
-                        val delta = bytesTotal - lastSpeedBytes
-                        lastSpeedBytes = bytesTotal
-                        lastSpeedTime = now
-                        if (elapsed > 0) delta * 1000L / elapsed else 0L
-                    } else current.speedBytesPerSec
+                    val speed = sampler.sample(bytesTotal)
                     val projectedTotal = (bytesTotal.toDouble() / completed * totalSegments).toLong()
                     publishProgressThrottled {
                         it.copy(
@@ -334,7 +295,7 @@ object StreamDownloadJob {
                 }
 
                 val segments = downloadTrackResilient(
-                    track, segmentsDir, current.streamPageUrl, current.userAgent, current.streamHeaders, ::isCancelled,
+                    track, segmentsDir, current.streamPageUrl, current.userAgent, StreamRequestHeaders.of(current), ::isCancelled,
                     { resolveNow() },
                     initialDownloaded = existing,
                     speedLimiter = ClintDownloadManager.activeSpeedLimiters[current.id],
@@ -376,13 +337,12 @@ object StreamDownloadJob {
 
                 var liveCompleted = 0
                 var liveBytes = 0L
-                var lastSpeedBytes = 0L
-                var lastSpeedTime = System.currentTimeMillis()
+                val liveSampler = SpeedSampler(SPEED_WINDOW_MS, 0L, current.speedBytesPerSec)
 
                 fun onLiveRestored(count: Int, bytes: Long) {
                     liveCompleted += count
                     liveBytes += bytes
-                    lastSpeedBytes = liveBytes
+                    liveSampler.reset(liveBytes)
                     publishProgress {
                         it.copy(
                             segmentsCompleted = liveCompleted, bytesDownloaded = liveBytes,
@@ -394,14 +354,7 @@ object StreamDownloadJob {
                 fun onLiveSegment(segmentBytes: Long) {
                     liveCompleted++
                     liveBytes += segmentBytes
-                    val now = System.currentTimeMillis()
-                    val elapsed = now - lastSpeedTime
-                    val speed = if (elapsed >= 500) {
-                        val delta = liveBytes - lastSpeedBytes
-                        lastSpeedBytes = liveBytes
-                        lastSpeedTime = now
-                        if (elapsed > 0) delta * 1000L / elapsed else 0L
-                    } else current.speedBytesPerSec
+                    val speed = liveSampler.sample(liveBytes)
                     publishProgressThrottled {
                         it.copy(
                             segmentsCompleted = liveCompleted, bytesDownloaded = liveBytes, speedBytesPerSec = speed,
@@ -414,7 +367,7 @@ object StreamDownloadJob {
                 val results = coroutineScope {
                     val videoDeferred = async {
                         recordLiveTrack(
-                            context, format, current.streamVideoUrl, current.streamPageUrl, current.userAgent, current.streamHeaders,
+                            context, format, current.streamVideoUrl, current.streamPageUrl, current.userAgent, StreamRequestHeaders.of(current),
                             videoWorkDir, primaryKind, current.streamVideoWidth, current.streamVideoHeight,
                             current.streamVideoBandwidth, current.streamVideoRepresentationId,
                             ::isCancelled, ClintDownloadManager.activeSpeedLimiters[current.id],
@@ -424,7 +377,7 @@ object StreamDownloadJob {
                     val audioDeferred = if (companionAudioUrl != null) {
                         async {
                             recordLiveTrack(
-                                context, format, companionAudioUrl, current.streamPageUrl, current.userAgent, current.streamHeaders,
+                                context, format, companionAudioUrl, current.streamPageUrl, current.userAgent, StreamRequestHeaders.of(current),
                                 audioWorkDir, TrackKind.AUDIO, null, null,
                                 current.streamAudioBandwidth, current.streamAudioRepresentationId,
                                 ::isCancelled, ClintDownloadManager.activeSpeedLimiters[current.id],
@@ -476,33 +429,29 @@ object StreamDownloadJob {
             val inputTracks = listOfNotNull(videoTrack, audioTrack)
 
             if (!DownloadFileHelper.isCustomLocationAccessible(context, locationMode, customLocationUri)) {
-                directAssembledFile?.let { runCatching { it.delete() } }
-                DownloadWorker.fail(
+                directAssembledFile?.let { ignoreErrors { it.delete() } }
+                DownloadLifecycle.fail(
                     context, current.withClockStopped().copy(streamStage = StreamStage.NONE),
                     context.getString(R.string.download_location_invalid_message), scheduleRetry = false
                 )
                 return
             }
             val assembledFile = directAssembledFile
-            val guessedFinalName = "${baseName(current.filename)}.$outExtension"
-            val destDir = when {
-                assembledFile != null -> assembledFile.parentFile ?: rawDestDir
-                safMode -> rawDestDir
-                else -> DownloadCategories.resolveDir(current.categorizeEnabled, rawDestDir, guessedFinalName)
-            }
+            val guessedFinalName = "${StreamOutputNaming.baseName(current.filename)}.$outExtension"
+            val destDir = assembledFile?.parentFile ?: placement.directoryFor(guessedFinalName)
             destDir.mkdirs()
-            var finalFile = assembledFile ?: withContext(Dispatchers.IO) { reserveOutput(destDir, guessedFinalName) }
+            var finalFile = assembledFile ?: withContext(Dispatchers.IO) { placement.reserve(guessedFinalName) }
             val finalFilename = DownloadFileHelper.finalNameOf(finalFile)
 
             suspend fun placeTsFallback(failedTarget: File): File {
-                runCatching { failedTarget.delete() }
+                ignoreErrors { failedTarget.delete() }
                 currentCoroutineContext().ensureActive()
                 if (isCancelled()) throw StreamCancelledException()
-                val fallback = withContext(Dispatchers.IO) { reserveOutput(destDir, "${baseName(finalFilename)}.ts") }
+                val fallback = withContext(Dispatchers.IO) { placement.reserveIn(destDir, "${StreamOutputNaming.baseName(finalFilename)}.ts") }
                 try {
                     placeTrack(videoTrack, fallback) { }
                 } catch (e: Throwable) {
-                    runCatching { fallback.delete() }
+                    ignoreErrors { fallback.delete() }
                     throw e
                 }
                 return fallback
@@ -516,28 +465,28 @@ object StreamDownloadJob {
                         current.streamAudioLanguage
                     ) { pct -> onTransformProgress(pct) }
                 } catch (e: CancellationException) {
-                    runCatching { finalFile.delete() }
+                    ignoreErrors { finalFile.delete() }
                     throw e
                 }
                 if (!result.success) {
-                    runCatching { finalFile.delete() }
+                    ignoreErrors { finalFile.delete() }
                     val message = result.errorMessage?.let {
                         context.getString(R.string.download_error_mux_failed_detail, it)
                     } ?: context.getString(R.string.download_error_mux_failed)
-                    DownloadWorker.fail(
+                    DownloadLifecycle.fail(
                         context, current.withClockStopped().copy(streamStage = StreamStage.NONE), message, scheduleRetry = false
                     )
                     return
                 }
                 val verification = MediaRemuxer.verify(finalFile.path, expectVideo = true, expectAudio = true)
                 if (verification != MuxVerification.OK) {
-                    runCatching { finalFile.delete() }
+                    ignoreErrors { finalFile.delete() }
                     val messageRes = when (verification) {
                         MuxVerification.MISSING_VIDEO -> R.string.download_error_mux_missing_video
                         MuxVerification.MISSING_AUDIO -> R.string.download_error_mux_missing_audio
                         else -> R.string.download_error_mux_unreadable
                     }
-                    DownloadWorker.fail(
+                    DownloadLifecycle.fail(
                         context, current.withClockStopped().copy(streamStage = StreamStage.NONE),
                         context.getString(messageRes), scheduleRetry = false
                     )
@@ -560,7 +509,7 @@ object StreamDownloadJob {
                 try {
                     placeTrack(videoTrack, placementTarget) { pct -> onTransformProgress(pct) }
                 } catch (e: Throwable) {
-                    runCatching { placementTarget.delete() }
+                    ignoreErrors { placementTarget.delete() }
                     throw e
                 }
             }
@@ -579,8 +528,8 @@ object StreamDownloadJob {
 
             if (!safMode) {
                 current.streamSubtitleUrl?.let { subUrl ->
-                    runCatching {
-                        downloadSubtitleSidecar(subUrl, current.streamPageUrl, current.userAgent, current.streamHeaders, destDir, finalFile)
+                    ignoreErrors {
+                        downloadSubtitleSidecar(subUrl, current.streamPageUrl, current.userAgent, StreamRequestHeaders.of(current), destDir, finalFile)
                     }
                 }
             }
@@ -597,45 +546,31 @@ object StreamDownloadJob {
                 bytesDownloaded = finalFile.length()
             )
 
-            if (safMode) {
-                DownloadWorker.moveTempToSaf(context, current)
-            } else {
-                current = current.copy(status = DownloadStatus.COMPLETE, completedAt = System.currentTimeMillis())
-                ClintDownloadManager.persistDownload(current)
-                ClintDownloadManager.publish(current)
-                ClintDownloadManager.onDownloadCompleted(context, current)
-                ClintDownloadManager.tryDequeueNext(context)
-            }
+            if (safMode) DownloadWorker.moveTempToSaf(context, current) else DownloadLifecycle.complete(context, current)
         } catch (_: StreamCancelledException) {
-            if (current.id in ClintDownloadManager.removedIds) {
+            if (ClintDownloadManager.isRemoved(current.id)) {
                 workDir.deleteRecursively()
                 return
             }
-            if (current.id in ClintDownloadManager.pauseRequested) {
-                ClintDownloadManager.pauseRequested.remove(current.id)
-                val updated = current.withClockStopped().copy(status = ClintDownloadManager.stoppedStatusFor(current.id), speedBytesPerSec = 0L)
-                ClintDownloadManager.publish(updated)
-                ClintDownloadManager.persistDownload(updated)
-                ClintDownloadManager.tryDequeueNext(context)
-            }
+            if (DownloadLifecycle.isStopping(current.id)) DownloadLifecycle.settleStopped(context, current)
         } catch (e: CancellationException) {
             throw e
         } catch (e: StreamUnsupportedException) {
             DownloadLog.e(current.id, "ERROR") { "Stream cannot be saved: ${e.message}" }
-            DownloadWorker.fail(
+            DownloadLifecycle.fail(
                 context, current.withClockStopped(), e.message ?: context.getString(R.string.download_error_unknown), scheduleRetry = false
             )
         } catch (e: Throwable) {
             DownloadLog.error(current.id, "ERROR", "Stream attempt failed: ${e.javaClass.simpleName}: ${e.message}", e)
             val stopped = current.withClockStopped()
             val failed = if (stopped.retryAttempt > 0 && stopped.streamSegDone > initialItem.streamSegDone) stopped.copy(retryAttempt = 0) else stopped
-            DownloadWorker.fail(context, failed, e.message ?: context.getString(R.string.download_error_unknown))
+            val kind = (e as? StreamHttpException)?.let { DownloadRetryPolicy.httpFailureKind(it.code) }
+            DownloadLifecycle.fail(context, failed, e.message ?: context.getString(R.string.download_error_unknown), kind = kind)
         }
     }
 
     private const val PUBLISH_INTERVAL_MS = 250L
-
-    private class StreamOutputPlan(val extension: String, val convertTsToMp4: Boolean, val convertTsToAac: Boolean)
+    private const val SPEED_WINDOW_MS = 500L
 
     private const val MAX_RESOLVE_ATTEMPTS = 5
 
@@ -648,7 +583,7 @@ object StreamDownloadJob {
         isCancelled: () -> Boolean,
         resolve: () -> ResolvedTrack?,
         initialDownloaded: Map<Int, DownloadedSegment> = emptyMap(),
-        speedLimiter: com.jhaiian.clint.downloads.SpeedLimiter? = null,
+        speedLimiter: SpeedLimiter? = null,
         concurrentSegments: Int = DownloadAutoTuner.AUTO,
         logId: Int = DownloadLog.GLOBAL_ID,
         onSegmentMap: ((List<Float>) -> Unit)? = null,
@@ -684,7 +619,7 @@ object StreamDownloadJob {
             val fresh = resolve()
             if (fresh != null) track = fresh
         }
-        throw lastError ?: java.io.IOException("Failed to download segments after $MAX_RESOLVE_ATTEMPTS attempts")
+        throw lastError ?: IOException("Failed to download segments after $MAX_RESOLVE_ATTEMPTS attempts")
     }
 
     private fun loadExistingSegments(dir: File, track: ResolvedTrack): Map<Int, DownloadedSegment> =
@@ -728,7 +663,7 @@ object StreamDownloadJob {
             while (!withContext(Dispatchers.IO) { HlsAesDecryptor.prefetch(key, pageUrl, "", userAgent, extraHeaders) }) {
                 attempt++
                 if (attempt >= KEY_FETCH_ATTEMPTS) {
-                    throw java.io.IOException(context.getString(R.string.download_error_stream_key_unavailable))
+                    throw IOException(context.getString(R.string.download_error_stream_key_unavailable))
                 }
                 StreamBackoff.wait(attempt, isCancelled)
                 if (isCancelled()) throw StreamCancelledException()
@@ -752,7 +687,7 @@ object StreamDownloadJob {
         var containerHint = "ts"
         val log = File(workDir, LIVE_STATE_FILE)
         if (log.isFile) {
-            runCatching {
+            ignoreErrors {
                 log.forEachLine { line ->
                     val parts = line.split('\t')
                     when {
@@ -773,7 +708,7 @@ object StreamDownloadJob {
     }
 
     private fun appendLiveState(workDir: File, containerHint: String, specs: List<SegmentSpec>, saved: List<DownloadedSegment>) {
-        runCatching {
+        ignoreErrors {
             val text = buildString {
                 append("container\t").append(containerHint).append('\n')
                 for (segment in saved) {
@@ -790,11 +725,6 @@ object StreamDownloadJob {
         }
     }
 
-    private fun baseName(filename: String): String {
-        val dot = filename.lastIndexOf('.')
-        return if (dot > 0) filename.substring(0, dot) else filename
-    }
-
     internal fun savedSegmentTotal(context: Context, id: Int, name: String): Int? {
         val dir = File(context.filesDir, "stream_downloads/$id")
         if (File(dir, "$name.done").isFile) return null
@@ -809,7 +739,7 @@ object StreamDownloadJob {
             if (companion) null else item.streamVideoWidth,
             if (companion) null else item.streamVideoHeight,
             if (companion) item.streamAudioBandwidth else item.streamVideoBandwidth,
-            item.streamHeaders,
+            StreamRequestHeaders.of(item),
             if (companion) item.streamAudioRepresentationId else item.streamVideoRepresentationId
         )
     }
@@ -848,7 +778,7 @@ object StreamDownloadJob {
         bandwidth: Long?,
         representationId: String?,
         isCancelled: () -> Boolean,
-        speedLimiter: com.jhaiian.clint.downloads.SpeedLimiter?,
+        speedLimiter: SpeedLimiter?,
         concurrentSegments: Int,
         onRestored: (count: Int, bytes: Long) -> Unit,
         onSegment: (segmentBytes: Long) -> Unit,
@@ -875,7 +805,7 @@ object StreamDownloadJob {
                 consecutiveFailures++
                 if (consecutiveFailures >= MAX_LIVE_POLL_FAILURES) {
                     if (ordered.isNotEmpty()) break
-                    throw java.io.IOException("Failed to fetch live playlist: $url")
+                    throw IOException("Failed to fetch live playlist: $url")
                 }
                 StreamBackoff.wait(consecutiveFailures, isCancelled)
                 continue
@@ -919,7 +849,7 @@ object StreamDownloadJob {
                     consecutiveFailedBatches++
                     if (consecutiveFailedBatches >= MAX_LIVE_FAILED_BATCHES) {
                         if (ordered.isNotEmpty()) break
-                        throw java.io.IOException("Failed to fetch live segments: $url")
+                        throw IOException("Failed to fetch live segments: $url")
                     }
                 } else {
                     consecutiveFailedBatches = 0
@@ -947,7 +877,7 @@ object StreamDownloadJob {
         finalFile: File
     ) {
         val fetched = HlsSubtitleResolver.fetch(url, pageUrl, userAgent, extraHeaders, { false }) ?: return
-        val subFile = DownloadFileHelper.uniqueFile(destDir, "${baseName(finalFile.name)}.${fetched.extension}")
+        val subFile = DownloadFileHelper.uniqueFile(destDir, "${StreamOutputNaming.baseName(finalFile.name)}.${fetched.extension}")
         subFile.writeBytes(fetched.bytes)
     }
 
@@ -955,7 +885,7 @@ object StreamDownloadJob {
         var current = initialItem
 
         fun isCancelled(): Boolean =
-            current.id in ClintDownloadManager.removedIds || current.id in ClintDownloadManager.pauseRequested
+            ClintDownloadManager.isRemoved(current.id) || DownloadLifecycle.isStopping(current.id)
 
         fun publishProgress(transform: (DownloadItem) -> DownloadItem) {
             current = transform(current)
@@ -973,7 +903,7 @@ object StreamDownloadJob {
 
             val fetched = withContext(Dispatchers.IO) {
                 HlsSubtitleResolver.fetch(
-                    current.streamVideoUrl, current.streamPageUrl, current.userAgent, current.streamHeaders, ::isCancelled
+                    current.streamVideoUrl, current.streamPageUrl, current.userAgent, StreamRequestHeaders.of(current), ::isCancelled
                 ) { completed, total, bytes ->
                     publishProgress {
                         it.copy(
@@ -986,25 +916,17 @@ object StreamDownloadJob {
             }
             if (isCancelled()) throw StreamCancelledException()
             if (fetched == null) {
-                DownloadWorker.fail(context, current.withClockStopped(), context.getString(R.string.download_error_playlist_unavailable))
+                DownloadLifecycle.fail(context, current.withClockStopped(), context.getString(R.string.download_error_playlist_unavailable))
                 return
             }
             publishProgress { it.withClockStopped() }
 
             if (!DownloadFileHelper.isCustomLocationAccessible(context, current.locationMode, current.customLocationUri)) {
-                DownloadWorker.fail(context, current.withClockStopped(), context.getString(R.string.download_location_invalid_message))
+                DownloadLifecycle.fail(context, current.withClockStopped(), context.getString(R.string.download_location_invalid_message))
                 return
             }
-            val directCustomDir = DownloadFileHelper.resolveDirectCustomDir(context, current)
-            val safMode = DownloadFileHelper.isSafCustomMode(context, current) && directCustomDir == null
-            val rawDestDir = directCustomDir
-                ?: if (safMode) DownloadFileHelper.tempDownloadDir(context) else DownloadFileHelper.resolveDownloadDir()
-
-            val userExtension = current.filename.substringAfterLast('.', "").trim().takeIf { it.isNotBlank() }
-            val guessedFinalName = "${baseName(current.filename)}.${userExtension ?: fetched.extension}"
-            val destDir = if (safMode) rawDestDir else DownloadCategories.resolveDir(current.categorizeEnabled, rawDestDir, guessedFinalName)
-            destDir.mkdirs()
-            val finalFile = DownloadFileHelper.uniqueFile(destDir, guessedFinalName)
+            val placement = DownloadPlacement.of(context, current)
+            val finalFile = placement.reserve(StreamOutputNaming.subtitleName(current.filename, fetched.extension), partial = false)
             finalFile.writeBytes(fetched.bytes)
 
             current = current.withClockStopped().copy(
@@ -1014,29 +936,15 @@ object StreamDownloadJob {
                 bytesDownloaded = finalFile.length()
             )
 
-            if (safMode) {
-                DownloadWorker.moveTempToSaf(context, current)
-            } else {
-                current = current.copy(status = DownloadStatus.COMPLETE, completedAt = System.currentTimeMillis())
-                ClintDownloadManager.persistDownload(current)
-                ClintDownloadManager.publish(current)
-                ClintDownloadManager.onDownloadCompleted(context, current)
-                ClintDownloadManager.tryDequeueNext(context)
-            }
+            if (placement.viaTemp) DownloadWorker.moveTempToSaf(context, current) else DownloadLifecycle.complete(context, current)
         } catch (_: StreamCancelledException) {
-            if (current.id in ClintDownloadManager.removedIds) return
-            if (current.id in ClintDownloadManager.pauseRequested) {
-                ClintDownloadManager.pauseRequested.remove(current.id)
-                val updated = current.withClockStopped().copy(status = ClintDownloadManager.stoppedStatusFor(current.id), speedBytesPerSec = 0L)
-                ClintDownloadManager.publish(updated)
-                ClintDownloadManager.persistDownload(updated)
-                ClintDownloadManager.tryDequeueNext(context)
-            }
+            if (ClintDownloadManager.isRemoved(current.id)) return
+            if (DownloadLifecycle.isStopping(current.id)) DownloadLifecycle.settleStopped(context, current)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
             DownloadLog.error(current.id, "ERROR", "Stream attempt failed: ${e.javaClass.simpleName}: ${e.message}", e)
-            DownloadWorker.fail(context, current.withClockStopped(), e.message ?: context.getString(R.string.download_error_unknown))
+            DownloadLifecycle.fail(context, current.withClockStopped(), e.message ?: context.getString(R.string.download_error_unknown))
         }
     }
 }

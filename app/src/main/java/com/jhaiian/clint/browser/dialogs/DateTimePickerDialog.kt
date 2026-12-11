@@ -19,6 +19,7 @@ import java.time.ZoneId
 import java.time.temporal.ChronoField
 import java.time.temporal.IsoFields
 import java.util.Locale
+import org.json.JSONObject
 
 enum class DateTimePickerType(val inputType: String) {
     Date("date"),
@@ -74,13 +75,13 @@ private fun formatTime(hour: Int, minute: Int): String =
     String.format(Locale.ROOT, "%02d:%02d", hour, minute)
 
 @Composable
-internal fun DateTimePickerDialog(request: DateTimePickerRequest, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
+internal fun DateTimePickerDialog(request: DateTimePickerRequest, onDismiss: () -> Unit) {
     val initial = remember(request) { parseInitial(request.type, request.value) }
 
     fun applyValue(value: String) {
         val webView = request.webView.get() ?: return
         val safeId = request.id.replace("'", "")
-        val quoted = org.json.JSONObject.quote(value)
+        val quoted = JSONObject.quote(value)
         webView.evaluateJavascript("window.__clintApplyDateTime && window.__clintApplyDateTime('$safeId', $quoted)", null)
     }
 
@@ -91,8 +92,6 @@ internal fun DateTimePickerDialog(request: DateTimePickerRequest, hideStatusBar:
             }
             ClintDatePickerDialog(
                 currentMillis = currentMillis,
-                hideStatusBar = hideStatusBar,
-                hideSystemNavigation = hideSystemNavigation,
                 title = stringResource(R.string.date_time_picker_select_date),
                 onDismiss = onDismiss
             ) { year, month, day ->
@@ -104,8 +103,6 @@ internal fun DateTimePickerDialog(request: DateTimePickerRequest, hideStatusBar:
                 title = stringResource(R.string.date_time_picker_select_time),
                 initialHour = initial.hour,
                 initialMinute = initial.minute,
-                hideStatusBar = hideStatusBar,
-                hideSystemNavigation = hideSystemNavigation,
                 onDismiss = onDismiss
             ) { hour, minute ->
                 applyValue(formatTime(hour, minute))
@@ -114,8 +111,6 @@ internal fun DateTimePickerDialog(request: DateTimePickerRequest, hideStatusBar:
         DateTimePickerType.DateTimeLocal -> {
             ClintDateTimeLocalPickerDialog(
                 initial = initial,
-                hideStatusBar = hideStatusBar,
-                hideSystemNavigation = hideSystemNavigation,
                 onDismiss = onDismiss
             ) { picked ->
                 applyValue("${picked.toLocalDate()}T${formatTime(picked.hour, picked.minute)}")
@@ -124,8 +119,6 @@ internal fun DateTimePickerDialog(request: DateTimePickerRequest, hideStatusBar:
         DateTimePickerType.Month -> {
             ClintMonthPickerDialog(
                 initial = YearMonth.from(initial),
-                hideStatusBar = hideStatusBar,
-                hideSystemNavigation = hideSystemNavigation,
                 onDismiss = onDismiss
             ) { picked ->
                 applyValue(formatMonth(picked))
@@ -134,8 +127,6 @@ internal fun DateTimePickerDialog(request: DateTimePickerRequest, hideStatusBar:
         DateTimePickerType.Week -> {
             ClintWeekPickerDialog(
                 initial = initial.toLocalDate(),
-                hideStatusBar = hideStatusBar,
-                hideSystemNavigation = hideSystemNavigation,
                 onDismiss = onDismiss
             ) { monday ->
                 applyValue(formatWeek(monday))

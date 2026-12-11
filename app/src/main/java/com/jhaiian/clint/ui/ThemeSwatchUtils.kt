@@ -1,5 +1,6 @@
 package com.jhaiian.clint.ui
 
+import com.jhaiian.clint.ui.theme.SurfaceIntensity
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
@@ -41,20 +42,17 @@ internal object ThemeSwatchUtils {
     }
 
     fun resolveSwatchColors(context: Context, theme: String, accent: String): SwatchColors {
-        val resolved = resolveClintTheme(context, theme, accent, "strong_tint")
+        val resolved = resolveClintTheme(context, theme, accent, SurfaceIntensity.STRONG_TINT)
         return SwatchColors(resolved.background.toArgb(), resolved.surface.toArgb(), resolved.primary.toArgb())
     }
 
     fun resolveSoftTintSwatchBgSurface(context: Context, theme: String, accent: String): Pair<Int, Int> {
-        val resolved = resolveClintTheme(context, theme, accent, "soft_tint")
+        val resolved = resolveClintTheme(context, theme, accent, SurfaceIntensity.SOFT_TINT)
         return resolved.background.toArgb() to resolved.surface.toArgb()
     }
 
     fun resolveNoTintSwatchBgSurface(context: Context, theme: String, accent: String): Pair<Int, Int> {
-        val resolved = resolveClintTheme(context, theme, accent, "no_tint")
+        val resolved = resolveClintTheme(context, theme, accent, SurfaceIntensity.NO_TINT)
         return resolved.background.toArgb() to resolved.surface.toArgb()
     }
-
-    fun isSurfaceIntensityEnabled(theme: String, accent: String): Boolean =
-        accent == "material_you" || accent == "purple" || accent == "deep_purple" || accent == "royal_purple" || accent == "amethyst" || accent == "lavender" || accent == "teal" || accent == "pink" || accent == "indigo" || accent == "cyan" || accent == "amber" || accent == "mint" || accent == "crimson" || accent == "slate" || accent == "graphite" || accent == "obsidian" || accent == "onyx" || accent == "coral" || accent == "midnight" || accent == "sepia" || accent == "forest" || accent == "plum" || accent == "sand" || accent == "ruby" || accent == "sky" || accent == "charcoal" || accent == "peach" || accent == "emerald" || accent == "blue" || accent == "yellow" || accent == "lemon" || accent == "gold" || accent == "red" || accent == "green" || accent == "orange" || accent == "deep_orange" || accent == "tangerine" || accent == "apricot" || accent == "copper" || accent == "scarlet" || accent == "lime" || accent == "olive" || accent == "default" || accent == "violet" || accent == "titanium" || accent == "azure" || accent == "mustard" || accent == "burgundy" || accent == "terracotta" || accent == "sage"
 }

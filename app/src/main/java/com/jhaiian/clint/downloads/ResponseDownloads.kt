@@ -13,14 +13,14 @@ object ResponseDownloads {
     fun isInline(uri: String): Boolean =
         uri.startsWith("data:", true) || uri.startsWith("blob:", true)
 
-    fun save(context: Context, response: WebResponse): Boolean {
+    fun save(context: Context, response: WebResponse, preferredName: String? = null): Boolean {
         val body = response.body ?: return false
         fun header(name: String): String? = response.headers.entries.firstOrNull { it.key.equals(name, true) }?.value
         val mime = header("Content-Type")?.substringBefore(';')?.trim()?.takeIf { it.isNotEmpty() }
             ?: response.uri.takeIf { it.startsWith("data:", true) }
                 ?.substringAfter(':')?.substringBefore(',')?.substringBefore(';')?.trim()?.takeIf { it.contains('/') }
         val source = if (isInline(response.uri)) "" else response.uri
-        val filename = DownloadFilenameResolver.resolve(source, header("Content-Disposition"), mime)
+        val filename = preferredName ?: DownloadFilenameResolver.resolve(source, header("Content-Disposition"), mime)
         val appContext = context.applicationContext
         ClintGecko.io.execute {
             val blob = runCatching { body.use { DownloadBlobStore.fromStream(appContext, it) } }.getOrNull()

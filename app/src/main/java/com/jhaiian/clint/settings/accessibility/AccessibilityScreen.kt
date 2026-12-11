@@ -1,8 +1,4 @@
 package com.jhaiian.clint.settings.accessibility
-import androidx.compose.material.icons.filled.FilterBAndW
-import androidx.compose.material.icons.filled.FormatSize
-import androidx.compose.material.icons.filled.TextFields
-import androidx.compose.material.icons.filled.ZoomIn
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -32,11 +28,10 @@ import androidx.compose.ui.unit.sp
 import androidx.core.os.ConfigurationCompat
 import com.jhaiian.clint.R
 import com.jhaiian.clint.settings.common.RowDivider
+import com.jhaiian.clint.settings.common.SettingsGroup
 import com.jhaiian.clint.settings.common.SettingsIconTile
 import com.jhaiian.clint.settings.common.SettingsRow
 import com.jhaiian.clint.settings.common.SettingsScreenScaffold
-import com.jhaiian.clint.settings.common.SettingsSection
-import com.jhaiian.clint.settings.common.SettingsSectionLabel
 import com.jhaiian.clint.settings.common.settingsSearchHighlight
 import com.jhaiian.clint.ui.ClintSlider
 import com.jhaiian.clint.ui.ClintSwitch
@@ -54,22 +49,17 @@ fun AccessibilityScreen(
     onFontSizeChange: (Int) -> Unit,
     onFontSizeChangeFinished: () -> Unit,
     onForceZoomClick: () -> Unit,
-    onColorFilterClick: () -> Unit
+    onColorFilterClick: () -> Unit,
+    onKeepImageColorsClick: () -> Unit
 ) {
     val colors = LocalClintColors.current
 
     SettingsScreenScaffold {
-        SettingsSectionLabel(stringResource(R.string.accessibility_section_text))
-        SettingsSection(colors.cardBackground) {
+        SettingsGroup(AccessibilitySettings.TEXT) {
             SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.TextFields,
-                title = stringResource(R.string.accessibility_auto_font_size_title),
-                summary = stringResource(R.string.accessibility_auto_font_size_summary),
-                colors = colors,
+                AccessibilitySettings.AUTO_FONT_SIZE,
                 onClick = onAutoFontSizeClick,
-                trailing = {
-                    ClintSwitch(checked = state.autoFontSize)
-                }
+                trailing = { ClintSwitch(checked = state.autoFontSize) }
             )
             RowDivider(colors.divider)
             FontSizeBlock(
@@ -79,27 +69,25 @@ fun AccessibilityScreen(
                 onValueChangeFinished = onFontSizeChangeFinished
             )
         }
-        SettingsSectionLabel(stringResource(R.string.accessibility_section_zoom))
-        SettingsSection(colors.cardBackground) {
+        SettingsGroup(AccessibilitySettings.ZOOM) {
             SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.ZoomIn,
-                title = stringResource(R.string.accessibility_force_zoom_title),
-                summary = stringResource(R.string.accessibility_force_zoom_summary),
-                colors = colors,
+                AccessibilitySettings.FORCE_ZOOM,
                 onClick = onForceZoomClick,
-                trailing = {
-                    ClintSwitch(checked = state.forceZoom)
-                }
+                trailing = { ClintSwitch(checked = state.forceZoom) }
             )
         }
-        SettingsSectionLabel(stringResource(R.string.accessibility_section_colors))
-        SettingsSection(colors.cardBackground) {
+        SettingsGroup(AccessibilitySettings.COLORS) {
             SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.FilterBAndW,
-                title = stringResource(R.string.accessibility_color_filter_title),
-                summary = stringResource(colorFilterLabelRes(state.colorFilter)),
-                colors = colors,
-                onClick = onColorFilterClick
+                AccessibilitySettings.COLOR_FILTER,
+                onClick = onColorFilterClick,
+                summary = stringResource(colorFilterLabelRes(state.colorFilter))
+            )
+            RowDivider(colors.divider)
+            SettingsRow(
+                AccessibilitySettings.KEEP_IMAGE_COLORS,
+                onClick = onKeepImageColorsClick,
+                enabled = state.colorFilter != AccessibilityPrefs.COLOR_FILTER_OFF,
+                trailing = { ClintSwitch(checked = state.colorFilterKeepImages) }
             )
         }
     }
@@ -113,7 +101,8 @@ private fun FontSizeBlock(
     onValueChangeFinished: () -> Unit
 ) {
     val colors = LocalClintColors.current
-    val title = stringResource(R.string.accessibility_font_size_title)
+    val spec = AccessibilitySettings.FONT_SIZE
+    val title = stringResource(spec.title)
     val configuration = LocalConfiguration.current
     val locale = remember(configuration) { ConfigurationCompat.getLocales(configuration)[0] ?: Locale.getDefault() }
     val percentLabel = remember(percent, locale) { NumberFormat.getPercentInstance(locale).format(percent / 100.0) }
@@ -132,7 +121,7 @@ private fun FontSizeBlock(
             Modifier.fillMaxWidth().heightIn(min = 44.dp).alpha(if (enabled) 1f else 0.45f),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SettingsIconTile(androidx.compose.material.icons.Icons.Filled.FormatSize, colors)
+            SettingsIconTile(spec.icon, colors)
             Column(Modifier.weight(1f).padding(start = 16.dp, end = 12.dp)) {
                 Text(title, color = colors.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Medium, lineHeight = 21.sp)
                 Text(

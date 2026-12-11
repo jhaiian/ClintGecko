@@ -1,11 +1,12 @@
 package com.jhaiian.clint.downloads
+import com.jhaiian.clint.ui.ClintDropdownTextItem
+import com.jhaiian.clint.ui.ClintDropdownMenu
 import androidx.compose.material.icons.filled.ArrowDownward
 
 import android.widget.Toast
 
 import com.jhaiian.clint.R
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,8 +14,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,7 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -36,11 +34,11 @@ import com.jhaiian.clint.ui.ClintDialog
 import com.jhaiian.clint.ui.ClintDialogActionFooter
 import com.jhaiian.clint.ui.ClintOutlinedTextField
 import com.jhaiian.clint.ui.ClintSwitch
-import com.jhaiian.clint.ui.listscreen.PopupShape
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import androidx.compose.material.icons.Icons
 
 @Composable
-fun DownloadChangeSettingsDialog(item: DownloadItem, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
+fun DownloadChangeSettingsDialog(item: DownloadItem, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val colors = LocalClintColors.current
 
@@ -55,7 +53,6 @@ fun DownloadChangeSettingsDialog(item: DownloadItem, hideStatusBar: Boolean, hid
 
     ClintDialog(
         title = stringResource(R.string.download_change_settings_dialog_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
             ClintDialogActionFooter(
@@ -130,18 +127,15 @@ fun DownloadChangeSettingsDialog(item: DownloadItem, hideStatusBar: Boolean, hid
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(unitLabel, color = colors.onSurface, fontSize = 14.sp)
-                                Icon(androidx.compose.material.icons.Icons.Filled.ArrowDownward, contentDescription = null, tint = colors.iconTint, modifier = Modifier.padding(start = 2.dp))
+                                Icon(Icons.Filled.ArrowDownward, contentDescription = null, tint = colors.iconTint, modifier = Modifier.padding(start = 2.dp))
                             }
-                            DropdownMenu(
+                            ClintDropdownMenu(
                                 expanded = unitMenuOpen,
                                 onDismissRequest = { unitMenuOpen = false },
-                                shape = PopupShape,
-                                containerColor = colors.popupBackground,
-                                border = BorderStroke(1.dp, colors.popupStroke),
                                 modifier = Modifier.width(120.dp)
                             ) {
-                                DropdownMenuItem(text = { Text(kbLabel, color = colors.onSurface) }, onClick = { unitLabel = kbLabel; unitMenuOpen = false })
-                                DropdownMenuItem(text = { Text(mbLabel, color = colors.onSurface) }, onClick = { unitLabel = mbLabel; unitMenuOpen = false })
+                                ClintDropdownTextItem(kbLabel) { unitLabel = kbLabel; unitMenuOpen = false }
+                                ClintDropdownTextItem(mbLabel) { unitLabel = mbLabel; unitMenuOpen = false }
                             }
                         }
                     }

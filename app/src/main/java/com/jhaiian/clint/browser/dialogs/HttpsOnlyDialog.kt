@@ -1,8 +1,8 @@
 package com.jhaiian.clint.browser.dialogs
 
-import androidx.compose.foundation.layout.Arrangement
+import com.jhaiian.clint.ui.ClintDialogButton
+import com.jhaiian.clint.ui.ClintDialogFooter
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -40,17 +40,16 @@ class HttpsOnlyRequest(
 }
 
 @Composable
-internal fun HttpsOnlyDialog(request: HttpsOnlyRequest, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
+internal fun HttpsOnlyDialog(request: HttpsOnlyRequest, onDismiss: () -> Unit) {
     val colors = LocalClintColors.current
 
     DisposableEffect(request) { onDispose { request.cancel() } }
 
     ClintDialog(
         title = stringResource(R.string.https_only_blocked_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = { request.cancel(); onDismiss() },
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
+            ClintDialogFooter {
                 TextButton(
                     onClick = { request.proceed(); onDismiss() },
                     modifier = Modifier.weight(1f, fill = false)
@@ -62,9 +61,7 @@ internal fun HttpsOnlyDialog(request: HttpsOnlyRequest, hideStatusBar: Boolean, 
                         textAlign = TextAlign.End
                     )
                 }
-                TextButton(onClick = { request.cancel(); onDismiss() }) {
-                    Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
+                ClintDialogButton(stringResource(R.string.action_cancel)) { request.cancel(); onDismiss() }
             }
         }
     ) {

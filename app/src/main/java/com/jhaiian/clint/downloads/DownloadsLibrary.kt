@@ -65,6 +65,7 @@ import com.jhaiian.clint.util.formatFileSize
 import kotlinx.coroutines.launch
 import java.util.Calendar
 import kotlin.math.roundToInt
+import androidx.compose.ui.platform.LocalContext
 
 private enum class LibraryBucket { TODAY, YESTERDAY, THIS_WEEK, THIS_MONTH, OLDER }
 
@@ -89,15 +90,13 @@ internal fun DownloadsLibraryContent(
     items: List<DownloadItem>,
     gridState: LazyGridState,
     maxContentWidth: Dp?,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onItemClick: (DownloadItem) -> Unit,
     onItemLongClick: (DownloadItem) -> Unit,
     onShowSheet: (DownloadItem) -> Unit,
     onShare: (DownloadItem) -> Unit,
     onRemove: (DownloadItem) -> Unit
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
     val scope = rememberCoroutineScope()
     val morph = remember(scope) { ViewModeMorphState(scope) }
@@ -154,8 +153,6 @@ internal fun DownloadsLibraryContent(
     if (state.libraryViewModeDialogOpen) {
         LibraryViewModeDialog(
             current = state.libraryViewMode,
-            hideStatusBar = hideStatusBar,
-            hideSystemNavigation = hideSystemNavigation,
             onDismiss = { state.libraryViewModeDialogOpen = false },
             onSelect = { mode ->
                 state.libraryViewModeDialogOpen = false
@@ -253,7 +250,7 @@ private fun LibraryMorphList(
                         }
                     }
                     items(groupItems, key = { it.id }) { item ->
-                        val isSelected = item.id in state.selectedIds
+                        val isSelected = item.id in state.selectedKeys
                         if (geometry.isGrid) {
                             LibraryTileView(
                                 item = item,
@@ -308,7 +305,7 @@ private fun LibraryMorphList(
                 morph = morph,
                 session = session,
                 geometries = geometries,
-                selectedIds = state.selectedIds,
+                selectedIds = state.selectedKeys,
                 sectionCount = if (hasHeaders) stats.size else 0,
                 summary = { LibrarySummaryRow(tiles.size, totalBytes, LibraryHeaderInset) },
                 sectionHeader = { section ->

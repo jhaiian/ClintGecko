@@ -1,5 +1,6 @@
 package com.jhaiian.clint.customtheme
 
+import com.jhaiian.clint.ui.theme.SurfaceIntensity
 import android.content.Context
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -12,6 +13,8 @@ import com.jhaiian.clint.ui.theme.resolveClintTheme
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
+import com.jhaiian.clint.ui.theme.AppearancePrefs
+import com.jhaiian.clint.util.get
 
 const val CUSTOM_ACCENT_PREFIX = "custom:"
 const val CUSTOM_THEME_REVISION_PREF = "custom_theme_revision"
@@ -143,7 +146,7 @@ fun CustomPalette.toClintColors(isLight: Boolean): ClintColors = ClintColors(
     isLight = isLight
 )
 
-fun seedPalette(context: Context, isLight: Boolean, accent: String, intensity: String): CustomPalette {
+fun seedPalette(context: Context, isLight: Boolean, accent: String, intensity: SurfaceIntensity): CustomPalette {
     val safeAccent = if (isCustomAccent(accent)) "material_you" else accent
     val r = resolveClintTheme(context, if (isLight) "light" else "dark", safeAccent, intensity)
     return CustomPalette(
@@ -175,7 +178,7 @@ fun seedPalette(context: Context, isLight: Boolean, accent: String, intensity: S
     )
 }
 
-fun resolveThemeChrome(context: Context, theme: String, accent: String, intensity: String): ThemeChrome {
+fun resolveThemeChrome(context: Context, theme: String, accent: String, intensity: SurfaceIntensity): ThemeChrome {
     val isLight = ThemeMode.isLight(theme)
     val palette = resolveCustomPalette(context, accent, isLight)
     if (palette != null) {
@@ -267,8 +270,8 @@ object CustomThemeRepository {
 
     fun createFromCurrent(context: Context, name: String): CustomTheme {
         val prefs = prefs(context)
-        val accent = prefs.getString("accent_color", "material_you") ?: "material_you"
-        val intensity = prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint"
+        val accent = prefs[AppearancePrefs.ACCENT]
+        val intensity = prefs[AppearancePrefs.INTENSITY]
         val existing = if (isCustomAccent(accent)) find(context, customThemeId(accent)) else null
         return if (existing != null) {
             CustomTheme(newId(), name, existing.light, existing.dark)

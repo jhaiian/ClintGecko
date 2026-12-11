@@ -36,6 +36,9 @@ import com.jhaiian.clint.downloads.ClintDownloadManager
 import com.jhaiian.clint.downloads.DownloadStatus
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import kotlinx.coroutines.delay
+import android.text.format.DateFormat
+import androidx.compose.ui.graphics.vector.ImageVector
+import java.util.Date
 
 @Composable
 internal fun HomeWidgets(
@@ -90,7 +93,7 @@ private fun HomeClockWidget(dateText: String) {
             delay(60_000L - current % 60_000L)
         }
     }
-    val timeText = remember(now) { android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(now)) }
+    val timeText = remember(now) { DateFormat.getTimeFormat(context).format(Date(now)) }
     HomeWidgetCard {
         Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
             Text(text = timeText, color = colors.onSurface, fontSize = 40.sp, fontWeight = FontWeight.Bold)
@@ -100,7 +103,7 @@ private fun HomeClockWidget(dateText: String) {
 }
 
 @Composable
-private fun HomeInfoWidget(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, title: String, subtitle: String, onClick: () -> Unit) {
+private fun HomeInfoWidget(icon: ImageVector, label: String, title: String, subtitle: String, onClick: () -> Unit) {
     val colors = LocalClintColors.current
     HomeWidgetCard(onClick = onClick) {
         Row(

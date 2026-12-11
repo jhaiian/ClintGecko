@@ -35,6 +35,8 @@ internal interface VideoPlayerController {
     fun selectQuality(id: String)
     fun selectAudio(id: String)
     fun selectSubtitle(id: String)
+    val canPlayWithLucky: Boolean get() = false
+    fun playWithLucky() {}
 }
 
 internal enum class VideoPipAction(val action: String) {

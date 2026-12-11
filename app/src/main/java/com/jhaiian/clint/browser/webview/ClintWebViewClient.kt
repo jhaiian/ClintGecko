@@ -10,9 +10,7 @@ import android.os.Build
 import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.dialogs.HttpAuthRequest
 import com.jhaiian.clint.browser.dialogs.HttpsOnlyRequest
-import com.jhaiian.clint.browser.dialogs.SslWarningRequest
-import com.jhaiian.clint.blocker.engine.WebsiteBlockerEngine
-import com.jhaiian.clint.blocker.engine.WebsiteBlockerWebIntegration
+import com.jhaiian.clint.blocker.WebsiteBlocker
 import com.jhaiian.clint.extensions.ClintExtensions
 import com.jhaiian.clint.mediacapture.MediaCaptureDetector
 import com.jhaiian.clint.mediacapture.MediaCaptureStore
@@ -20,6 +18,17 @@ import com.jhaiian.clint.settings.sitepermissions.SitePermissionActivity
 import com.jhaiian.clint.settings.sitepermissions.SitePermissionDatabase
 import com.jhaiian.clint.settings.sitepermissions.SitePermissionManager
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import android.app.Activity
+import android.content.Context
+import android.os.SystemClock
+import com.jhaiian.clint.browser.MainActivity
+import com.jhaiian.clint.mediacapture.PageMediaCandidate
+import com.jhaiian.clint.privacy.PrivacyPrefs
+import com.jhaiian.clint.privacy.TrackingParams
+import java.util.concurrent.ConcurrentHashMap
+import org.json.JSONObject
+import com.jhaiian.clint.mediacapture.MediaCapturePrefs
+import com.jhaiian.clint.util.get
 
 class ClintWebViewClient(
     private val prefs: SharedPreferences,
@@ -28,19 +37,21 @@ class ClintWebViewClient(
     private val onPageFinishedCallback: (String) -> Unit = {},
     private val onTabUrlUpdatedCallback: (ClintWebView, String) -> Unit = { _, _ -> },
     private val onWebsiteBlockedCallback: (String) -> Unit = {},
-    private val getDesktopHeaders: () -> Map<String, String>? = { null },
     private val getTabId: () -> String = { "" },
     private val onHttpAuthRequest: (HttpAuthRequest) -> Unit = {},
-    private val onSslWarning: (SslWarningRequest) -> Unit = {},
     private val isIncognito: () -> Boolean = { false },
-    private val onHttpsOnlyBlocked: (HttpsOnlyRequest) -> Unit = {}
+    private val onHttpsOnlyBlocked: (HttpsOnlyRequest) -> Unit = {},
+    private val onLeaveLinkScope: (String) -> Boolean = { false },
+    private val bypassWebsiteBlocker: () -> Boolean = { false }
 ) {
+
+    fun leavesLinkScope(url: String): Boolean = onLeaveLinkScope(url)
 
     @Volatile private var cachedPageUrl: String? = null
 
     private val cooldownDomains = mutableMapOf<String, Long>()
-    private val allowedHttpHosts: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
-    private val upgradedHostOrigins = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val allowedHttpHosts: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    private val upgradedHostOrigins = ConcurrentHashMap<String, String>()
     private val ipv4Regex = Regex("""^(\d{1,3}\.){3}\d{1,3}$""")
 
     @Volatile private var exceptionCacheHost: String? = null
@@ -144,9 +155,9 @@ class ClintWebViewClient(
             }
         }
 
-        if (prefs.getBoolean(com.jhaiian.clint.privacy.PrivacyPrefs.STRIP_TRACKING_PARAMS, com.jhaiian.clint.privacy.PrivacyPrefs.DEFAULT_STRIP_TRACKING_PARAMS)) {
+        if (prefs.getBoolean(PrivacyPrefs.STRIP_TRACKING_PARAMS, PrivacyPrefs.DEFAULT_STRIP_TRACKING_PARAMS)) {
             val original = uri.toString()
-            val cleaned = com.jhaiian.clint.privacy.TrackingParams.strip(original)
+            val cleaned = TrackingParams.strip(original)
             if (cleaned != original) {
                 view.loadUrlDeferred(cleaned)
                 return true
@@ -155,8 +166,7 @@ class ClintWebViewClient(
 
         if (tryOpenInApp(view, uri)) return true
 
-        val websiteBlockerEnabled = prefs.getBoolean("website_blocker_enabled", false)
-        if (websiteBlockerEnabled && WebsiteBlockerEngine.isActive && WebsiteBlockerWebIntegration.isHostBlocked(uri.host)) {
+        if (!bypassWebsiteBlocker() && WebsiteBlocker.shouldBlock(prefs, uri.host)) {
             onWebsiteBlockedCallback(uri.toString())
             return true
         }
@@ -164,24 +174,22 @@ class ClintWebViewClient(
         return false
     }
 
-    private fun resolveOpenInAppMode(context: android.content.Context, host: String?): String {
+    private fun resolveOpenInAppMode(context: Context, host: String?): String {
         if (isIncognito()) return SitePermissionActivity.PREF_VALUE_ASK
         if (!host.isNullOrEmpty()) {
             val stored = SitePermissionManager.getState(context, host, SitePermissionDatabase.TYPE_OPEN_IN_APP)
             if (stored == SitePermissionDatabase.STATE_STAY || stored == SitePermissionDatabase.STATE_OPEN || stored == SitePermissionDatabase.STATE_ASK) return stored
         }
-        return prefs.getString("site_perm_default_${SitePermissionDatabase.TYPE_OPEN_IN_APP}", SitePermissionActivity.PREF_VALUE_ASK)
-            ?: SitePermissionActivity.PREF_VALUE_ASK
+        return SitePermissionManager.defaultBehavior(context, SitePermissionDatabase.TYPE_OPEN_IN_APP)
     }
 
-    private fun rememberOpenInApp(context: android.content.Context, host: String?, state: String) {
+    private fun rememberOpenInApp(context: Context, host: String?, state: String) {
         if (isIncognito() || host.isNullOrEmpty()) return
         SitePermissionManager.setState(context, host, SitePermissionDatabase.TYPE_OPEN_IN_APP, state)
     }
 
     private fun launchOrPromptExternalApp(
-        view: ClintWebView,
-        activity: android.app.Activity,
+        activity: Activity,
         intent: Intent,
         resolveInfo: ResolveInfo,
         sourceHost: String,
@@ -196,22 +204,18 @@ class ClintWebViewClient(
                 val appName = resolveInfo.loadLabel(pm).toString()
                 val appIcon = runCatching { resolveInfo.loadIcon(pm) }.getOrNull()
                 activity.runOnUiThread {
-                    view.pauseTimers()
-                    val mainActivity = activity as? com.jhaiian.clint.browser.MainActivity
+                    val mainActivity = activity as? MainActivity
                     if (mainActivity == null) {
                         open()
-                        view.resumeTimers()
                     } else {
-                        mainActivity.uiState.openInAppRequest = com.jhaiian.clint.browser.webview.OpenInAppRequest(
+                        mainActivity.uiState.openInAppRequest = OpenInAppRequest(
                             host = sourceHost,
-                            matches = listOf(com.jhaiian.clint.browser.webview.OpenInAppMatch(appName, appIcon, resolveInfo.activityInfo.packageName)),
+                            matches = listOf(OpenInAppMatch(appName, appIcon, resolveInfo.activityInfo.packageName)),
                             showRemember = !isIncognito() && !pageHost.isNullOrEmpty(),
                             onStayHere = { remember ->
-                                view.resumeTimers()
                                 if (remember) rememberOpenInApp(activity, pageHost, SitePermissionDatabase.STATE_STAY)
                             },
                             onOpenApp = { _, remember ->
-                                view.resumeTimers()
                                 if (remember) rememberOpenInApp(activity, pageHost, SitePermissionDatabase.STATE_OPEN)
                                 open()
                             }
@@ -229,12 +233,12 @@ class ClintWebViewClient(
             }
             val pm = view.context.packageManager
             val resolveInfo = resolveActivityCompat(pm, intent)
-            val activity = view.context as? android.app.Activity
+            val activity = view.context as? Activity
 
             if (resolveInfo != null && activity != null) {
-                val pageHost = view.url?.let { runCatching { Uri.parse(it).host }.getOrNull() }
+                val pageHost = pageHost(view)
                 val sourceHost = pageHost ?: activity.getString(R.string.open_in_app_dialog_source_fallback)
-                launchOrPromptExternalApp(view, activity, intent, resolveInfo, sourceHost, pageHost)
+                launchOrPromptExternalApp(activity, intent, resolveInfo, sourceHost, pageHost)
             } else {
                 val fallbackUrl = intent.getStringExtra("browser_fallback_url")
                 if (!fallbackUrl.isNullOrEmpty()) view.loadUrlDeferred(fallbackUrl)
@@ -252,14 +256,14 @@ class ClintWebViewClient(
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         val resolveInfo = resolveActivityCompat(pm, intent)
-        val activity = context as? android.app.Activity
+        val activity = context as? Activity
 
         if (resolveInfo != null && activity != null) {
-            val pageHost = view.url?.let { runCatching { Uri.parse(it).host }.getOrNull() }
+            val pageHost = pageHost(view)
             val sourceHost = pageHost
                 ?: uri.scheme
                 ?: activity.getString(R.string.open_in_app_dialog_source_fallback)
-            launchOrPromptExternalApp(view, activity, intent, resolveInfo, sourceHost, pageHost)
+            launchOrPromptExternalApp(activity, intent, resolveInfo, sourceHost, pageHost)
             return true
         }
 
@@ -270,6 +274,8 @@ class ClintWebViewClient(
             true
         }
     }
+
+    private fun pageHost(view: ClintWebView): String? = view.url?.let { runCatching { Uri.parse(it).host }.getOrNull() }
 
     @Suppress("DEPRECATION")
     private fun resolveActivityCompat(pm: PackageManager, intent: Intent): ResolveInfo? {
@@ -290,7 +296,7 @@ class ClintWebViewClient(
     }
 
     private fun cachedBrowserPackages(pm: PackageManager): Set<String> {
-        val now = android.os.SystemClock.elapsedRealtime()
+        val now = SystemClock.elapsedRealtime()
         val cached = browserPackagesCache
         if (cached != null && now - browserPackagesCachedAt < BROWSER_PACKAGES_TTL_MS) return cached
         val packages = (
@@ -308,7 +314,7 @@ class ClintWebViewClient(
         return packages
     }
 
-    fun resolveAppMatches(uri: Uri, context: android.content.Context): List<ResolveInfo> {
+    fun resolveAppMatches(uri: Uri, context: Context): List<ResolveInfo> {
         val pm = context.packageManager
         val browserPackages = cachedBrowserPackages(pm)
 
@@ -331,43 +337,28 @@ class ClintWebViewClient(
         val mode = if (force) SitePermissionActivity.PREF_VALUE_ASK else resolveOpenInAppMode(context, uri.host)
         if (mode == SitePermissionDatabase.STATE_STAY) return false
 
-        val pm = context.packageManager
-
-        val browserPackages = cachedBrowserPackages(pm)
-
-        val appMatches = queryActivities(pm, Intent(Intent.ACTION_VIEW, uri).apply {
-            addCategory(Intent.CATEGORY_BROWSABLE)
-            addCategory(Intent.CATEGORY_DEFAULT)
-        }).filter { ri ->
-            val pkg = ri.activityInfo.packageName
-            pkg != context.packageName && pkg !in browserPackages
-        }
-
+        val appMatches = resolveAppMatches(uri, context)
         if (appMatches.isEmpty()) return false
 
-        val activity = context as? com.jhaiian.clint.browser.MainActivity ?: return false
+        val activity = context as? MainActivity ?: return false
 
         if (mode == SitePermissionDatabase.STATE_OPEN && appMatches.size == 1) {
-            val directIntent = Intent(Intent.ACTION_VIEW, uri)
-                .setPackage(appMatches[0].activityInfo.packageName)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            activity.runOnUiThread {
-                try { context.startActivity(directIntent) } catch (_: ActivityNotFoundException) {}
-            }
+            activity.runOnUiThread { openInPackage(context, uri, appMatches[0].activityInfo.packageName) }
             return true
         }
 
         val canRemember = !force && !isIncognito() && mode == SitePermissionDatabase.STATE_ASK && !uri.host.isNullOrEmpty()
 
         activity.runOnUiThread {
+            val pm = context.packageManager
             val matches = appMatches.map { ri ->
-                com.jhaiian.clint.browser.webview.OpenInAppMatch(
+                OpenInAppMatch(
                     label = ri.loadLabel(pm).toString(),
                     icon = runCatching { ri.loadIcon(pm) }.getOrNull(),
                     packageName = ri.activityInfo.packageName
                 )
             }
-            activity.uiState.openInAppRequest = com.jhaiian.clint.browser.webview.OpenInAppRequest(
+            activity.uiState.openInAppRequest = OpenInAppRequest(
                 host = host,
                 matches = matches,
                 showRemember = canRemember,
@@ -378,18 +369,20 @@ class ClintWebViewClient(
                 },
                 onOpenApp = { packageName, remember ->
                     if (remember) rememberOpenInApp(context, uri.host, SitePermissionDatabase.STATE_OPEN)
-                    val specificIntent = Intent(Intent.ACTION_VIEW, uri)
-                        .setPackage(packageName)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    try { context.startActivity(specificIntent) } catch (_: ActivityNotFoundException) {}
+                    openInPackage(context, uri, packageName)
                 }
             )
         }
         return true
     }
 
+    private fun openInPackage(context: Context, uri: Uri, packageName: String) {
+        val intent = Intent(Intent.ACTION_VIEW, uri).setPackage(packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try { context.startActivity(intent) } catch (_: ActivityNotFoundException) {}
+    }
+
     fun isMediaCaptureEnabled(): Boolean =
-        prefs.getBoolean(com.jhaiian.clint.mediacapture.MEDIA_CAPTURE_ENABLED_PREF, true)
+        prefs[MediaCapturePrefs.ENABLED]
 
     fun onMediaObserved(request: ClintRequest, pageUrl: String?) {
         if (isMediaCaptureEnabled()) {
@@ -397,13 +390,13 @@ class ClintWebViewClient(
         }
     }
 
-    fun onPageMediaFound(message: org.json.JSONObject) {
+    fun onPageMediaFound(message: JSONObject) {
         if (!isMediaCaptureEnabled()) return
         val items = message.optJSONArray("items") ?: return
         val candidates = (0 until minOf(items.length(), 200)).mapNotNull { index ->
             val item = items.optJSONObject(index) ?: return@mapNotNull null
             val url = item.optString("u").takeIf { it.isNotBlank() } ?: return@mapNotNull null
-            com.jhaiian.clint.mediacapture.PageMediaCandidate(
+            PageMediaCandidate(
                 url = url,
                 label = item.optString("l").takeIf { it.isNotBlank() },
                 language = item.optString("g").takeIf { it.isNotBlank() }

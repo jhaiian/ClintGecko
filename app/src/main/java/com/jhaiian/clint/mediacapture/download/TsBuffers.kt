@@ -1,5 +1,8 @@
 package com.jhaiian.clint.mediacapture.download
 
+import com.jhaiian.clint.util.ignoreErrors
+import java.util.Arrays
+
 internal class TsUnsupportedException(message: String) : Exception(message)
 
 internal class GrowableBytes(initialCapacity: Int = 1 shl 16) {
@@ -111,7 +114,7 @@ internal class ByteBuf(capacity: Int = 1024) {
 
     fun zeros(count: Int) {
         ensure(count)
-        java.util.Arrays.fill(data, size, size + count, 0)
+        Arrays.fill(data, size, size + count, 0)
         size += count
     }
 
@@ -293,7 +296,7 @@ internal object H264Sps {
         val height = (2 - frameMbsOnly) * heightMapUnits * 16 - cropUnitY * (cropTop + cropBottom)
         var sarWidth = 1
         var sarHeight = 1
-        runCatching {
+        ignoreErrors {
             if (reader.bit() == 1 && reader.bit() == 1) {
                 val idc = reader.bits(8)
                 if (idc == 255) {

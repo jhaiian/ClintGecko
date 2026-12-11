@@ -56,11 +56,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -96,10 +98,12 @@ import com.jhaiian.clint.browser.delegates.enterVideoTakeover
 import com.jhaiian.clint.mediacapture.formatMediaPreviewClock
 import com.jhaiian.clint.ui.ClintSlider
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import com.jhaiian.clint.util.ignoreErrors
 import kotlinx.coroutines.delay
 import java.text.NumberFormat
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import com.jhaiian.clint.lucky.luckyIcon
 
 private val SPEEDS = listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f)
 
@@ -200,6 +204,7 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
     }
     val canPip = controller.canPip && VideoButton.PIP.key !in hidden
     val canBackground = controller.canBackground && VideoButton.BACKGROUND.key !in hidden
+    val canLucky = controller.canPlayWithLucky
     val canRotate = VideoButton.ROTATE.key !in hidden &&
         (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA || LocalConfiguration.current.smallestScreenWidthDp < 600)
     var controlsVisible by remember { mutableStateOf(true) }
@@ -224,7 +229,7 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
         video.levelsRestored = true
         VideoPlayerSettings.savedBrightness(context)?.let { controller.setBrightness(it) }
         VideoPlayerSettings.savedVolume(context)?.let {
-            runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, (it * maxVolume).roundToInt().coerceIn(0, maxVolume), 0) }
+            ignoreErrors { audio.setStreamVolume(AudioManager.STREAM_MUSIC, (it * maxVolume).roundToInt().coerceIn(0, maxVolume), 0) }
         }
     }
     LaunchedEffect(feedbackStamp) {
@@ -324,7 +329,7 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                                 }
                                 3 -> {
                                     val value = (startVolume - total.y / size.height * maxVolume * 1.2f).roundToInt().coerceIn(0, maxVolume)
-                                    runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, value, 0) }
+                                    ignoreErrors { audio.setStreamVolume(AudioManager.STREAM_MUSIC, value, 0) }
                                     showFeedback(context.getString(R.string.video_player_volume, value * 100 / maxVolume))
                                 }
                             }
@@ -515,6 +520,9 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                         if (canBackground) {
                             PlayerIcon(Icons.Filled.Headphones, stringResource(R.string.video_player_background)) { controller.playInBackground() }
                         }
+                        if (canLucky) {
+                            PlayerIcon(luckyIcon(), stringResource(R.string.lucky_play_with)) { controller.playWithLucky() }
+                        }
                         if (canRotate) PlayerIcon(Icons.Filled.ScreenRotation, stringResource(R.string.video_player_rotate)) {
                             touchStamp++
                             controller.toggleRotation()
@@ -581,8 +589,10 @@ private fun PlayerSeekBar(
     }
     val colors = LocalClintColors.current
     val thin = style == VideoSeekStyle.THIN
+    val sliderState = remember { SliderState() }
+    SideEffect { if (sliderState.value != value) sliderState.value = value }
     Slider(
-        value = value,
+        state = sliderState,
         onValueChange = onValueChange,
         onValueChangeFinished = onValueChangeFinished,
         modifier = modifier,

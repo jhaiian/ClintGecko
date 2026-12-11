@@ -46,7 +46,7 @@ internal object DownloadCustomScheduleMonitor {
 
     fun rearmAll(context: Context) {
         ClintDownloadManager.downloadsFlow.value
-            .filter { it.status == DownloadStatus.PAUSED && it.waitingForCustomSchedule && it.scheduledStartAtMillis > 0L }
+            .filter { it.status == DownloadStatus.PAUSED && it.wait == DownloadWait.CUSTOM_SCHEDULE && it.scheduledStartAtMillis > 0L }
             .forEach { item ->
                 if (item.scheduledStartAtMillis <= System.currentTimeMillis()) {
                     ClintDownloadManager.resume(context, item.id)

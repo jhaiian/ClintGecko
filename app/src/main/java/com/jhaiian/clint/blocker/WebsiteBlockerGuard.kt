@@ -50,25 +50,21 @@ object WebsiteBlockerGuard {
 @Composable
 fun WebsiteBlockerGuardHost(
     request: ParentalGateRequest?,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onDismiss: () -> Unit
 ) {
     if (request == null) return
     val context = LocalContext.current
     val passwordProtected = remember(request) { ParentalControls.isProtected(context, ParentalControls.AREA_BLOCKER) }
     if (passwordProtected) {
-        ParentalPasswordVerifyDialog(request, hideStatusBar, hideSystemNavigation, onDismiss)
+        ParentalPasswordVerifyDialog(request, onDismiss)
     } else {
-        WebsiteBlockerDelayDialog(request, hideStatusBar, hideSystemNavigation, onDismiss)
+        WebsiteBlockerDelayDialog(request, onDismiss)
     }
 }
 
 @Composable
 private fun WebsiteBlockerDelayDialog(
     request: ParentalGateRequest,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onDismiss: () -> Unit
 ) {
     val colors = LocalClintColors.current
@@ -90,7 +86,6 @@ private fun WebsiteBlockerDelayDialog(
 
     ClintDialog(
         title = request.title,
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
             ClintDialogActionFooter(

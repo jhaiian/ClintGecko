@@ -30,9 +30,10 @@ import com.jhaiian.clint.ui.ClintDialogActionFooter
 import com.jhaiian.clint.ui.ClintOutlinedTextField
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import kotlinx.coroutines.launch
+import android.widget.Toast
 
 @Composable
-fun DownloadRenameDialog(item: DownloadItem, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
+fun DownloadRenameDialog(item: DownloadItem, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val colors = LocalClintColors.current
     val scope = rememberCoroutineScope()
@@ -51,7 +52,6 @@ fun DownloadRenameDialog(item: DownloadItem, hideStatusBar: Boolean, hideSystemN
 
     ClintDialog(
         title = stringResource(R.string.download_menu_rename),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
             ClintDialogActionFooter(
@@ -68,7 +68,7 @@ fun DownloadRenameDialog(item: DownloadItem, hideStatusBar: Boolean, hideSystemN
                                 busy = false
                             }
                             ClintDownloadManager.RenameResult.MISSING -> {
-                                android.widget.Toast.makeText(context, R.string.download_file_missing, android.widget.Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, R.string.download_file_missing, Toast.LENGTH_SHORT).show()
                                 onDismiss()
                             }
                             ClintDownloadManager.RenameResult.FAILED -> {

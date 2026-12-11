@@ -42,9 +42,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,7 +51,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -65,6 +62,7 @@ import com.jhaiian.clint.R
 import com.jhaiian.clint.ui.AdaptiveWidthContainer
 import com.jhaiian.clint.ui.rememberClintFavicon
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import androidx.compose.material.icons.Icons
 
 @Composable
 fun SiteListScreen(
@@ -85,7 +83,7 @@ fun SiteListScreen(
     }
     val listState = rememberLazyListState()
     val fastScrollerInteractive = !state.isSearchMode && state.sortKey == ListSortKey.TITLE
-    val showDeleteFab = state.isInSelectionMode && state.selectedOrigins.isNotEmpty()
+    val showDeleteFab = state.isInSelectionMode && state.selectedKeys.isNotEmpty()
     val showAddFab = !state.isInSelectionMode
 
     fun handleBack() {
@@ -103,8 +101,8 @@ fun SiteListScreen(
                 title = title,
                 searchHint = searchHint,
                 onBack = ::handleBack,
-                onSelectAll = { state.selectAll(displayed) },
-                onInvertSelection = { state.invertSelection(displayed) }
+                onSelectAll = { state.selectAll(displayed.map { it.origin }) },
+                onInvertSelection = { state.invertSelection(displayed.map { it.origin }) }
             )
             HorizontalDivider(color = colors.divider, thickness = 1.dp)
 
@@ -130,15 +128,11 @@ fun SiteListScreen(
                             items(displayed, key = { it.origin }) { entry ->
                                 SiteListRow(
                                     entry = entry,
-                                    isSelected = entry.origin in state.selectedOrigins,
+                                    isSelected = entry.origin in state.selectedKeys,
                                     stateLabel = stateLabel,
                                     onClick = { if (state.isInSelectionMode) state.toggleSelection(entry.origin) },
                                     onLongClick = {
-                                        if (!state.isInSelectionMode) {
-                                            state.enterSelectionWith(entry.origin)
-                                        } else if (entry.origin !in state.selectedOrigins) {
-                                            state.selectedOrigins = state.selectedOrigins + entry.origin
-                                        }
+                                        state.enterSelectionWith(entry.origin)
                                     }
                                 )
                             }
@@ -163,7 +157,7 @@ fun SiteListScreen(
                         contentColor = colors.buttonIconTint,
                         modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(bottom = 24.dp, end = 20.dp)
                     ) {
-                        Icon(androidx.compose.material.icons.Icons.Filled.Delete, contentDescription = null)
+                        Icon(Icons.Filled.Delete, contentDescription = null)
                     }
                 }
                 if (showAddFab) {
@@ -173,7 +167,7 @@ fun SiteListScreen(
                         contentColor = colors.buttonIconTint,
                         modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(bottom = 24.dp, end = 20.dp)
                     ) {
-                        Icon(androidx.compose.material.icons.Icons.Filled.Add, contentDescription = null)
+                        Icon(Icons.Filled.Add, contentDescription = null)
                     }
                 }
             }
@@ -199,7 +193,7 @@ private fun SiteListToolbar(
         ) {
             IconButton(onClick = onBack) {
                 Icon(
-                    if (state.isInSelectionMode) androidx.compose.material.icons.Icons.Filled.Close else androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack,
+                    if (state.isInSelectionMode) Icons.Filled.Close else Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = null, tint = colors.onSurface
                 )
             }
@@ -213,7 +207,7 @@ private fun SiteListToolbar(
                 )
             } else {
                 Text(
-                    text = if (state.isInSelectionMode) stringResourceSelectedCount(state.selectedOrigins.size) else title,
+                    text = if (state.isInSelectionMode) stringResourceSelectedCount(state.selectedKeys.size) else title,
                     color = colors.onSurface,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -224,7 +218,7 @@ private fun SiteListToolbar(
                 if (!state.isInSelectionMode) {
                     Box {
                         IconButton(onClick = { state.sortMenuOpen = true }) {
-                            Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.Sort, contentDescription = null, tint = colors.iconTint)
+                            Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = null, tint = colors.iconTint)
                         }
                         SortMenu(
                             expanded = state.sortMenuOpen,
@@ -241,7 +235,7 @@ private fun SiteListToolbar(
                 if (state.isInSelectionMode) {
                     Box {
                         IconButton(onClick = { state.moreOptionsMenuOpen = true }) {
-                            Icon(androidx.compose.material.icons.Icons.Filled.Checklist, contentDescription = null, tint = colors.iconTint)
+                            Icon(Icons.Filled.Checklist, contentDescription = null, tint = colors.iconTint)
                         }
                         SelectionOptionsMenu(
                             expanded = state.moreOptionsMenuOpen,
@@ -253,7 +247,7 @@ private fun SiteListToolbar(
                     }
                 }
                 IconButton(onClick = { state.isSearchMode = true }) {
-                    Icon(androidx.compose.material.icons.Icons.Filled.Search, contentDescription = null, tint = colors.iconTint)
+                    Icon(Icons.Filled.Search, contentDescription = null, tint = colors.iconTint)
                 }
             }
         }
@@ -291,7 +285,7 @@ private fun SiteListRow(
             if (favicon != null) {
                 Image(bitmap = favicon.asImageBitmap(), contentDescription = null, modifier = Modifier.size(22.dp))
             } else {
-                Icon(androidx.compose.material.icons.Icons.Filled.Public, contentDescription = null, tint = colors.iconTint, modifier = Modifier.size(22.dp))
+                Icon(Icons.Filled.Public, contentDescription = null, tint = colors.iconTint, modifier = Modifier.size(22.dp))
             }
         }
         Column(Modifier.weight(1f).padding(start = 12.dp)) {

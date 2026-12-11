@@ -70,12 +70,14 @@ import com.jhaiian.clint.ui.ClintDialogActionFooter
 import com.jhaiian.clint.ui.ClintOutlinedTextField
 import com.jhaiian.clint.ui.ClintSwitch
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import com.jhaiian.clint.profiles.ActiveProfile
+import com.jhaiian.clint.profiles.ProfileRepository
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ExtensionsScreen(
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onExit: () -> Unit,
     onOpenDetail: (String) -> Unit,
     onPickFile: () -> Unit,
@@ -190,8 +192,6 @@ fun ExtensionsScreen(
 
     if (showLink) {
         InstallLinkDialog(
-            hideStatusBar = hideStatusBar,
-            hideSystemNavigation = hideSystemNavigation,
             onDismiss = { showLink = false },
             onInstall = { url ->
                 showLink = false
@@ -241,12 +241,12 @@ private fun HeroCard(
                 .rotate(18f)
                 .alpha(0.06f)
         )
-        val heroContext = androidx.compose.ui.platform.LocalContext.current
+        val heroContext = LocalContext.current
         val profileName = remember {
-            if (com.jhaiian.clint.profiles.ProfileRepository.all(heroContext).isEmpty()) null
+            if (ProfileRepository.all(heroContext).isEmpty()) null
             else {
-                val id = com.jhaiian.clint.profiles.ActiveProfile.id(heroContext)
-                com.jhaiian.clint.profiles.ProfileRepository.get(heroContext, id)?.name
+                val id = ActiveProfile.id(heroContext)
+                ProfileRepository.get(heroContext, id)?.name
                     ?: heroContext.getString(R.string.profiles_default_name)
             }
         }
@@ -302,7 +302,7 @@ private fun HeroCard(
 
 @Composable
 private fun HeroSecondary(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     label: String,
     onClick: () -> Unit,
     modifier: Modifier
@@ -481,8 +481,6 @@ private fun EmptyState(onGetAddons: () -> Unit) {
 
 @Composable
 private fun InstallLinkDialog(
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onDismiss: () -> Unit,
     onInstall: (String) -> Unit
 ) {
@@ -491,8 +489,6 @@ private fun InstallLinkDialog(
     val valid = url.trim().startsWith("https://", true) || url.trim().startsWith("http://", true)
     ClintDialog(
         title = stringResource(R.string.ext_link_title),
-        hideStatusBar = hideStatusBar,
-        hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
             ClintDialogActionFooter(

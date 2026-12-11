@@ -33,13 +33,14 @@ import com.jhaiian.clint.ui.theme.LocalClintColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import okhttp3.Request
 
 private data class LinkCheck(val checking: Boolean = false, val error: String? = null, val verified: Boolean = false)
 
 private fun verifyStreamLink(context: Context, item: DownloadItem, url: String, companion: Boolean): LinkCheck {
     val fetchFailed = LinkCheck(error = context.getString(R.string.download_update_link_dialog_fetch_failed))
     val body = try {
-        val builder = okhttp3.Request.Builder().url(url).get()
+        val builder = Request.Builder().url(url).get()
         StreamRequestHeaders.apply(builder, url, item.streamPageUrl, item.cookies, item.userAgent, item.streamHeaders)
         ClintDownloadManager.httpClient.newCall(builder.build()).execute().use { response ->
             if (response.isSuccessful) response.body.string() else null
@@ -79,7 +80,7 @@ private fun rememberLinkCheck(text: String, original: String, item: DownloadItem
 }
 
 @Composable
-fun StreamUpdateLinkDialog(item: DownloadItem, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
+fun StreamUpdateLinkDialog(item: DownloadItem, onDismiss: () -> Unit) {
     val colors = LocalClintColors.current
     val originalPrimary = item.streamVideoUrl.ifBlank { item.url }
     val originalAudio = item.streamAudioUrl.takeIf { !item.streamPrimaryIsAudio }
@@ -101,7 +102,6 @@ fun StreamUpdateLinkDialog(item: DownloadItem, hideStatusBar: Boolean, hideSyste
 
     ClintDialog(
         title = stringResource(R.string.download_update_link_dialog_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
             ClintDialogActionFooter(

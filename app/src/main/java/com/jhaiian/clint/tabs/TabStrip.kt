@@ -1,8 +1,8 @@
 package com.jhaiian.clint.tabs
 
+import com.jhaiian.clint.ui.ClintDropdownMenu
 import android.content.Context
 import android.content.SharedPreferences
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.foundation.Image
@@ -34,7 +34,6 @@ import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -61,7 +60,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
 import com.jhaiian.clint.ui.listscreen.ListMenuItem
-import com.jhaiian.clint.ui.listscreen.PopupShape
 import com.jhaiian.clint.ui.theme.LocalClintColors
 
 object TabStripPrefs {
@@ -329,12 +327,9 @@ private fun TabStripTab(
                     .background(Color(group.color))
             )
         }
-        DropdownMenu(
+        ClintDropdownMenu(
             expanded = menuExpanded,
-            onDismissRequest = { menuExpanded = false },
-            shape = PopupShape,
-            containerColor = colors.popupBackground,
-            border = BorderStroke(1.dp, colors.popupStroke)
+            onDismissRequest = { menuExpanded = false }
         ) {
             ListMenuItem(
                 if (preview.isPinned) Icons.Outlined.PushPin else Icons.Rounded.PushPin,

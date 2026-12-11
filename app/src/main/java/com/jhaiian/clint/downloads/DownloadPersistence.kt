@@ -3,6 +3,7 @@ package com.jhaiian.clint.downloads
 import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import com.jhaiian.clint.util.ignoreErrors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -10,6 +11,7 @@ import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
+import com.jhaiian.clint.downloads.mega.MegaSource
 
 internal object DownloadPersistence {
 
@@ -23,11 +25,6 @@ internal object DownloadPersistence {
 
     fun nextSequence(): Long = writeSequence.incrementAndGet()
 
-    private val RECOVERABLE_STATUSES = setOf(
-        DownloadStatus.CONNECTING, DownloadStatus.RETRYING, DownloadStatus.ALLOCATING, DownloadStatus.DOWNLOADING,
-        DownloadStatus.DECRYPTING, DownloadStatus.MUXING, DownloadStatus.CONVERTING
-    )
-
     private fun db(context: Context): DownloadDatabase {
         return db ?: synchronized(this) {
             db ?: DownloadDatabase(context.applicationContext).also {
@@ -40,7 +37,7 @@ internal object DownloadPersistence {
     private fun migrateLegacyPrefs(context: Context, writable: SQLiteDatabase) {
         val prefs = context.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE)
         val json = prefs.getString(LEGACY_KEY_DOWNLOADS, null) ?: return
-        runCatching {
+        ignoreErrors {
             val arr = JSONArray(json)
             for (i in 0 until arr.length()) {
                 val obj = arr.getJSONObject(i)
@@ -93,7 +90,7 @@ internal object DownloadPersistence {
                 } else if (status == DownloadStatus.COPYING_TEMP || status == DownloadStatus.DELETING_TEMP) {
                     DownloadLog.i(id, "RECOVER") { "Interrupted while ${statusStr.lowercase()}; the app was closed or killed. Re-queued to finish" }
                     status = DownloadStatus.QUEUED
-                } else if (status in RECOVERABLE_STATUSES) {
+                } else if (status in DownloadStatus.ACTIVELY_WORKING) {
                     DownloadLog.i(id, "RECOVER") { "Interrupted while ${statusStr.lowercase()}; the app was closed or killed. Re-queued to resume" }
                     status = DownloadStatus.QUEUED
                 }
@@ -142,7 +139,11 @@ internal object DownloadPersistence {
                 val profileId = if (profileIdx >= 0) it.getString(profileIdx) ?: "default" else "default"
                 val waitReasonIdx = it.getColumnIndex(DownloadDatabase.COL_WAIT_REASON)
                 val waitReason = if (waitReasonIdx >= 0 && status == DownloadStatus.PAUSED) it.getString(waitReasonIdx) else null
-                if (waitReason == DownloadDatabase.WAIT_SYSTEM) ClintDownloadManager.timeoutPausedIds.add(id)
+                val wait = when {
+                    status != DownloadStatus.PAUSED -> DownloadWait.NONE
+                    waitingForCustomSchedule -> DownloadWait.CUSTOM_SCHEDULE
+                    else -> WAIT_REASONS.entries.firstOrNull { reason -> reason.value == waitReason }?.key ?: DownloadWait.NONE
+                }
                 val item = DownloadItem(
                     id = id,
                     url = it.getString(it.getColumnIndexOrThrow(DownloadDatabase.COL_URL)),
@@ -178,21 +179,18 @@ internal object DownloadPersistence {
                     completedPartsMask = completedPartsMask,
                     partOffsets = partOffsets,
                     scheduledStartAtMillis = scheduledStartAtMillis,
-                    waitingForCustomSchedule = waitingForCustomSchedule,
+                    wait = wait,
                     queueOrder = queueOrder,
                     partMap = partMap,
                     etag = etag,
                     lastModified = lastModified,
-                    waitingForNetwork = waitReason == DownloadDatabase.WAIT_NETWORK,
-                    waitingForUnmetered = waitReason == DownloadDatabase.WAIT_UNMETERED,
-                    waitingForSchedule = waitReason == DownloadDatabase.WAIT_SCHEDULE,
                     isIncognito = isIncognito,
                     profileId = profileId
                 )
                 val streamJsonIdx = it.getColumnIndex(DownloadDatabase.COL_STREAM_JSON)
                 val streamJson = if (streamJsonIdx >= 0) it.getString(streamJsonIdx) else null
                 val megaJsonIdx = it.getColumnIndex(DownloadDatabase.COL_MEGA_JSON)
-                val mega = if (megaJsonIdx >= 0) com.jhaiian.clint.downloads.mega.MegaSource.fromJson(it.getString(megaJsonIdx)) else null
+                val mega = if (megaJsonIdx >= 0) MegaSource.fromJson(it.getString(megaJsonIdx)) else null
                 val restored = if (streamJson != null) applyStreamState(item, streamJson) else item
                 loaded.add(if (mega != null) restored.copy(mega = mega) else restored)
             }
@@ -256,7 +254,7 @@ internal object DownloadPersistence {
                 put(DownloadDatabase.COL_COMPLETED_PARTS_MASK, item.completedPartsMask)
                 put(DownloadDatabase.COL_PART_OFFSETS, item.partOffsets)
                 put(DownloadDatabase.COL_SCHEDULED_START_AT, item.scheduledStartAtMillis)
-                put(DownloadDatabase.COL_WAITING_CUSTOM_SCHEDULE, if (item.waitingForCustomSchedule) 1 else 0)
+                put(DownloadDatabase.COL_WAITING_CUSTOM_SCHEDULE, if (item.wait == DownloadWait.CUSTOM_SCHEDULE) 1 else 0)
                 put(DownloadDatabase.COL_QUEUE_ORDER, item.queueOrder)
                 put(DownloadDatabase.COL_PART_MAP, item.partMap)
                 if (item.etag != null) put(DownloadDatabase.COL_ETAG, item.etag) else putNull(DownloadDatabase.COL_ETAG)
@@ -276,14 +274,15 @@ internal object DownloadPersistence {
         }
     }
 
-    private fun waitReasonFor(item: DownloadItem): String? = when {
-        item.status != DownloadStatus.PAUSED -> null
-        item.waitingForNetwork -> DownloadDatabase.WAIT_NETWORK
-        item.waitingForUnmetered -> DownloadDatabase.WAIT_UNMETERED
-        item.waitingForSchedule -> DownloadDatabase.WAIT_SCHEDULE
-        item.id in ClintDownloadManager.timeoutPausedIds -> DownloadDatabase.WAIT_SYSTEM
-        else -> null
-    }
+    private val WAIT_REASONS = mapOf(
+        DownloadWait.NETWORK to DownloadDatabase.WAIT_NETWORK,
+        DownloadWait.UNMETERED to DownloadDatabase.WAIT_UNMETERED,
+        DownloadWait.SCHEDULE to DownloadDatabase.WAIT_SCHEDULE,
+        DownloadWait.SYSTEM to DownloadDatabase.WAIT_SYSTEM
+    )
+
+    private fun waitReasonFor(item: DownloadItem): String? =
+        if (item.status == DownloadStatus.PAUSED) WAIT_REASONS[item.wait] else null
 
     private fun encodeStreamState(item: DownloadItem): String = JSONObject().apply {
         put("videoUrl", item.streamVideoUrl)
@@ -296,7 +295,6 @@ internal object DownloadPersistence {
         putOpt("videoBandwidth", item.streamVideoBandwidth)
         putOpt("audioBandwidth", item.streamAudioBandwidth)
         put("primaryIsAudio", item.streamPrimaryIsAudio)
-        put("noAudio", item.streamNoAudio)
         put("headers", JSONObject(item.streamHeaders as Map<*, *>))
         put("concurrentSegments", item.streamConcurrentSegments)
         put("isLive", item.streamIsLive)
@@ -338,7 +336,6 @@ internal object DownloadPersistence {
             streamVideoBandwidth = o.optNullableLong("videoBandwidth"),
             streamAudioBandwidth = o.optNullableLong("audioBandwidth"),
             streamPrimaryIsAudio = o.optBoolean("primaryIsAudio", false),
-            streamNoAudio = o.optBoolean("noAudio", false),
             streamHeaders = headers,
             streamConcurrentSegments = o.optInt("concurrentSegments", 12),
             streamIsLive = o.optBoolean("isLive", false),
@@ -356,7 +353,7 @@ internal object DownloadPersistence {
     }
 
     fun checkpointProgress(context: Context, id: Int, bytesDownloaded: Long, completedPartsMask: Long, partOffsets: String, partMap: String) {
-        runCatching {
+        ignoreErrors {
             val values = ContentValues().apply {
                 put(DownloadDatabase.COL_BYTES_DOWNLOADED, bytesDownloaded)
                 put(DownloadDatabase.COL_COMPLETED_PARTS_MASK, completedPartsMask)

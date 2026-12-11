@@ -50,6 +50,7 @@ import com.jhaiian.clint.ui.rememberMaxContentWidth
 import kotlinx.coroutines.delay
 import com.jhaiian.clint.ui.theme.ClintColors
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import androidx.compose.ui.graphics.vector.ImageVector
 
 @Composable
 fun SettingsScreenScaffold(
@@ -115,7 +116,7 @@ fun SettingsSectionLabel(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun SettingsIconTile(icon: androidx.compose.ui.graphics.vector.ImageVector, colors: ClintColors, modifier: Modifier = Modifier) {
+fun SettingsIconTile(icon: ImageVector, colors: ClintColors, modifier: Modifier = Modifier) {
     Box(
         modifier
             .size(40.dp)
@@ -177,7 +178,7 @@ fun Modifier.settingsSearchHighlight(title: String, highlightColor: Color): Modi
 
 @Composable
 fun SettingsRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     title: String,
     summary: String,
     colors: ClintColors,

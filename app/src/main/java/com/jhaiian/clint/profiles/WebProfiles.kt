@@ -3,6 +3,7 @@ package com.jhaiian.clint.profiles
 import android.content.Context
 import com.jhaiian.clint.browser.webview.ClintGecko
 import com.jhaiian.clint.browser.webview.ClintWebView
+import com.jhaiian.clint.util.ignoreErrors
 import java.util.concurrent.ConcurrentHashMap
 
 enum class ProfileDeleteResult { DELETED, IN_USE }
@@ -57,12 +58,12 @@ object WebProfiles {
 
     fun clearData(profileId: String) {
         if (profileId == DEFAULT_ID) return
-        runCatching { ClintGecko.clearContextData(profileId) }
+        ignoreErrors { ClintGecko.clearContextData(profileId) }
     }
 
     fun deleteProfileData(profileId: String): ProfileDeleteResult {
         if (tabProfiles.containsValue(profileId)) return ProfileDeleteResult.IN_USE
-        runCatching { ClintGecko.clearContextData(profileId) }
+        ignoreErrors { ClintGecko.clearContextData(profileId) }
         return ProfileDeleteResult.DELETED
     }
 }

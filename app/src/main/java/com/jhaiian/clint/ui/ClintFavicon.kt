@@ -10,14 +10,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 
 @Composable
-fun rememberClintFavicon(pageUrl: String, storedFaviconUrl: String = ""): Bitmap? {
+fun rememberClintFavicon(pageUrl: String, storedFaviconUrl: String = "", incognito: Boolean = false): Bitmap? {
     val context = LocalContext.current
     var bitmap by remember(pageUrl, storedFaviconUrl) { mutableStateOf<Bitmap?>(null) }
     var sharp by remember(pageUrl) { mutableStateOf(SharpFavicon.cached(pageUrl)) }
     LaunchedEffect(pageUrl, storedFaviconUrl) {
         val faviconUrl = storedFaviconUrl.ifBlank { FaviconCache.faviconUrlFor(pageUrl) }
         if (faviconUrl.isNotEmpty()) {
-            FaviconCache.load(context, faviconUrl) { bmp -> bitmap = bmp }
+            FaviconCache.load(context, faviconUrl, incognito = incognito) { bmp -> bitmap = bmp }
         }
     }
     LaunchedEffect(pageUrl) {

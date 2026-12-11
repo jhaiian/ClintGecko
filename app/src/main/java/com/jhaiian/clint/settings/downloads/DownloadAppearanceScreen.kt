@@ -1,5 +1,6 @@
 package com.jhaiian.clint.settings.downloads
 
+import com.jhaiian.clint.settings.common.SettingsGroup
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -16,25 +17,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ShowChart
-import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.NotificationsOff
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.ViewAgenda
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.LinearScale
-import androidx.compose.material.icons.filled.DonutLarge
-import androidx.compose.material.icons.filled.SmartButton
-import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.Splitscreen
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -81,11 +68,10 @@ import com.jhaiian.clint.settings.browser.HomepageOrderDialog
 import com.jhaiian.clint.settings.common.RowDivider
 import com.jhaiian.clint.settings.common.SettingsRow
 import com.jhaiian.clint.settings.common.SettingsScreenScaffold
-import com.jhaiian.clint.settings.common.SettingsSection
-import com.jhaiian.clint.settings.common.SettingsSectionLabel
 import com.jhaiian.clint.ui.ClintSwitch
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import com.jhaiian.clint.util.formatFileSize
+import com.jhaiian.clint.util.get
 
 private const val DIALOG_PROGRESS = "progress"
 private const val DIALOG_DENSITY = "density"
@@ -212,7 +198,8 @@ private fun DownloadPreviewCard(appearance: DownloadAppearance) {
                             onRetry = {},
                             onMore = {},
                             onChangeSettings = {},
-                            onRemove = {}
+                            onRemove = {},
+                            etaSeconds = (PREVIEW_TOTAL_BYTES - PREVIEW_DONE_BYTES) / PREVIEW_SPEED_BYTES
                         )
                     }
                 }
@@ -225,14 +212,12 @@ private fun DownloadPreviewCard(appearance: DownloadAppearance) {
 fun DownloadAppearancePane(activity: SettingsActivity) {
     val colors = LocalClintColors.current
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(activity) }
-    val hideStatusBar = remember { prefs.getBoolean("hide_status_bar", false) }
-    val hideSystemNavigation = remember { prefs.getBoolean("hide_system_navigation", false) }
     var version by remember { mutableIntStateOf(0) }
     var dialog by remember { mutableStateOf<String?>(null) }
     val appearance = remember(version) { DownloadAppearance.read(prefs) }
     val liveAllowed = remember(version) { DownloadNotificationHelper.canPostLiveUpdates(activity) }
     val pushEnabled = remember(version) {
-        prefs.getBoolean(DownloadSettingsKeys.PREF_PUSH_NOTIFICATIONS, DownloadSettingsKeys.DEFAULT_PUSH_NOTIFICATIONS)
+        prefs[DownloadSettingsKeys.PUSH_NOTIFICATIONS]
     }
 
     if (DownloadNotificationHelper.supportsLiveUpdates()) {
@@ -282,19 +267,16 @@ fun DownloadAppearancePane(activity: SettingsActivity) {
             when (dialog) {
                 DIALOG_PROGRESS -> HomepageChoiceDialog(
                     title = stringResource(R.string.download_appearance_progress_title), options = progressOptions, current = appearance.progressStyle.name,
-                    hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                     onConfirm = { picked -> save { putString(DownloadAppearanceKeys.PROGRESS_STYLE, picked) } },
                     onDismiss = { dialog = null }
                 )
                 DIALOG_DENSITY -> HomepageChoiceDialog(
                     title = stringResource(R.string.download_appearance_density_title), options = densityOptions, current = appearance.density.name,
-                    hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                     onConfirm = { picked -> save { putString(DownloadAppearanceKeys.DENSITY, picked) } },
                     onDismiss = { dialog = null }
                 )
                 DIALOG_SORT -> HomepageChoiceDialog(
                     title = stringResource(R.string.download_appearance_sort_title), options = sortOptions, current = appearance.sortKey.name,
-                    hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                     onConfirm = { picked ->
                         save {
                             putString(DownloadAppearanceKeys.SORT_KEY, picked)
@@ -305,7 +287,6 @@ fun DownloadAppearancePane(activity: SettingsActivity) {
                 )
                 DIALOG_TAP -> HomepageChoiceDialog(
                     title = stringResource(R.string.download_appearance_tap_title), options = tapOptions, current = appearance.tapAction.name,
-                    hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                     onConfirm = { picked -> save { putString(DownloadAppearanceKeys.TAP_ACTION, picked) } },
                     onDismiss = { dialog = null }
                 )
@@ -317,7 +298,6 @@ fun DownloadAppearancePane(activity: SettingsActivity) {
                         enabled = shown.toSet(),
                         label = { stringResource(SheetActionId.valueOf(it).label) },
                         icon = { SheetActionId.valueOf(it).icon },
-                        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                         onConfirm = { order, checked ->
                             save { putString(DownloadAppearanceKeys.SHEET_ACTIONS, order.filter { it in checked }.joinToString(",")) }
                         },
@@ -327,189 +307,128 @@ fun DownloadAppearancePane(activity: SettingsActivity) {
             }
         }
     ) {
-        SettingsSectionLabel(stringResource(R.string.download_appearance_section_layout))
-        SettingsSection(colors.cardBackground) {
+        SettingsGroup(DownloadAppearanceSettings.LAYOUT) {
             SettingsRow(
-                icon = Icons.Filled.DonutLarge,
-                title = stringResource(R.string.download_appearance_progress_title),
-                summary = label(progressOptions, appearance.progressStyle.name),
-                colors = colors,
-                onClick = { dialog = DIALOG_PROGRESS }
+                DownloadAppearanceSettings.PROGRESS,
+                onClick = { dialog = DIALOG_PROGRESS },
+                summary = label(progressOptions, appearance.progressStyle.name)
             )
             RowDivider(colors.divider)
             SettingsRow(
-                icon = Icons.Filled.LinearScale,
-                title = stringResource(R.string.download_appearance_density_title),
-                summary = label(densityOptions, appearance.density.name),
-                colors = colors,
-                onClick = { dialog = DIALOG_DENSITY }
+                DownloadAppearanceSettings.DENSITY,
+                onClick = { dialog = DIALOG_DENSITY },
+                summary = label(densityOptions, appearance.density.name)
             )
             RowDivider(colors.divider)
             SettingsRow(
-                icon = Icons.Filled.Image,
-                title = stringResource(R.string.download_appearance_thumbnail_title),
-                summary = stringResource(R.string.download_appearance_thumbnail_summary),
-                colors = colors,
+                DownloadAppearanceSettings.THUMBNAIL,
                 onClick = { flip(DownloadAppearanceKeys.SHOW_THUMBNAIL, appearance.showThumbnail) },
                 trailing = { ClintSwitch(checked = appearance.showThumbnail) }
             )
             RowDivider(colors.divider)
             SettingsRow(
-                icon = Icons.Filled.Bolt,
-                title = stringResource(R.string.download_appearance_speed_title),
-                summary = stringResource(R.string.download_appearance_speed_summary),
-                colors = colors,
+                DownloadAppearanceSettings.SPEED,
                 onClick = { flip(DownloadAppearanceKeys.SHOW_SPEED, appearance.showSpeed) },
                 trailing = { ClintSwitch(checked = appearance.showSpeed) }
             )
             RowDivider(colors.divider)
             SettingsRow(
-                icon = Icons.Filled.Schedule,
-                title = stringResource(R.string.download_appearance_eta_title),
-                summary = stringResource(R.string.download_appearance_eta_summary),
-                colors = colors,
+                DownloadAppearanceSettings.ETA,
                 onClick = { flip(DownloadAppearanceKeys.SHOW_ETA, appearance.showEta) },
                 trailing = { ClintSwitch(checked = appearance.showEta) }
             )
             RowDivider(colors.divider)
             SettingsRow(
-                icon = Icons.Filled.Language,
-                title = stringResource(R.string.download_appearance_source_title),
-                summary = stringResource(R.string.download_appearance_source_summary),
-                colors = colors,
+                DownloadAppearanceSettings.SOURCE,
                 onClick = { flip(DownloadAppearanceKeys.SHOW_SOURCE, appearance.showSource) },
                 trailing = { ClintSwitch(checked = appearance.showSource) }
             )
             RowDivider(colors.divider)
             SettingsRow(
-                icon = Icons.Filled.Splitscreen,
-                title = stringResource(R.string.download_appearance_parts_title),
-                summary = stringResource(R.string.download_appearance_parts_summary),
-                colors = colors,
+                DownloadAppearanceSettings.PARTS,
                 onClick = { flip(DownloadAppearanceKeys.SHOW_PARTS, appearance.showParts) },
                 trailing = { ClintSwitch(checked = appearance.showParts) }
             )
             RowDivider(colors.divider)
             SettingsRow(
-                icon = Icons.Filled.Speed,
-                title = stringResource(R.string.download_appearance_live_stats_title),
-                summary = stringResource(R.string.download_appearance_live_stats_summary),
-                colors = colors,
+                DownloadAppearanceSettings.LIVE_STATS,
                 onClick = { flip(DownloadAppearanceKeys.SHOW_LIVE_STATS, appearance.showLiveStats) },
                 trailing = { ClintSwitch(checked = appearance.showLiveStats) }
             )
             RowDivider(colors.divider)
             SettingsRow(
-                icon = Icons.AutoMirrored.Filled.ShowChart,
-                title = stringResource(R.string.download_appearance_item_graph_title),
-                summary = stringResource(R.string.download_appearance_item_graph_summary),
-                colors = colors,
+                DownloadAppearanceSettings.ITEM_GRAPH,
                 onClick = { flip(DownloadAppearanceKeys.SHOW_ITEM_GRAPH, appearance.showItemGraph) },
                 trailing = { ClintSwitch(checked = appearance.showItemGraph) }
             )
             RowDivider(colors.divider)
             SettingsRow(
-                icon = Icons.AutoMirrored.Filled.ShowChart,
-                title = stringResource(R.string.download_appearance_total_graph_title),
-                summary = stringResource(R.string.download_appearance_total_graph_summary),
-                colors = colors,
+                DownloadAppearanceSettings.TOTAL_GRAPH,
                 onClick = { flip(DownloadAppearanceKeys.SHOW_TOTAL_GRAPH, appearance.showTotalGraph) },
                 trailing = { ClintSwitch(checked = appearance.showTotalGraph) }
             )
         }
 
-        SettingsSectionLabel(stringResource(R.string.download_appearance_section_library))
-        SettingsSection(colors.cardBackground) {
+        SettingsGroup(DownloadAppearanceSettings.LIBRARY) {
             SettingsRow(
-                icon = Icons.AutoMirrored.Filled.Sort,
-                title = stringResource(R.string.download_appearance_sort_title),
-                summary = label(sortOptions, appearance.sortKey.name),
-                colors = colors,
-                onClick = { dialog = DIALOG_SORT }
+                DownloadAppearanceSettings.SORT,
+                onClick = { dialog = DIALOG_SORT },
+                summary = label(sortOptions, appearance.sortKey.name)
             )
             RowDivider(colors.divider)
             SettingsRow(
-                icon = Icons.Filled.TouchApp,
-                title = stringResource(R.string.download_appearance_tap_title),
-                summary = label(tapOptions, appearance.tapAction.name),
-                colors = colors,
-                onClick = { dialog = DIALOG_TAP }
+                DownloadAppearanceSettings.TAP,
+                onClick = { dialog = DIALOG_TAP },
+                summary = label(tapOptions, appearance.tapAction.name)
             )
             RowDivider(colors.divider)
             SettingsRow(
-                icon = Icons.Filled.Tune,
-                title = stringResource(R.string.download_appearance_sheet_title),
-                summary = stringResource(R.string.download_appearance_sheet_summary, appearance.sheetActions.size, SheetActionId.entries.size),
-                colors = colors,
-                onClick = { dialog = DIALOG_SHEET }
+                DownloadAppearanceSettings.SHEET,
+                onClick = { dialog = DIALOG_SHEET },
+                summary = stringResource(R.string.download_appearance_sheet_summary, appearance.sheetActions.size, SheetActionId.entries.size)
             )
         }
 
-        SettingsSectionLabel(stringResource(R.string.download_section_notifications))
-        SettingsSection(colors.cardBackground) {
+        SettingsGroup(DownloadAppearanceSettings.NOTIFICATIONS) {
             SettingsRow(
-                icon = Icons.Filled.Notifications,
-                title = stringResource(R.string.download_push_notifications_title),
-                summary = stringResource(R.string.download_push_notifications_summary),
-                colors = colors,
-                onClick = { flip(DownloadSettingsKeys.PREF_PUSH_NOTIFICATIONS, pushEnabled) },
+                DownloadAppearanceSettings.PUSH_NOTIFICATIONS,
+                onClick = { flip(DownloadSettingsKeys.PUSH_NOTIFICATIONS.key, pushEnabled) },
                 trailing = { ClintSwitch(checked = pushEnabled) }
             )
             RowDivider(colors.divider)
             SettingsRow(
-                icon = Icons.Filled.SmartButton,
-                title = stringResource(R.string.download_appearance_notif_actions_title),
-                summary = stringResource(R.string.download_appearance_notif_actions_summary),
-                colors = colors,
+                DownloadAppearanceSettings.NOTIF_ACTIONS,
                 onClick = { flip(DownloadAppearanceKeys.NOTIF_ACTIONS, appearance.notifActions) },
                 trailing = { ClintSwitch(checked = appearance.notifActions) }
             )
             RowDivider(colors.divider)
             SettingsRow(
-                icon = Icons.AutoMirrored.Filled.ShowChart,
-                title = stringResource(R.string.download_appearance_notif_speed_title),
-                summary = stringResource(R.string.download_appearance_notif_speed_summary),
-                colors = colors,
+                DownloadAppearanceSettings.NOTIF_SPEED,
                 onClick = { flip(DownloadAppearanceKeys.NOTIF_SPEED, appearance.notifSpeed) },
                 trailing = { ClintSwitch(checked = appearance.notifSpeed) }
             )
             RowDivider(colors.divider)
             SettingsRow(
-                icon = Icons.Filled.LinearScale,
-                title = stringResource(R.string.download_appearance_notif_progress_title),
-                summary = stringResource(R.string.download_appearance_notif_progress_summary),
-                colors = colors,
+                DownloadAppearanceSettings.NOTIF_PROGRESS,
                 onClick = { flip(DownloadAppearanceKeys.NOTIF_PROGRESS, appearance.notifProgress) },
                 trailing = { ClintSwitch(checked = appearance.notifProgress) }
             )
             RowDivider(colors.divider)
             SettingsRow(
-                icon = Icons.Filled.NotificationsOff,
-                title = stringResource(R.string.download_appearance_notif_quiet_title),
-                summary = stringResource(R.string.download_appearance_notif_quiet_summary),
-                colors = colors,
+                DownloadAppearanceSettings.NOTIF_QUIET,
                 onClick = { flip(DownloadAppearanceKeys.NOTIF_QUIET_COMPLETE, appearance.notifQuietComplete) },
                 trailing = { ClintSwitch(checked = appearance.notifQuietComplete) }
             )
             if (DownloadNotificationHelper.supportsLiveUpdates()) {
                 RowDivider(colors.divider)
                 SettingsRow(
-                    icon = Icons.Filled.Bolt,
-                    title = stringResource(R.string.download_appearance_notif_live_title),
-                    summary = stringResource(R.string.download_appearance_notif_live_summary),
-                    colors = colors,
+                    DownloadAppearanceSettings.NOTIF_LIVE,
                     onClick = { flip(DownloadAppearanceKeys.NOTIF_LIVE_UPDATE, appearance.notifLiveUpdate) },
                     trailing = { ClintSwitch(checked = appearance.notifLiveUpdate) }
                 )
                 if (appearance.notifLiveUpdate && !liveAllowed) {
                     RowDivider(colors.divider)
-                    SettingsRow(
-                        icon = Icons.Filled.Notifications,
-                        title = stringResource(R.string.download_appearance_notif_live_blocked_title),
-                        summary = stringResource(R.string.download_appearance_notif_live_blocked_summary),
-                        colors = colors,
-                        onClick = { openLiveUpdateSettings(activity) }
-                    )
+                    SettingsRow(DownloadAppearanceSettings.NOTIF_LIVE_BLOCKED, onClick = { openLiveUpdateSettings(activity) })
                 }
             }
         }

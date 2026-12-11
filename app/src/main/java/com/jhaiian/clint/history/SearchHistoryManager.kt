@@ -4,7 +4,10 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import com.jhaiian.clint.profiles.ActiveProfile
+import com.jhaiian.clint.widget.RecentWidgetUpdater
 import java.net.URL
+import androidx.preference.PreferenceManager
+import com.jhaiian.clint.browser.customSearchEngineHosts
 
 object SearchHistoryManager {
 
@@ -20,8 +23,8 @@ object SearchHistoryManager {
     fun isSearchEngineUrl(context: Context, url: String): Boolean {
         val host = runCatching { URL(url).host?.lowercase() }.getOrNull() ?: return false
         if (searchEngineHosts.any { host == it || host.endsWith(".$it") }) return true
-        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
-        return com.jhaiian.clint.browser.customSearchEngineHosts(prefs).any { host == it || host.endsWith(".$it") }
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        return customSearchEngineHosts(prefs).any { host == it || host.endsWith(".$it") }
     }
 
     @Volatile private var db: SearchHistoryDatabase? = null
@@ -52,6 +55,7 @@ object SearchHistoryManager {
             values,
             SQLiteDatabase.CONFLICT_REPLACE
         )
+        RecentWidgetUpdater.refresh(context)
     }
 
     fun restore(context: Context, item: HistoryItem) {
@@ -68,6 +72,7 @@ object SearchHistoryManager {
             values,
             SQLiteDatabase.CONFLICT_REPLACE
         )
+        RecentWidgetUpdater.refresh(context)
     }
 
     fun getAll(context: Context): List<HistoryItem> = query(context, null)
@@ -110,6 +115,7 @@ object SearchHistoryManager {
             "${SearchHistoryDatabase.COL_QUERY} = ? AND $IN_PROFILE",
             arrayOf(query, pid(context))
         )
+        RecentWidgetUpdater.refresh(context)
     }
 
     fun getSince(context: Context, since: Long): List<HistoryItem> {
@@ -132,17 +138,21 @@ object SearchHistoryManager {
             "${SearchHistoryDatabase.COL_TIMESTAMP} >= ? AND $IN_PROFILE",
             arrayOf(since.toString(), pid(context))
         )
+        RecentWidgetUpdater.refresh(context)
     }
 
     fun clear(context: Context) {
         db(context).writableDatabase.delete(SearchHistoryDatabase.TABLE, IN_PROFILE, arrayOf(pid(context)))
+        RecentWidgetUpdater.refresh(context)
     }
 
     fun clearAllProfiles(context: Context) {
         db(context).writableDatabase.delete(SearchHistoryDatabase.TABLE, null, null)
+        RecentWidgetUpdater.refresh(context)
     }
 
     fun removeProfile(context: Context, profileId: String) {
         db(context).writableDatabase.delete(SearchHistoryDatabase.TABLE, IN_PROFILE, arrayOf(profileId))
+        RecentWidgetUpdater.refresh(context)
     }
 }

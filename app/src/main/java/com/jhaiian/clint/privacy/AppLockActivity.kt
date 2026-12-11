@@ -43,18 +43,17 @@ import kotlinx.coroutines.launch
 class AppLockActivity : ClintActivity() {
 
     private var authInProgress = false
+    private val shortcutName: String? get() = intent.getStringExtra(EXTRA_SHORTCUT_NAME)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        val theme = prefs.getString("app_theme", "system") ?: "system"
 
         onBackPressedDispatcher.addCallback(this) { moveTaskToBack(true) }
 
         setContent {
-            ClintComposeTheme(theme = theme) {
-                AppLockScreen(onUnlock = { startAuthentication() })
+            ClintComposeTheme {
+                AppLockScreen(title = shortcutName, onUnlock = { startAuthentication() })
             }
         }
     }
@@ -70,7 +69,7 @@ class AppLockActivity : ClintActivity() {
         lifecycleScope.launch {
             val result = BackupAuthGate.authenticate(
                 this@AppLockActivity,
-                getString(R.string.app_lock_prompt_title, getString(R.string.app_name)),
+                getString(R.string.app_lock_prompt_title, shortcutName ?: getString(R.string.app_name)),
                 getString(R.string.app_lock_prompt_subtitle)
             )
             authInProgress = false
@@ -80,8 +79,10 @@ class AppLockActivity : ClintActivity() {
                     finish()
                 }
                 is AuthGateResult.NotAvailable -> {
-                    PreferenceManager.getDefaultSharedPreferences(this@AppLockActivity)
-                        .edit().putBoolean(PrivacyPrefs.APP_LOCK, false).apply()
+                    if (shortcutName == null) {
+                        PreferenceManager.getDefaultSharedPreferences(this@AppLockActivity)
+                            .edit().putBoolean(PrivacyPrefs.APP_LOCK, false).apply()
+                    }
                     PrivacyGuard.unlock()
                     finish()
                 }
@@ -89,10 +90,14 @@ class AppLockActivity : ClintActivity() {
             }
         }
     }
+
+    companion object {
+        const val EXTRA_SHORTCUT_NAME = "com.jhaiian.clint.extra.LOCK_SHORTCUT_NAME"
+    }
 }
 
 @Composable
-private fun AppLockScreen(onUnlock: () -> Unit) {
+private fun AppLockScreen(title: String?, onUnlock: () -> Unit) {
     val colors = LocalClintColors.current
     Box(
         Modifier.fillMaxSize().background(colors.background).safeDrawingPadding(),
@@ -105,7 +110,7 @@ private fun AppLockScreen(onUnlock: () -> Unit) {
             Icon(Icons.Filled.Lock, contentDescription = null, tint = colors.primary, modifier = Modifier.size(64.dp))
             Spacer(Modifier.height(24.dp))
             Text(
-                stringResource(R.string.app_lock_screen_title),
+                title ?: stringResource(R.string.app_lock_screen_title),
                 color = colors.onSurface,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Medium,

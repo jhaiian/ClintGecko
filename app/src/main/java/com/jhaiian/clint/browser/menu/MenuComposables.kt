@@ -1,8 +1,8 @@
 package com.jhaiian.clint.browser.menu
 
+import com.jhaiian.clint.ui.ClintDropdownMenu
 import android.content.res.Configuration
 import android.net.Uri
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -43,7 +43,6 @@ import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -51,7 +50,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -84,199 +82,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
-import com.jhaiian.clint.bookmarks.BookmarkManager
 import com.jhaiian.clint.browser.MainActivity
-import com.jhaiian.clint.browser.delegates.openSiteInfo
-import com.jhaiian.clint.browser.home.isClintHomeUrl
 import com.jhaiian.clint.browser.sheets.LongPressContentMaxWidth
-import com.jhaiian.clint.downloads.ClintDownloadManager
-import com.jhaiian.clint.downloads.DownloadStatus
-import com.jhaiian.clint.settings.datasaver.DataSaverSiteException
 import com.jhaiian.clint.ui.ClintDialogStatusBarEffect
 import com.jhaiian.clint.ui.ClintSheetWindowInsets
 import com.jhaiian.clint.ui.ClintSwitch
 import com.jhaiian.clint.ui.listscreen.PopupShape
 import com.jhaiian.clint.ui.rememberClintFavicon
+import com.jhaiian.clint.ui.rememberClintSheetState
 import com.jhaiian.clint.ui.rememberSheetFlingConnection
 import com.jhaiian.clint.ui.theme.LocalClintColors
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-
-internal data class BrowserMenuPageState(
-    val isBookmarked: Boolean,
-    val isDataSaverExceptionForSite: Boolean,
-    val openInAppEnabled: Boolean,
-    val openInAppLabel: String?
-)
-
-internal data class BrowserMenuSnapshot(
-    val url: String,
-    val title: String,
-    val isSecure: Boolean,
-    val isWebPage: Boolean,
-    val showNavRow: Boolean,
-    val canGoBack: Boolean,
-    val canGoForward: Boolean,
-    val page: BrowserMenuPageState,
-    val isLoading: Boolean,
-    val isDesktopMode: Boolean,
-    val isDataSaverEnabled: Boolean,
-    val pendingDownloadCount: Long,
-    val isMediaCaptureEnabled: Boolean,
-    val isWebsiteBlockerEnabled: Boolean,
-    val canCreateShortcut: Boolean,
-    val canToggleTabMute: Boolean,
-    val isTabMuted: Boolean,
-    val canUseCookiesControl: Boolean,
-    val canTranslatePage: Boolean,
-    val isPageTranslated: Boolean,
-    val layout: BrowserMenuLayout
-)
-
-internal class BrowserMenuActions(
-    val onGoBack: () -> Unit = {},
-    val onGoForward: () -> Unit = {},
-    val onHome: () -> Unit = {},
-    val onRefreshOrStop: () -> Unit = {},
-    val onToggleBookmark: () -> Unit = {},
-    val onNewTab: () -> Unit = {},
-    val onIncognito: () -> Unit = {},
-    val onNewProfileTab: () -> Unit = {},
-    val onOpenProfiles: () -> Unit = {},
-    val onShare: () -> Unit = {},
-    val onOpenInApp: () -> Unit = {},
-    val onCreateShortcut: () -> Unit = {},
-    val onCreateFavorite: () -> Unit = {},
-    val onOpenShortcutManager: () -> Unit = {},
-    val onDownloads: () -> Unit = {},
-    val onOpenDownloadSettings: () -> Unit = {},
-    val onMediaCapture: () -> Unit = {},
-    val onExtensionClick: (String, Boolean) -> Unit = { _, _ -> },
-    val onOpenExtensionSettings: (String) -> Unit = {},
-    val onOpenExtensionsSettings: () -> Unit = {},
-    val onBookmarks: () -> Unit = {},
-    val onHistory: () -> Unit = {},
-    val onDesktopMode: () -> Unit = {},
-    val onSettings: () -> Unit = {},
-    val onReaderMode: () -> Unit = {},
-    val onFindInPage: () -> Unit = {},
-    val onDataSaver: () -> Unit = {},
-    val onOpenDataSaverSettings: () -> Unit = {},
-    val onOpenDesktopModeSettings: () -> Unit = {},
-    val onOpenDataSaverSiteSettings: () -> Unit = {},
-    val onDisableDataSaverForSite: () -> Unit = {},
-    val onToggleTabMute: () -> Unit = {},
-    val onWebsiteBlocker: () -> Unit = {},
-    val onOpenWebsiteBlockerSettings: () -> Unit = {},
-    val onCookiesControl: () -> Unit = {},
-    val onTranslate: () -> Unit = {},
-    val onOpenTranslationSettings: () -> Unit = {},
-    val onSiteInfo: () -> Unit = {},
-    val onCustomize: () -> Unit = {}
-)
-
-internal fun MainActivity.buildMenuSnapshot(previous: BrowserMenuSnapshot?): BrowserMenuSnapshot {
-    val position = prefs.getString("address_bar_position", "top") ?: "top"
-    val tab = tabManager.activeTab
-    val wv = tab?.webView
-    val currentUrl = wv?.url ?: ""
-    val cachedPage = previous?.takeIf { it.url == currentUrl }?.page
-    val page = BrowserMenuPageState(
-        isBookmarked = currentUrl.isNotEmpty() && uiState.hasActiveUrl && uiState.isBookmarked,
-        isDataSaverExceptionForSite = cachedPage?.isDataSaverExceptionForSite ?: false,
-        openInAppEnabled = cachedPage?.openInAppEnabled ?: false,
-        openInAppLabel = cachedPage?.openInAppLabel
-    )
-    val isHttp = currentUrl.startsWith("http://") || currentUrl.startsWith("https://")
-
-    return BrowserMenuSnapshot(
-        url = currentUrl,
-        title = tab?.title.orEmpty(),
-        isSecure = currentUrl.startsWith("https://"),
-        isWebPage = isHttp && !isClintHomeUrl(currentUrl),
-        showNavRow = position != "split",
-        canGoBack = wv?.canGoBack() == true,
-        canGoForward = wv?.canGoForward() == true,
-        page = page,
-        isLoading = uiState.isPageLoading,
-        isDesktopMode = isDesktopMode,
-        isDataSaverEnabled = prefs.getBoolean("data_saver_enabled", false),
-        pendingDownloadCount = ClintDownloadManager.downloadsFlow.value
-            .count { it.status in DownloadStatus.RUNNING_OR_QUEUED }.toLong(),
-        isMediaCaptureEnabled = prefs.getBoolean(com.jhaiian.clint.mediacapture.MEDIA_CAPTURE_ENABLED_PREF, true),
-        isWebsiteBlockerEnabled = prefs.getBoolean("website_blocker_enabled", false),
-        canCreateShortcut = currentUrl.isNotEmpty(),
-        canToggleTabMute = wv != null && (wv.audioState.audible || wv.audioState.muted),
-        isTabMuted = wv?.audioState?.muted == true,
-        canUseCookiesControl = tab?.isIncognito == false && isHttp,
-        canTranslatePage = isHttp,
-        isPageTranslated = wv != null && wv.translator.state.value.isRequested,
-        layout = BrowserMenuCustomizationStore.readLayout(prefs)
-    )
-}
-
-internal suspend fun MainActivity.loadMenuPageState(url: String): BrowserMenuPageState {
-    val webClient = tabManager.activeTab?.webView?.webViewClient
-    val appContext = applicationContext
-    return withContext(Dispatchers.IO) {
-        val uri = url.takeIf { it.isNotEmpty() }?.let { runCatching { Uri.parse(it) }.getOrNull() }
-        val appMatches = if (uri != null && webClient != null && (uri.scheme == "http" || uri.scheme == "https")) {
-            runCatching { webClient.resolveAppMatches(uri, appContext) }.getOrDefault(emptyList())
-        } else emptyList()
-        val openInAppLabel = if (appMatches.size == 1) {
-            val appLabel = runCatching { appMatches[0].loadLabel(appContext.packageManager).toString() }.getOrNull()
-            appLabel?.let { getString(R.string.menu_open_in_named_app, it) }
-        } else null
-        BrowserMenuPageState(
-            isBookmarked = url.isNotEmpty() && runCatching { BookmarkManager.isBookmarked(appContext, url) }.getOrDefault(false),
-            isDataSaverExceptionForSite = runCatching { DataSaverSiteException.isExceptedUrl(appContext, url) }.getOrDefault(false),
-            openInAppEnabled = appMatches.isNotEmpty(),
-            openInAppLabel = openInAppLabel
-        )
-    }
-}
-
-internal fun MainActivity.buildMenuActions(dismiss: () -> Unit): BrowserMenuActions = BrowserMenuActions(
-    onGoBack = { dismiss(); onMenuGoBack() },
-    onGoForward = { dismiss(); onMenuGoForward() },
-    onHome = { dismiss(); onMenuHome() },
-    onRefreshOrStop = { dismiss(); onMenuRefreshOrStop() },
-    onToggleBookmark = { dismiss(); onMenuToggleBookmark() },
-    onNewTab = { dismiss(); onMenuNewTab() },
-    onIncognito = { dismiss(); onMenuIncognito() },
-    onNewProfileTab = { dismiss(); onMenuNewProfileTab() },
-    onOpenProfiles = { dismiss(); onMenuOpenProfiles() },
-    onShare = { dismiss(); onMenuShare() },
-    onOpenInApp = { dismiss(); onMenuOpenInApp() },
-    onCreateShortcut = { dismiss(); onMenuCreateShortcut() },
-    onCreateFavorite = { dismiss(); onMenuCreateFavorite() },
-    onOpenShortcutManager = { dismiss(); onMenuOpenShortcutManager() },
-    onDownloads = { dismiss(); onMenuDownloads() },
-    onOpenDownloadSettings = { dismiss(); onMenuOpenDownloadSettings() },
-    onMediaCapture = { dismiss(); onMenuMediaCapture() },
-    onExtensionClick = { id, actionable -> dismiss(); onMenuExtensionClick(id, actionable) },
-    onOpenExtensionSettings = { id -> dismiss(); onMenuOpenExtensionSettings(id) },
-    onOpenExtensionsSettings = { dismiss(); onMenuOpenExtensionsSettings() },
-    onBookmarks = { dismiss(); onMenuBookmarks() },
-    onHistory = { dismiss(); onMenuHistory() },
-    onDesktopMode = { dismiss(); onMenuDesktopMode() },
-    onSettings = { dismiss(); onMenuSettings() },
-    onReaderMode = { dismiss(); onMenuReaderMode() },
-    onFindInPage = { dismiss(); onMenuFindInPage() },
-    onDataSaver = { dismiss(); onMenuDataSaver() },
-    onOpenDataSaverSettings = { dismiss(); onMenuOpenDataSaverSettings() },
-    onOpenDesktopModeSettings = { dismiss(); onMenuOpenDesktopModeSettings() },
-    onOpenDataSaverSiteSettings = { dismiss(); onMenuOpenDataSaverSiteSettings() },
-    onDisableDataSaverForSite = { dismiss(); onMenuDisableDataSaverForSite() },
-    onToggleTabMute = { dismiss(); onMenuToggleTabMute() },
-    onWebsiteBlocker = { dismiss(); onMenuWebsiteBlocker() },
-    onOpenWebsiteBlockerSettings = { dismiss(); onMenuOpenWebsiteBlockerSettings() },
-    onCookiesControl = { dismiss(); onMenuCookiesControl() },
-    onTranslate = { dismiss(); onMenuTranslate() },
-    onOpenTranslationSettings = { dismiss(); onMenuOpenTranslationSettings() },
-    onSiteInfo = { dismiss(); openSiteInfo() },
-    onCustomize = { dismiss(); onMenuCustomize() }
-)
+import com.jhaiian.clint.profiles.WebProfiles
+import com.jhaiian.clint.ui.status.formatCompactCount
 
 @Composable
 internal fun MenuTriggerButton(activity: MainActivity, modifier: Modifier = Modifier) {
@@ -313,13 +130,10 @@ internal fun MenuTriggerButton(activity: MainActivity, modifier: Modifier = Modi
                 BrowserMenuBottomSheet(currentSnapshot, actions, onDismissRequest = { expanded = false })
             }
         } else {
-            DropdownMenu(
+            ClintDropdownMenu(
                 expanded = expanded && currentSnapshot != null,
                 onDismissRequest = { expanded = false },
-                modifier = Modifier.width(PopupMenuWidth).heightIn(max = maxMenuHeight),
-                shape = PopupShape,
-                containerColor = colors.popupBackground,
-                border = BorderStroke(1.dp, colors.popupStroke)
+                modifier = Modifier.width(PopupMenuWidth).heightIn(max = maxMenuHeight)
             ) {
                 if (currentSnapshot != null) BrowserMenuContent(currentSnapshot, actions, popup = true)
             }
@@ -337,14 +151,7 @@ private fun BrowserMenuBottomSheet(
     onDismissRequest: () -> Unit
 ) {
     val colors = LocalClintColors.current
-    val context = LocalContext.current
     val configuration = LocalConfiguration.current
-    val hideStatusBar = remember {
-        PreferenceManager.getDefaultSharedPreferences(context).getBoolean("hide_status_bar", false)
-    }
-    val hideSystemNavigation = remember {
-        PreferenceManager.getDefaultSharedPreferences(context).getBoolean("hide_system_navigation", false)
-    }
     val listState = rememberLazyListState()
 
     val isPortrait = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
@@ -353,7 +160,7 @@ private fun BrowserMenuBottomSheet(
     } else {
         (configuration.screenHeightDp.dp - 96.dp).coerceAtLeast(320.dp)
     }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberClintSheetState()
     val flingBoundaryConnection = rememberSheetFlingConnection(sheetState)
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -362,7 +169,7 @@ private fun BrowserMenuBottomSheet(
         containerColor = colors.popupBackground,
         dragHandle = { BottomSheetDefaults.DragHandle(color = colors.divider) }
     ) {
-        ClintDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
+        ClintDialogStatusBarEffect()
         LazyColumn(
             Modifier.fillMaxWidth().heightIn(max = maxSheetHeight).nestedScroll(flingBoundaryConnection),
             state = listState
@@ -460,7 +267,7 @@ private fun menuEntryFor(
     return when (item) {
         CustomizableMenuItem.NEW_TAB -> MenuEntryUi(item, item.icon(), label, onClick = actions.onNewTab)
         CustomizableMenuItem.NEW_INCOGNITO_TAB -> MenuEntryUi(item, item.icon(), label, onClick = actions.onIncognito)
-        CustomizableMenuItem.NEW_PROFILE_TAB -> if (com.jhaiian.clint.profiles.WebProfiles.isSupported()) {
+        CustomizableMenuItem.NEW_PROFILE_TAB -> if (WebProfiles.isSupported()) {
             MenuEntryUi(item, item.icon(), label, onClick = actions.onNewProfileTab, onLongClick = actions.onOpenProfiles)
         } else null
         CustomizableMenuItem.SHARE -> MenuEntryUi(item, item.icon(), label, enabled = snapshot.isWebPage, onClick = actions.onShare)
@@ -482,7 +289,7 @@ private fun menuEntryFor(
         )
         CustomizableMenuItem.DOWNLOADS -> MenuEntryUi(
             item, item.icon(), label,
-            badge = if (snapshot.pendingDownloadCount > 0L) com.jhaiian.clint.ui.status.formatCompactCount(snapshot.pendingDownloadCount) else null,
+            badge = if (snapshot.pendingDownloadCount > 0L) formatCompactCount(snapshot.pendingDownloadCount) else null,
             onClick = actions.onDownloads,
             onLongClick = actions.onOpenDownloadSettings
         )
@@ -545,6 +352,7 @@ private fun menuEntryFor(
             onClick = actions.onDisableDataSaverForSite,
             onLongClick = actions.onOpenDataSaverSiteSettings
         )
+        CustomizableMenuItem.EXIT -> MenuEntryUi(item, item.icon(), label, onClick = actions.onExit)
     }
 }
 
@@ -624,11 +432,12 @@ private fun SheetMenuLayout(
             if (toggles.hasExtensions()) extensionsPanel()
         }
         if (list.isNotEmpty()) {
+            val listBackground = LocalClintColors.current.surfaceVariant
             Column(
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(20.dp))
-                    .background(LocalClintColors.current.surfaceVariant.copy(alpha = 0.5f))
+                    .background(listBackground.copy(alpha = listBackground.alpha * 0.5f))
                     .padding(vertical = 4.dp)
             ) {
                 list.forEach { entry ->
@@ -708,7 +517,7 @@ private fun PopupMenuLayout(
 @Composable
 private fun MenuPageHeader(snapshot: BrowserMenuSnapshot, preview: Boolean, onSiteInfo: () -> Unit) {
     val colors = LocalClintColors.current
-    val favicon = if (preview) null else rememberClintFavicon(snapshot.url)
+    val favicon = if (preview) null else rememberClintFavicon(snapshot.url, incognito = snapshot.isIncognito)
     val host = remember(snapshot.url) {
         runCatching { Uri.parse(snapshot.url).host }.getOrNull().orEmpty().removePrefix("www.")
     }

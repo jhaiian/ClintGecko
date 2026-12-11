@@ -8,7 +8,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
-import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
 import com.jhaiian.clint.base.ClintActivity
 import com.jhaiian.clint.ui.DocumentViewer
@@ -23,11 +22,8 @@ class SupportClintActivity : ClintActivity(), OverlayHostActivity {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
-        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        val theme = prefs.getString("app_theme", "system") ?: "system"
-
         setContent {
-            ClintComposeTheme(theme = theme) {
+            ClintComposeTheme {
                 Box {
                     SupportClintScreen(
                         onBack = { finish() },

@@ -37,12 +37,11 @@ internal fun SetupRestorePage(
     activity: SetupActivity,
     metrics: PageMetrics,
     scrollState: ScrollState,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onRestoreComplete: () -> Unit
 ) {
     val haptics = rememberSetupHaptics()
     val scope = rememberCoroutineScope()
-    val uiState = remember { BackupRestoreUiState(hideStatusBar, hideSystemNavigation) }
+    val uiState = remember { BackupRestoreUiState() }
 
     var simpleDialog by remember { mutableStateOf<ConfirmDialogConfig?>(null) }
 
@@ -166,12 +165,11 @@ internal fun SetupRestorePage(
         }
     }
 
-    ConfirmDialogHost(config = simpleDialog, hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation, onDismiss = { simpleDialog = null })
+    ConfirmDialogHost(config = simpleDialog, onDismiss = { simpleDialog = null })
 
     if (uiState.stage.value == BackupRestoreStage.RESTORE_PASSWORD) {
         RestorePasswordDialog(
             uiState = uiState,
-            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
             onDismiss = {
                 uiState.stagedFile.value?.let { RestoreManager.discard(it) }
                 uiState.resetRestoreFlow()
@@ -196,7 +194,6 @@ internal fun SetupRestorePage(
     if (uiState.stage.value == BackupRestoreStage.SELECT_RESTORE_CATEGORIES) {
         RestoreCategoryDialog(
             uiState = uiState,
-            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
             onDismiss = {
                 uiState.plainZipFile.value?.let { RestoreManager.discardPlain(it) }
                 uiState.resetRestoreFlow()
@@ -218,7 +215,6 @@ internal fun SetupRestorePage(
         uiState.stage.value == BackupRestoreStage.RESTORING
     ) {
         ProgressDialog(
-            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
             message = stringResource(
                 when (uiState.stage.value) {
                     BackupRestoreStage.RESTORING -> R.string.backup_progress_restoring

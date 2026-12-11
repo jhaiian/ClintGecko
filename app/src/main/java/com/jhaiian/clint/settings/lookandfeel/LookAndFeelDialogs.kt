@@ -1,28 +1,20 @@
 package com.jhaiian.clint.settings.lookandfeel
 
+import com.jhaiian.clint.ui.theme.SurfaceIntensity
+import androidx.annotation.StringRes
+import com.jhaiian.clint.ui.ClintDialogButton
+import com.jhaiian.clint.ui.ClintDialogFooter
 import com.jhaiian.clint.customtheme.CustomThemeRepository
 import com.jhaiian.clint.customtheme.ThemeSlot
 import com.jhaiian.clint.customtheme.customAccentFor
 import androidx.compose.ui.text.style.TextOverflow
 import com.jhaiian.clint.ui.theme.rememberIsLightTheme
-import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import com.jhaiian.clint.ui.ClintRadioButton
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,12 +34,12 @@ import com.jhaiian.clint.settings.common.SettingsPickerOptionBottomSpacing
 import com.jhaiian.clint.settings.common.SettingsPickerOptionContentPadding
 import com.jhaiian.clint.setup.AccentSwatch
 import com.jhaiian.clint.setup.AddressBarPreview
-import com.jhaiian.clint.setup.CheckSlot
-import com.jhaiian.clint.setup.DefaultChip
-import com.jhaiian.clint.setup.DrawableImage
+import com.jhaiian.clint.ui.CheckSlot
+import com.jhaiian.clint.ui.DefaultChip
+import com.jhaiian.clint.ui.DrawableImage
 import com.jhaiian.clint.setup.MenuStylePreview
 import com.jhaiian.clint.setup.ScrollHidePreview
-import com.jhaiian.clint.setup.SelectableCard
+import com.jhaiian.clint.ui.SelectableCard
 import com.jhaiian.clint.setup.navBarSlotDescRes
 import com.jhaiian.clint.setup.navBarSlotTitleRes
 import com.jhaiian.clint.setup.rememberIntensitySwatchColors
@@ -55,6 +47,9 @@ import com.jhaiian.clint.setup.scrollCardVisible
 import com.jhaiian.clint.ui.ThemeSwatchUtils
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import com.jhaiian.clint.util.LocaleHelper
+import com.jhaiian.clint.ui.theme.isBuiltInAccent
+import com.jhaiian.clint.ui.theme.ACCENT_OPTIONS
+import com.jhaiian.clint.tabs.TabBarPlacement
 
 private val OptionContentPadding = SettingsPickerOptionContentPadding
 private val OptionBottomSpacing = SettingsPickerOptionBottomSpacing
@@ -70,10 +65,10 @@ private fun rememberBgSurface(theme: String, accent: String): Pair<Color, Color>
 }
 
 @Composable
-fun ThemeSelectorDialog(current: String, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onSelect: (String) -> Unit, onDismiss: () -> Unit) {
+fun ThemeSelectorDialog(current: String, onSelect: (String) -> Unit, onDismiss: () -> Unit) {
     val colors = LocalClintColors.current
     val scrollState = rememberScrollState()
-    ClintDialog(title = stringResource(R.string.pref_app_theme_title), hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation, onDismiss = onDismiss, scrollState = scrollState) {
+    ClintDialog(title = stringResource(R.string.pref_app_theme_title), onDismiss = onDismiss, scrollState = scrollState) {
         data class ThemeOption(val key: String, val titleRes: Int, val descRes: Int, val drawableRes: Int)
         listOf(
             ThemeOption("system", R.string.theme_system, R.string.theme_system_desc, R.drawable.theme_swatch_system),
@@ -109,12 +104,11 @@ private fun AccentSectionLabel(text: String) {
 }
 
 @Composable
-fun AccentColorDialog(current: String, theme: String, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onSelect: (String) -> Unit, onDismiss: () -> Unit) {
+fun AccentColorDialog(current: String, theme: String, onSelect: (String) -> Unit, onDismiss: () -> Unit) {
     val colors = LocalClintColors.current
     val context = LocalContext.current
     val scrollState = rememberScrollState()
-    ClintDialog(title = stringResource(R.string.pref_accent_color_title), hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation, onDismiss = onDismiss, scrollState = scrollState) {
-        data class AccentOption(val key: String, val titleRes: Int, val descRes: Int)
+    ClintDialog(title = stringResource(R.string.pref_accent_color_title), onDismiss = onDismiss, scrollState = scrollState) {
         val customThemes = remember { CustomThemeRepository.all(context) }
         if (customThemes.isNotEmpty()) {
             AccentSectionLabel(stringResource(R.string.custom_themes_title))
@@ -141,58 +135,7 @@ fun AccentColorDialog(current: String, theme: String, hideStatusBar: Boolean, hi
             }
             AccentSectionLabel(stringResource(R.string.accent_section_presets))
         }
-        listOf(
-            AccentOption("material_you", R.string.accent_material_you, R.string.accent_material_you_desc),
-            AccentOption("purple", R.string.accent_purple, R.string.accent_purple_desc),
-            AccentOption("deep_purple", R.string.accent_deep_purple, R.string.accent_deep_purple_desc),
-            AccentOption("royal_purple", R.string.accent_royal_purple, R.string.accent_royal_purple_desc),
-            AccentOption("amethyst", R.string.accent_amethyst, R.string.accent_amethyst_desc),
-            AccentOption("lavender", R.string.accent_lavender, R.string.accent_lavender_desc),
-            AccentOption("plum", R.string.accent_plum, R.string.accent_plum_desc),
-            AccentOption("violet", R.string.accent_violet, R.string.accent_violet_desc),
-            AccentOption("default", R.string.accent_default, R.string.accent_default_desc),
-            AccentOption("charcoal", R.string.accent_charcoal, R.string.accent_charcoal_desc),
-            AccentOption("slate", R.string.accent_slate, R.string.accent_slate_desc),
-            AccentOption("graphite", R.string.accent_graphite, R.string.accent_graphite_desc),
-            AccentOption("obsidian", R.string.accent_obsidian, R.string.accent_obsidian_desc),
-            AccentOption("onyx", R.string.accent_onyx, R.string.accent_onyx_desc),
-            AccentOption("titanium", R.string.accent_titanium, R.string.accent_titanium_desc),
-            AccentOption("indigo", R.string.accent_indigo, R.string.accent_indigo_desc),
-            AccentOption("blue", R.string.accent_blue, R.string.accent_blue_desc),
-            AccentOption("midnight", R.string.accent_midnight, R.string.accent_midnight_desc),
-            AccentOption("cyan", R.string.accent_cyan, R.string.accent_cyan_desc),
-            AccentOption("sky", R.string.accent_sky, R.string.accent_sky_desc),
-            AccentOption("teal", R.string.accent_teal, R.string.accent_teal_desc),
-            AccentOption("azure", R.string.accent_azure, R.string.accent_azure_desc),
-            AccentOption("yellow", R.string.accent_yellow, R.string.accent_yellow_desc),
-            AccentOption("lemon", R.string.accent_lemon, R.string.accent_lemon_desc),
-            AccentOption("gold", R.string.accent_gold, R.string.accent_gold_desc),
-            AccentOption("amber", R.string.accent_amber, R.string.accent_amber_desc),
-            AccentOption("sand", R.string.accent_sand, R.string.accent_sand_desc),
-            AccentOption("sepia", R.string.accent_sepia, R.string.accent_sepia_desc),
-            AccentOption("mustard", R.string.accent_mustard, R.string.accent_mustard_desc),
-            AccentOption("red", R.string.accent_red, R.string.accent_red_desc),
-            AccentOption("crimson", R.string.accent_crimson, R.string.accent_crimson_desc),
-            AccentOption("ruby", R.string.accent_ruby, R.string.accent_ruby_desc),
-            AccentOption("pink", R.string.accent_pink, R.string.accent_pink_desc),
-            AccentOption("coral", R.string.accent_coral, R.string.accent_coral_desc),
-            AccentOption("burgundy", R.string.accent_burgundy, R.string.accent_burgundy_desc),
-            AccentOption("scarlet", R.string.accent_scarlet, R.string.accent_scarlet_desc),
-            AccentOption("orange", R.string.accent_orange, R.string.accent_orange_desc),
-            AccentOption("deep_orange", R.string.accent_deep_orange, R.string.accent_deep_orange_desc),
-            AccentOption("tangerine", R.string.accent_tangerine, R.string.accent_tangerine_desc),
-            AccentOption("apricot", R.string.accent_apricot, R.string.accent_apricot_desc),
-            AccentOption("copper", R.string.accent_copper, R.string.accent_copper_desc),
-            AccentOption("peach", R.string.accent_peach, R.string.accent_peach_desc),
-            AccentOption("terracotta", R.string.accent_terracotta, R.string.accent_terracotta_desc),
-            AccentOption("green", R.string.accent_green, R.string.accent_green_desc),
-            AccentOption("emerald", R.string.accent_emerald, R.string.accent_emerald_desc),
-            AccentOption("mint", R.string.accent_mint, R.string.accent_mint_desc),
-            AccentOption("forest", R.string.accent_forest, R.string.accent_forest_desc),
-            AccentOption("sage", R.string.accent_sage, R.string.accent_sage_desc),
-            AccentOption("lime", R.string.accent_lime, R.string.accent_lime_desc),
-            AccentOption("olive", R.string.accent_olive, R.string.accent_olive_desc)
-        ).forEach { option ->
+        ACCENT_OPTIONS.forEach { option ->
             val swatch = remember(theme, option.key, colors.isLight) {
                 ThemeSwatchUtils.resolveSwatchColors(context, theme, option.key)
             }
@@ -215,101 +158,62 @@ fun AccentColorDialog(current: String, theme: String, hideStatusBar: Boolean, hi
 
 @Composable
 fun SurfaceIntensityDialog(
-    current: String,
+    current: SurfaceIntensity,
     theme: String,
     accent: String,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
-    onSelect: (String) -> Unit,
+    onSelect: (SurfaceIntensity) -> Unit,
     onDismiss: () -> Unit
 ) {
     val colors = LocalClintColors.current
-    val strongVisible = accent in setOf("purple", "deep_purple", "royal_purple", "amethyst", "lavender", "teal", "pink", "indigo", "cyan", "amber", "mint", "crimson", "slate", "graphite", "obsidian", "onyx", "coral", "midnight", "sepia", "forest", "plum", "sand", "ruby", "sky", "charcoal", "peach", "emerald", "blue", "yellow", "lemon", "gold", "red", "green", "orange", "deep_orange", "tangerine", "apricot", "copper", "scarlet", "lime", "olive", "default", "material_you", "violet", "titanium", "azure", "mustard", "burgundy", "terracotta", "sage")
     val swatches = rememberIntensitySwatchColors(theme, accent)
     val scrollState = rememberScrollState()
+    val options = buildList {
+        add(IntensityOption(SurfaceIntensity.NO_TINT, swatches.noTintBg, swatches.noTintSurface, R.string.surface_intensity_no_tint_desc))
+        add(IntensityOption(SurfaceIntensity.SOFT_TINT, swatches.softBg, swatches.softSurface, R.string.surface_intensity_soft_desc))
+        if (isBuiltInAccent(accent)) {
+            add(IntensityOption(SurfaceIntensity.STRONG_TINT, swatches.strongBg, swatches.strongSurface, R.string.surface_intensity_strong_desc))
+        }
+        add(
+            IntensityOption(
+                SurfaceIntensity.PURE_MODE, swatches.pureBg, swatches.pureSurface,
+                if (colors.isLight) R.string.surface_intensity_pure_light_desc else R.string.surface_intensity_pure_dark_desc
+            )
+        )
+        add(
+            IntensityOption(
+                SurfaceIntensity.AMOLED_NO_TINT, swatches.pureBg, swatches.pureSurface,
+                if (colors.isLight) R.string.surface_intensity_amoled_no_tint_light_desc else R.string.surface_intensity_amoled_no_tint_dark_desc
+            )
+        )
+    }
 
-    ClintDialog(title = stringResource(R.string.pref_surface_intensity_title), hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation, onDismiss = onDismiss, scrollState = scrollState) {
-        SelectableCard(
-            selected = current == "no_tint", onClick = { onSelect("no_tint") },
-            cardBackground = colors.surfaceVariant, primary = colors.primary,
-            contentPadding = OptionContentPadding, bottomSpacing = OptionBottomSpacing,
-            modifier = Modifier.scrollToSelection(scrollState, current == "no_tint")
-        ) {
-            AccentSwatch(swatches.noTintBg, swatches.noTintSurface, swatches.accent)
-            Column(Modifier.weight(1f).padding(start = 16.dp, end = 8.dp)) {
-                Text(stringResource(R.string.surface_intensity_no_tint), color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text(stringResource(R.string.surface_intensity_no_tint_desc), color = colors.secondaryText, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
-            }
-            CheckSlot(current == "no_tint", colors.primary)
-        }
-        SelectableCard(
-            selected = current == "soft_tint", onClick = { onSelect("soft_tint") },
-            cardBackground = colors.surfaceVariant, primary = colors.primary,
-            contentPadding = OptionContentPadding, bottomSpacing = OptionBottomSpacing,
-            modifier = Modifier.scrollToSelection(scrollState, current == "soft_tint")
-        ) {
-            AccentSwatch(swatches.softBg, swatches.softSurface, swatches.accent)
-            Column(Modifier.weight(1f).padding(start = 16.dp, end = 8.dp)) {
-                Text(stringResource(R.string.surface_intensity_soft), color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text(stringResource(R.string.surface_intensity_soft_desc), color = colors.secondaryText, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
-            }
-            CheckSlot(current == "soft_tint", colors.primary)
-        }
-        if (strongVisible) {
+    ClintDialog(title = stringResource(R.string.pref_surface_intensity_title), onDismiss = onDismiss, scrollState = scrollState) {
+        options.forEach { option ->
+            val selected = current == option.intensity
             SelectableCard(
-                selected = current == "strong_tint", onClick = { onSelect("strong_tint") },
+                selected = selected, onClick = { onSelect(option.intensity) },
                 cardBackground = colors.surfaceVariant, primary = colors.primary,
                 contentPadding = OptionContentPadding, bottomSpacing = OptionBottomSpacing,
-                modifier = Modifier.scrollToSelection(scrollState, current == "strong_tint")
+                modifier = Modifier.scrollToSelection(scrollState, selected)
             ) {
-                AccentSwatch(swatches.strongBg, swatches.strongSurface, swatches.accent)
+                AccentSwatch(option.background, option.surface, swatches.accent)
                 Column(Modifier.weight(1f).padding(start = 16.dp, end = 8.dp)) {
-                    Text(stringResource(R.string.surface_intensity_strong), color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Text(stringResource(R.string.surface_intensity_strong_desc), color = colors.secondaryText, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
+                    Text(stringResource(option.intensity.labelRes), color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(option.descRes), color = colors.secondaryText, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
                 }
-                CheckSlot(current == "strong_tint", colors.primary)
+                CheckSlot(selected, colors.primary)
             }
-        }
-        SelectableCard(
-            selected = current == "pure_mode", onClick = { onSelect("pure_mode") },
-            cardBackground = colors.surfaceVariant, primary = colors.primary,
-            contentPadding = OptionContentPadding, bottomSpacing = OptionBottomSpacing,
-            modifier = Modifier.scrollToSelection(scrollState, current == "pure_mode")
-        ) {
-            AccentSwatch(swatches.pureBg, swatches.pureSurface, swatches.accent)
-            Column(Modifier.weight(1f).padding(start = 16.dp, end = 8.dp)) {
-                Text(stringResource(R.string.surface_intensity_pure), color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    stringResource(if (colors.isLight) R.string.surface_intensity_pure_light_desc else R.string.surface_intensity_pure_dark_desc),
-                    color = colors.secondaryText, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp)
-                )
-            }
-            CheckSlot(current == "pure_mode", colors.primary)
-        }
-        SelectableCard(
-            selected = current == "amoled_no_tint", onClick = { onSelect("amoled_no_tint") },
-            cardBackground = colors.surfaceVariant, primary = colors.primary,
-            contentPadding = OptionContentPadding, bottomSpacing = OptionBottomSpacing,
-            modifier = Modifier.scrollToSelection(scrollState, current == "amoled_no_tint")
-        ) {
-            AccentSwatch(swatches.pureBg, swatches.pureSurface, swatches.accent)
-            Column(Modifier.weight(1f).padding(start = 16.dp, end = 8.dp)) {
-                Text(stringResource(R.string.surface_intensity_amoled_no_tint), color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    stringResource(if (colors.isLight) R.string.surface_intensity_amoled_no_tint_light_desc else R.string.surface_intensity_amoled_no_tint_dark_desc),
-                    color = colors.secondaryText, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp)
-                )
-            }
-            CheckSlot(current == "amoled_no_tint", colors.primary)
         }
     }
 }
+
+private class IntensityOption(val intensity: SurfaceIntensity, val background: Color, val surface: Color, @StringRes val descRes: Int)
 
 @Composable
 fun AddressBarPositionDialog(
     current: String,
     theme: String,
     accent: String,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -318,7 +222,7 @@ fun AddressBarPositionDialog(
     val onSurface = colors.onSurface
     val scrollState = rememberScrollState()
 
-    ClintDialog(title = stringResource(R.string.pref_address_bar_position_title), hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation, onDismiss = onDismiss, scrollState = scrollState) {
+    ClintDialog(title = stringResource(R.string.pref_address_bar_position_title), onDismiss = onDismiss, scrollState = scrollState) {
         data class AddrOption(val key: String, val titleRes: Int, val descRes: Int)
         listOf(
             AddrOption("top", R.string.address_bar_position_top, R.string.address_bar_position_top_desc),
@@ -346,17 +250,16 @@ fun AddressBarPositionDialog(
 fun TabBarPositionDialog(
     title: String,
     current: String,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
     val colors = LocalClintColors.current
     val scrollState = rememberScrollState()
-    ClintDialog(title = title, hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation, onDismiss = onDismiss, scrollState = scrollState) {
+    ClintDialog(title = title, onDismiss = onDismiss, scrollState = scrollState) {
         listOf(
-            Triple(com.jhaiian.clint.tabs.TabBarPlacement.FOLLOW, R.string.tab_bar_position_follow, R.string.tab_bar_position_follow_desc),
-            Triple(com.jhaiian.clint.tabs.TabBarPlacement.TOP, R.string.address_bar_position_top, R.string.tab_bar_position_top_desc),
-            Triple(com.jhaiian.clint.tabs.TabBarPlacement.BOTTOM, R.string.address_bar_position_bottom, R.string.tab_bar_position_bottom_desc)
+            Triple(TabBarPlacement.FOLLOW, R.string.tab_bar_position_follow, R.string.tab_bar_position_follow_desc),
+            Triple(TabBarPlacement.TOP, R.string.address_bar_position_top, R.string.tab_bar_position_top_desc),
+            Triple(TabBarPlacement.BOTTOM, R.string.address_bar_position_bottom, R.string.tab_bar_position_bottom_desc)
         ).forEach { (key, titleRes, descRes) ->
             SelectableCard(
                 selected = current == key, onClick = { onSelect(key) },
@@ -380,7 +283,6 @@ fun MenuStyleDialog(
     addressBarPosition: String,
     theme: String,
     accent: String,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -390,7 +292,7 @@ fun MenuStyleDialog(
     val panelBg = colors.popupBackground
     val scrollState = rememberScrollState()
 
-    ClintDialog(title = stringResource(R.string.pref_menu_style_title), hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation, onDismiss = onDismiss, scrollState = scrollState) {
+    ClintDialog(title = stringResource(R.string.pref_menu_style_title), onDismiss = onDismiss, scrollState = scrollState) {
         data class MenuOption(val key: String, val variant: String, val titleRes: Int, val descRes: Int)
         listOf(
             MenuOption("popup", "popup", R.string.menu_style_popup, R.string.menu_style_popup_desc),
@@ -419,7 +321,6 @@ fun ScrollHideModeDialog(
     addressBarPosition: String,
     theme: String,
     accent: String,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -428,7 +329,7 @@ fun ScrollHideModeDialog(
     val onSurface = colors.onSurface
     val scrollState = rememberScrollState()
 
-    ClintDialog(title = stringResource(R.string.pref_nested_scroll_title), hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation, onDismiss = onDismiss, scrollState = scrollState) {
+    ClintDialog(title = stringResource(R.string.pref_nested_scroll_title), onDismiss = onDismiss, scrollState = scrollState) {
         listOf("off", "search_bar", "navigation_bar", "both").forEach { kind ->
             if (scrollCardVisible(kind, addressBarPosition)) {
                 val (titleRes, descRes) = when (kind) {
@@ -464,7 +365,6 @@ fun ScrollHideModeDialog(
 @Composable
 fun ExitConfirmationDialog(
     current: String,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -474,17 +374,12 @@ fun ExitConfirmationDialog(
 
     ClintDialog(
         title = stringResource(R.string.exit_confirmation_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         scrollState = scrollState,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(android.R.string.cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(onClick = { onConfirm(selected) }) {
-                    Text(stringResource(android.R.string.ok), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+                ClintDialogButton(stringResource(R.string.action_ok)) { onConfirm(selected) }
             }
         }
     ) {
@@ -515,7 +410,6 @@ fun ExitConfirmationDialog(
 @Composable
 fun BackCloseTabDialog(
     current: String,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -524,7 +418,6 @@ fun BackCloseTabDialog(
 
     ClintDialog(
         title = stringResource(R.string.back_close_tab_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         scrollState = scrollState
     ) {
@@ -555,7 +448,6 @@ fun BackCloseTabDialog(
 @Composable
 fun PopupAlertStyleDialog(
     current: String,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -564,7 +456,6 @@ fun PopupAlertStyleDialog(
 
     ClintDialog(
         title = stringResource(R.string.pref_popup_alert_style_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         scrollState = scrollState
     ) {
@@ -592,11 +483,11 @@ fun PopupAlertStyleDialog(
 }
 
 @Composable
-fun LanguageSelectorDialog(current: String, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onSelect: (String) -> Unit, onDismiss: () -> Unit) {
+fun LanguageSelectorDialog(current: String, onSelect: (String) -> Unit, onDismiss: () -> Unit) {
     val colors = LocalClintColors.current
     val scrollState = rememberScrollState()
 
-    ClintDialog(title = stringResource(R.string.pref_language_title), hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation, onDismiss = onDismiss, scrollState = scrollState) {
+    ClintDialog(title = stringResource(R.string.pref_language_title), onDismiss = onDismiss, scrollState = scrollState) {
         val systemSelected = current == LocaleHelper.LANGUAGE_SYSTEM
         SelectableCard(
             selected = systemSelected, onClick = { onSelect(LocaleHelper.LANGUAGE_SYSTEM) },

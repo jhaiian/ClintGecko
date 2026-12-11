@@ -6,6 +6,7 @@ import androidx.preference.PreferenceManager
 import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
 import java.io.File
 import java.util.Locale
+import com.jhaiian.clint.util.get
 
 internal object DownloadCategories {
 
@@ -50,10 +51,7 @@ internal object DownloadCategories {
     )
 
     fun isEnabled(context: Context): Boolean =
-        PreferenceManager.getDefaultSharedPreferences(context).getBoolean(
-            DownloadSettingsKeys.PREF_CATEGORIZE_DOWNLOADS,
-            DownloadSettingsKeys.DEFAULT_CATEGORIZE_DOWNLOADS
-        )
+        PreferenceManager.getDefaultSharedPreferences(context)[DownloadSettingsKeys.CATEGORIZE_DOWNLOADS]
 
     fun categoryForFilename(filename: String): String {
         val ext = filename.substringAfterLast('.', "").lowercase(Locale.US)

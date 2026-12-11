@@ -1,10 +1,7 @@
 package com.jhaiian.clint.browser.delegates
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.MainActivity
@@ -21,6 +18,14 @@ import com.jhaiian.clint.mediacapture.VideoPreviewActivity
 import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
 import com.jhaiian.clint.ui.showClintSnackbar
 import com.jhaiian.clint.ui.theme.ClintComposeTheme
+import com.jhaiian.clint.downloads.DownloadFileHelper
+import com.jhaiian.clint.downloads.mega.MegaLink
+import com.jhaiian.clint.downloads.sendToExternalDownloadManager
+import com.jhaiian.clint.lucky.LuckyHandoff
+import java.io.File
+import com.jhaiian.clint.util.get
+import com.jhaiian.clint.downloads.DownloadManagerAppIds
+import com.jhaiian.clint.util.copyToClipboard
 
 internal fun MainActivity.showDownloadDialog(
     url: String,
@@ -32,13 +37,13 @@ internal fun MainActivity.showDownloadDialog(
     pageUrl: String = referer
 ) {
     val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-    val downloadManagerApp = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_MANAGER, DownloadSettingsKeys.DEFAULT_DOWNLOAD_MANAGER) ?: DownloadSettingsKeys.DEFAULT_DOWNLOAD_MANAGER
-    if (downloadManagerApp != DownloadSettingsKeys.DEFAULT_DOWNLOAD_MANAGER &&
-        com.jhaiian.clint.downloads.sendToExternalDownloadManager(this, downloadManagerApp, url, filename, userAgent, referer, cookies)
+    val downloadManagerApp = prefs[DownloadSettingsKeys.DOWNLOAD_MANAGER]
+    if (downloadManagerApp != DownloadManagerAppIds.CLINT &&
+        sendToExternalDownloadManager(this, downloadManagerApp, url, filename, userAgent, referer, cookies)
     ) {
         return
     }
-    com.jhaiian.clint.downloads.mega.MegaLink.parse(url)?.let { link ->
+    MegaLink.parse(url)?.let { link ->
         showMegaDownload(link, userAgent)
         return
     }
@@ -52,15 +57,16 @@ internal fun MainActivity.showDownloadDialog(
         fetchUserAgent = userAgent,
         checkStorage = true,
         showOptions = true,
-        initialLocationMode = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_LOCATION_MODE, DownloadSettingsKeys.MODE_DEFAULT) ?: DownloadSettingsKeys.MODE_DEFAULT,
+        initialLocationMode = prefs[DownloadSettingsKeys.DOWNLOAD_LOCATION_MODE],
         initialCustomUri = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_CUSTOM_URI, null)?.let { Uri.parse(it) },
-        initialRetryEnabled = prefs.getBoolean(DownloadSettingsKeys.PREF_RETRY_ENABLED, DownloadSettingsKeys.DEFAULT_RETRY_ENABLED),
-        initialUnmeteredOnly = prefs.getBoolean(DownloadSettingsKeys.PREF_UNMETERED_ONLY, DownloadSettingsKeys.DEFAULT_UNMETERED_ONLY),
-        initialSplitParts = prefs.getInt(DownloadSettingsKeys.PREF_SPLIT_PARTS, DownloadSettingsKeys.DEFAULT_SPLIT_PARTS),
-        initialMultithreadingParts = prefs.getInt(DownloadSettingsKeys.PREF_MULTITHREADING_PARTS, DownloadSettingsKeys.DEFAULT_MULTITHREADING_PARTS),
-        initialSpeedLimitAmount = prefs.getInt(DownloadSettingsKeys.PREF_SPEED_LIMIT_AMOUNT, DownloadSettingsKeys.DEFAULT_SPEED_LIMIT_AMOUNT),
-        initialSpeedLimitUnit = prefs.getString(DownloadSettingsKeys.PREF_SPEED_LIMIT_UNIT, DEFAULT_SPEED_LIMIT_UNIT) ?: DEFAULT_SPEED_LIMIT_UNIT,
+        initialRetryEnabled = prefs[DownloadSettingsKeys.RETRY_ENABLED],
+        initialUnmeteredOnly = prefs[DownloadSettingsKeys.UNMETERED_ONLY],
+        initialSplitParts = prefs[DownloadSettingsKeys.SPLIT_PARTS],
+        initialMultithreadingParts = prefs[DownloadSettingsKeys.MULTITHREADING_PARTS],
+        initialSpeedLimitAmount = prefs[DownloadSettingsKeys.SPEED_LIMIT_AMOUNT],
+        initialSpeedLimitUnit = prefs[DownloadSettingsKeys.SPEED_LIMIT_UNIT],
         onPlay = { name -> VideoPreviewActivity.startDirect(this, url, name, userAgent, referer, cookies) },
+        onPlayWithLucky = { name -> LuckyHandoff.playStream(this, url, name, userAgent, referer, cookies) },
         onSubmit = { submission, dismiss, onRename ->
             initiateDownload(
                 url, submission.filename, userAgent, referer, cookies,
@@ -80,7 +86,7 @@ internal fun MainActivity.showDownloadDialog(
 }
 
 internal fun MainActivity.showDownloadDialogForBlob(
-    blob: java.io.File,
+    blob: File,
     filename: String,
     mimeType: String,
     forceQuick: Boolean = false
@@ -95,15 +101,14 @@ internal fun MainActivity.showDownloadDialogForBlob(
         checkStorage = false,
         showOptions = false,
         showStorageInfo = true,
-        initialLocationMode = PreferenceManager.getDefaultSharedPreferences(this)
-            .getString(DownloadSettingsKeys.PREF_DOWNLOAD_LOCATION_MODE, DownloadSettingsKeys.MODE_DEFAULT) ?: DownloadSettingsKeys.MODE_DEFAULT,
+        initialLocationMode = PreferenceManager.getDefaultSharedPreferences(this)[DownloadSettingsKeys.DOWNLOAD_LOCATION_MODE],
         initialCustomUri = PreferenceManager.getDefaultSharedPreferences(this)
             .getString(DownloadSettingsKeys.PREF_DOWNLOAD_CUSTOM_URI, null)?.let { Uri.parse(it) },
         onSubmit = { submission, dismiss, _ ->
             val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-            val locationMode = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_LOCATION_MODE, DownloadSettingsKeys.MODE_DEFAULT) ?: DownloadSettingsKeys.MODE_DEFAULT
+            val locationMode = prefs[DownloadSettingsKeys.DOWNLOAD_LOCATION_MODE]
             val customLocationUri = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_CUSTOM_URI, null)
-            if (com.jhaiian.clint.downloads.DownloadFileHelper.isCustomLocationAccessible(this, locationMode, customLocationUri)) {
+            if (DownloadFileHelper.isCustomLocationAccessible(this, locationMode, customLocationUri)) {
                 if (submission.startPaused) {
                     showDownloadAddedSnackbar(submission.filename)
                 } else {
@@ -129,7 +134,7 @@ internal fun MainActivity.showDownloadAddedSnackbar(filename: String) {
 }
 
 internal fun MainActivity.showDownloadStartedSnackbar(filename: String, locationMode: String, customLocationUri: String?) {
-    if (com.jhaiian.clint.downloads.DownloadFileHelper.isCustomLocationAccessible(this, locationMode, customLocationUri)) {
+    if (DownloadFileHelper.isCustomLocationAccessible(this, locationMode, customLocationUri)) {
         showClintSnackbar(
             message = getString(R.string.toast_downloading, filename),
             actionLabel = getString(R.string.download_started_view_action),
@@ -139,11 +144,7 @@ internal fun MainActivity.showDownloadStartedSnackbar(filename: String, location
 }
 
 internal fun MainActivity.copyDownloadRequestLink(text: String) {
-    val clipboard = getSystemService(ClipboardManager::class.java)
-    clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.download_dialog_link_clip_label), text))
-    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
-        Toast.makeText(this, getString(R.string.download_dialog_link_copied), Toast.LENGTH_SHORT).show()
-    }
+    copyToClipboard(getString(R.string.download_dialog_link_clip_label), text, getString(R.string.download_dialog_link_copied))
 }
 
 internal fun MainActivity.mountDownloadRequestDialog(
@@ -174,19 +175,16 @@ internal fun MainActivity.mountDownloadRequestDialog(
     batchCount: Int = 0,
     largestFileBytes: Long = -1L,
     onPlay: ((filename: String) -> Unit)? = null,
+    onPlayWithLucky: ((filename: String) -> Unit)? = null,
     onSubmit: (DownloadRequestSubmission, dismiss: () -> Unit, onRename: () -> Unit) -> Unit
 ) {
     val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-    val theme = prefs.getString("app_theme", "system") ?: "system"
-    val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
-    val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
 
     val dismiss: () -> Unit = { overlayContent = null }
 
     fun mountFull() { overlayContent = {
-        ClintComposeTheme(theme = theme) {
+        ClintComposeTheme {
             androidx.compose.runtime.key(url, initialFilename) { DownloadRequestDialog(
-                hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                 url = url,
                 onCopyLink = onCopyLink,
                 initialFilename = initialFilename,
@@ -212,6 +210,7 @@ internal fun MainActivity.mountDownloadRequestDialog(
                 batchCount = batchCount,
                 largestFileBytes = largestFileBytes,
                 onPlay = onPlay,
+                onPlayWithLucky = onPlayWithLucky,
                 fragmentManager = supportFragmentManager,
                 onLaunchFolderPicker = { onPicked ->
                     downloadDialogFolderPickerCallback = { uri ->
@@ -229,7 +228,7 @@ internal fun MainActivity.mountDownloadRequestDialog(
         }
     } }
 
-    if (forceQuick || (allowQuick && prefs.getBoolean(DownloadSettingsKeys.PREF_QUICK_DOWNLOAD, DownloadSettingsKeys.DEFAULT_QUICK_DOWNLOAD))) {
+    if (forceQuick || (allowQuick && prefs[DownloadSettingsKeys.QUICK_DOWNLOAD])) {
         val storageError = checkStorageAvailable(this, contentLengthBytes, initialLocationMode, initialCustomUri)
         val fat32Error = checkFat32FileSizeLimit(this, largestFileBytes.takeIf { it > 0L } ?: contentLengthBytes, initialLocationMode, initialCustomUri)
         if (storageError == null && fat32Error == null) {

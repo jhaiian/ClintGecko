@@ -1,14 +1,11 @@
 package com.jhaiian.clint.ui.listscreen
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
+import com.jhaiian.clint.ui.ClintDialogButton
+import com.jhaiian.clint.ui.ClintDialogFooter
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.ui.ClintDialog
@@ -27,29 +24,22 @@ data class ConfirmDialogConfig(
 )
 
 @Composable
-fun ConfirmDialogHost(config: ConfirmDialogConfig?, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
+fun ConfirmDialogHost(config: ConfirmDialogConfig?, onDismiss: () -> Unit) {
     if (config == null) return
     val colors = LocalClintColors.current
     ClintDialog(
         title = config.title,
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         cancelable = config.cancelable,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
+            ClintDialogFooter {
                 config.neutralLabel?.let { label ->
-                    TextButton(onClick = { onDismiss(); config.onNeutral() }) {
-                        Text(label, color = colors.primary, fontWeight = FontWeight.Medium)
-                    }
+                    ClintDialogButton(label) { onDismiss(); config.onNeutral() }
                 }
                 config.negativeLabel?.let { label ->
-                    TextButton(onClick = { onDismiss(); config.onNegative() }) {
-                        Text(label, color = colors.primary, fontWeight = FontWeight.Medium)
-                    }
+                    ClintDialogButton(label) { onDismiss(); config.onNegative() }
                 }
-                TextButton(onClick = { onDismiss(); config.onPositive() }) {
-                    Text(config.positiveLabel, color = colors.primary, fontWeight = FontWeight.Medium)
-                }
+                ClintDialogButton(config.positiveLabel) { onDismiss(); config.onPositive() }
             }
         }
     ) {

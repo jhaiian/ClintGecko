@@ -31,7 +31,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,8 +53,15 @@ import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.MainActivity
 import com.jhaiian.clint.ui.ClintSheetWindowInsets
 import com.jhaiian.clint.ui.FaviconCache
+import com.jhaiian.clint.ui.rememberClintSheetState
 import com.jhaiian.clint.ui.rememberSheetFlingConnection
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import android.content.res.Configuration
+import androidx.compose.material.icons.Icons
+import com.jhaiian.clint.lucky.LuckyHandoff
+import com.jhaiian.clint.lucky.luckyIcon
+import com.jhaiian.clint.ui.ClintDialogStatusBarEffect
+import com.jhaiian.clint.ui.theme.ClintColors
 
 data class LinkLongPressRequest(val url: String, val linkText: String, val imageUrl: String = "", val imageAlt: String = "")
 
@@ -64,15 +70,13 @@ data class LinkLongPressRequest(val url: String, val linkText: String, val image
 internal fun LinkLongPressSheet(request: LinkLongPressRequest, activity: MainActivity, onDismiss: () -> Unit) {
     val colors = LocalClintColors.current
     val context = LocalContext.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberClintSheetState()
     val flingBoundaryConnection = rememberSheetFlingConnection(sheetState)
     var favicon by remember(request.url) { mutableStateOf<Bitmap?>(null) }
-    val hideStatusBar = remember { PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("hide_status_bar", false) }
-    val hideSystemNavigation = remember { PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("hide_system_navigation", false) }
 
     LaunchedEffect(request.url) {
         val faviconUrl = FaviconCache.faviconUrlFor(request.url)
-        if (faviconUrl.isNotEmpty()) FaviconCache.load(context, faviconUrl) { bmp -> favicon = bmp }
+        if (faviconUrl.isNotEmpty()) FaviconCache.load(context, faviconUrl, incognito = activity.isIncognitoActive()) { bmp -> favicon = bmp }
     }
 
     fun dismissAnd(action: () -> Unit) {
@@ -81,12 +85,13 @@ internal fun LinkLongPressSheet(request: LinkLongPressRequest, activity: MainAct
     }
 
     val hasLinkText = request.linkText.isNotEmpty() && request.linkText != request.url
+    val isVideoLink = remember(request.url) { LuckyHandoff.isVideoLink(request.url) }
     val incognito = remember { activity.isIncognitoActive() }
     val groupsEnabled = remember { activity.isTabGroupsEnabled() }
     val listState = rememberLazyListState()
     val configuration = LocalConfiguration.current
 
-    val isPortrait = configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
+    val isPortrait = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
     val maxSheetHeight = if (isPortrait) {
         (configuration.screenHeightDp.dp * 0.8f).coerceAtLeast(320.dp)
     } else {
@@ -100,7 +105,7 @@ internal fun LinkLongPressSheet(request: LinkLongPressRequest, activity: MainAct
         containerColor = colors.popupBackground,
         dragHandle = { BottomSheetDefaults.DragHandle(color = colors.divider) }
     ) {
-        com.jhaiian.clint.ui.ClintDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
+        ClintDialogStatusBarEffect()
         LazyColumn(Modifier.fillMaxWidth().heightIn(max = maxSheetHeight).nestedScroll(flingBoundaryConnection), state = listState) {
         item {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
@@ -120,55 +125,60 @@ internal fun LinkLongPressSheet(request: LinkLongPressRequest, activity: MainAct
 
             LongPressSheetDivider()
 
-            LongPressActionRow(androidx.compose.material.icons.Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.link_open_in_new_tab)) {
+            LongPressActionRow(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.link_open_in_new_tab)) {
                 dismissAnd { activity.onLinkOpenInNewTab(request.url) }
             }
-            LongPressActionRow(androidx.compose.material.icons.Icons.Filled.Tab, stringResource(R.string.link_open_new_tab_background)) {
+            LongPressActionRow(Icons.Filled.Tab, stringResource(R.string.link_open_new_tab_background)) {
                 dismissAnd { activity.onLinkOpenNewTabBackground(request.url) }
             }
             if (groupsEnabled) {
-                LongPressActionRow(androidx.compose.material.icons.Icons.Filled.Workspaces, stringResource(R.string.link_open_in_new_tab_in_group)) {
+                LongPressActionRow(Icons.Filled.Workspaces, stringResource(R.string.link_open_in_new_tab_in_group)) {
                     dismissAnd { activity.onLinkOpenInNewTabInGroup(request.url) }
                 }
             }
             if (incognito) {
-                LongPressActionRow(androidx.compose.material.icons.Icons.Filled.Visibility, stringResource(R.string.link_open_in_normal_tab)) {
+                LongPressActionRow(Icons.Filled.Visibility, stringResource(R.string.link_open_in_normal_tab)) {
                     dismissAnd { activity.onLinkOpenInNormalTab(request.url) }
                 }
             } else {
-                LongPressActionRow(androidx.compose.material.icons.Icons.Filled.VisibilityOff, stringResource(R.string.link_open_incognito)) {
+                LongPressActionRow(Icons.Filled.VisibilityOff, stringResource(R.string.link_open_incognito)) {
                     dismissAnd { activity.onLinkOpenIncognito(request.url) }
                 }
             }
-            LongPressActionRow(androidx.compose.material.icons.Icons.Filled.ZoomIn, stringResource(R.string.link_preview_page)) {
+            LongPressActionRow(Icons.Filled.ZoomIn, stringResource(R.string.link_preview_page)) {
                 dismissAnd { activity.onLinkPreviewPage(request.url) }
             }
-            LongPressActionRow(androidx.compose.material.icons.Icons.Filled.ContentCopy, stringResource(R.string.link_copy_address)) {
+            LongPressActionRow(Icons.Filled.ContentCopy, stringResource(R.string.link_copy_address)) {
                 dismissAnd { activity.onLinkCopyAddress(request.url) }
             }
             if (hasLinkText) {
-                LongPressActionRow(androidx.compose.material.icons.Icons.Filled.ContentCopy, stringResource(R.string.link_copy_text)) {
+                LongPressActionRow(Icons.Filled.ContentCopy, stringResource(R.string.link_copy_text)) {
                     dismissAnd { activity.onLinkCopyText(request.url, request.linkText) }
                 }
             }
-            LongPressActionRow(androidx.compose.material.icons.Icons.Filled.Share, stringResource(R.string.link_share)) {
+            LongPressActionRow(Icons.Filled.Share, stringResource(R.string.link_share)) {
                 dismissAnd { activity.onLinkShare(request.url) }
+            }
+            if (isVideoLink) {
+                LongPressActionRow(luckyIcon(), stringResource(R.string.lucky_play_with)) {
+                    dismissAnd { activity.onLinkPlayWithLucky(request.url, request.linkText) }
+                }
             }
             if (request.imageUrl.isNotEmpty()) {
                 LongPressSheetDivider()
-                LongPressActionRow(androidx.compose.material.icons.Icons.Filled.Download, stringResource(R.string.image_download)) {
+                LongPressActionRow(Icons.Filled.Download, stringResource(R.string.image_download)) {
                     dismissAnd { activity.onImageDownload(request.imageUrl, request.imageAlt) }
                 }
-                LongPressActionRow(androidx.compose.material.icons.Icons.Filled.Image, stringResource(R.string.image_preview)) {
+                LongPressActionRow(Icons.Filled.Image, stringResource(R.string.image_preview)) {
                     dismissAnd { activity.onImagePreview(request.imageUrl) }
                 }
-                LongPressActionRow(androidx.compose.material.icons.Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.image_open_in_new_tab)) {
+                LongPressActionRow(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.image_open_in_new_tab)) {
                     dismissAnd { activity.onImageOpenInNewTab(request.imageUrl) }
                 }
-                LongPressActionRow(androidx.compose.material.icons.Icons.Filled.ContentCopy, stringResource(R.string.image_copy)) {
+                LongPressActionRow(Icons.Filled.ContentCopy, stringResource(R.string.image_copy)) {
                     dismissAnd { activity.onImageCopy(request.imageUrl) }
                 }
-                LongPressActionRow(androidx.compose.material.icons.Icons.Filled.Share, stringResource(R.string.image_share)) {
+                LongPressActionRow(Icons.Filled.Share, stringResource(R.string.image_share)) {
                     dismissAnd { activity.onImageShare(request.imageUrl) }
                 }
             }
@@ -180,7 +190,7 @@ internal fun LinkLongPressSheet(request: LinkLongPressRequest, activity: MainAct
 }
 
 @Composable
-private fun LinkFaviconChip(favicon: Bitmap?, colors: com.jhaiian.clint.ui.theme.ClintColors) {
+private fun LinkFaviconChip(favicon: Bitmap?, colors: ClintColors) {
     val chipShape = RoundedCornerShape(11.dp)
     Box(
         Modifier.size(40.dp).clip(chipShape).background(colors.surfaceVariant).border(1.dp, colors.popupStroke, chipShape),
@@ -189,7 +199,7 @@ private fun LinkFaviconChip(favicon: Bitmap?, colors: com.jhaiian.clint.ui.theme
         if (favicon != null) {
             Image(favicon.asImageBitmap(), contentDescription = null, modifier = Modifier.size(22.dp))
         } else {
-            Icon(androidx.compose.material.icons.Icons.Filled.Link, contentDescription = null, tint = colors.iconTint, modifier = Modifier.size(20.dp))
+            Icon(Icons.Filled.Link, contentDescription = null, tint = colors.iconTint, modifier = Modifier.size(20.dp))
         }
     }
 }

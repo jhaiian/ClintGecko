@@ -73,14 +73,15 @@ import com.jhaiian.clint.ui.theme.LocalClintColors
 import java.text.DateFormat
 import java.time.Instant
 import java.util.Date
+import android.app.Activity
+import androidx.compose.ui.text.style.TextAlign
+import org.mozilla.geckoview.WebExtension
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ExtensionDetailScreen(
     info: ExtensionInfo,
     maxContentWidth: Dp?,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onBack: () -> Unit,
     onRemoved: () -> Unit
 ) {
@@ -327,8 +328,6 @@ fun ExtensionDetailScreen(
     if (confirmRemove) {
         ClintDialog(
             title = stringResource(R.string.ext_remove_title, info.name),
-            hideStatusBar = hideStatusBar,
-            hideSystemNavigation = hideSystemNavigation,
             onDismiss = { confirmRemove = false },
             footer = {
                 ClintDialogActionFooter(
@@ -510,7 +509,7 @@ private fun AboutRow(label: String, value: String) {
             value,
             color = colors.onSurface,
             fontSize = 14.sp,
-            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+            textAlign = TextAlign.End,
             modifier = Modifier.weight(1f)
         )
     }
@@ -519,11 +518,11 @@ private fun AboutRow(label: String, value: String) {
 @Composable
 private fun signatureText(state: Int): String = stringResource(
     when (state) {
-        org.mozilla.geckoview.WebExtension.SignedStateFlags.SIGNED,
-        org.mozilla.geckoview.WebExtension.SignedStateFlags.PRELIMINARY,
-        org.mozilla.geckoview.WebExtension.SignedStateFlags.SYSTEM,
-        org.mozilla.geckoview.WebExtension.SignedStateFlags.PRIVILEGED -> R.string.ext_sig_signed
-        org.mozilla.geckoview.WebExtension.SignedStateFlags.MISSING -> R.string.ext_sig_unsigned
+        WebExtension.SignedStateFlags.SIGNED,
+        WebExtension.SignedStateFlags.PRELIMINARY,
+        WebExtension.SignedStateFlags.SYSTEM,
+        WebExtension.SignedStateFlags.PRIVILEGED -> R.string.ext_sig_signed
+        WebExtension.SignedStateFlags.MISSING -> R.string.ext_sig_unsigned
         else -> R.string.ext_sig_unknown
     }
 )
@@ -538,5 +537,5 @@ private fun formatDate(raw: String?): String? {
 
 private fun openLink(context: Context, url: String) {
     ClintExtensions.openInTab(url)
-    (context as? android.app.Activity)?.finish()
+    (context as? Activity)?.finish()
 }

@@ -369,6 +369,8 @@
         releaseFirstLoad();
         port.postMessage({ k: "bundleOk", seq: m.seq });
       });
+    } else if (m.k === "sync") {
+      regChain.then(function () { port.postMessage({ k: "syncOk", id: m.id }); });
     } else if (m.k === "cfg") {
       if (m.cfg) {
         cfg = m.cfg;

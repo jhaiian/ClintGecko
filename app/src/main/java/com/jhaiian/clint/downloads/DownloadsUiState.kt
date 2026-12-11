@@ -1,15 +1,17 @@
 package com.jhaiian.clint.downloads
 
+import com.jhaiian.clint.ui.listscreen.SelectionState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.jhaiian.clint.ui.listscreen.ListSortOrder
+import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
 
 enum class DownloadSortKey { NAME, DATE, SIZE, STATUS }
 
 enum class DownloadsSection { QUEUE, LIBRARY }
 
-class DownloadsUiState {
+class DownloadsUiState : SelectionState<Int>() {
     var section by mutableStateOf(DownloadsSection.QUEUE)
     var sectionInitialized by mutableStateOf(false)
     var libraryKind by mutableStateOf<DownloadFileKind?>(null)
@@ -25,9 +27,6 @@ class DownloadsUiState {
     var isSearchMode by mutableStateOf(false)
     var sortKey by mutableStateOf(DownloadSortKey.DATE)
     var sortOrder by mutableStateOf(ListSortOrder.DESCENDING)
-
-    var selectedIds by mutableStateOf<Set<Int>>(emptySet())
-    var isInSelectionMode by mutableStateOf(false)
 
     var sortMenuOpen by mutableStateOf(false)
     var overflowMenuOpen by mutableStateOf(false)
@@ -46,43 +45,11 @@ class DownloadsUiState {
     var manualDownloadPrefillUrl by mutableStateOf<String?>(null)
     var manualDownloadSession by mutableStateOf<IncomingDownloadSession?>(null)
 
-    var confirmDialogConfig by mutableStateOf<com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig?>(null)
+    var confirmDialogConfig by mutableStateOf<ConfirmDialogConfig?>(null)
     var conflictDialogRequest by mutableStateOf<DownloadConflictDialogRequest?>(null)
-
-    val selectedCount get() = selectedIds.size
 
     fun toggleExpanded(id: Int) {
         expandedIds = if (id in expandedIds) expandedIds - id else expandedIds + id
-    }
-
-    fun toggleSelection(id: Int) {
-        selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id
-        if (selectedIds.isEmpty()) isInSelectionMode = false
-    }
-
-    fun enterSelectionWith(id: Int) {
-        isInSelectionMode = true
-        selectedIds = selectedIds + id
-    }
-
-    fun selectAll(displayed: List<DownloadItem>) {
-        selectedIds = selectedIds + displayed.map { it.id }
-    }
-
-    fun invertSelection(displayed: List<DownloadItem>) {
-        val displayedIds = displayed.map { it.id }.toSet()
-        val keptOutsideView = selectedIds - displayedIds
-        val invertedWithinView = displayedIds - selectedIds
-        selectedIds = keptOutsideView + invertedWithinView
-    }
-
-    fun deselectAll() {
-        selectedIds = emptySet()
-    }
-
-    fun exitSelectionMode() {
-        isInSelectionMode = false
-        selectedIds = emptySet()
     }
 }
 

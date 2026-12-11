@@ -1,24 +1,20 @@
 package com.jhaiian.clint.downloads
 
+import com.jhaiian.clint.ui.ClintDialogButton
+import com.jhaiian.clint.ui.ClintDialogFooter
 import com.jhaiian.clint.R
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.net.Uri
-import android.os.Build
 import android.provider.DocumentsContract
-import android.widget.Toast
 import androidx.documentfile.provider.DocumentFile
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,12 +41,14 @@ import java.io.FileInputStream
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Locale
+import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
+import java.util.Date
+import com.jhaiian.clint.util.copyToClipboard
 
 @Composable
 fun DownloadPropertiesDialog(
     item: DownloadItem,
     tick: Long,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onDismiss: () -> Unit,
     onShare: (DownloadItem) -> Unit,
     onOpen: (DownloadItem) -> Unit
@@ -91,11 +89,7 @@ fun DownloadPropertiesDialog(
     val isComplete = item.status == DownloadStatus.COMPLETE
 
     fun copy(value: String) {
-        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        cm.setPrimaryClip(ClipData.newPlainText("", value))
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            Toast.makeText(context, context.getString(R.string.download_props_copied), Toast.LENGTH_SHORT).show()
-        }
+        context.copyToClipboard("", value, context.getString(R.string.download_props_copied))
     }
 
     var md5 by remember(item.id, item.status, item.filename, item.file) { mutableStateOf<String?>(null) }
@@ -116,21 +110,14 @@ fun DownloadPropertiesDialog(
 
     ClintDialog(
         title = stringResource(R.string.download_props_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
+            ClintDialogFooter {
                 if (isComplete) {
-                    TextButton(onClick = { onDismiss(); onOpen(item) }) {
-                        Text(stringResource(R.string.action_open), color = colors.primary, fontWeight = FontWeight.Medium)
-                    }
+                    ClintDialogButton(stringResource(R.string.action_open)) { onDismiss(); onOpen(item) }
                 }
-                TextButton(onClick = { onDismiss(); onShare(item) }) {
-                    Text(stringResource(R.string.download_menu_share), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
+                ClintDialogButton(stringResource(R.string.download_menu_share)) { onDismiss(); onShare(item) }
+                ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
             }
         }
     ) {
@@ -273,7 +260,7 @@ private fun computeFileHash(file: File, algorithm: String): String {
 
 private fun formatPropTimestamp(millis: Long): String {
     val sdf = SimpleDateFormat("MMM d, yyyy  h:mm a", Locale.getDefault())
-    return sdf.format(java.util.Date(millis))
+    return sdf.format(Date(millis))
 }
 
 private fun resolvePropertiesPath(context: Context, item: DownloadItem, dash: String): String = when {
@@ -286,7 +273,7 @@ private fun resolvePropertiesPath(context: Context, item: DownloadItem, dash: St
             else -> item.contentUri
         }
     }
-    item.locationMode == com.jhaiian.clint.settings.downloads.DownloadSettingsKeys.MODE_CUSTOM -> {
+    item.locationMode == DownloadSettingsKeys.MODE_CUSTOM -> {
         val treeUri = DownloadFileHelper.getSafTreeUri(context, item)
         if (treeUri != null) {
             val docId = try { DocumentsContract.getTreeDocumentId(treeUri) } catch (_: Throwable) { null }

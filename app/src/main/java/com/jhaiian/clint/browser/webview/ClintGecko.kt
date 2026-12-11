@@ -7,6 +7,7 @@ import android.os.Looper
 import android.webkit.JavascriptInterface
 import com.jhaiian.clint.settings.sitepermissions.SitePermissionDatabase
 import com.jhaiian.clint.settings.sitepermissions.SitePermissionManager
+import com.jhaiian.clint.util.ignoreErrors
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONArray
 import org.json.JSONObject
@@ -28,7 +29,27 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
+import com.jhaiian.clint.ui.theme.AppearancePrefs
+import com.jhaiian.clint.util.get
+import android.content.SharedPreferences
+import android.content.pm.ApplicationInfo
+import android.graphics.Color
+import android.os.SystemClock
+import androidx.preference.PreferenceManager
+import com.jhaiian.clint.backup.CookieBackup
+import com.jhaiian.clint.backup.ExtensionBackup
+import com.jhaiian.clint.browser.find.FIND_CURRENT_RGB
+import com.jhaiian.clint.browser.find.FIND_MATCH_RGB
+import com.jhaiian.clint.crash.GeckoCrashService
+import com.jhaiian.clint.customtheme.resolveThemeChrome
+import com.jhaiian.clint.extensions.ClintExtensions
+import com.jhaiian.clint.privacy.PrivacyGuard
+import com.jhaiian.clint.privacy.PrivacyPrefs
+import com.jhaiian.clint.settings.accessibility.AccessibilityPrefs
+import com.jhaiian.clint.settings.datasaver.DataSaverSiteException
+import com.jhaiian.clint.translation.ClintTranslations
+import com.jhaiian.clint.ui.theme.ThemeMode
+import java.util.concurrent.atomic.AtomicBoolean
 
 object ClintGecko {
 
@@ -42,8 +63,10 @@ object ClintGecko {
     private const val TRIM_MEMORY_BACKGROUND_LEVEL = 40
     private const val TRIM_MEMORY_MODERATE_LEVEL = 60
     private const val TRIM_DEBOUNCE_MS = 5000L
+    private const val COOKIES_TIMEOUT_MS = 3000L
     private const val COOKIE_OP_TIMEOUT_MS = 8000L
     private const val UNSIGNED_INSTALL_TIMEOUT_MS = 30000L
+    private const val SYNC_TIMEOUT_MS = 1500L
     private const val MAX_QUEUED_OBSERVATION_TABS = 16
     private const val MAX_QUEUED_OBSERVATIONS = 48
     private const val OBSERVATION_BIND_GRACE_MS = 4000L
@@ -76,23 +99,20 @@ object ClintGecko {
     private val tabByExt = ConcurrentHashMap<Int, WeakReference<ClintWebView>>()
     private val queuedObservations = LinkedHashMap<Int, MutableList<JSONObject>>()
     private val storeByProfile = ConcurrentHashMap<String, String>()
-    private val cookieWaiters = ConcurrentHashMap<Int, (String) -> Unit>()
-    private val cookieSeq = AtomicInteger()
-    private val cookieOpWaiters = ConcurrentHashMap<Int, (Any?) -> Unit>()
-    private val unsignedWaiters = ConcurrentHashMap<Int, (JSONObject?) -> Unit>()
+    private val rpc = PortRpc<JSONObject>()
     private val unsignedQueue = ArrayList<JSONObject>()
 
     @Volatile var foregroundView: WeakReference<ClintWebView>? = null
 
     @Volatile var configProvider: (() -> JSONObject)? = null
+    @Volatile var fontSizeOverride: Int? = null
 
     private class ScriptEntry(val code: String, val topOnly: Boolean)
 
     private data class BridgeMethodKey(val type: Class<*>, val name: String, val arity: Int)
 
     private val scripts = LinkedHashMap<String, ScriptEntry>()
-    private val specs = ConcurrentHashMap<String, List<Pair<String, String>>>()
-    private val specRefs = ConcurrentHashMap<String, WeakReference<Any>>()
+    private val specs = ConcurrentHashMap<String, List<String>>()
     private val interfaceMethodNames = ConcurrentHashMap<Class<*>, List<String>>()
     private val bridgeMethods = ConcurrentHashMap<BridgeMethodKey, Method>()
     private var bundleSeq = 0
@@ -101,11 +121,6 @@ object ClintGecko {
     @Volatile private var lastTrimAt = 0L
     @Volatile private var bundleInFlight = false
     private val syncWaiters = ArrayList<() -> Unit>()
-
-    private val kinds = mapOf(
-        "ClintNotificationBridge.getPermissionState" to "p",
-        "ClintDataSaverBridge.isExcepted" to "x"
-    )
 
     val geckoVersion: String by lazy {
         runCatching {
@@ -127,7 +142,7 @@ object ClintGecko {
         if (!::appContext.isInitialized) return true
         val context = appContext
         return runCatching {
-            androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+            PreferenceManager.getDefaultSharedPreferences(context)
                 .getBoolean("custom_user_agent", true)
         }.getOrDefault(true)
     }
@@ -135,10 +150,17 @@ object ClintGecko {
     fun defaultUserAgent(): String =
         if (isGenericUserAgentEnabled()) genericUserAgent() else nativeUserAgent()
 
+    fun desktopUserAgent(): String {
+        val major = geckoVersion.substringBefore('.')
+        return "Mozilla/5.0 (X11; Linux x86_64; rv:$major.0) Gecko/20100101 Firefox/$major.0"
+    }
+
+    fun userAgent(desktop: Boolean): String = if (desktop) desktopUserAgent() else defaultUserAgent()
+
     fun init(context: Context) {
         if (runtimeRef != null) return
         appContext = context.applicationContext
-        val startupPrefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(appContext)
+        val startupPrefs = PreferenceManager.getDefaultSharedPreferences(appContext)
         val aboutConfigEnabled = startupPrefs.getBoolean("about_config_enabled", false)
         val websiteIsolationEnabled = startupPrefs.getBoolean(PREF_WEBSITE_ISOLATION, DEFAULT_WEBSITE_ISOLATION)
         val settings = GeckoRuntimeSettings.Builder()
@@ -147,29 +169,30 @@ object ClintGecko {
             .fissionEnabled(websiteIsolationEnabled)
             .remoteDebuggingEnabled(false)
             .extensionsWebAPIEnabled(true)
-            .consoleOutput((appContext.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0)
-            .crashHandler(com.jhaiian.clint.crash.GeckoCrashService::class.java)
+            .consoleOutput((appContext.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0)
+            .crashHandler(GeckoCrashService::class.java)
             .build()
-        runCatching { com.jhaiian.clint.backup.ExtensionBackup.applyPending(appContext) }
-        runCatching { com.jhaiian.clint.backup.CookieBackup.applyPending(appContext) }
+        ignoreErrors { ExtensionBackup.applyPending(appContext) }
+        ignoreErrors { CookieBackup.applyPending(appContext) }
         runtimeRef = GeckoRuntime.create(appContext, settings)
         disableTelemetry()
         applyFindColors()
         applyFontSize(appContext)
         applyForceZoom(appContext)
         applyColorFilter(appContext)
-        com.jhaiian.clint.translation.ClintTranslations.applyPrefs(appContext)
+        ClintTranslations.applyPrefs(appContext)
         SecureDns.apply(appContext)
-        com.jhaiian.clint.privacy.PrivacyPrefs.applyGeckoPrefs(appContext)
+        PrivacyPrefs.applyGeckoPrefs(appContext)
         PerformancePrefs.applyGeckoPrefs(appContext)
         applyTrackingProtection(appContext)
-        com.jhaiian.clint.privacy.PrivacyGuard.onRuntimeReady(appContext)
-        com.jhaiian.clint.extensions.ClintExtensions.init(appContext, runtime)
+        PrivacyGuard.onRuntimeReady(appContext)
+        ClintWebNotifications.install(appContext, runtime)
+        ClintExtensions.init(appContext, runtime)
         installExtension()
         main.postDelayed({ markReady() }, READY_TIMEOUT_MS)
         io.execute {
-            runCatching { loadRuntime() }
-            runCatching { "https://www.example.com/".toHttpUrlOrNull()?.topPrivateDomain() }
+            ignoreErrors { loadRuntime() }
+            ignoreErrors { "https://www.example.com/".toHttpUrlOrNull()?.topPrivateDomain() }
         }
     }
 
@@ -206,23 +229,23 @@ object ClintGecko {
     )
 
     private val findColorPrefs = mapOf(
-        "ui.textHighlightBackground" to "#%06x".format(com.jhaiian.clint.browser.find.FIND_MATCH_RGB),
+        "ui.textHighlightBackground" to "#%06x".format(FIND_MATCH_RGB),
         "ui.textHighlightForeground" to "#000000",
-        "ui.textSelectAttentionBackground" to "#%06x".format(com.jhaiian.clint.browser.find.FIND_CURRENT_RGB)
+        "ui.textSelectAttentionBackground" to "#%06x".format(FIND_CURRENT_RGB)
     )
 
     private fun applyFindColors() {
         findColorPrefs.forEach { (pref, value) ->
-            runCatching { GeckoPreferenceController.setGeckoPref(pref, value, GeckoPreferenceController.PREF_BRANCH_USER) }
+            ignoreErrors { GeckoPreferenceController.setGeckoPref(pref, value, GeckoPreferenceController.PREF_BRANCH_USER) }
         }
     }
 
     private fun disableTelemetry() {
         telemetryOffBooleans.forEach { pref ->
-            runCatching { GeckoPreferenceController.setGeckoPref(pref, false, GeckoPreferenceController.PREF_BRANCH_USER) }
+            ignoreErrors { GeckoPreferenceController.setGeckoPref(pref, false, GeckoPreferenceController.PREF_BRANCH_USER) }
         }
         telemetryOffStrings.forEach { (pref, value) ->
-            runCatching { GeckoPreferenceController.setGeckoPref(pref, value, GeckoPreferenceController.PREF_BRANCH_USER) }
+            ignoreErrors { GeckoPreferenceController.setGeckoPref(pref, value, GeckoPreferenceController.PREF_BRANCH_USER) }
         }
     }
 
@@ -291,9 +314,9 @@ object ClintGecko {
                 pushConfig()
                 pushBundle()
                 flushUnsignedQueue()
-                com.jhaiian.clint.extensions.ClintExtensions.onBridgeReady()
+                ClintExtensions.onBridgeReady()
             }
-            "unsignedRes" -> unsignedWaiters.remove(msg.optInt("id"))?.invoke(msg.optJSONObject("res"))
+            "unsignedRes", "syncOk", "cookiesRes", "ckRes" -> rpc.resolve(msg.optInt("id"), msg)
             "bundleOk" -> {
                 if (msg.optInt("seq") >= synchronized(this) { bundleSeq }) {
                     bundleInFlight = false
@@ -301,8 +324,6 @@ object ClintGecko {
                 }
                 markReady()
             }
-            "cookiesRes" -> cookieWaiters.remove(msg.optInt("id"))?.invoke(msg.optString("cookie"))
-            "ckRes" -> cookieOpWaiters.remove(msg.optInt("id"))?.invoke(msg.opt("res")?.takeIf { it !== JSONObject.NULL })
         }
     }
 
@@ -312,7 +333,7 @@ object ClintGecko {
 
     fun registerView(view: ClintWebView) {
         views[view.session] = WeakReference(view)
-        com.jhaiian.clint.extensions.ClintExtensions.onSessionCreated(view.session)
+        ClintExtensions.onSessionCreated(view.session)
         extension?.let { view.attachExtension(it) }
     }
 
@@ -346,10 +367,10 @@ object ClintGecko {
             (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && level >= TRIM_MEMORY_BACKGROUND_LEVEL)
         if (level >= TRIM_MEMORY_BACKGROUND_LEVEL) runtimeJs = null
         if (!severe) return
-        val now = android.os.SystemClock.elapsedRealtime()
+        val now = SystemClock.elapsedRealtime()
         if (now - lastTrimAt < TRIM_DEBOUNCE_MS) return
         lastTrimAt = now
-        runCatching { rt.storageController.clearData(StorageController.ClearFlags.IMAGE_CACHE) }
+        ignoreErrors { rt.storageController.clearData(StorageController.ClearFlags.IMAGE_CACHE) }
     }
 
     fun viewFor(session: GeckoSession?): ClintWebView? = session?.let { views[it]?.get() }
@@ -429,7 +450,7 @@ object ClintGecko {
         val queued = synchronized(queuedObservations) { queuedObservations.remove(tabId) } ?: return
         io.execute {
             queued.forEach { msg ->
-                runCatching {
+                ignoreErrors {
                     val view = tabByExt[tabId]?.get() ?: viewForPage(msg.optString("page"))
                     if (view != null) deliverObservation(view, msg)
                 }
@@ -454,7 +475,7 @@ object ClintGecko {
 
     private fun handleObservation(msg: JSONObject) {
         io.execute {
-            runCatching { resolveObservation(msg)?.let { deliverObservation(it, msg) } }
+            ignoreErrors { resolveObservation(msg)?.let { deliverObservation(it, msg) } }
         }
     }
 
@@ -479,10 +500,7 @@ object ClintGecko {
         val names = interfaceMethodNames.getOrPut(obj.javaClass) {
             obj.javaClass.methods.filter { it.isAnnotationPresent(JavascriptInterface::class.java) }.map { it.name }.distinct()
         }
-        val list = names.map { it to (kinds["$name.$it"] ?: "v") }
-        val changed = specs.put(name, list) != list
-        specRefs[name] = WeakReference(obj)
-        if (changed) scheduleBundle()
+        if (specs.put(name, names) != names) scheduleBundle()
     }
 
     fun bridgeMethod(type: Class<*>, name: String, arity: Int): Method? {
@@ -497,15 +515,19 @@ object ClintGecko {
     }
 
     fun syncThen(action: () -> Unit) {
-        val pending = synchronized(this) { bundleScheduled } || bundleInFlight
-        if (!pending) {
-            main.postDelayed({ action() }, 120)
+        val fired = AtomicBoolean(false)
+        val run: () -> Unit = { if (fired.compareAndSet(false, true)) action() }
+        if (synchronized(this) { bundleScheduled } || bundleInFlight) {
+            synchronized(syncWaiters) { syncWaiters.add(run) }
+            main.postDelayed({ run() }, SYNC_TIMEOUT_MS)
             return
         }
-        val fired = java.util.concurrent.atomic.AtomicBoolean(false)
-        val run: () -> Unit = { if (fired.compareAndSet(false, true)) action() }
-        synchronized(syncWaiters) { syncWaiters.add(run) }
-        main.postDelayed({ run() }, 1500)
+        val id = rpc.open(SYNC_TIMEOUT_MS) { main.post { run() } }
+        main.post {
+            val port = bgPort
+            if (port == null) rpc.resolve(id, null)
+            else port.postMessage(JSONObject().put("k", "sync").put("id", id))
+        }
     }
 
     private fun flushSyncWaiters() {
@@ -544,31 +566,16 @@ object ClintGecko {
     private fun buildBundle(): String {
         val cfg = JSONObject()
         val ifaces = JSONArray()
-        val snap = JSONObject()
         for ((name, methods) in specs) {
-            val spec = JSONObject().put("n", name)
-            val arr = JSONArray()
-            for ((m, kind) in methods) {
-                arr.put(JSONObject().put("n", m).put("k", kind))
-                if (kind == "c") {
-                    val instance = specRefs[name]?.get()
-                    val value = runCatching {
-                        instance?.javaClass?.getMethod(m)?.also { it.isAccessible = true }?.invoke(instance)
-                    }.getOrNull()
-                    snap.put("$name.$m", value ?: true)
-                }
-            }
-            ifaces.put(spec.put("m", arr))
+            ifaces.put(JSONObject().put("n", name).put("m", JSONArray(methods)))
         }
         cfg.put("ifaces", ifaces)
-        cfg.put("snap", snap)
-
-        cfg.put("perm", JSONObject())
 
         val dsx = JSONArray()
-        runCatching {
+        ignoreErrors {
             SitePermissionManager.getAllByType(appContext, SitePermissionDatabase.TYPE_DATA_SAVER_EXCEPTION).forEach { dsx.put(it.first) }
         }
+        DataSaverSiteException.overrideSite?.let { dsx.put(it) }
         cfg.put("dsx", dsx)
         colorFilter?.let { cfg.put("cfx", JSONObject(it.toString())) }
 
@@ -583,27 +590,23 @@ object ClintGecko {
     }
 
     fun cookiesAsync(url: String, storeId: String?, callback: (String) -> Unit) {
-        val id = cookieSeq.incrementAndGet()
-        cookieWaiters[id] = callback
+        val id = rpc.open(COOKIES_TIMEOUT_MS) { reply -> callback(reply?.optString("cookie") ?: "") }
         val msg = JSONObject().put("k", "cookies").put("id", id).put("url", url)
         if (!storeId.isNullOrEmpty()) msg.put("storeId", storeId)
         postToBackground(msg)
-        main.postDelayed({ cookieWaiters.remove(id)?.invoke("") }, 3000)
     }
 
     fun cookieOpAsync(op: String, url: String, storeId: String?, payload: JSONObject?, callback: (Any?) -> Unit) {
-        val id = cookieSeq.incrementAndGet()
-        cookieOpWaiters[id] = callback
+        val id = rpc.open(COOKIE_OP_TIMEOUT_MS) { reply -> callback(reply?.opt("res")?.takeIf { it !== JSONObject.NULL }) }
         val msg = JSONObject().put("k", "ck").put("id", id).put("op", op).put("url", url)
         if (!storeId.isNullOrEmpty()) msg.put("storeId", storeId)
         payload?.keys()?.forEach { key -> msg.put(key, payload.get(key)) }
         postToBackground(msg)
-        main.postDelayed({ cookieOpWaiters.remove(id)?.invoke(null) }, COOKIE_OP_TIMEOUT_MS)
     }
 
     fun allowScriptedFullscreen(action: () -> Unit) {
         val pref = "full-screen-api.allow-trusted-requests-only"
-        val done = java.util.concurrent.atomic.AtomicBoolean(false)
+        val done = AtomicBoolean(false)
         val run = { if (done.compareAndSet(false, true)) action() }
         main.removeCallbacks(restoreFullscreenGate)
         runCatching {
@@ -615,20 +618,19 @@ object ClintGecko {
     }
 
     private val restoreFullscreenGate = Runnable {
-        runCatching { GeckoPreferenceController.clearGeckoUserPref("full-screen-api.allow-trusted-requests-only") }
+        ignoreErrors { GeckoPreferenceController.clearGeckoUserPref("full-screen-api.allow-trusted-requests-only") }
     }
 
     fun installUnsignedAsync(path: String, callback: (JSONObject?) -> Unit) {
         main.post {
-            val id = cookieSeq.incrementAndGet()
-            unsignedWaiters[id] = callback
-            val msg = JSONObject().put("k", "unsigned").put("id", id).put("path", path)
+            val msg = JSONObject().put("k", "unsigned").put("path", path)
+            val id = rpc.open(UNSIGNED_INSTALL_TIMEOUT_MS) { reply ->
+                if (reply == null) unsignedQueue.remove(msg)
+                callback(reply?.optJSONObject("res"))
+            }
+            msg.put("id", id)
             val port = bgPort
             if (port != null) port.postMessage(msg) else unsignedQueue.add(msg)
-            main.postDelayed({
-                unsignedQueue.remove(msg)
-                unsignedWaiters.remove(id)?.invoke(null)
-            }, UNSIGNED_INSTALL_TIMEOUT_MS)
         }
     }
 
@@ -683,8 +685,8 @@ object ClintGecko {
 
     fun setCookiePolicy(policy: String) {
         val behavior = when (policy) {
-            com.jhaiian.clint.privacy.PrivacyPrefs.COOKIE_POLICY_ALLOW_ALL -> ContentBlocking.CookieBehavior.ACCEPT_ALL
-            com.jhaiian.clint.privacy.PrivacyPrefs.COOKIE_POLICY_BLOCK_THIRD_PARTY -> ContentBlocking.CookieBehavior.ACCEPT_FIRST_PARTY
+            PrivacyPrefs.COOKIE_POLICY_ALLOW_ALL -> ContentBlocking.CookieBehavior.ACCEPT_ALL
+            PrivacyPrefs.COOKIE_POLICY_BLOCK_THIRD_PARTY -> ContentBlocking.CookieBehavior.ACCEPT_FIRST_PARTY
             else -> ContentBlocking.CookieBehavior.ACCEPT_FIRST_PARTY_AND_ISOLATE_OTHERS
         }
         val privateBehavior = if (behavior == ContentBlocking.CookieBehavior.ACCEPT_FIRST_PARTY) {
@@ -692,7 +694,7 @@ object ClintGecko {
         } else {
             ContentBlocking.CookieBehavior.ACCEPT_FIRST_PARTY_AND_ISOLATE_OTHERS
         }
-        runCatching {
+        ignoreErrors {
             runtime.settings.contentBlocking
                 .setCookieBehavior(behavior)
                 .setCookieBehaviorPrivateMode(privateBehavior)
@@ -700,29 +702,29 @@ object ClintGecko {
     }
 
     @Volatile
-    var trackingProtectionLevel: String = com.jhaiian.clint.privacy.PrivacyPrefs.DEFAULT_ETP_LEVEL
+    var trackingProtectionLevel: String = PrivacyPrefs.DEFAULT_ETP_LEVEL
         private set
 
     val isTrackingProtectionEnabled: Boolean
-        get() = trackingProtectionLevel != com.jhaiian.clint.privacy.PrivacyPrefs.ETP_LEVEL_OFF
+        get() = trackingProtectionLevel != PrivacyPrefs.ETP_LEVEL_OFF
 
     fun blocksTrackingContent(isPrivate: Boolean): Boolean = when (trackingProtectionLevel) {
-        com.jhaiian.clint.privacy.PrivacyPrefs.ETP_LEVEL_STRICT -> true
-        com.jhaiian.clint.privacy.PrivacyPrefs.ETP_LEVEL_STANDARD -> isPrivate
+        PrivacyPrefs.ETP_LEVEL_STRICT -> true
+        PrivacyPrefs.ETP_LEVEL_STANDARD -> isPrivate
         else -> false
     }
 
     fun applyTrackingProtection(context: Context) {
-        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
-        val level = com.jhaiian.clint.privacy.PrivacyPrefs.etpLevel(prefs)
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val level = PrivacyPrefs.etpLevel(prefs)
         val fingerprinting = prefs.getBoolean(
-            com.jhaiian.clint.privacy.PrivacyPrefs.FINGERPRINTING_PROTECTION,
-            com.jhaiian.clint.privacy.PrivacyPrefs.DEFAULT_FINGERPRINTING_PROTECTION
+            PrivacyPrefs.FINGERPRINTING_PROTECTION,
+            PrivacyPrefs.DEFAULT_FINGERPRINTING_PROTECTION
         )
         trackingProtectionLevel = level
         val categories = when (level) {
-            com.jhaiian.clint.privacy.PrivacyPrefs.ETP_LEVEL_STRICT -> ContentBlocking.AntiTracking.STRICT
-            com.jhaiian.clint.privacy.PrivacyPrefs.ETP_LEVEL_STANDARD -> ContentBlocking.AntiTracking.DEFAULT or ContentBlocking.AntiTracking.CRYPTOMINING
+            PrivacyPrefs.ETP_LEVEL_STRICT -> ContentBlocking.AntiTracking.STRICT
+            PrivacyPrefs.ETP_LEVEL_STANDARD -> ContentBlocking.AntiTracking.DEFAULT or ContentBlocking.AntiTracking.CRYPTOMINING
             else -> ContentBlocking.AntiTracking.NONE
         }
         val antiTracking = if (fingerprinting) {
@@ -731,31 +733,32 @@ object ClintGecko {
             categories and ContentBlocking.AntiTracking.FINGERPRINTING.inv()
         }
         val etpLevel = when (level) {
-            com.jhaiian.clint.privacy.PrivacyPrefs.ETP_LEVEL_STRICT -> ContentBlocking.EtpLevel.STRICT
-            com.jhaiian.clint.privacy.PrivacyPrefs.ETP_LEVEL_STANDARD -> ContentBlocking.EtpLevel.DEFAULT
+            PrivacyPrefs.ETP_LEVEL_STRICT -> ContentBlocking.EtpLevel.STRICT
+            PrivacyPrefs.ETP_LEVEL_STANDARD -> ContentBlocking.EtpLevel.DEFAULT
             else -> ContentBlocking.EtpLevel.NONE
         }
         val category = when (level) {
-            com.jhaiian.clint.privacy.PrivacyPrefs.ETP_LEVEL_STRICT -> ContentBlocking.EtpCategory.STRICT
-            com.jhaiian.clint.privacy.PrivacyPrefs.ETP_LEVEL_STANDARD -> ContentBlocking.EtpCategory.STANDARD
+            PrivacyPrefs.ETP_LEVEL_STRICT -> ContentBlocking.EtpCategory.STRICT
+            PrivacyPrefs.ETP_LEVEL_STANDARD -> ContentBlocking.EtpCategory.STANDARD
             else -> ContentBlocking.EtpCategory.CUSTOM
         }
-        runCatching {
+        ignoreErrors {
             runtime.settings.contentBlocking
                 .setEnhancedTrackingProtectionLevel(etpLevel)
                 .setEnhancedTrackingProtectionCategory(category)
                 .setAntiTracking(antiTracking)
-                .setStrictSocialTrackingProtection(level == com.jhaiian.clint.privacy.PrivacyPrefs.ETP_LEVEL_STRICT)
-                .setEmailTrackerBlockingPrivateBrowsing(level != com.jhaiian.clint.privacy.PrivacyPrefs.ETP_LEVEL_OFF)
+                .setStrictSocialTrackingProtection(level == PrivacyPrefs.ETP_LEVEL_STRICT)
+                .setEmailTrackerBlockingPrivateBrowsing(level != PrivacyPrefs.ETP_LEVEL_OFF)
         }
     }
 
     fun applyFontSize(context: Context) {
         val rt = runtimeRef ?: return
-        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
-        val auto = com.jhaiian.clint.settings.accessibility.AccessibilityPrefs.autoFontSize(prefs)
-        val percent = com.jhaiian.clint.settings.accessibility.AccessibilityPrefs.fontSizePercent(prefs)
-        runCatching {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val override = fontSizeOverride
+        val auto = override == null && AccessibilityPrefs.autoFontSize(prefs)
+        val percent = override ?: AccessibilityPrefs.fontSizePercent(prefs)
+        ignoreErrors {
             rt.settings.setAutomaticFontSizeAdjustment(auto)
             if (!auto) rt.settings.setFontSizeFactor(percent / 100f)
         }
@@ -763,22 +766,23 @@ object ClintGecko {
 
     fun applyForceZoom(context: Context) {
         val rt = runtimeRef ?: return
-        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
-        val enabled = com.jhaiian.clint.settings.accessibility.AccessibilityPrefs.forceZoom(prefs)
-        runCatching { rt.settings.setForceUserScalableEnabled(enabled) }
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val enabled = AccessibilityPrefs.forceZoom(prefs)
+        ignoreErrors { rt.settings.setForceUserScalableEnabled(enabled) }
     }
 
     @Volatile
     private var colorFilter: JSONObject? = null
 
     fun applyColorFilter(context: Context) {
-        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
-        val mode = com.jhaiian.clint.settings.accessibility.AccessibilityPrefs.colorFilter(prefs)
-        val next = if (mode == com.jhaiian.clint.settings.accessibility.AccessibilityPrefs.COLOR_FILTER_OFF) null else {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val mode = AccessibilityPrefs.colorFilter(prefs)
+        val next = if (mode == AccessibilityPrefs.COLOR_FILTER_OFF) null else {
             JSONObject().put("m", mode).also {
-                if (mode == com.jhaiian.clint.settings.accessibility.AccessibilityPrefs.COLOR_FILTER_MONOCHROME) {
+                if (mode == AccessibilityPrefs.COLOR_FILTER_MONOCHROME) {
                     it.put("t", colorFilterTint(context, prefs))
                 }
+                if (AccessibilityPrefs.colorFilterKeepImages(prefs)) it.put("i", true)
             }
         }
         if (next?.toString() == colorFilter?.toString()) return
@@ -788,20 +792,20 @@ object ClintGecko {
         synchronized(views) { views.values.toList() }.forEach { it.get()?.applyColorFilter(message) }
     }
 
-    private fun colorFilterTint(context: Context, prefs: android.content.SharedPreferences): JSONArray {
-        val theme = prefs.getString("app_theme", "system") ?: "system"
+    private fun colorFilterTint(context: Context, prefs: SharedPreferences): JSONArray {
+        val theme = prefs[AppearancePrefs.THEME]
         val primary = runCatching {
-            com.jhaiian.clint.customtheme.resolveThemeChrome(
+            resolveThemeChrome(
                 context,
-                if (com.jhaiian.clint.ui.theme.ThemeMode.isLight(theme)) "light" else "dark",
-                prefs.getString("accent_color", "material_you") ?: "material_you",
-                prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint"
+                if (ThemeMode.isLight(theme)) "light" else "dark",
+                prefs[AppearancePrefs.ACCENT],
+                prefs[AppearancePrefs.INTENSITY]
             ).primary
         }.getOrDefault(0xFF3F6FD8.toInt())
         return JSONArray()
-            .put(android.graphics.Color.red(primary) / 255.0)
-            .put(android.graphics.Color.green(primary) / 255.0)
-            .put(android.graphics.Color.blue(primary) / 255.0)
+            .put(Color.red(primary) / 255.0)
+            .put(Color.green(primary) / 255.0)
+            .put(Color.blue(primary) / 255.0)
     }
 
     fun setDarkMode(mode: Int) {

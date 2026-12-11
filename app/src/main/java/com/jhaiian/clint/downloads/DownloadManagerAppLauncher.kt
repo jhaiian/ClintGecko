@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
+import android.os.Bundle
 
 object DownloadManagerAppIds {
     const val CLINT = "clint"
@@ -157,7 +158,7 @@ private fun Intent.putAdmSessionExtras(userAgent: String, referer: String, cooki
 }
 
 private fun Intent.putHeaderBundleExtra(userAgent: String, referer: String, cookies: String) {
-    val headers = android.os.Bundle().apply {
+    val headers = Bundle().apply {
         if (cookies.isNotEmpty()) putString("Cookie", cookies)
         if (userAgent.isNotEmpty()) putString("User-Agent", userAgent)
         if (referer.isNotEmpty()) putString("Referer", referer)

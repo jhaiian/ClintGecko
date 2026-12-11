@@ -10,7 +10,6 @@ import com.jhaiian.clint.browser.dialogs.JsDialogType
 class ClintWebChromeClient(
     private val isActive: () -> Boolean = { true },
     private val onTitleChanged: (String) -> Unit = {},
-    private val onProgressChanged: (Int) -> Unit = {},
     private val onUrlChanged: (String) -> Unit = {},
     private val onFullscreenShow: (View, CustomViewCallback) -> Unit = { _, _ -> },
     private val onFullscreenHide: () -> Unit = {},
@@ -21,14 +20,11 @@ class ClintWebChromeClient(
     private val isFullscreenActive: () -> Boolean = { false },
     private val onWebPermissionRequest: (ClintPermissionRequest) -> Unit = { it.deny() },
     private val onGeolocationRequest: (String, GeolocationCallback) -> Unit = { _, cb -> cb.invoke("", false, false) },
+    private val onNotificationRequest: (String, (Boolean) -> Unit) -> Unit = { _, cb -> cb(false) },
     private val onJsDialog: (JsDialogRequest) -> Unit = {}
 ) {
 
     private var fullscreenExitedAtMs = 0L
-
-    fun onProgressChanged(view: ClintWebView, newProgress: Int) {
-        if (isActive()) onProgressChanged(newProgress)
-    }
 
     fun onReceivedTitle(view: ClintWebView, title: String) {
         onTitleChanged(title)
@@ -53,6 +49,10 @@ class ClintWebChromeClient(
 
     fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationCallback) {
         onGeolocationRequest(origin, callback)
+    }
+
+    fun onNotificationPermissionRequest(origin: String, callback: (Boolean) -> Unit) {
+        onNotificationRequest(origin, callback)
     }
 
     fun dispatchJsDialog(

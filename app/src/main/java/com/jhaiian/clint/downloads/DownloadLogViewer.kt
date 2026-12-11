@@ -49,14 +49,14 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
 import com.jhaiian.clint.R
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import com.jhaiian.clint.util.ignoreErrors
 import kotlinx.coroutines.launch
+import com.jhaiian.clint.ui.ClintDialogStatusBarEffect
 
 @Composable
 internal fun DownloadLogViewer(
     logId: Int,
     title: String,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onDismiss: () -> Unit
 ) {
     val colors = LocalClintColors.current
@@ -83,7 +83,7 @@ internal fun DownloadLogViewer(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
-        com.jhaiian.clint.ui.ClintDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
+        ClintDialogStatusBarEffect()
         Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                 Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -104,7 +104,7 @@ internal fun DownloadLogViewer(
                                 putExtra(Intent.EXTRA_SUBJECT, file.name)
                                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             }
-                            runCatching { context.startActivity(Intent.createChooser(send, shareTitle).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                            ignoreErrors { context.startActivity(Intent.createChooser(send, shareTitle).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                         }
                     }) {
                         Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.download_log_share), tint = colors.iconTint)

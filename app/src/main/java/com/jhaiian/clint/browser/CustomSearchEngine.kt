@@ -140,6 +140,9 @@ fun removeCustomSearchEngineRole(prefs: SharedPreferences, engine: CustomSearchE
     }
 }
 
+fun searchEngineSetting(prefs: SharedPreferences): String =
+    prefs.getString(SearchEngineKey, DefaultSearchEngine) ?: DefaultSearchEngine
+
 fun incognitoSearchEngineSetting(prefs: SharedPreferences): String =
     prefs.getString(IncognitoSearchEngineKey, SameAsNormalMode) ?: SameAsNormalMode
 
@@ -150,7 +153,7 @@ fun searchEngineFor(prefs: SharedPreferences, incognito: Boolean = false): Strin
     migrateLegacyCustomEngines(prefs)
     val incognitoEngine = incognitoSearchEngineSetting(prefs)
     if (incognito && incognitoEngine != SameAsNormalMode && usableSearchEngine(prefs, incognitoEngine)) return incognitoEngine
-    val engine = prefs.getString(SearchEngineKey, DefaultSearchEngine) ?: DefaultSearchEngine
+    val engine = searchEngineSetting(prefs)
     return if (usableSearchEngine(prefs, engine)) engine else DefaultSearchEngine
 }
 
@@ -164,24 +167,19 @@ fun isValidCustomSearchEngineUrl(url: String): Boolean {
     return (scheme == "http" || scheme == "https") && !uri.host.isNullOrBlank()
 }
 
-fun searchQueryUrlFor(prefs: SharedPreferences, engine: String, encodedQuery: String): String = when (engine) {
-    "brave" -> "https://search.brave.com/search?q=$encodedQuery"
-    "ecosia" -> "https://www.ecosia.org/search?q=$encodedQuery"
-    "google" -> "https://www.google.com/search?q=$encodedQuery"
-    else -> customSearchEngineFor(prefs, engine)?.takeIf { it.hasSearch }
-        ?.searchUrl?.replace(CustomSearchEngineQueryPlaceholder, encodedQuery)
-        ?: "https://duckduckgo.com/?q=$encodedQuery"
-}
+fun searchQueryUrlFor(prefs: SharedPreferences, engine: String, encodedQuery: String): String =
+    BuiltInSearchEngine.of(engine)?.queryUrl(encodedQuery)
+        ?: customSearchEngineFor(prefs, engine)?.takeIf { it.hasSearch }
+            ?.searchUrl?.replace(CustomSearchEngineQueryPlaceholder, encodedQuery)
+        ?: BuiltInSearchEngine.DEFAULT.queryUrl(encodedQuery)
 
-fun searchHomeUrlFor(prefs: SharedPreferences, engine: String): String = when (engine) {
-    "brave" -> "https://search.brave.com"
-    "ecosia" -> "https://www.ecosia.org"
-    "google" -> "https://www.google.com"
-    else -> customSearchEngineFor(prefs, engine)?.let { custom ->
-        val uri = Uri.parse(custom.searchUrl.ifBlank { custom.suggestUrl })
-        if (uri.scheme.isNullOrBlank() || uri.host.isNullOrBlank()) null else "${uri.scheme}://${uri.host}"
-    } ?: "https://duckduckgo.com"
-}
+fun searchHomeUrlFor(prefs: SharedPreferences, engine: String): String =
+    BuiltInSearchEngine.of(engine)?.homeUrl
+        ?: customSearchEngineFor(prefs, engine)?.let { custom ->
+            val uri = Uri.parse(custom.searchUrl.ifBlank { custom.suggestUrl })
+            if (uri.scheme.isNullOrBlank() || uri.host.isNullOrBlank()) null else "${uri.scheme}://${uri.host}"
+        }
+        ?: BuiltInSearchEngine.DEFAULT.homeUrl
 
 fun customSearchEngineHosts(prefs: SharedPreferences): List<String> =
     customSearchEngines(prefs).filter { it.hasSearch }.mapNotNull { Uri.parse(it.searchUrl).host?.lowercase() }

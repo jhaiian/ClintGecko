@@ -12,10 +12,8 @@ data class ParentalGateRequest(
 @Composable
 fun ParentalGateHost(
     request: ParentalGateRequest?,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onDismiss: () -> Unit
 ) {
     if (request == null) return
-    ParentalPasswordVerifyDialog(request, hideStatusBar, hideSystemNavigation, onDismiss)
+    ParentalPasswordVerifyDialog(request, onDismiss)
 }

@@ -1,12 +1,9 @@
 package com.jhaiian.clint.ui
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,7 +11,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
@@ -26,7 +22,6 @@ import com.jhaiian.clint.ui.theme.LocalClintColors
 fun CustomSearchEngineDialog(
     initialName: String,
     initialUrl: String,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onConfirm: (name: String, url: String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -40,25 +35,18 @@ fun CustomSearchEngineDialog(
 
     ClintDialog(
         title = stringResource(R.string.custom_search_engine_dialog_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(
-                    onClick = {
-                        val trimmedUrl = url.trim()
-                        val trimmedName = name.trim()
-                        nameError = if (trimmedName.isBlank()) requiredMessage else null
-                        urlError = if (!isValidCustomSearchEngineUrl(trimmedUrl)) invalidUrlMessage else null
-                        if (nameError == null && urlError == null) {
-                            onConfirm(trimmedName, trimmedUrl)
-                        }
+            ClintDialogFooter {
+                ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
+                ClintDialogButton(stringResource(R.string.action_save)) {
+                    val trimmedUrl = url.trim()
+                    val trimmedName = name.trim()
+                    nameError = if (trimmedName.isBlank()) requiredMessage else null
+                    urlError = if (!isValidCustomSearchEngineUrl(trimmedUrl)) invalidUrlMessage else null
+                    if (nameError == null && urlError == null) {
+                        onConfirm(trimmedName, trimmedUrl)
                     }
-                ) {
-                    Text(stringResource(R.string.action_save), color = colors.primary, fontWeight = FontWeight.Medium)
                 }
             }
         }

@@ -10,7 +10,6 @@ import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
-import androidx.preference.PreferenceManager
 import com.jhaiian.clint.base.ClintActivity
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogHost
@@ -38,22 +37,16 @@ class BookmarksActivity : ClintActivity() {
         }
 
         uiState = BookmarksUiState()
-        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        val theme = prefs.getString("app_theme", "system") ?: "system"
-        val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
-        val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
 
         loadBookmarks()
 
         setContent {
-            ClintComposeTheme(theme = theme) {
+            ClintComposeTheme {
                 val maxContentWidth = rememberMaxContentWidth(this)
 
                 BookmarksScreen(
                     state = uiState,
                     maxContentWidth = maxContentWidth,
-                    hideStatusBar = hideStatusBar,
-                    hideSystemNavigation = hideSystemNavigation,
                     onExit = { finish() },
                     onOpenItem = { item -> openBookmark(item) },
                     onDeleteSelectedClick = { showDeleteConfirm() },
@@ -67,7 +60,7 @@ class BookmarksActivity : ClintActivity() {
                     onExportSqlite = { uri -> exportSqlite(uri) }
                 )
 
-                ConfirmDialogHost(uiState.deleteConfirm, hideStatusBar, hideSystemNavigation) { uiState.deleteConfirm = null }
+                ConfirmDialogHost(uiState.deleteConfirm) { uiState.deleteConfirm = null }
             }
         }
     }

@@ -1,15 +1,24 @@
 package com.jhaiian.clint.mediacapture
 
-const val MEDIA_CAPTURE_ENABLED_PREF = "media_capture_enabled"
-const val MEDIA_CAPTURE_CONVERT_TS_TO_MP4_PREF = "media_capture_convert_ts_to_mp4"
-const val MEDIA_CAPTURE_CONVERT_TS_TO_MP4_DEFAULT = true
-const val MEDIA_CAPTURE_MIN_SIZE_ENABLED_PREF = "media_capture_min_size_enabled"
-const val MEDIA_CAPTURE_MIN_SIZE_AMOUNT_PREF = "media_capture_min_size_amount"
-const val MEDIA_CAPTURE_MIN_SIZE_UNIT_PREF = "media_capture_min_size_unit"
-const val MEDIA_CAPTURE_MIN_SIZE_UNIT_KB = "kb"
-const val MEDIA_CAPTURE_MIN_SIZE_UNIT_MB = "mb"
-const val MEDIA_CAPTURE_MIN_SIZE_DEFAULT_AMOUNT = 500
-const val MEDIA_CAPTURE_MIN_SIZE_MAX_AMOUNT = 99999
+import androidx.annotation.StringRes
+import com.jhaiian.clint.R
+import com.jhaiian.clint.util.BoolPref
+import com.jhaiian.clint.util.EnumPref
+import com.jhaiian.clint.util.IntPref
+
+enum class MediaCaptureSizeUnit(val key: String, @StringRes val labelRes: Int) {
+    KB("kb", R.string.media_capture_unit_kb),
+    MB("mb", R.string.media_capture_unit_mb)
+}
+
+object MediaCapturePrefs {
+    val ENABLED = BoolPref("media_capture_enabled", true)
+    val CONVERT_TS_TO_MP4 = BoolPref("media_capture_convert_ts_to_mp4", true)
+    val MIN_SIZE_ENABLED = BoolPref("media_capture_min_size_enabled", false)
+    val MIN_SIZE_AMOUNT = IntPref("media_capture_min_size_amount", 500)
+    val MIN_SIZE_UNIT = EnumPref("media_capture_min_size_unit", MediaCaptureSizeUnit.KB, MediaCaptureSizeUnit.entries, MediaCaptureSizeUnit::key)
+    const val MIN_SIZE_MAX_AMOUNT = 99999
+}
 
 enum class MediaKind { VIDEO, AUDIO, SUBTITLE }
 

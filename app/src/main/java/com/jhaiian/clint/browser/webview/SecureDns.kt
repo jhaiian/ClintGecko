@@ -3,6 +3,7 @@ package com.jhaiian.clint.browser.webview
 import android.content.Context
 import android.net.Uri
 import androidx.preference.PreferenceManager
+import com.jhaiian.clint.util.ignoreErrors
 import org.mozilla.geckoview.GeckoPreferenceController
 
 object SecureDns {
@@ -50,7 +51,7 @@ object SecureDns {
             MODE_MAX -> TRR_MODE_ONLY
             else -> TRR_MODE_OFF_BY_CHOICE
         }
-        runCatching {
+        ignoreErrors {
             if (mode != MODE_OFF) {
                 GeckoPreferenceController.setGeckoPref("network.trr.uri", resolveUri(provider, customUrl), GeckoPreferenceController.PREF_BRANCH_USER)
             }

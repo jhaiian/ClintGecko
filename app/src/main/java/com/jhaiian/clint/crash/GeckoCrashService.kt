@@ -12,14 +12,16 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.jhaiian.clint.R
 import com.jhaiian.clint.util.LocaleHelper
+import com.jhaiian.clint.util.ignoreErrors
 import org.mozilla.geckoview.GeckoRuntime
+import android.util.Log
 
 class GeckoCrashService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        runCatching { promoteToForeground() }
+        ignoreErrors { promoteToForeground() }
         if (intent?.action == GeckoRuntime.ACTION_CRASHED) {
             runCatching {
                 GeckoCrashReports.handleNativeCrash(
@@ -30,7 +32,7 @@ class GeckoCrashService : Service() {
                     intent.getStringExtra(GeckoRuntime.EXTRA_CRASH_PROCESS_TYPE),
                     intent.getStringExtra(GeckoRuntime.EXTRA_CRASH_REMOTE_TYPE)
                 )
-            }.onFailure { android.util.Log.e(GeckoCrashReports.TAG, "Failed to save engine crash report", it) }
+            }.onFailure { Log.e(GeckoCrashReports.TAG, "Failed to save engine crash report", it) }
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf(startId)

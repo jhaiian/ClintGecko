@@ -1,5 +1,6 @@
 package com.jhaiian.clint.setup
 
+import com.jhaiian.clint.ui.DefaultChip
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.spring
@@ -70,12 +71,14 @@ import androidx.compose.ui.unit.dp
 import com.jhaiian.clint.R
 import com.jhaiian.clint.extensions.ClintExtensions
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import com.jhaiian.clint.util.ignoreErrors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlin.math.PI
 
 class SetupAddon(
     val id: String,
@@ -121,7 +124,7 @@ internal object AddonIconCache {
             ?: detail.optString("icon_url").takeIf { it.startsWith("https://") }
             ?: return@runCatching null
         val bitmap = httpBitmap(iconUrl) ?: return@runCatching null
-        runCatching { file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        ignoreErrors { file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }
         bitmap
     }.getOrNull()
 
@@ -392,7 +395,7 @@ private fun AddonsHero(modifier: Modifier = Modifier) {
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .size(34.dp)
-                        .graphicsLayer { rotationZ = kotlin.math.sin(wobble.value * 2f * kotlin.math.PI.toFloat()) * 8f }
+                        .graphicsLayer { rotationZ = kotlin.math.sin(wobble.value * 2f * PI.toFloat()) * 8f }
                         .clip(CircleShape)
                         .background(primary)
                 ) {

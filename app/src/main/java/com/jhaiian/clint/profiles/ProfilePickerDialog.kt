@@ -24,8 +24,6 @@ import com.jhaiian.clint.ui.theme.LocalClintColors
 @Composable
 fun ProfilePickerDialog(
     profiles: List<BrowserProfile>,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onPick: (String) -> Unit,
     onManage: () -> Unit,
     onDismiss: () -> Unit,
@@ -34,8 +32,6 @@ fun ProfilePickerDialog(
 ) {
     ClintDialog(
         title = title,
-        hideStatusBar = hideStatusBar,
-        hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
             ClintDialogActionFooter(

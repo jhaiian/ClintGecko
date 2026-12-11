@@ -1,6 +1,5 @@
 package com.jhaiian.clint.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Add
@@ -20,14 +19,11 @@ import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.VerticalAlignBottom
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.jhaiian.clint.R
 import com.jhaiian.clint.ui.listscreen.ListMenuItem
-import com.jhaiian.clint.ui.listscreen.PopupShape
 import com.jhaiian.clint.ui.theme.LocalClintColors
 
 @Composable
@@ -57,12 +53,9 @@ fun TabMenuOverflowMenu(
     onToggleTabsAtBottom: (() -> Unit)? = null
 ) {
     val colors = LocalClintColors.current
-    DropdownMenu(
+    ClintDropdownMenu(
         expanded = expanded,
-        onDismissRequest = onDismiss,
-        shape = PopupShape,
-        containerColor = colors.popupBackground,
-        border = BorderStroke(1.dp, colors.popupStroke)
+        onDismissRequest = onDismiss
     ) {
         ListMenuItem(Icons.Filled.Add, stringResource(R.string.new_tab), checked = false) {
             onDismiss(); onNewTab()
@@ -71,7 +64,7 @@ fun TabMenuOverflowMenu(
             onDismiss(); onNewIncognitoTab()
         }
         if (showProfileTab) {
-            ListMenuItem(androidx.compose.material.icons.Icons.Filled.AccountCircle, stringResource(R.string.profiles_switch), checked = false) {
+            ListMenuItem(Icons.Filled.AccountCircle, stringResource(R.string.profiles_switch), checked = false) {
                 onDismiss(); onNewProfileTab()
             }
         }
@@ -150,13 +143,9 @@ fun TabSelectionOverflowMenu(
     onInvertSelection: () -> Unit,
     onDeleteSelected: () -> Unit
 ) {
-    val colors = LocalClintColors.current
-    DropdownMenu(
+    ClintDropdownMenu(
         expanded = expanded,
-        onDismissRequest = onDismiss,
-        shape = PopupShape,
-        containerColor = colors.popupBackground,
-        border = BorderStroke(1.dp, colors.popupStroke)
+        onDismissRequest = onDismiss
     ) {
         ListMenuItem(Icons.Filled.SelectAll, stringResource(R.string.tab_menu_select_all), checked = false) {
             onDismiss(); onSelectAll()

@@ -31,9 +31,7 @@ class PrivacySettingsUiState(
     val autofillSupported: Boolean,
     initialSecureDnsMode: String,
     initialSecureDnsProvider: String,
-    initialSecureDnsCustomUrl: String,
-    val hideStatusBar: Boolean,
-    val hideSystemNavigation: Boolean
+    initialSecureDnsCustomUrl: String
 ) {
     var etpLevel by mutableStateOf(initialEtpLevel)
     var etpDialogOpen by mutableStateOf(false)

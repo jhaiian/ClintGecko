@@ -4,6 +4,193 @@ All notable changes to Clint Gecko are documented here.
 
 ---
 
+# v1.0.7
+
+This update took a lot longer than usual, and here's why: I rewrote the whole codebase to make it more organized and easier to read. Settings, downloads, tabs, themes, and more now each live in one place instead of being spread around, and I removed code that nothing used anymore. It shouldn't look any different, but it makes Clint much quicker and safer for me to fix and add things to from now on. There's plenty of new stuff on top of that, so read on!
+
+---
+
+## Happy Birthday
+
+Today is Hailee Steinfeld's 30th birthday, so happy birthday, Hailee! I hope you have a wonderful day. I'm a huge fan of your music and your portrayal of Kate Bishop.
+
+So yeah, one quick favor, guys: go wish her a happy birthday on Instagram!
+
+---
+
+## What's New
+
+### Home Screen Widgets
+
+Clint now has widgets! Long press your home screen, pick **Clint**, and add the ones you like. They use your Clint theme and accent color, and they switch between light and dark with your phone.
+
+- **Search bar** lets you search or type an address without opening Clint first. There's a wider **Search bar with actions** too, with voice search and new Incognito tab buttons.
+- **Bookmarks** shows your bookmarks, your homepage favorites, or one bookmark folder, as a list or a grid. Every widget you add gets its own source and layout.
+- **Downloads** shows your active downloads with their progress and speed. You can pause or resume a download, or open its folder, right from the widget.
+- **Quick actions** opens a new tab, a new Incognito tab, Downloads, Bookmarks, or History with one tap.
+- **Recent pages** brings you back to the pages and searches you used last. It stays empty while parental controls lock History.
+- **Shortcuts** shows your website shortcuts.
+
+---
+
+### Shortcuts
+
+Shortcuts are a lot more like real apps now.
+
+- **Open as separate app** gives a shortcut its own entry in Recents, with its own name, icon, and theme color, so it doesn't get mixed up with the browser.
+- Shortcuts now read the website's own app details when you create them. They pick up the site's name, its best icon, and its theme color, and the status bar and navigation bar match that color in frameless mode.
+- **Open other sites separately** keeps a frameless shortcut on its own website. Links to other sites open in a separate view you can close.
+- The icon editor lets you pick your own image, the shape (Auto, Circle, or Square), a background color, the padding, or a letter icon. You'll find it in **Create a Shortcut** and in the Shortcut Manager.
+- A **Profile badge** adds a dot in the profile's color, so shortcuts for the same site in different profiles are easy to tell apart.
+- Share a link or some text to **Clint Shortcuts** from any app and pick a shortcut to send it to. If the site has a share page, Clint uses it. You can also set your own **Share address** for a shortcut.
+- Your most used shortcuts show up when you long press the Clint icon, along with **New tab** and **New incognito tab**.
+(Thanks to @DR-D-RGB for suggesting the New tab and New incognito tab options [#115](https://github.com/jhaiian/ClintGecko/issues/115))
+
+#### Custom Settings
+
+Every shortcut now has its own **Custom settings**. They only apply while that shortcut is open, and everything else follows your Clint settings.
+
+- **Display:** site version (mobile or desktop), user agent, screen orientation, text size, full screen, keep screen on, and splash screen.
+- **Behavior:** always open the start page, open matching links from other apps in the shortcut, turn off pull to refresh, background playback, and separate notifications under the shortcut's name.
+(Thanks to @llN0VAll for suggesting the start page option [#140](https://github.com/jhaiian/ClintBrowser/issues/140))
+- **Privacy and blocking:** require unlock, block screenshots, allow blocked sites, skip Data Saver, and turn off chosen extensions.
+
+#### Shortcut Manager
+
+- New **+** button to add a shortcut right from the Shortcut Manager.
+- Each shortcut shows when you last opened it and how many times, and whether it's still on your home screen. **Re-pin Missing Shortcuts** puts back the ones you removed from it.
+- Sort by **Custom Order**, **Name**, or **Last Opened**. In Custom Order you can drag shortcuts around.
+- Organize shortcuts into folders and **Duplicate** a shortcut with one tap.
+
+---
+
+### Play with Lucky
+
+New **Play with Lucky** button to send a video to [Lucky](https://github.com/jhaiian/Lucky), the video player from the same developer.
+
+- You'll find it in Media Capture and its video preview, the download dialog, your finished video downloads, and when you long press a video link.
+- Clint sends the link, the page title, your user agent, the referer, cookies, the request headers, and where you are in the video, so Lucky plays it the same way the page did.
+- If Lucky isn't installed, the button tells you what Lucky offers and links to the download. If your version of Lucky is too old to open the video, Clint asks you to update it.
+- If Media Capture hasn't found a stream for the video yet, Clint tells you to let it play for a moment and try again.
+
+---
+
+### App Icon
+
+New **App Icon** option in Settings › Look and feel. Pick between Classic, Daylight, Violet, Ocean, Forest, Sunset, Rose, Midnight, and Noir. Your launcher may take a few seconds to show the new icon, and some launchers remove the old shortcut from your home screen, so you may need to add it again.
+
+(Thanks to @akshaymaurya26 and @xmiseggs for suggesting this [#95](https://github.com/jhaiian/ClintGecko/issues/95) [#97](https://github.com/jhaiian/ClintGecko/issues/97))
+
+---
+
+### Website Blocker
+
+#### A New Look
+
+- A new card at the top shows if protection is on and how many categories and websites of your own are active.
+- Filter the categories by **All**, **On**, or **Off**.
+- Changes now wait for you. A banner says **Changes not applied yet** and you tap **Apply** when you're ready.
+- The **Additional websites** screen got the same refresh, with clearer messages when it's empty or nothing matches your search.
+
+#### New Block Lists
+
+The Block List Project stopped updating its lists, so Website Blocker now uses the [HaGeZi DNS Blocklists](https://github.com/hagezi/dns-blocklists). It offers **Gambling**, **Malware**, **Piracy**, **Pornography**, **Scam**, and **Social**.
+
+- **Abuse**, **Crypto**, **Drugs**, **Fraud**, **Phishing**, **Ransomware**, **Redirect**, **Torrent**, and **Tracking** are no longer offered, since they have no HaGeZi equivalent.
+- Your categories were turned off and the old lists were removed. Turn on the ones you want and tap **Apply** to download the new lists. Until then, nothing from the old lists is blocked.
+- Websites you added yourself are kept, and they start blocking again when you tap **Apply**.
+- You'll see a message explaining all of this the first time you open Clint after updating.
+
+(Thanks to @slavaolesik for reporting this [#108](https://github.com/jhaiian/ClintGecko/issues/108) [#139](https://github.com/jhaiian/ClintBrowser/issues/139))
+
+---
+
+### Downloads
+
+- The time left now stays steady while a download runs, and it shows the same time in the queue, the summary card, and the notification.
+- The live update notification now shows the speed and the time left in its text.
+- The live update notification no longer has a **Cancel** button, so you can't tap it by accident. **Pause** is still there.
+- **Live updates** is now off by default. Turn it on in Customize downloads if you want it.
+
+---
+
+### Extensions
+
+Extensions work with Clint better now.
+
+- Extensions can open, update, and close tabs, and tabs opened by an extension now open as the active tab.
+- Downloads started by an extension go through Clint's download manager.
+- Extensions can show their page actions.
+- Extension prompts, unsigned add-on warnings, and parental controls checks now show one at a time instead of on top of each other.
+- The pop-up of an extension closes when it opens a tab, and **Open in a tab** options pages open in a tab.
+
+---
+
+## Improvements
+
+- New **Home button on the right** in Settings › Look and feel. It moves the home button to the right of the address bar so it's easier to reach with one hand. It works when the address bar is at the bottom and the home button is shown.
+(Thanks to @xmiseggs for suggesting this [#94](https://github.com/jhaiian/ClintGecko/issues/94))
+- New **Back goes to home page** setting in Settings › Look and feel. When there's no previous page, Back opens the home page instead of closing the browser. It's off by default.
+(Thanks to @xmiseggs for suggesting this [#99](https://github.com/jhaiian/ClintGecko/issues/99))
+- **Clear data on exit** now also clears your recently closed tabs and your HTTP sign-in sessions.
+- **Delete browsing data** now closes the tabs it deletes without adding them to Recently closed or offering Undo.
+- Exporting your bookmarks as a SQLite file now only includes the bookmarks of the profile you're using.
+- Clint no longer saves favicons from Incognito pages on your device.
+- The updater now rejects failed downloads and files that aren't a valid APK, including a copy it saved earlier.
+- New **Exit Clint** in the browser menu. It pauses your downloads, stops background playback, closes all of Clint, and clears your data first if **Clear data on exit** is on.
+(Thanks to @rdx011 for suggesting this [#98](https://github.com/jhaiian/ClintGecko/issues/98))
+- New **Keep image colors** option in Settings › Accessibility. It keeps images and videos in their original colors while a website color mode is on. It's off by default.
+(Thanks to @RENBOWS for suggesting this [#103](https://github.com/jhaiian/ClintGecko/issues/103))
+- The video player now shows the subtitle files Media Capture found in its subtitle selector, and tells you when a subtitle can't be loaded.
+- Blur boxes that extensions like content blockers place next to a video now stay on the video in the fullscreen player.
+
+---
+
+## Other Changes
+
+- Updated Privacy Policy and Terms of Service.
+
+I added the widgets, the new shortcut features, Play with Lucky, the app icon, and the HaGeZi lists to the Privacy Policy. The big ones are what widgets show on your home screen, where anyone who sees your screen can read it, that text you share to a shortcut goes to that shortcut's website, and that Play with Lucky passes the video's link, cookies, and headers to the Lucky app, so I explained why you should only send videos you're okay sharing with it. I also updated what Clear data on exit deletes. I also noted that downloads from extensions go through Clint's download manager and that live updates are now off by default. The Terms of Service now has sections for Lucky and for shortcuts and widgets, and the Website Blocker section covers the new lists. As always, nothing leaves your device except what each feature needs to work.
+- Rewrote the whole codebase so it's more organized and easier to read. That's the main reason this update took so long. It also fixed a few bugs along the way, and it makes future updates quicker and safer to make.
+
+---
+
+## Dependency Updates
+
+- Bumped Android Gradle Plugin from `9.5.1` to `9.5.3`.
+- Bumped Gradle from `9.9.1` to `9.9.3`.
+- Bumped Jetpack Compose BOM from `2026.09.00` to `2026.12.00`.
+- Bumped Kotlin Compose plugin from `2.4.21` to `2.5.0`.
+- Bumped AndroidX Biometric from `1.1.0` to `1.4.0`.
+- Added AndroidX Glance AppWidget `1.2.0` for the widgets.
+- Added AndroidX Sharetarget `1.2.0` for sharing to shortcuts.
+
+---
+
+## Bug Fixes
+
+- Fixed Live updates on Android 16 phones that only have part of the Live Updates support. They work there now. v1.0.6-r2 only hid the setting on those phones.
+- Fixed Cloudflare and other bot checks flagging Clint as tampered with. Clint no longer runs its own scripts inside captcha and challenge frames, its page bridges no longer show up when a page looks for them, Do Not Track now uses Firefox's own setting, and website notifications and new windows during fullscreen go through GeckoView's own system.
+(Thanks to @rdx011 for reporting this [#101](https://github.com/jhaiian/ClintGecko/issues/101))
+- Fixed a crash that could happen when Website Blocker's lists were rebuilt while a page was loading.
+- Fixed Website Blocker asking to rebuild at the wrong times. It now asks after you remove or re-download a list or change your own websites, and not when nothing changed. A list that failed to download can be turned off, and the screen refreshes when you come back to it.
+- Fixed stream downloads ignoring your download schedule and **Wi-Fi only**. They now wait for the schedule window, a scheduled start time, and an unmetered network, and they queue when every download slot is busy. Turning **Wi-Fi only** on or off for one download now takes effect right away, and changing the default no longer pauses and resumes the downloads you already have.
+- Fixed downloads being dropped without a word when your custom download folder couldn't be reached. They now go to the default folder and a message tells you.
+- Fixed download notifications sometimes replacing each other's **Open** button or opening the wrong thing.
+- Fixed streams you added by hand failing with a 403 error. The referer and cookies you typed in are now sent.
+- Fixed stream files being saved with the wrong extension. Raw MPEG-TS is saved as `.ts`, converted TS as `.mp4` or `.aac`, and fragmented MP4 as `.mp4` or `.m4a`.
+- Fixed stream downloads trying segments again and again after the server refused them with an error like 403 or 404. They're now treated as refused by the server.
+- Fixed unsigned add-ons that removed themselves coming back the next time you opened Clint.
+- Fixed Settings forgetting a change that needs a restart when you changed the theme, accent color, or language. Setup also no longer resets your toolbar and search engine.
+- Fixed the refresh link tab closing when you switched to another app to sign in or solve a check.
+- Fixed online search suggestions sometimes showing the results of an earlier search.
+- Fixed Custom Tabs and other mobile pages getting desktop mode's touch and screen changes.
+- Fixed shortcut tabs sometimes being restored from an older save.
+- Fixed the list card in the browser menu looking washed out in dark themes.
+- Fixed the toolbars and address bar looking flat with Material You's soft tint and the pure background.
+
+---
+
 # v1.0.6-r2
 
 This is a small emergency update for v1.0.6. It fixes a few problems you reported right after the release. Thank you all for the quick reports!

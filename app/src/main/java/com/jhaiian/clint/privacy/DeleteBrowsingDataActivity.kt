@@ -8,7 +8,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
-import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
 import com.jhaiian.clint.base.ClintActivity
 import com.jhaiian.clint.parental.ParentalControls
@@ -32,14 +31,12 @@ class DeleteBrowsingDataActivity : ClintActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
-        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        val theme = prefs.getString("app_theme", "system") ?: "system"
         range = BrowsingDataCleaner.savedRange(this)
         selection = BrowsingDataCleaner.savedSelection(this)
         refreshSummary()
 
         setContent {
-            ClintComposeTheme(theme = theme) {
+            ClintComposeTheme {
                 DeleteBrowsingDataScreen(
                     range = range,
                     selection = selection,
@@ -59,9 +56,7 @@ class DeleteBrowsingDataActivity : ClintActivity() {
                     onDelete = { deleteSelected() }
                 )
                 ParentalGateHost(
-                    request = parentalGate,
-                    hideStatusBar = prefs.getBoolean("hide_status_bar", false),
-                    hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
+                    request = parentalGate
                 ) { parentalGate = null }
             }
         }

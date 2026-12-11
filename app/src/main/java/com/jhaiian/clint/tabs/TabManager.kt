@@ -1,5 +1,11 @@
 package com.jhaiian.clint.tabs
 
+import android.net.Uri
+import android.view.ViewGroup
+import com.jhaiian.clint.browser.home.isClintHomeUrl
+import com.jhaiian.clint.profiles.WebProfiles
+import java.text.Collator
+
 enum class TabSortMode { LAST_USED, SITE, TITLE }
 
 class TabManager {
@@ -8,10 +14,14 @@ class TabManager {
     val groups = mutableListOf<TabGroup>()
     var activeIndex = 0
     var framelessShortcutIds: Set<String> = emptySet()
-    var activeProfileId: String = com.jhaiian.clint.profiles.WebProfiles.DEFAULT_ID
+    var activeProfileId: String = WebProfiles.DEFAULT_ID
 
     val activeTab: BrowserTab? get() = tabs.getOrNull(activeIndex)
     val count: Int get() = tabs.size
+
+    fun indexOf(tabId: String): Int = tabs.indexOfFirst { it.id == tabId }
+
+    fun find(tabId: String?): BrowserTab? = tabId?.let { id -> tabs.firstOrNull { it.id == id } }
 
     fun touchActive() {
         activeTab?.lastActiveAt = System.currentTimeMillis()
@@ -42,7 +52,7 @@ class TabManager {
         releaseWebView(tab)
         tabs.removeAt(index)
         if (!wasActive) {
-            activeIndex = tabs.indexOfFirst { it.id == activeTabId }.coerceAtLeast(0)
+            activeIndex = activeTabId?.let { indexOf(it) }?.coerceAtLeast(0) ?: 0
         } else {
             val groupId = tab.groupId
             val sibling = if (groupId == null) null else {
@@ -60,12 +70,12 @@ class TabManager {
 
     private fun releaseWebView(tab: BrowserTab) {
         val webView = tab.webView
-        (webView.parent as? android.view.ViewGroup)?.removeView(webView)
+        (webView.parent as? ViewGroup)?.removeView(webView)
         webView.stopLoading()
         webView.webViewClient = null
         webView.webChromeClient = null
         webView.destroy()
-        com.jhaiian.clint.profiles.WebProfiles.unregisterTab(tab.id)
+        WebProfiles.unregisterTab(tab.id)
     }
 
     fun switchTo(index: Int) {
@@ -80,19 +90,19 @@ class TabManager {
         var openerId = tab.openerTabId
         val visited = mutableSetOf<String>()
         while (openerId != null && visited.add(openerId)) {
-            val opener = tabs.firstOrNull { it.id == openerId } ?: return null
+            val opener = find(openerId) ?: return null
             if (opener.shortcutId != null) return opener.shortcutId
             openerId = opener.openerTabId
         }
         return null
     }
 
-    fun isFramelessGhost(tab: BrowserTab): Boolean {
+    fun isGhostTab(tab: BrowserTab): Boolean {
         val shortcutId = effectiveShortcutId(tab) ?: return false
         return shortcutId in framelessShortcutIds
     }
 
-    fun isGhostTab(tab: BrowserTab): Boolean = isFramelessGhost(tab)
+    fun isRegularTab(tab: BrowserTab): Boolean = !tab.isRefreshLinkTab && !isGhostTab(tab)
 
     fun lastActiveTabIndexIn(profileId: String): Int {
         var best = -1
@@ -105,7 +115,7 @@ class TabManager {
     }
 
     fun previews(): List<TabPreview> = tabs.filter { !isGhostTab(it) }.map {
-        TabPreview(it.id, it.title.ifBlank { "New Tab" }, if (com.jhaiian.clint.browser.home.isClintHomeUrl(it.url)) "" else it.url, it.isIncognito, it.profileId, it.webView.audioState, it.groupId, it.isPinned)
+        TabPreview(it.id, it.title.ifBlank { "New Tab" }, if (isClintHomeUrl(it.url)) "" else it.url, it.isIncognito, it.profileId, it.webView.audioState, it.groupId, it.isPinned)
     }
 
     fun moveTab(fromIndex: Int, toIndex: Int) {
@@ -113,7 +123,7 @@ class TabManager {
         val activeTabId = activeTab?.id
         val tab = tabs.removeAt(fromIndex)
         tabs.add(toIndex, tab)
-        if (activeTabId != null) activeIndex = tabs.indexOfFirst { it.id == activeTabId }
+        if (activeTabId != null) activeIndex = indexOf(activeTabId)
         normalizeGroups()
     }
 
@@ -127,14 +137,14 @@ class TabManager {
         val result = tabs.map { tab -> if (tab.id in includedIds) reorderedVisible[cursor++] else tab }
         tabs.clear()
         tabs.addAll(result)
-        if (activeTabId != null) activeIndex = tabs.indexOfFirst { it.id == activeTabId }
+        if (activeTabId != null) activeIndex = indexOf(activeTabId)
         normalizeGroups(activeTabId)
     }
 
     fun setPinned(tabIds: List<String>, pinned: Boolean) {
         val activeTabId = activeTab?.id
         val ids = tabIds.toSet()
-        val targets = tabs.filter { it.id in ids && it.isPinned != pinned && !isGhostTab(it) && !it.isRefreshLinkTab }
+        val targets = tabs.filter { it.id in ids && it.isPinned != pinned && isRegularTab(it) }
         if (targets.isEmpty()) return
         val targetIds = targets.map { it.id }.toSet()
         tabs.removeAll { it.id in targetIds }
@@ -166,7 +176,7 @@ class TabManager {
 
     fun groupBySite(): Int {
         val buckets = tabs
-            .filter { it.groupId == null && !it.isPinned && !isGhostTab(it) && !it.isRefreshLinkTab }
+            .filter { it.groupId == null && !it.isPinned && isRegularTab(it) }
             .groupBy { it.isIncognito to siteOf(it) }
             .filter { it.key.second.isNotEmpty() && it.value.size >= 2 }
         val usedColors = groups.map { it.color }.toMutableList()
@@ -183,10 +193,10 @@ class TabManager {
     }
 
     private fun siteOf(tab: BrowserTab): String =
-        runCatching { android.net.Uri.parse(tab.url).host }.getOrNull().orEmpty().removePrefix("www.").lowercase()
+        runCatching { Uri.parse(tab.url).host }.getOrNull().orEmpty().removePrefix("www.").lowercase()
 
     private fun sortComparator(mode: TabSortMode): Comparator<BrowserTab> {
-        val collator = java.text.Collator.getInstance()
+        val collator = Collator.getInstance()
         return when (mode) {
             TabSortMode.LAST_USED -> compareByDescending { it.lastActiveAt }
             TabSortMode.TITLE -> Comparator { a, b -> collator.compare(a.title, b.title) }
@@ -258,7 +268,7 @@ class TabManager {
     fun applyArrangement(orderedIds: List<String>, assignments: Map<String, String?>) {
         val activeTabId = activeTab?.id
         assignments.forEach { (tabId, groupId) ->
-            val tab = tabs.firstOrNull { it.id == tabId } ?: return@forEach
+            val tab = find(tabId) ?: return@forEach
             val target = group(groupId)
             tab.groupId = if (target != null && target.isIncognito == tab.isIncognito && !isGhostTab(tab)) target.id else null
             if (tab.groupId != null) tab.isPinned = false
@@ -290,7 +300,7 @@ class TabManager {
         val groupOrder = tabs.mapNotNull { it.groupId }.distinct()
         groups.sortBy { group -> groupOrder.indexOf(group.id).let { if (it < 0) Int.MAX_VALUE else it } }
         if (activeTabId != null) {
-            val index = tabs.indexOfFirst { it.id == activeTabId }
+            val index = indexOf(activeTabId)
             if (index >= 0) activeIndex = index
         }
         if (activeIndex !in tabs.indices) activeIndex = (tabs.size - 1).coerceAtLeast(0)
@@ -298,7 +308,7 @@ class TabManager {
 
     private fun groupableTabs(tabIds: List<String>): List<BrowserTab> {
         val byId = tabs.associateBy { it.id }
-        return tabIds.distinct().mapNotNull { byId[it] }.filter { !isGhostTab(it) && !it.isRefreshLinkTab }
+        return tabIds.distinct().mapNotNull { byId[it] }.filter { isRegularTab(it) }
     }
 
     private fun moveIntoGroup(members: List<BrowserTab>, groupId: String) {

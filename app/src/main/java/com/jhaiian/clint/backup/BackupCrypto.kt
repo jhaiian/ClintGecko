@@ -9,6 +9,7 @@ import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
+import java.nio.CharBuffer
 
 private val CONTAINER_MAGIC = "CLINTBK1".toByteArray(StandardCharsets.US_ASCII)
 private const val SALT_SIZE = 16
@@ -83,7 +84,7 @@ object BackupCrypto {
         val generator = Argon2BytesGenerator()
         generator.init(params)
         val key = ByteArray(AES_KEY_SIZE)
-        val passwordBytes = StandardCharsets.UTF_8.encode(java.nio.CharBuffer.wrap(password)).let { buffer ->
+        val passwordBytes = StandardCharsets.UTF_8.encode(CharBuffer.wrap(password)).let { buffer ->
             val bytes = ByteArray(buffer.remaining())
             buffer.get(bytes)
             bytes

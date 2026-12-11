@@ -44,6 +44,9 @@ import com.jhaiian.clint.ui.theme.LocalClintColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import android.content.Context
+import android.os.Build
+import android.view.accessibility.AccessibilityManager
 
 interface SnackbarHostActivity {
     val snackbarHostState: SnackbarHostState
@@ -52,12 +55,12 @@ interface SnackbarHostActivity {
 const val UNDO_SNACKBAR_TIMEOUT_MS = 3000L
 
 private fun Any.recommendedSnackbarTimeout(timeoutMs: Long): Long {
-    val context = this as? android.content.Context ?: return timeoutMs
-    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return timeoutMs
-    val manager = context.getSystemService(android.view.accessibility.AccessibilityManager::class.java) ?: return timeoutMs
+    val context = this as? Context ?: return timeoutMs
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return timeoutMs
+    val manager = context.getSystemService(AccessibilityManager::class.java) ?: return timeoutMs
     return manager.getRecommendedTimeoutMillis(
         timeoutMs.toInt(),
-        android.view.accessibility.AccessibilityManager.FLAG_CONTENT_TEXT or android.view.accessibility.AccessibilityManager.FLAG_CONTENT_CONTROLS
+        AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_CONTROLS
     ).toLong()
 }
 

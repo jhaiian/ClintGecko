@@ -1,8 +1,8 @@
 package com.jhaiian.clint.downloads
 
+import com.jhaiian.clint.ui.ClintDropdownMenu
 import android.content.Context
 import android.net.Uri
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -15,7 +15,6 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -38,7 +37,6 @@ import androidx.compose.ui.unit.sp
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
 import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
-import com.jhaiian.clint.ui.listscreen.PopupShape
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import org.json.JSONArray
 
@@ -90,7 +88,7 @@ object DownloadSavedLocations {
                 editor.putString(DownloadSettingsKeys.PREF_DOWNLOAD_CUSTOM_URI, defaultUri.toString())
             } else {
                 editor.remove(DownloadSettingsKeys.PREF_DOWNLOAD_CUSTOM_URI)
-                    .putString(DownloadSettingsKeys.PREF_DOWNLOAD_LOCATION_MODE, DownloadSettingsKeys.MODE_DEFAULT)
+                    .putString(DownloadSettingsKeys.DOWNLOAD_LOCATION_MODE.key, DownloadSettingsKeys.MODE_DEFAULT)
             }
         }
         editor.apply()
@@ -144,13 +142,10 @@ internal fun SavedLocationFolderRow(
                 )
             }
         }
-        DropdownMenu(
+        ClintDropdownMenu(
             expanded = menuOpen,
             onDismissRequest = { menuOpen = false },
-            modifier = Modifier.width(with(density) { anchorWidthPx.toDp() }),
-            shape = PopupShape,
-            containerColor = colors.popupBackground,
-            border = BorderStroke(1.dp, colors.popupStroke)
+            modifier = Modifier.width(with(density) { anchorWidthPx.toDp() })
         ) {
             saved.forEach { uri ->
                 val isSelected = uri == customUri

@@ -68,9 +68,7 @@ internal fun CompactManualDownloadContent(
     scheduleEnabled: Boolean,
     onScheduleToggle: () -> Unit,
     scheduledMillis: Long,
-    onScheduledMillisChange: (Long) -> Unit,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean
+    onScheduledMillisChange: (Long) -> Unit
 ) {
     val colors = LocalClintColors.current
 
@@ -160,8 +158,6 @@ internal fun CompactManualDownloadContent(
             ClintScheduleDateTimeRows(
                 scheduledMillis = scheduledMillis,
                 onScheduledMillisChange = onScheduledMillisChange,
-                hideStatusBar = hideStatusBar,
-                hideSystemNavigation = hideSystemNavigation,
                 compact = true
             )
         }

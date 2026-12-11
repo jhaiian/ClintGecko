@@ -9,14 +9,19 @@ data class CompiledWebsiteBlockerManifest(
     val domainCount: Long,
     val sizeBytes: Long,
     val enabledCategoryIds: Set<String>,
-    val additionalWebsitesCount: Int
+    val additionalWebsitesCount: Int,
+    val additionalWebsitesHash: Int? = null
 ) {
+    fun includesExactly(additionalHosts: List<String>): Boolean =
+        additionalWebsitesHash?.let { it == hashOf(additionalHosts) } ?: (additionalWebsitesCount == additionalHosts.size)
+
     fun toJson(): JSONObject = JSONObject().apply {
         put("compiledAt", compiledAt)
         put("domainCount", domainCount)
         put("sizeBytes", sizeBytes)
         put("enabledCategoryIds", JSONArray(enabledCategoryIds.toList()))
         put("additionalWebsitesCount", additionalWebsitesCount)
+        additionalWebsitesHash?.let { put("additionalWebsitesHash", it) }
     }
 
     fun write(file: File) {
@@ -24,6 +29,8 @@ data class CompiledWebsiteBlockerManifest(
     }
 
     companion object {
+        fun hashOf(additionalHosts: List<String>): Int = additionalHosts.sorted().hashCode()
+
         fun read(file: File): CompiledWebsiteBlockerManifest? {
             if (!file.exists()) return null
             return runCatching {
@@ -36,7 +43,8 @@ data class CompiledWebsiteBlockerManifest(
                     domainCount = json.getLong("domainCount"),
                     sizeBytes = json.getLong("sizeBytes"),
                     enabledCategoryIds = ids,
-                    additionalWebsitesCount = json.optInt("additionalWebsitesCount", 0)
+                    additionalWebsitesCount = json.optInt("additionalWebsitesCount", 0),
+                    additionalWebsitesHash = if (json.has("additionalWebsitesHash")) json.getInt("additionalWebsitesHash") else null
                 )
             }.getOrNull()
         }

@@ -1,7 +1,8 @@
 package com.jhaiian.clint.downloads.mega
 
+import com.jhaiian.clint.ui.ClintDropdownTextItem
+import com.jhaiian.clint.ui.ClintDropdownMenu
 import android.net.Uri
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,8 +23,6 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -56,19 +55,18 @@ import com.jhaiian.clint.downloads.DownloadStatus
 import com.jhaiian.clint.downloads.SavedLocationFolderRow
 import com.jhaiian.clint.downloads.MegaDownloadEntry
 import com.jhaiian.clint.downloads.resolveStorageInfoText
-import com.jhaiian.clint.downloads.uriToDisplayPath
 import com.jhaiian.clint.settings.common.SettingsSection
 import com.jhaiian.clint.settings.common.dialogSectionBackground
 import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
 import com.jhaiian.clint.ui.ClintCheckbox
 import com.jhaiian.clint.ui.ClintDialogStatusBarEffect
 import com.jhaiian.clint.ui.ClintSwitch
-import com.jhaiian.clint.ui.listscreen.PopupShape
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import com.jhaiian.clint.util.formatFileSize
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
+import androidx.preference.PreferenceManager
 
 internal class MegaFolderSubmission(
     val entries: List<MegaDownloadEntry>,
@@ -119,7 +117,6 @@ private fun buildRows(folder: MegaFolder): List<MegaTreeRow> {
 
 @Composable
 internal fun MegaDownloadDialog(
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     link: MegaLink,
     userAgent: String,
     initialLocationMode: String,
@@ -132,7 +129,7 @@ internal fun MegaDownloadDialog(
 ) {
     val context = LocalContext.current
     val colors = LocalClintColors.current
-    val prefs = remember { androidx.preference.PreferenceManager.getDefaultSharedPreferences(context) }
+    val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
     var state by remember { mutableStateOf<MegaDialogState>(MegaDialogState.Loading) }
     var attempt by remember { mutableIntStateOf(0) }
 
@@ -212,7 +209,7 @@ internal fun MegaDownloadDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = true)
     ) {
-        ClintDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
+        ClintDialogStatusBarEffect()
         BoxWithConstraints {
             val maxContentHeight = (maxHeight - 140.dp).coerceIn(120.dp, 560.dp)
             Surface(shape = RoundedCornerShape(24.dp), color = colors.popupBackground) {
@@ -279,22 +276,16 @@ internal fun MegaDownloadDialog(
                                                     }
                                                     Icon(Icons.Filled.ArrowDownward, contentDescription = null, tint = colors.iconTint)
                                                 }
-                                                DropdownMenu(
-                                                    expanded = locationMenuOpen, onDismissRequest = { locationMenuOpen = false },
-                                                    modifier = Modifier.width(with(density) { anchorWidthPx.toDp() }),
-                                                    shape = PopupShape, containerColor = colors.popupBackground, border = BorderStroke(1.dp, colors.popupStroke)
+                                                ClintDropdownMenu(
+                                                    expanded = locationMenuOpen,
+                                                    onDismissRequest = { locationMenuOpen = false },
+                                                    modifier = Modifier.width(with(density) { anchorWidthPx.toDp() })
                                                 ) {
-                                                    DropdownMenuItem(
-                                                        text = { Text(stringResource(R.string.download_location_option_default), color = colors.onSurface) },
-                                                        onClick = { locationMode = DownloadSettingsKeys.MODE_DEFAULT; locationMenuOpen = false }
-                                                    )
-                                                    DropdownMenuItem(
-                                                        text = { Text(stringResource(R.string.download_location_option_custom), color = colors.onSurface) },
-                                                        onClick = {
-                                                            locationMode = DownloadSettingsKeys.MODE_CUSTOM; locationMenuOpen = false
-                                                            if (customUri == null) pickCustomFolder()
-                                                        }
-                                                    )
+                                                    ClintDropdownTextItem(stringResource(R.string.download_location_option_default)) { locationMode = DownloadSettingsKeys.MODE_DEFAULT; locationMenuOpen = false }
+                                                    ClintDropdownTextItem(stringResource(R.string.download_location_option_custom)) {
+                                                        locationMode = DownloadSettingsKeys.MODE_CUSTOM; locationMenuOpen = false
+                                                        if (customUri == null) pickCustomFolder()
+                                                    }
                                                 }
                                             }
                                             if (locationMode == DownloadSettingsKeys.MODE_CUSTOM) {

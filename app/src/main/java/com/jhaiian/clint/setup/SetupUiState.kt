@@ -1,5 +1,6 @@
 package com.jhaiian.clint.setup
 
+import com.jhaiian.clint.ui.theme.SurfaceIntensity
 import android.os.Bundle
 import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.getValue
@@ -23,7 +24,7 @@ class SetupUiState(
 
     var theme by mutableStateOf("system")
     var accent by mutableStateOf("material_you")
-    var intensity by mutableStateOf("soft_tint")
+    var intensity by mutableStateOf(SurfaceIntensity.SOFT_TINT)
     var language by mutableStateOf("system")
     var showAllAccents by mutableStateOf(false)
 
@@ -53,9 +54,6 @@ class SetupUiState(
     var notificationsAsked by mutableStateOf(false)
     var isDefaultBrowser by mutableStateOf(false)
     var defaultBrowserRequested by mutableStateOf(false)
-
-    var hideStatusBar = false
-    var hideSystemNavigation = false
 
     var confirmDialogConfig by mutableStateOf<ConfirmDialogConfig?>(null)
 

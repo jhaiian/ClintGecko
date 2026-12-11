@@ -9,6 +9,7 @@ import android.system.Os
 import android.system.OsConstants
 import androidx.documentfile.provider.DocumentFile
 import com.jhaiian.clint.downloads.mega.MegaPaths
+import com.jhaiian.clint.util.ignoreErrors
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.RandomAccessFile
@@ -65,7 +66,7 @@ internal sealed class DownloadTarget {
         }
 
         override fun delete(context: Context) {
-            runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }
+            ignoreErrors { DocumentsContract.deleteDocument(context.contentResolver, uri) }
         }
 
         override fun availableBytes(context: Context): Long = runCatching {
@@ -109,7 +110,7 @@ internal object SafDirectWriter {
             when {
                 doc == null -> null
                 doc.name != partName || !isRegularFile(context, doc.uri) -> {
-                    runCatching { doc.delete() }
+                    ignoreErrors { doc.delete() }
                     null
                 }
                 else -> CreatedPart(doc.uri, chosen)
@@ -132,7 +133,7 @@ internal object SafDirectWriter {
         runCatching { DocumentFile.fromSingleUri(context, uri)?.name }.getOrNull()
 
     fun deleteIfPart(context: Context, uri: Uri) {
-        runCatching {
+        ignoreErrors {
             val doc = DocumentFile.fromSingleUri(context, uri)
             if (doc != null && doc.name?.endsWith(DownloadFileHelper.PART_SUFFIX) == true) doc.delete()
         }

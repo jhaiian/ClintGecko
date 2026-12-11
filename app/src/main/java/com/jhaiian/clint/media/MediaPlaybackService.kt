@@ -25,6 +25,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.MainActivity
+import com.jhaiian.clint.util.ignoreErrors
 
 class MediaPlaybackService : Service() {
 
@@ -99,9 +100,9 @@ class MediaPlaybackService : Service() {
         stopping = true
         handler.removeCallbacksAndMessages(null)
         unregisterNoisy()
-        runCatching { mediaSession.isActive = false }
-        runCatching { mediaSession.release() }
-        runCatching { notificationManager.cancel(NOTIFICATION_ID) }
+        ignoreErrors { mediaSession.isActive = false }
+        ignoreErrors { mediaSession.release() }
+        ignoreErrors { notificationManager.cancel(NOTIFICATION_ID) }
         super.onDestroy()
     }
 
@@ -147,7 +148,7 @@ class MediaPlaybackService : Service() {
     }
 
     private fun stopForegroundCompat(remove: Boolean) {
-        runCatching {
+        ignoreErrors {
             stopForeground(if (remove) STOP_FOREGROUND_REMOVE else STOP_FOREGROUND_DETACH)
         }
     }
@@ -166,7 +167,7 @@ class MediaPlaybackService : Service() {
             )
         }
         mustPromote = false
-        runCatching { mediaSession.isActive = false }
+        ignoreErrors { mediaSession.isActive = false }
         stopForegroundCompat(true)
         foreground = false
         notificationManager.cancel(NOTIFICATION_ID)
@@ -184,7 +185,7 @@ class MediaPlaybackService : Service() {
     private fun unregisterNoisy() {
         if (!noisyRegistered) return
         noisyRegistered = false
-        runCatching { unregisterReceiver(noisyReceiver) }
+        ignoreErrors { unregisterReceiver(noisyReceiver) }
     }
 
     private fun supportedActions(entry: MediaEntry): Long {
@@ -230,10 +231,8 @@ class MediaPlaybackService : Service() {
     }
 
     private fun contentIntent(entry: MediaEntry): PendingIntent {
-        val intent = Intent(this, MainActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            MediaPlaybackController.tabIdFor(entry.view)?.let { putExtra(EXTRA_TAB_ID, it) }
-        }
+        val intent = MediaPlaybackController.contentIntentFor(entry.view)
+            ?: Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         return PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 

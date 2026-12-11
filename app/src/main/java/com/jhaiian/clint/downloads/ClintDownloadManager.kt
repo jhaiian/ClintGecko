@@ -12,6 +12,7 @@ import com.jhaiian.clint.R
 import com.jhaiian.clint.downloads.mega.MegaPaths
 import com.jhaiian.clint.downloads.mega.MegaSource
 import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
+import com.jhaiian.clint.util.ignoreErrors
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -29,6 +30,18 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
+import android.content.SharedPreferences
+import com.jhaiian.clint.mediacapture.download.STREAM_FORMAT_HLS_SUBTITLE
+import com.jhaiian.clint.mediacapture.download.StreamContainerFormat
+import com.jhaiian.clint.mediacapture.download.StreamDownloadJob
+import com.jhaiian.clint.mediacapture.download.StreamDownloadRequest
+import com.jhaiian.clint.mediacapture.download.StreamOutputNaming
+import com.jhaiian.clint.profiles.ActiveProfile
+import com.jhaiian.clint.util.PREF_MEASUREMENT_SYSTEM
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.Protocol
+import com.jhaiian.clint.util.get
 
 object ClintDownloadManager {
 
@@ -44,18 +57,16 @@ object ClintDownloadManager {
     internal val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     internal val rangedHttpClient: OkHttpClient by lazy {
-        httpClient.newBuilder().protocols(listOf(okhttp3.Protocol.HTTP_1_1)).build()
+        httpClient.newBuilder().protocols(listOf(Protocol.HTTP_1_1)).build()
     }
 
     internal val globalSpeedLimiter = SpeedLimiter(0L)
-    private var globalLimitListener: android.content.SharedPreferences.OnSharedPreferenceChangeListener? = null
+    private var globalLimitListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
 
     private val publishLock = Any()
     private val pendingProgress = HashMap<Int, DownloadItem>()
-    private val progressFlushScheduled = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val progressFlushScheduled = AtomicBoolean(false)
     private const val PROGRESS_FLUSH_MS = 250L
-    private val IMMEDIATE_PAUSE_STATUSES = setOf(DownloadStatus.DOWNLOADING, DownloadStatus.ALLOCATING)
-    private val REQUEUE_STATUSES = setOf(DownloadStatus.CONNECTING, DownloadStatus.DOWNLOADING, DownloadStatus.RETRYING)
     private const val CONCURRENT_LIMIT_DEBOUNCE_MS = 400L
     private const val SUPERSEDE_WAIT_ATTEMPTS = 50
 
@@ -100,7 +111,7 @@ object ClintDownloadManager {
     private fun currentItemLocked(id: Int): DownloadItem? =
         pendingProgress[id] ?: _downloads.value.firstOrNull { it.id == id }
 
-    private fun latestItem(id: Int): DownloadItem? = synchronized(publishLock) { currentItemLocked(id) }
+    internal fun latestItem(id: Int): DownloadItem? = synchronized(publishLock) { currentItemLocked(id) }
 
     private fun isProgressOnly(before: DownloadItem, after: DownloadItem): Boolean =
         before.status == after.status && before.copy(
@@ -134,8 +145,8 @@ object ClintDownloadManager {
 
     private fun refreshGlobalSpeedLimit(context: Context) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        val amount = prefs.getInt(DownloadSettingsKeys.PREF_TOTAL_SPEED_LIMIT_AMOUNT, DownloadSettingsKeys.DEFAULT_TOTAL_SPEED_LIMIT_AMOUNT)
-        val unit = prefs.getString(DownloadSettingsKeys.PREF_TOTAL_SPEED_LIMIT_UNIT, DEFAULT_SPEED_LIMIT_UNIT) ?: DEFAULT_SPEED_LIMIT_UNIT
+        val amount = prefs[DownloadSettingsKeys.TOTAL_SPEED_LIMIT_AMOUNT]
+        val unit = prefs[DownloadSettingsKeys.TOTAL_SPEED_LIMIT_UNIT]
         globalSpeedLimiter.updateLimit(resolveSpeedLimitBytesPerSec(context, amount, unit))
     }
 
@@ -185,21 +196,9 @@ object ClintDownloadManager {
 
     internal val activeSpeedLimiters: MutableMap<Int, SpeedLimiter> = ConcurrentHashMap()
 
-    internal val pauseRequested: MutableSet<Int> = ConcurrentHashMap.newKeySet()
-    internal val requeueRequested: MutableSet<Int> = ConcurrentHashMap.newKeySet()
-    internal val timeoutPausedIds: MutableSet<Int> = ConcurrentHashMap.newKeySet()
-
     fun resumeTimeoutPaused(context: Context) {
         val appCtx = context.applicationContext
-        applicationScope.launch { resumeSystemPaused(appCtx) }
-    }
-
-    internal suspend fun resumeSystemPaused(context: Context) {
-        init(context).join()
-        if (timeoutPausedIds.isEmpty()) return
-        val ids = timeoutPausedIds.toList()
-        timeoutPausedIds.clear()
-        ids.forEach { resume(context, it) }
+        applicationScope.launch { DownloadLifecycle.resumeSystemPaused(appCtx) }
     }
 
     internal val removedIds: MutableSet<Int> = ConcurrentHashMap.newKeySet()
@@ -217,15 +216,15 @@ object ClintDownloadManager {
 
     private fun startedInIncognito(): Boolean = incognitoSource?.invoke() == true
 
-    private fun startedInProfile(): String = com.jhaiian.clint.profiles.ActiveProfile.current()
+    private fun startedInProfile(): String = ActiveProfile.current()
 
     fun removeProfileDownloads(context: Context, profileId: String) {
         downloadsFlow.value.filter { it.profileId == profileId }.forEach { remove(context, it.id, false) }
-        runCatching { DownloadPersistence.deleteProfile(context, profileId) }
+        ignoreErrors { DownloadPersistence.deleteProfile(context, profileId) }
     }
 
     fun reassignProfile(context: Context, profileId: String) {
-        runCatching { DownloadPersistence.reassignProfile(context, profileId) }
+        ignoreErrors { DownloadPersistence.reassignProfile(context, profileId) }
         downloadsFlow.value.filter { it.profileId == profileId }.forEach { item ->
             updateItem(item.id) { it.copy(profileId = "default") }
         }
@@ -234,9 +233,9 @@ object ClintDownloadManager {
     fun recordsHistory(context: Context, isIncognito: Boolean): Boolean {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         return if (isIncognito) {
-            prefs.getBoolean(DownloadSettingsKeys.PREF_HISTORY_INCOGNITO, DownloadSettingsKeys.DEFAULT_HISTORY_INCOGNITO)
+            prefs[DownloadSettingsKeys.HISTORY_INCOGNITO]
         } else {
-            prefs.getBoolean(DownloadSettingsKeys.PREF_HISTORY_NORMAL, DownloadSettingsKeys.DEFAULT_HISTORY_NORMAL)
+            prefs[DownloadSettingsKeys.HISTORY_NORMAL]
         }
     }
 
@@ -252,7 +251,7 @@ object ClintDownloadManager {
             if (parts.size != 2 || parts[0] != "primary") return
             File(Environment.getExternalStorageDirectory(), parts[1]).absolutePath
         }
-        runCatching { MediaScannerConnection.scanFile(context, arrayOf(path), null, null) }
+        ignoreErrors { MediaScannerConnection.scanFile(context, arrayOf(path), null, null) }
     }
 
     internal fun onDownloadCompleted(context: Context, item: DownloadItem) {
@@ -276,8 +275,9 @@ object ClintDownloadManager {
         synchronized(publishLock) {
             if (isStale(item)) return
             val current = currentItemLocked(item.id)
-            val next = holdPausedWhileStopping(if (current != null) mergeOwned(current, item) else item.copy(generation = 0L))
+            val next = DownloadLifecycle.holdStopping(if (current != null) mergeOwned(current, item) else item.copy(generation = 0L))
             if (DownloadLog.enabled) DownloadLog.observe(current, next)
+            DownloadEta.observe(next)
             if (current != null && isProgressOnly(current, next)) {
                 pendingProgress[item.id] = next
                 if (progressFlushScheduled.compareAndSet(false, true)) {
@@ -292,17 +292,6 @@ object ClintDownloadManager {
             _downloads.update { list -> list.map { if (it.id == item.id) next else it } }
         }
     }
-
-    private fun holdPausedWhileStopping(item: DownloadItem): DownloadItem =
-        if (item.id in pauseRequested && item.status in IMMEDIATE_PAUSE_STATUSES) {
-            item.copy(
-                status = if (item.id in requeueRequested) DownloadStatus.QUEUED else DownloadStatus.PAUSED,
-                speedBytesPerSec = 0L
-            )
-        } else item
-
-    internal fun stoppedStatusFor(id: Int): DownloadStatus =
-        if (requeueRequested.remove(id)) DownloadStatus.QUEUED else DownloadStatus.PAUSED
 
     @Volatile private var concurrentLimitJob: Job? = null
 
@@ -321,7 +310,7 @@ object ClintDownloadManager {
         val excess = items.count { it.status in DownloadStatus.ACTIVELY_WORKING } - limit
         if (excess > 0) {
             items.filter {
-                it.status in REQUEUE_STATUSES && it.id !in pauseRequested && (it.resumable || it.bytesDownloaded == 0L)
+                it.status in DownloadStatus.ON_NETWORK && !DownloadLifecycle.isStopping(it.id) && (it.resumable || it.bytesDownloaded == 0L)
             }
                 .sortedWith(compareByDescending<DownloadItem> { it.queueOrder }.thenByDescending { it.id })
                 .take(excess)
@@ -333,16 +322,15 @@ object ClintDownloadManager {
     private fun requeue(context: Context, item: DownloadItem) {
         val id = item.id
         DownloadLog.i(id, "QUEUE") { "Moved back to the queue after the download limit changed" }
-        if (item.status in IMMEDIATE_PAUSE_STATUSES) {
-            requeueRequested.add(id)
-            pauseRequested.add(id)
-            publish(stopClock(item).copy(status = DownloadStatus.QUEUED, speedBytesPerSec = 0L))
+        if (item.status == DownloadStatus.DOWNLOADING) {
+            DownloadLifecycle.requestRequeue(id)
+            publish(item.withClockStopped().copy(status = DownloadStatus.QUEUED, speedBytesPerSec = 0L))
             cancelCalls(id)
             DownloadNotificationHelper.showQueuedNotification(context, item.copy(status = DownloadStatus.QUEUED))
             return
         }
         stopWorker(id)
-        val updated = stopClock(item).copy(
+        val updated = item.withClockStopped().copy(
             status = DownloadStatus.QUEUED, retryDelaySec = 0, retryAttempt = 0, speedBytesPerSec = 0L
         )
         publish(updated)
@@ -355,12 +343,14 @@ object ClintDownloadManager {
             val pending = pendingProgress.remove(id)
             val before = pending ?: _downloads.value.firstOrNull { it.id == id }
             _downloads.update { list -> list.map { if (it.id == id) transform(pending ?: it) else it } }
-            if (DownloadLog.enabled && before != null) _downloads.value.firstOrNull { it.id == id }?.let { DownloadLog.observe(before, it) }
+            val after = _downloads.value.firstOrNull { it.id == id }
+            after?.let(DownloadEta::observe)
+            if (DownloadLog.enabled && before != null) after?.let { DownloadLog.observe(before, it) }
         }
     }
 
     private fun mergedForPersist(item: DownloadItem): Pair<DownloadItem, Long> = synchronized(publishLock) {
-        (currentItemLocked(item.id)?.let { mergeOwned(it, item) } ?: item) to DownloadPersistence.nextSequence()
+        DownloadLifecycle.holdStopping(currentItemLocked(item.id)?.let { mergeOwned(it, item) } ?: item) to DownloadPersistence.nextSequence()
     }
 
     internal suspend fun persistDownload(item: DownloadItem) {
@@ -414,9 +404,9 @@ object ClintDownloadManager {
             DownloadLog.init(appCtx)
             DownloadNotificationHelper.createNotificationChannel(appCtx)
             refreshGlobalSpeedLimit(appCtx)
-            val limitListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-                if (key == DownloadSettingsKeys.PREF_TOTAL_SPEED_LIMIT_AMOUNT || key == DownloadSettingsKeys.PREF_TOTAL_SPEED_LIMIT_UNIT ||
-                    key == com.jhaiian.clint.util.PREF_MEASUREMENT_SYSTEM
+            val limitListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+                if (key == DownloadSettingsKeys.TOTAL_SPEED_LIMIT_AMOUNT.key || key == DownloadSettingsKeys.TOTAL_SPEED_LIMIT_UNIT.key ||
+                    key == PREF_MEASUREMENT_SYSTEM
                 ) refreshGlobalSpeedLimit(appCtx)
             }
             globalLimitListener = limitListener
@@ -463,11 +453,6 @@ object ClintDownloadManager {
         val maxLoadedId = loaded.maxOfOrNull { it.id } ?: 0
         raiseIdFloor(maxLoadedId)
         idSeeded = true
-        loaded.filter { it.status == DownloadStatus.PAUSED }.forEach { item ->
-            if (item.waitingForNetwork) DownloadNetworkMonitor.networkWaitingIds.add(item.id)
-            if (item.waitingForUnmetered) DownloadNetworkMonitor.unmeteredPausedIds.add(item.id)
-            if (item.waitingForSchedule) DownloadScheduleMonitor.scheduleWaitingIds.add(item.id)
-        }
         val keepIds = downloadsFlow.value.filter { it.isStream }.mapTo(HashSet()) { it.id }
         withContext(Dispatchers.IO) {
             sweepStreamWorkDirs(context, keepIds, maxLoadedId)
@@ -479,7 +464,7 @@ object ClintDownloadManager {
         val referenced = downloadsFlow.value.mapNotNullTo(HashSet()) { it.file?.absolutePath }
         DownloadFileHelper.tempDownloadDir(context).listFiles()?.forEach { file ->
             if (file.isFile && file.absolutePath !in referenced && file.lastModified() < initStartedAt) {
-                runCatching { file.delete() }
+                ignoreErrors { file.delete() }
             }
         }
         DownloadBlobStore.sweep(context, initStartedAt)
@@ -488,16 +473,13 @@ object ClintDownloadManager {
     private fun sweepStreamWorkDirs(context: Context, keepIds: Set<Int>, maxLoadedId: Int) {
         File(context.filesDir, "stream_downloads").listFiles()?.forEach { dir ->
             val id = dir.name.toIntOrNull()
-            if (id == null || (id !in keepIds && id <= maxLoadedId)) runCatching { dir.deleteRecursively() }
+            if (id == null || (id !in keepIds && id <= maxLoadedId)) ignoreErrors { dir.deleteRecursively() }
         }
     }
 
     internal fun concurrentLimit(context: Context): Int {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        return prefs.getInt(
-            DownloadSettingsKeys.PREF_CONCURRENT_DOWNLOADS,
-            DownloadSettingsKeys.DEFAULT_CONCURRENT_DOWNLOADS
-        )
+        return prefs[DownloadSettingsKeys.CONCURRENT_DOWNLOADS]
     }
 
     internal fun activeCount(): Int =
@@ -518,7 +500,7 @@ object ClintDownloadManager {
             while (active < limit) {
                 val idx = result.withIndex()
                     .filter { (_, candidate) ->
-                        candidate.status == DownloadStatus.QUEUED && candidate.id !in requeueRequested && (!candidate.unmeteredOnly || !isMetered) &&
+                        candidate.status == DownloadStatus.QUEUED && !DownloadLifecycle.isStopping(candidate.id) && (!candidate.unmeteredOnly || !isMetered) &&
                             (globalWindowOpen || candidate.scheduledStartAtMillis > 0L)
                     }
                     .minWithOrNull(compareBy<IndexedValue<DownloadItem>>({ it.value.queueOrder }, { it.value.id }))
@@ -538,21 +520,11 @@ object ClintDownloadManager {
             DownloadLog.i(updated.id, "QUEUE") { "Starting from queue \u00B7 limit $limit concurrent download(s)" }
             DownloadNotificationHelper.showProgressNotification(context, updated)
             DownloadForegroundService.start(context)
-            if (updated.isStream) launchStreamDownload(context, updated) else launchDownload(context, updated)
+            launch(context, updated)
         }
     }
 
-    private fun launchDownload(context: Context, item: DownloadItem) {
-        launchWorker(context, item) { ctx, owned -> DownloadWorker.run(ctx, owned) }
-    }
-
-    private fun launchStreamDownload(context: Context, item: DownloadItem) {
-        launchWorker(context, item) { ctx, owned ->
-            com.jhaiian.clint.mediacapture.download.StreamDownloadJob.run(ctx, owned)
-        }
-    }
-
-    private fun launchWorker(context: Context, item: DownloadItem, body: suspend (Context, DownloadItem) -> Unit) {
+    internal fun launch(context: Context, item: DownloadItem) {
         val appContext = context.applicationContext
         val generation = generationCounter.incrementAndGet()
         launchGenerations[item.id] = generation
@@ -566,7 +538,7 @@ object ClintDownloadManager {
             persistDownload(owned)
             var attempt: DownloadItem? = owned
             while (attempt != null) {
-                body(appContext, attempt)
+                if (attempt.isStream) StreamDownloadJob.run(appContext, attempt) else DownloadWorker.run(appContext, attempt)
                 attempt = pendingAttempts.remove(item.id)?.takeIf { it.generation == generation && !isStale(it) }
             }
         }
@@ -585,27 +557,18 @@ object ClintDownloadManager {
         var attempts = 0
         while (!previous.isCompleted && attempts < SUPERSEDE_WAIT_ATTEMPTS) {
             cancelCalls(id)
-            kotlinx.coroutines.withTimeoutOrNull(200L) { previous.join() }
+            withTimeoutOrNull(200L) { previous.join() }
             attempts++
         }
     }
 
-    private fun stopWorker(id: Int) {
+    internal fun stopWorker(id: Int) {
         launchGenerations.remove(id)
         pendingAttempts.remove(id)
-        pauseRequested.remove(id)
-        requeueRequested.remove(id)
+        DownloadLifecycle.forget(id)
         activeJobs[id]?.cancel()
         cancelCalls(id)
     }
-
-    private fun stopClock(item: DownloadItem): DownloadItem =
-        if (item.activeStartedAt > 0L) {
-            item.copy(
-                activeElapsedMs = item.activeElapsedMs + (System.currentTimeMillis() - item.activeStartedAt),
-                activeStartedAt = 0L
-            )
-        } else item
 
     fun enqueueStreamFromItem(
         context: Context,
@@ -618,9 +581,9 @@ object ClintDownloadManager {
         startPaused: Boolean = false
     ) {
         val primaryUrl = item.streamVideoUrl.ifBlank { item.url }
-        val request = com.jhaiian.clint.mediacapture.download.StreamDownloadRequest(
-            format = if (item.streamFormat == "DASH") com.jhaiian.clint.mediacapture.download.StreamContainerFormat.DASH
-            else com.jhaiian.clint.mediacapture.download.StreamContainerFormat.HLS,
+        val request = StreamDownloadRequest(
+            format = if (item.streamFormat == "DASH") StreamContainerFormat.DASH
+            else StreamContainerFormat.HLS,
             videoUrl = if (item.streamPrimaryIsAudio) null else primaryUrl,
             audioUrl = if (item.streamPrimaryIsAudio) primaryUrl else item.streamAudioUrl,
             subtitleUrl = item.streamSubtitleUrl,
@@ -633,10 +596,9 @@ object ClintDownloadManager {
             estimatedTotalBytes = item.totalBytes.coerceAtLeast(0L),
             speedLimitBytesPerSec = speedLimitBytesPerSec,
             concurrentSegments = item.streamConcurrentSegments,
-            noAudio = item.streamNoAudio,
             isLive = item.streamIsLive,
             convertTsToMp4 = item.streamConvertTsToMp4,
-            subtitleOnly = item.streamFormat == com.jhaiian.clint.mediacapture.download.STREAM_FORMAT_HLS_SUBTITLE,
+            subtitleOnly = item.streamFormat == STREAM_FORMAT_HLS_SUBTITLE,
             audioLanguage = item.streamAudioLanguage,
             audioLabel = item.streamAudioLabel
         )
@@ -655,6 +617,8 @@ object ClintDownloadManager {
             audioRepresentationId = item.streamAudioRepresentationId,
             audioLanguage = item.streamAudioLanguage,
             audioLabel = item.streamAudioLabel,
+            retryEnabled = item.retryEnabled,
+            unmeteredOnly = item.unmeteredOnly,
             startPaused = startPaused
         )
     }
@@ -696,7 +660,7 @@ object ClintDownloadManager {
 
     fun enqueueStream(
         context: Context,
-        request: com.jhaiian.clint.mediacapture.download.StreamDownloadRequest,
+        request: StreamDownloadRequest,
         videoWidth: Int?,
         videoHeight: Int?,
         videoBandwidth: Long?,
@@ -709,29 +673,27 @@ object ClintDownloadManager {
         audioRepresentationId: String? = null,
         audioLanguage: String? = null,
         audioLabel: String? = null,
+        retryEnabled: Boolean = true,
+        unmeteredOnly: Boolean = false,
+        scheduledStartAtMillis: Long = 0L,
         startPaused: Boolean = false
     ) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val effectiveLocationMode = locationMode
-            ?: prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_LOCATION_MODE, DownloadSettingsKeys.MODE_DEFAULT)
-            ?: DownloadSettingsKeys.MODE_DEFAULT
+            ?: prefs[DownloadSettingsKeys.DOWNLOAD_LOCATION_MODE]
         val effectiveCustomLocationUri = if (locationMode != null) customLocationUri
             else prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_CUSTOM_URI, null)
         val effectiveCategorizeEnabled = categorizeEnabled ?: DownloadCategories.isEnabled(context)
-        if (!DownloadFileHelper.isCustomLocationAccessible(context, effectiveLocationMode, effectiveCustomLocationUri)) {
-            promptInvalidLocation(context) {
-                enqueueStream(context, request, videoWidth, videoHeight, videoBandwidth, audioBandwidth, primaryIsAudio, locationMode, customLocationUri, categorizeEnabled, videoRepresentationId, audioRepresentationId, audioLanguage, audioLabel, startPaused)
-            }
-            return
-        }
-        if (requestStoragePermissionIfNeeded(context, effectiveLocationMode) {
-                enqueueStream(context, request, videoWidth, videoHeight, videoBandwidth, audioBandwidth, primaryIsAudio, locationMode, customLocationUri, categorizeEnabled, videoRepresentationId, audioRepresentationId, audioLanguage, audioLabel, startPaused)
+        if (DownloadDestinationGate.blocks(context, effectiveLocationMode, effectiveCustomLocationUri) { mode, uri ->
+                enqueueStream(
+                    context, request, videoWidth, videoHeight, videoBandwidth, audioBandwidth, primaryIsAudio, mode, uri, categorizeEnabled,
+                    videoRepresentationId, audioRepresentationId, audioLanguage, audioLabel, retryEnabled, unmeteredOnly, scheduledStartAtMillis, startPaused
+                )
             }
         ) return
 
         val id = nextId(context)
         File(context.filesDir, "stream_downloads/$id").deleteRecursively()
-        val queued = activeCount() >= concurrentLimit(context)
         val baseItem = DownloadItem(
             id = id,
             isIncognito = startedInIncognito(), profileId = startedInProfile(),
@@ -739,7 +701,9 @@ object ClintDownloadManager {
             filename = request.filename,
             userAgent = request.userAgent,
             startedAt = System.currentTimeMillis(),
-            status = if (queued) DownloadStatus.QUEUED else DownloadStatus.CONNECTING,
+            scheduledStartAtMillis = scheduledStartAtMillis,
+            retryEnabled = retryEnabled,
+            unmeteredOnly = unmeteredOnly,
             locationMode = effectiveLocationMode,
             customLocationUri = effectiveCustomLocationUri,
             categorizeEnabled = effectiveCategorizeEnabled,
@@ -750,19 +714,19 @@ object ClintDownloadManager {
             streamAudioUrl = if (request.videoUrl != null) request.audioUrl else null,
             streamSubtitleUrl = request.subtitleUrl,
             streamFormat = when {
-                request.subtitleOnly -> com.jhaiian.clint.mediacapture.download.STREAM_FORMAT_HLS_SUBTITLE
-                request.format == com.jhaiian.clint.mediacapture.download.StreamContainerFormat.DASH -> "DASH"
+                request.subtitleOnly -> STREAM_FORMAT_HLS_SUBTITLE
+                request.format == StreamContainerFormat.DASH -> "DASH"
                 else -> "HLS"
             },
             streamPageUrl = request.pageUrl,
             pageUrl = request.pageUrl,
             referer = request.referer,
+            cookies = request.cookies,
             streamVideoWidth = videoWidth,
             streamVideoHeight = videoHeight,
             streamVideoBandwidth = videoBandwidth,
             streamAudioBandwidth = audioBandwidth,
             streamPrimaryIsAudio = primaryIsAudio,
-            streamNoAudio = request.noAudio,
             streamHeaders = request.headers,
             streamConcurrentSegments = request.concurrentSegments,
             streamIsLive = request.isLive,
@@ -773,43 +737,22 @@ object ClintDownloadManager {
             streamAudioLabel = audioLabel,
             speedLimitBytesPerSec = request.speedLimitBytesPerSec
         )
-        val directCustomDir = DownloadFileHelper.resolveDirectCustomDir(context, baseItem)
-        val safMode = directCustomDir == null && DownloadFileHelper.isSafCustomMode(context, baseItem)
-        val rawDestDir = directCustomDir ?: if (safMode) DownloadFileHelper.tempDownloadDir(context) else DownloadFileHelper.resolveDownloadDir()
-        val needsMuxGuess = request.videoUrl != null && request.audioUrl != null
-        val convertsTsGuess = request.convertTsToMp4 && !primaryIsAudio
-        val userExt = request.filename.substringAfterLast('.', "").trim().takeIf { it.isNotBlank() }
-        val guessedExt = userExt ?: when {
-            request.subtitleOnly -> "vtt"
-            needsMuxGuess || convertsTsGuess -> "mp4"
-            primaryIsAudio && request.convertTsToMp4 -> "aac"
-            else -> "ts"
-        }
-        val dot = request.filename.lastIndexOf('.')
-        val guessedBase = if (dot > 0) request.filename.substring(0, dot) else request.filename
-        val guessedFilename = "$guessedBase.$guessedExt"
-        val destDir = if (safMode) rawDestDir else DownloadCategories.resolveDir(effectiveCategorizeEnabled, rawDestDir, guessedFilename)
-        destDir.mkdirs()
-        val previewName = DownloadFileHelper.previewUniqueName(destDir, guessedFilename)
-        val item = baseItem.copy(filename = previewName)
+        val expectedName = StreamOutputNaming.expectedName(
+            request.filename,
+            subtitleOnly = request.subtitleOnly,
+            hasCompanionAudio = baseItem.streamAudioUrl != null,
+            primaryIsAudio = primaryIsAudio,
+            convertTsToMp4 = request.convertTsToMp4
+        )
+        val item = baseItem.copy(filename = DownloadPlacement.of(context, baseItem).previewName(expectedName))
         if (startPaused) {
-            val paused = item.copy(status = DownloadStatus.PAUSED)
+            val paused = item.copy(status = DownloadStatus.PAUSED, scheduledStartAtMillis = 0L)
             DownloadLog.i(id, "USER") { "Added to the list paused" }
             addNew(paused)
             persistLater(paused)
             return
         }
-        addNew(item)
-
-        if (queued) {
-            DownloadNotificationHelper.showQueuedNotification(context, item)
-            DownloadForegroundService.start(context)
-            return
-        }
-
-        DownloadNotificationHelper.showProgressNotification(context, item)
-        DownloadForegroundService.start(context)
-        launchStreamDownload(context, item)
+        DownloadLifecycle.dispatch(context, item, ::addNew)
     }
 
     internal fun withLiveSettings(item: DownloadItem): DownloadItem {
@@ -834,7 +777,7 @@ object ClintDownloadManager {
         unmeteredOnly: Boolean,
         speedLimitBytesPerSec: Long
     ) {
-        if (downloadsFlow.value.none { it.id == id }) return
+        val previous = downloadsFlow.value.find { it.id == id } ?: return
         updateItem(id) {
             it.copy(
                 retryEnabled = retryEnabled,
@@ -844,80 +787,19 @@ object ClintDownloadManager {
         }
         persistCurrent(id)
         activeSpeedLimiters[id]?.updateLimit(speedLimitBytesPerSec)
-    }
-
-    fun requestStoragePermissionIfNeeded(context: Context, locationMode: String, onGranted: () -> Unit): Boolean {
-        if (locationMode == DownloadSettingsKeys.MODE_CUSTOM) return false
-        if (!DownloadFileHelper.needsLegacyStoragePermission(context)) return false
-        val activity = context as? com.jhaiian.clint.base.ClintActivity ?: return false
-        val dialogHost = context as? com.jhaiian.clint.ui.ConfirmDialogHostActivity ?: return false
-        dialogHost.confirmDialogConfig = com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig(
-            title = context.getString(R.string.download_storage_permission_title),
-            message = context.getString(R.string.download_storage_permission_message),
-            positiveLabel = context.getString(R.string.action_allow),
-            onPositive = {
-                activity.requestLegacyStoragePermission { granted ->
-                    if (granted) onGranted() else showStoragePermissionDenied(activity, dialogHost)
-                }
-            },
-            negativeLabel = context.getString(R.string.action_cancel)
-        )
-        return true
-    }
-
-    private fun showStoragePermissionDenied(context: Context, dialogHost: com.jhaiian.clint.ui.ConfirmDialogHostActivity) {
-        dialogHost.confirmDialogConfig = com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig(
-            title = context.getString(R.string.download_storage_permission_title),
-            message = context.getString(R.string.download_storage_permission_denied_message),
-            positiveLabel = context.getString(R.string.action_open_settings),
-            onPositive = {
-                context.startActivity(
-                    android.content.Intent(
-                        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        Uri.parse("package:${context.packageName}")
-                    )
-                )
-            },
-            negativeLabel = context.getString(R.string.action_cancel)
-        )
-    }
-
-    private fun promptInvalidLocation(context: Context, onUseDefault: () -> Unit) {
-        val config = com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig(
-            title = context.getString(R.string.download_location_invalid_title),
-            message = context.getString(R.string.download_location_invalid_message),
-            positiveLabel = context.getString(R.string.action_open_settings),
-            onPositive = {
-                context.startActivity(
-                    android.content.Intent(context, com.jhaiian.clint.settings.SettingsActivity::class.java)
-                        .putExtra(com.jhaiian.clint.settings.SettingsActivity.EXTRA_OPEN_FRAGMENT, "download_settings")
-                )
-            },
-            negativeLabel = context.getString(R.string.download_location_use_default_action),
-            onNegative = {
-                PreferenceManager.getDefaultSharedPreferences(context).edit()
-                    .putString(DownloadSettingsKeys.PREF_DOWNLOAD_LOCATION_MODE, DownloadSettingsKeys.MODE_DEFAULT)
-                    .apply()
-                onUseDefault()
-            },
-            neutralLabel = context.getString(R.string.action_cancel)
-        )
-        if (context is com.jhaiian.clint.ui.ConfirmDialogHostActivity) context.confirmDialogConfig = config
+        if (previous.unmeteredOnly != unmeteredOnly) DownloadLifecycle.onUnmeteredOnlyChanged(context, id)
     }
 
     fun enqueueBlob(context: Context, blob: File, filename: String, mimeType: String, startPaused: Boolean = false) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        val locationMode = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_LOCATION_MODE, DownloadSettingsKeys.MODE_DEFAULT)
-            ?: DownloadSettingsKeys.MODE_DEFAULT
+        val locationMode = prefs[DownloadSettingsKeys.DOWNLOAD_LOCATION_MODE]
         val customLocationUri = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_CUSTOM_URI, null)
-        if (!DownloadFileHelper.isCustomLocationAccessible(context, locationMode, customLocationUri)) {
-            promptInvalidLocation(context) { enqueueBlob(context, blob, filename, mimeType, startPaused) }
-            return
-        }
-        if (requestStoragePermissionIfNeeded(context, locationMode) { enqueueBlob(context, blob, filename, mimeType, startPaused) }) return
+        if (DownloadDestinationGate.blocks(context, locationMode, customLocationUri) { _, _ -> enqueueBlob(context, blob, filename, mimeType, startPaused) }) return
         val id = nextId(context)
         val item = DownloadItem(
             id = id, url = "blob:", filename = filename, userAgent = "",
+            locationMode = locationMode, customLocationUri = customLocationUri,
+            categorizeEnabled = DownloadCategories.isEnabled(context),
             startedAt = System.currentTimeMillis(), isIncognito = startedInIncognito(), profileId = startedInProfile()
         )
         if (startPaused) {
@@ -934,7 +816,7 @@ object ClintDownloadManager {
         applicationScope.launch {
             val kept = withContext(Dispatchers.IO) { DownloadBlobStore.keepPaused(context, blob, item.id) }
             if (kept == null) {
-                DownloadWorker.fail(context, item, context.getString(R.string.download_error_unknown), scheduleRetry = false)
+                DownloadLifecycle.fail(context, item, context.getString(R.string.download_error_unknown), scheduleRetry = false)
                 return@launch
             }
             if (isRemoved(item.id)) {
@@ -948,15 +830,15 @@ object ClintDownloadManager {
         }
     }
 
-    private fun resumePausedBlob(context: Context, item: DownloadItem) {
+    internal fun resumePausedBlob(context: Context, item: DownloadItem) {
         val blob = item.file?.takeIf { DownloadBlobStore.isPausedBlob(context, it) && it.exists() }
         if (blob == null) {
             applicationScope.launch {
-                DownloadWorker.fail(context, item, context.getString(R.string.download_error_blob_expired), scheduleRetry = false)
+                DownloadLifecycle.fail(context, item, context.getString(R.string.download_error_blob_expired), scheduleRetry = false)
             }
             return
         }
-        val started = item.copy(status = DownloadStatus.DOWNLOADING, file = null)
+        val started = item.copy(status = DownloadStatus.DOWNLOADING, file = null, wait = DownloadWait.NONE)
         publish(started)
         startBlobMove(context, started, blob, "")
     }
@@ -965,8 +847,7 @@ object ClintDownloadManager {
         val id = item.id
         DownloadNotificationHelper.showProgressNotification(context, item)
         DownloadForegroundService.start(context)
-        val directCustomDir = DownloadFileHelper.resolveDirectCustomDir(context)
-        val safMode = DownloadFileHelper.isSafCustomMode(context) && directCustomDir == null
+        val placement = DownloadPlacement.of(context, item)
         val job = applicationScope.launch {
             var current = item
             var destination: File? = null
@@ -974,11 +855,7 @@ object ClintDownloadManager {
                 val head = runCatching { blob.inputStream().use { DownloadFilenameResolver.readHead(it) } }.getOrNull()
                 val finalFilename = DownloadFilenameResolver.refine(current.filename, mimeType, head)
                 val size = blob.length()
-                val rawDestDir = directCustomDir
-                    ?: if (safMode) DownloadFileHelper.tempDownloadDir(context) else DownloadFileHelper.resolveDownloadDir()
-                val destDir = if (safMode) rawDestDir else DownloadCategories.resolveDir(DownloadCategories.isEnabled(context), rawDestDir, finalFilename)
-                destDir.mkdirs()
-                val destFile = DownloadFileHelper.uniqueFile(destDir, finalFilename)
+                val destFile = placement.reserve(finalFilename, partial = false)
                 destination = destFile
                 DownloadBlobStore.moveTo(blob, destFile)
                 current = current.copy(
@@ -987,94 +864,17 @@ object ClintDownloadManager {
                     totalBytes = size,
                     bytesDownloaded = size
                 )
-                if (safMode) {
-                    DownloadWorker.moveTempToSaf(context, current)
-                } else {
-                    current = current.copy(status = DownloadStatus.COMPLETE, completedAt = System.currentTimeMillis())
-                    persistDownload(current)
-                    publish(current)
-                    onDownloadCompleted(context, current)
-                    tryDequeueNext(context)
-                }
+                if (placement.viaTemp) DownloadWorker.moveTempToSaf(context, current)
+                else DownloadLifecycle.complete(context, current)
             } catch (e: Throwable) {
-                runCatching { blob.delete() }
-                if (current.file == null) destination?.let { runCatching { it.delete() } }
-                DownloadWorker.fail(context, current, e.message ?: context.getString(R.string.download_error_unknown), scheduleRetry = false)
+                ignoreErrors { blob.delete() }
+                if (current.file == null) destination?.let { ignoreErrors { it.delete() } }
+                DownloadLifecycle.fail(context, current, e.message ?: context.getString(R.string.download_error_unknown), scheduleRetry = false)
             }
         }
         registerJob(id, job)
         activeJobs[id] = job
         job.invokeOnCompletion { activeJobs.remove(id, job) }
-    }
-
-    private fun dispatchOrQueue(context: Context, source: DownloadItem, record: (DownloadItem) -> Unit) {
-        var current = source
-
-        if (current.scheduledStartAtMillis > System.currentTimeMillis()) {
-            val updated = current.copy(
-                status = DownloadStatus.PAUSED, waitingForCustomSchedule = true,
-                waitingForUnmetered = false, waitingForNetwork = false, waitingForSchedule = false
-            )
-            DownloadLog.i(updated.id, "SCHEDULE") { "Waiting for scheduled start at ${DownloadLog.formatTime(updated.scheduledStartAtMillis)}" }
-            record(updated)
-            persistLater(updated)
-            DownloadCustomScheduleMonitor.schedule(context, updated.id, updated.scheduledStartAtMillis)
-            DownloadNotificationHelper.showWaitingCustomScheduleNotification(context, updated)
-            DownloadForegroundService.start(context)
-            return
-        }
-
-        if (current.scheduledStartAtMillis == 0L && !DownloadScheduleMonitor.isWithinWindow(context)) {
-            DownloadScheduleMonitor.scheduleWaitingIds.add(current.id)
-            val updated = current.copy(
-                status = DownloadStatus.PAUSED, waitingForSchedule = true,
-                waitingForUnmetered = false, waitingForNetwork = false, waitingForCustomSchedule = false
-            )
-            DownloadLog.i(updated.id, "SCHEDULE") { "Outside the download schedule window; waiting" }
-            record(updated)
-            persistLater(updated)
-            DownloadNotificationHelper.showWaitingScheduleNotification(context, updated)
-            DownloadForegroundService.start(context)
-            return
-        }
-
-        if (current.scheduledStartAtMillis != 0L) {
-            current = current.copy(scheduledStartAtMillis = 0L)
-        }
-
-        if (current.unmeteredOnly && !DownloadNetworkMonitor.isNetworkUnmetered(context)) {
-            DownloadNetworkMonitor.unmeteredPausedIds.add(current.id)
-            val updated = current.copy(status = DownloadStatus.PAUSED, waitingForUnmetered = true, waitingForCustomSchedule = false)
-            DownloadLog.i(updated.id, "NETWORK") { "Wi-Fi only download on a metered network; waiting for Wi-Fi" }
-            record(updated)
-            persistLater(updated)
-            DownloadNotificationHelper.showWaitingUnmeteredNotification(context, updated)
-            DownloadForegroundService.start(context)
-            return
-        }
-
-        if (activeCount() >= concurrentLimit(context)) {
-            val updated = current.copy(
-                status = DownloadStatus.QUEUED, waitingForUnmetered = false, waitingForNetwork = false,
-                waitingForCustomSchedule = false
-            )
-            DownloadLog.i(updated.id, "QUEUE") { "Queued \u00B7 ${activeCount()} of ${concurrentLimit(context)} download slots busy" }
-            record(updated)
-            persistLater(updated)
-            DownloadNotificationHelper.showQueuedNotification(context, updated)
-            DownloadForegroundService.start(context)
-            return
-        }
-
-        val updated = current.copy(
-            waitingForUnmetered = false, waitingForNetwork = false, waitingForCustomSchedule = false,
-            status = DownloadStatus.CONNECTING, speedBytesPerSec = 0L
-        )
-        DownloadLog.i(updated.id, "START") { "Starting immediately (${if (updated.isStream) "stream" else "direct"} download)" }
-        record(updated)
-        DownloadNotificationHelper.showProgressNotification(context, updated)
-        DownloadForegroundService.start(context)
-        if (updated.isStream) launchStreamDownload(context, updated) else launchDownload(context, updated)
     }
 
     fun enqueue(
@@ -1092,25 +892,15 @@ object ClintDownloadManager {
         locationMode: String = "default",
         customLocationUri: String? = null,
         scheduledStartAtMillis: Long = 0L,
-        categorizeEnabled: Boolean = DownloadSettingsKeys.DEFAULT_CATEGORIZE_DOWNLOADS,
+        categorizeEnabled: Boolean = DownloadSettingsKeys.CATEGORIZE_DOWNLOADS.default,
         pageUrl: String = "",
         startPaused: Boolean = false
     ) {
-        if (!DownloadFileHelper.isCustomLocationAccessible(context, locationMode, customLocationUri)) {
-            promptInvalidLocation(context) {
+        if (DownloadDestinationGate.blocks(context, locationMode, customLocationUri) { mode, uri ->
                 enqueue(
                     context, url, filename, userAgent, referer, cookies, retryEnabled, unmeteredOnly,
                     splitParts, multithreadingParts, speedLimitBytesPerSec,
-                    DownloadSettingsKeys.MODE_DEFAULT, null, scheduledStartAtMillis, categorizeEnabled, pageUrl, startPaused
-                )
-            }
-            return
-        }
-        if (requestStoragePermissionIfNeeded(context, locationMode) {
-                enqueue(
-                    context, url, filename, userAgent, referer, cookies, retryEnabled, unmeteredOnly,
-                    splitParts, multithreadingParts, speedLimitBytesPerSec,
-                    locationMode, customLocationUri, scheduledStartAtMillis, categorizeEnabled, pageUrl, startPaused
+                    mode, uri, scheduledStartAtMillis, categorizeEnabled, pageUrl, startPaused
                 )
             }
         ) return
@@ -1123,12 +913,7 @@ object ClintDownloadManager {
             locationMode = locationMode, customLocationUri = customLocationUri, categorizeEnabled = categorizeEnabled,
             startedAt = System.currentTimeMillis(), scheduledStartAtMillis = scheduledStartAtMillis
         )
-        val directCustomDir = DownloadFileHelper.resolveDirectCustomDir(context, baseItem)
-        val safMode = directCustomDir == null && DownloadFileHelper.isSafCustomMode(context, baseItem)
-        val rawDestDir = directCustomDir ?: if (safMode) DownloadFileHelper.tempDownloadDir(context) else DownloadFileHelper.resolveDownloadDir()
-        val destDir = if (safMode) rawDestDir else DownloadCategories.resolveDir(categorizeEnabled, rawDestDir, filename)
-        destDir.mkdirs()
-        val previewName = DownloadFileHelper.previewUniqueName(destDir, filename)
+        val previewName = DownloadPlacement.of(context, baseItem).previewName(filename)
         if (startPaused) {
             val paused = baseItem.copy(filename = previewName, status = DownloadStatus.PAUSED, scheduledStartAtMillis = 0L)
             DownloadLog.i(id, "USER") { "Added to the list paused" }
@@ -1136,7 +921,7 @@ object ClintDownloadManager {
             persistLater(paused)
             return
         }
-        dispatchOrQueue(context, baseItem.copy(filename = previewName), ::addNew)
+        DownloadLifecycle.dispatch(context, baseItem.copy(filename = previewName), ::addNew)
     }
 
     fun enqueueMega(
@@ -1151,19 +936,17 @@ object ClintDownloadManager {
         locationMode: String = "default",
         customLocationUri: String? = null,
         scheduledStartAtMillis: Long = 0L,
-        categorizeEnabled: Boolean = DownloadSettingsKeys.DEFAULT_CATEGORIZE_DOWNLOADS,
+        categorizeEnabled: Boolean = DownloadSettingsKeys.CATEGORIZE_DOWNLOADS.default,
         startPaused: Boolean = false
     ) {
         if (entries.isEmpty()) return
-        fun enqueueAt(mode: String, uri: String?) = enqueueMega(
-            context, entries, userAgent, retryEnabled, unmeteredOnly, splitParts, multithreadingParts,
-            speedLimitBytesPerSec, mode, uri, scheduledStartAtMillis, categorizeEnabled, startPaused
-        )
-        if (!DownloadFileHelper.isCustomLocationAccessible(context, locationMode, customLocationUri)) {
-            promptInvalidLocation(context) { enqueueAt(DownloadSettingsKeys.MODE_DEFAULT, null) }
-            return
-        }
-        if (requestStoragePermissionIfNeeded(context, locationMode) { enqueueAt(locationMode, customLocationUri) }) return
+        if (DownloadDestinationGate.blocks(context, locationMode, customLocationUri) { mode, uri ->
+                enqueueMega(
+                    context, entries, userAgent, retryEnabled, unmeteredOnly, splitParts, multithreadingParts,
+                    speedLimitBytesPerSec, mode, uri, scheduledStartAtMillis, categorizeEnabled, startPaused
+                )
+            }
+        ) return
         for (entry in entries) {
             val source = entry.source.copy(path = MegaPaths.clean(entry.source.path))
             val filename = DownloadFileHelper.sanitizeFileName(entry.filename)
@@ -1177,19 +960,14 @@ object ClintDownloadManager {
                 startedAt = System.currentTimeMillis(), scheduledStartAtMillis = scheduledStartAtMillis,
                 mega = source
             )
-            val directCustomDir = DownloadFileHelper.resolveDirectCustomDir(context, baseItem)
-            val safMode = directCustomDir == null && DownloadFileHelper.isSafCustomMode(context, baseItem)
-            val rawDestDir = directCustomDir ?: if (safMode) DownloadFileHelper.tempDownloadDir(context) else DownloadFileHelper.resolveDownloadDir()
-            val destDir = if (safMode) rawDestDir else MegaPaths.localDir(DownloadCategories.resolveDir(baseItem.categorizeEnabled, rawDestDir, filename), baseItem)
-            destDir.mkdirs()
-            val previewName = DownloadFileHelper.previewUniqueName(destDir, filename)
+            val previewName = DownloadPlacement.of(context, baseItem).previewName(filename)
             if (startPaused) {
                 val paused = baseItem.copy(filename = previewName, status = DownloadStatus.PAUSED, scheduledStartAtMillis = 0L)
                 DownloadLog.i(paused.id, "USER") { "Added to the list paused" }
                 addNew(paused)
                 persistLater(paused)
             } else {
-                dispatchOrQueue(context, baseItem.copy(filename = previewName), ::addNew)
+                DownloadLifecycle.dispatch(context, baseItem.copy(filename = previewName), ::addNew)
             }
         }
     }
@@ -1236,108 +1014,9 @@ object ClintDownloadManager {
         pause(context, id)
     }
 
-    fun pause(context: Context, id: Int) {
-        val item = latestItem(id) ?: return
-        DownloadLog.i(id, "USER") { "Pause requested while ${item.status.name.lowercase()}" }
-        val stillStopping = requeueRequested.remove(id)
-        if (stillStopping) {
-            publish(item.copy(status = DownloadStatus.PAUSED, speedBytesPerSec = 0L))
-            return
-        }
+    fun pause(context: Context, id: Int) = DownloadLifecycle.pause(context, id)
 
-        if (item.status == DownloadStatus.QUEUED) {
-            val updated = item.copy(status = DownloadStatus.PAUSED, waitingForUnmetered = false)
-            publish(updated)
-            persistLater(updated)
-            return
-        }
-
-        pauseRequested.add(id)
-
-        if (item.status in IMMEDIATE_PAUSE_STATUSES) {
-            publish(stopClock(item).copy(status = DownloadStatus.PAUSED, speedBytesPerSec = 0L))
-            cancelCalls(id)
-            return
-        }
-
-        if (item.status == DownloadStatus.RETRYING || item.status == DownloadStatus.CONNECTING) {
-            stopWorker(id)
-            val waitingForSchedule = id in DownloadScheduleMonitor.scheduleWaitingIds
-            val updated = stopClock(item).copy(
-                status = DownloadStatus.PAUSED, retryDelaySec = 0, retryAttempt = 0, waitingForUnmetered = false,
-                waitingForSchedule = waitingForSchedule, speedBytesPerSec = 0L
-            )
-            DownloadNetworkMonitor.unmeteredPausedIds.remove(id)
-            publish(updated)
-            persistLater(updated)
-            context.getSystemService(NotificationManager::class.java).cancel(id)
-            if (waitingForSchedule) {
-                DownloadNotificationHelper.showWaitingScheduleNotification(context, updated)
-            } else {
-                DownloadNotificationHelper.showPausedNotification(context, updated)
-            }
-            tryDequeueNext(context)
-        } else if (item.waitingForUnmetered) {
-            DownloadNetworkMonitor.unmeteredPausedIds.remove(id)
-            val updated = item.copy(waitingForUnmetered = false, status = DownloadStatus.PAUSED)
-            context.getSystemService(NotificationManager::class.java).cancel(id)
-            publish(updated)
-            persistLater(updated)
-        } else if (item.waitingForNetwork) {
-            DownloadNetworkMonitor.networkWaitingIds.remove(id)
-            val updated = item.copy(waitingForNetwork = false, status = DownloadStatus.PAUSED)
-            context.getSystemService(NotificationManager::class.java).cancel(id)
-            publish(updated)
-            persistLater(updated)
-        } else if (item.waitingForSchedule) {
-            DownloadScheduleMonitor.scheduleWaitingIds.remove(id)
-            val updated = item.copy(waitingForSchedule = false, status = DownloadStatus.PAUSED)
-            context.getSystemService(NotificationManager::class.java).cancel(id)
-            publish(updated)
-            persistLater(updated)
-        } else if (item.waitingForCustomSchedule) {
-            DownloadCustomScheduleMonitor.cancel(context, id)
-            val updated = item.copy(waitingForCustomSchedule = false, status = DownloadStatus.PAUSED)
-            context.getSystemService(NotificationManager::class.java).cancel(id)
-            publish(updated)
-            persistLater(updated)
-        }
-    }
-
-    internal fun pauseForUnmeteredWait(context: Context, id: Int) {
-        val item = downloadsFlow.value.find { it.id == id } ?: return
-        if (item.status !in DownloadStatus.ACTIVELY_WORKING) return
-        pauseRequested.add(id)
-        if (item.status == DownloadStatus.RETRYING || item.status == DownloadStatus.CONNECTING) {
-            stopWorker(id)
-            val updated = stopClock(item).copy(
-                status = DownloadStatus.PAUSED, waitingForUnmetered = true,
-                retryDelaySec = 0, retryAttempt = 0, speedBytesPerSec = 0L
-            )
-            context.getSystemService(NotificationManager::class.java).cancel(id)
-            publish(updated)
-            persistLater(updated)
-            DownloadNotificationHelper.showWaitingUnmeteredNotification(context, updated)
-            tryDequeueNext(context)
-        }
-    }
-
-    fun resume(context: Context, id: Int) {
-        val item = latestItem(id) ?: return
-        if (item.status != DownloadStatus.PAUSED) return
-        DownloadLog.i(id, "USER") { "Resume requested" }
-        pauseRequested.remove(id)
-        timeoutPausedIds.remove(id)
-        DownloadNetworkMonitor.unmeteredPausedIds.remove(id)
-        DownloadNetworkMonitor.networkWaitingIds.remove(id)
-        DownloadScheduleMonitor.scheduleWaitingIds.remove(id)
-        DownloadCustomScheduleMonitor.cancel(context, id)
-        if (item.url == "blob:") {
-            resumePausedBlob(context, item)
-            return
-        }
-        dispatchOrQueue(context, item, ::publish)
-    }
+    fun resume(context: Context, id: Int) = DownloadLifecycle.resume(context, id)
 
     fun remove(context: Context, id: Int, deleteFile: Boolean = false) {
         DownloadLog.i(id, "USER") { "Removed from list" + if (deleteFile) " and file deleted" else "" }
@@ -1346,11 +1025,8 @@ object ClintDownloadManager {
         launchGenerations.remove(id)
         pendingAttempts.remove(id)
         lastActivityAt.remove(id)
-        pauseRequested.remove(id)
-        timeoutPausedIds.remove(id)
-        DownloadNetworkMonitor.unmeteredPausedIds.remove(id)
-        DownloadNetworkMonitor.networkWaitingIds.remove(id)
-        DownloadScheduleMonitor.scheduleWaitingIds.remove(id)
+        DownloadLifecycle.forget(id)
+        DownloadEta.forget(id)
         DownloadCustomScheduleMonitor.cancel(context, id)
         val item = downloadsFlow.value.find { it.id == id }
         val jobs = (jobRegistry[id]?.toList() ?: emptyList()) + listOfNotNull(activeJobs[id])
@@ -1366,7 +1042,7 @@ object ClintDownloadManager {
                 var attempts = 0
                 while (!j.isCompleted && attempts < 50) {
                     cancelCalls(id)
-                    kotlinx.coroutines.withTimeoutOrNull(200L) { j.join() }
+                    withTimeoutOrNull(200L) { j.join() }
                     attempts++
                 }
             }
@@ -1375,8 +1051,8 @@ object ClintDownloadManager {
             if (deleteFile) {
                 item?.file?.delete()
                 item?.contentUri?.let { uriStr ->
-                    runCatching {
-                        val ctx = appCtx ?: return@runCatching
+                    ignoreErrors {
+                        val ctx = appCtx ?: return@ignoreErrors
                         val docFile = DocumentFile.fromSingleUri(ctx, Uri.parse(uriStr))
                         docFile?.delete()
                     }
@@ -1386,7 +1062,7 @@ object ClintDownloadManager {
             if (leftover != null && appCtx != null &&
                 (DownloadFileHelper.isInTempDir(appCtx, leftover) || DownloadFileHelper.isPartFile(leftover) || DownloadBlobStore.isPausedBlob(appCtx, leftover))
             ) {
-                runCatching { leftover.delete() }
+                ignoreErrors { leftover.delete() }
             }
             val partialDocument = item?.takeIf { it.file == null && it.status != DownloadStatus.COMPLETE }?.contentUri
             if (partialDocument != null && appCtx != null) SafDirectWriter.deleteIfPart(appCtx, Uri.parse(partialDocument))
@@ -1412,7 +1088,7 @@ object ClintDownloadManager {
                 if (item.status == DownloadStatus.FAILED && leftover != null && ctx != null &&
                     (DownloadFileHelper.isInTempDir(ctx, leftover) || DownloadFileHelper.isPartFile(leftover))
                 ) {
-                    runCatching { leftover.delete() }
+                    ignoreErrors { leftover.delete() }
                 }
                 val partialDocument = item.takeIf { it.status == DownloadStatus.FAILED && it.file == null }?.contentUri
                 if (partialDocument != null && ctx != null) SafDirectWriter.deleteIfPart(ctx, Uri.parse(partialDocument))
@@ -1425,12 +1101,12 @@ object ClintDownloadManager {
         val item = downloadsFlow.value.find { it.id == id } ?: return
         if (item.status != DownloadStatus.FAILED) return
         val reset = item.copy(retryAttempt = 0, retryDelaySec = 0, errorMessage = null, speedBytesPerSec = 0L)
-        dispatchOrQueue(context, reset, ::publish)
+        DownloadLifecycle.dispatch(context, reset, ::publish)
     }
 
     enum class RenameResult { SUCCESS, EXISTS, MISSING, FAILED }
 
-    suspend fun renameFile(context: Context, id: Int, newName: String): RenameResult = kotlinx.coroutines.withContext(Dispatchers.IO) {
+    suspend fun renameFile(context: Context, id: Int, newName: String): RenameResult = withContext(Dispatchers.IO) {
         val item = downloadsFlow.value.find { it.id == id }
         if (item == null || item.status != DownloadStatus.COMPLETE) return@withContext RenameResult.FAILED
         val sourceExists = when {
@@ -1448,7 +1124,7 @@ object ClintDownloadManager {
                     if (item.file.renameTo(target)) item.copy(filename = name, file = target) else null
                 }
                 item.contentUri != null -> {
-                    val newUri = android.provider.DocumentsContract.renameDocument(context.contentResolver, Uri.parse(item.contentUri), name)
+                    val newUri = DocumentsContract.renameDocument(context.contentResolver, Uri.parse(item.contentUri), name)
                     if (newUri != null) {
                         val finalName = DocumentFile.fromSingleUri(context, newUri)?.name ?: name
                         item.copy(filename = finalName, contentUri = newUri.toString())
@@ -1488,10 +1164,6 @@ object ClintDownloadManager {
         }
         DownloadLog.i(id, "USER") { "Stream links updated" }
         persistCurrent(id)
-    }
-
-    fun onUnmeteredOnlyChanged(context: Context, enabled: Boolean) {
-        DownloadNetworkMonitor.onUnmeteredOnlyChanged(context, enabled)
     }
 }
 

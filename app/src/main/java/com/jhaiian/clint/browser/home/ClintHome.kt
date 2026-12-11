@@ -5,13 +5,8 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,33 +22,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tab
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -67,32 +50,23 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.layer.*
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.AddressBarPosition
 import com.jhaiian.clint.browser.MainActivity
@@ -104,13 +78,18 @@ import com.jhaiian.clint.browser.delegates.openNewTab
 import com.jhaiian.clint.browser.delegates.openSearchOverlay
 import com.jhaiian.clint.browser.delegates.switchToTabMode
 import com.jhaiian.clint.browser.engineDisplayName
+import com.jhaiian.clint.browser.menu.onMenuBookmarks
+import com.jhaiian.clint.browser.menu.onMenuDownloads
+import com.jhaiian.clint.browser.menu.onMenuHistory
+import com.jhaiian.clint.browser.menu.onMenuOpenExtensionsSettings
+import com.jhaiian.clint.browser.menu.onMenuOpenProfiles
+import com.jhaiian.clint.browser.menu.onMenuSettings
 import com.jhaiian.clint.history.SearchHistoryManager
 import com.jhaiian.clint.profiles.WebProfiles
 import com.jhaiian.clint.downloads.ClintDownloadManager
 import com.jhaiian.clint.downloads.DownloadStatus
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import com.jhaiian.clint.ui.rememberClintFavicon
 import com.jhaiian.clint.tabs.TabThumbnailCache
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import java.util.Calendar
@@ -120,6 +99,11 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import android.text.format.DateFormat
+import com.jhaiian.clint.browser.searchEngineFor
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 const val PREF_HOMEPAGE = "homepage"
 const val HOMEPAGE_CLINT = "clint"
@@ -217,13 +201,13 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
         }
     }
     val dateText = remember(refreshTick) {
-        val locale = java.util.Locale.getDefault()
-        val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEEMMMMd")
-        java.text.SimpleDateFormat(pattern, locale).format(java.util.Date())
+        val locale = Locale.getDefault()
+        val pattern = DateFormat.getBestDateTimePattern(locale, "EEEEMMMMd")
+        SimpleDateFormat(pattern, locale).format(Date())
     }
     val topTint = colors.primary.copy(alpha = if (colors.isLight) 0.10f else 0.18f)
     val engineName = engineDisplayName(
-        com.jhaiian.clint.browser.searchEngineFor(activity.prefs, isIncognito),
+        searchEngineFor(activity.prefs, isIncognito),
         customSearchEngineName(activity.prefs, isIncognito)
     )
     val hint = stringResource(R.string.search_bar_hint, engineName)
@@ -266,8 +250,6 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
     }
     val tileUrls = remember(tiles) { tiles.allSites().map { it.url }.toSet() }
     val recentShown = remember(recent, tileUrls, layout.recentCount) { recent.filter { it.url !in tileUrls }.take(layout.recentCount) }
-    val hideStatusBar = remember { activity.prefs.getBoolean("hide_status_bar", false) }
-    val hideSystemNavigation = remember { activity.prefs.getBoolean("hide_system_navigation", false) }
     val defaultFolderName = stringResource(R.string.home_folder_default_name)
     val openNewTabLabel = stringResource(R.string.link_open_in_new_tab)
     val editLabel = stringResource(R.string.action_edit)
@@ -599,8 +581,6 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
             activity = activity,
             request = request,
             iconVersion = iconVersion,
-            hideStatusBar = hideStatusBar,
-            hideSystemNavigation = hideSystemNavigation,
             onDismiss = { editRequest = null }
         ) { url, title, icon, reset ->
             val existing = request.site
@@ -630,8 +610,6 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
             HomeFolderDialog(
                 folder = folder,
                 iconVersion = iconVersion,
-                hideStatusBar = hideStatusBar,
-                hideSystemNavigation = hideSystemNavigation,
                 onDismiss = { openFolderId = null },
                 onOpen = { site ->
                     openFolderId = null
@@ -655,8 +633,6 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
         } else {
             HomeFolderNameDialog(
                 initialName = folder.name.ifBlank { defaultFolderName },
-                hideStatusBar = hideStatusBar,
-                hideSystemNavigation = hideSystemNavigation,
                 onDismiss = { renameFolderId = null }
             ) { name ->
                 (tiles.firstOrNull { it.id == folderId } as? HomeFolderTile)?.let {
@@ -670,474 +646,11 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
         val currentFolder = tiles.folderOf(siteId)?.id
         HomeMoveToFolderDialog(
             folders = tiles.filterIsInstance<HomeFolderTile>().filter { it.id != currentFolder },
-            hideStatusBar = hideStatusBar,
-            hideSystemNavigation = hideSystemNavigation,
             onDismiss = { moveSiteId = null }
         ) { folderId ->
             val target = folderId ?: newHomeTileId()
             commitTiles(tiles.moveSiteToFolder(siteId, target, defaultFolderName))
             if (folderId == null) renameFolderId = target
-        }
-    }
-}
-
-@Composable
-internal fun HomeHero(isIncognito: Boolean, showGlow: Boolean, compact: Boolean, greeting: String, style: String, title: String) {
-    val colors = LocalClintColors.current
-    val glowSize = if (compact) 72.dp else 96.dp
-    val cardSize = if (compact) 52.dp else 68.dp
-    val shape = RoundedCornerShape(22.dp)
-    val showLogo = style != HOMEPAGE_HERO_TEXT
-    val showText = style != HOMEPAGE_HERO_LOGO
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        if (showLogo) Box(modifier = Modifier.size(glowSize), contentAlignment = Alignment.Center) {
-            if (showGlow) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .background(
-                            Brush.radialGradient(listOf(colors.primary.copy(alpha = 0.30f), Color.Transparent)),
-                            CircleShape
-                        )
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .size(cardSize)
-                    .clip(shape)
-                    .background(colors.cardBackground.copy(alpha = LocalHomeCardAlpha.current))
-                    .border(1.dp, colors.primary.copy(alpha = 0.25f), shape),
-                contentAlignment = Alignment.Center
-            ) {
-                if (isIncognito) {
-                    Icon(
-                        imageVector = Icons.Filled.VisibilityOff,
-                        contentDescription = null,
-                        tint = colors.primary,
-                        modifier = Modifier.size(if (compact) 28.dp else 36.dp)
-                    )
-                } else {
-                    Image(
-                        painter = painterResource(R.drawable.ic_clint_logo),
-                        contentDescription = null,
-                        colorFilter = ColorFilter.tint(colors.primary),
-                        modifier = Modifier.size(if (compact) 40.dp else 52.dp)
-                    )
-                }
-            }
-        }
-        if (showLogo && showText) Spacer(Modifier.height(if (compact) 8.dp else 14.dp))
-        if (showText && isIncognito) {
-            Text(
-                text = stringResource(R.string.incognito),
-                color = colors.onSurface,
-                fontSize = if (compact) 26.sp else 32.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = stringResource(R.string.home_incognito_message),
-                color = colors.secondaryText,
-                fontSize = 14.sp,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 6.dp, start = 12.dp, end = 12.dp)
-            )
-        } else if (showText) {
-            if (greeting.isNotEmpty()) {
-                Text(
-                    text = greeting,
-                    color = colors.secondaryText,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-            Text(
-                text = title,
-                color = colors.onSurface,
-                fontSize = if (compact) 28.sp else 36.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                letterSpacing = (-0.5).sp
-            )
-        }
-    }
-}
-
-@Composable
-internal fun HomeSearchPill(
-    hint: String,
-    onClick: () -> Unit,
-    onVoice: () -> Unit,
-    modifier: Modifier = Modifier,
-    height: Dp = 56.dp,
-    corner: Dp = 28.dp,
-    showVoice: Boolean = true
-) {
-    val colors = LocalClintColors.current
-    Surface(
-        onClick = onClick,
-        color = colors.addressBarColor,
-        shape = RoundedCornerShape(corner),
-        border = BorderStroke(1.dp, colors.divider),
-        shadowElevation = if (colors.isLight) 2.dp else 0.dp,
-        modifier = modifier.fillMaxWidth().height(height)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(start = 18.dp, end = if (showVoice) 6.dp else 18.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Search,
-                contentDescription = null,
-                tint = colors.primary,
-                modifier = Modifier.size(22.dp)
-            )
-            Text(
-                text = hint,
-                color = colors.secondaryText,
-                fontSize = 16.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)
-            )
-            if (showVoice) {
-                IconButton(onClick = onVoice) {
-                    Icon(
-                        imageVector = Icons.Filled.Mic,
-                        contentDescription = stringResource(R.string.voice_search),
-                        tint = colors.iconTint
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun HomeQuickActions(actions: List<HomeAction>) {
-    val colors = LocalClintColors.current
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        actions.chunked(4).forEach { rowActions ->
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                rowActions.forEach { action ->
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable(onClick = action.onClick)
-                            .padding(vertical = 8.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(56.dp)
-                                .clip(RoundedCornerShape(LocalHomeCardCorner.current * 0.9f))
-                                .background(colors.cardBackground.copy(alpha = LocalHomeCardAlpha.current)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = action.icon,
-                                contentDescription = null,
-                                tint = colors.primary,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                        Text(
-                            text = stringResource(action.labelRes),
-                            color = colors.secondaryText,
-                            fontSize = 12.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(top = 6.dp, start = 2.dp, end = 2.dp)
-                        )
-                    }
-                }
-                if (actions.size > 4) repeat(4 - rowActions.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun HomeSectionTitle(text: String) {
-    val colors = LocalClintColors.current
-    Text(
-        text = text.uppercase(),
-        color = colors.primary,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.SemiBold,
-        letterSpacing = 1.sp,
-        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 10.dp)
-    )
-}
-
-@Composable
-internal fun HomeEmptyFavorites(onAdd: () -> Unit) {
-    val colors = LocalClintColors.current
-    Surface(
-        onClick = onAdd,
-        color = colors.cardBackground.copy(alpha = LocalHomeCardAlpha.current),
-        shape = RoundedCornerShape(LocalHomeCardCorner.current),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 20.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Add,
-                contentDescription = null,
-                tint = colors.primary,
-                modifier = Modifier.size(24.dp)
-            )
-            Text(
-                text = stringResource(R.string.home_favorites_empty),
-                color = colors.secondaryText,
-                fontSize = 14.sp,
-                modifier = Modifier.padding(start = 14.dp)
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-internal fun HomeRecentCard(sites: List<HomeSite>, onOpen: (HomeSite) -> Unit, menuFor: (HomeSite) -> List<HomeMenuEntry>) {
-    val colors = LocalClintColors.current
-    var menuUrl by remember { mutableStateOf<String?>(null) }
-    Surface(
-        color = colors.cardBackground.copy(alpha = LocalHomeCardAlpha.current),
-        shape = RoundedCornerShape(LocalHomeCardCorner.current),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column {
-            sites.forEachIndexed { index, site ->
-                Box {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .combinedClickable(onClick = { onOpen(site) }, onLongClick = { menuUrl = site.url })
-                        .padding(horizontal = 14.dp, vertical = 10.dp)
-                ) {
-                    SiteIcon(site, 40.dp, 22.dp, 12.dp, colors.surfaceVariant)
-                    Column(modifier = Modifier.weight(1f).padding(start = 14.dp)) {
-                        Text(
-                            text = labelOf(site),
-                            color = colors.onSurface,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = hostOf(site.url),
-                            color = colors.secondaryText,
-                            fontSize = 12.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-                if (menuUrl == site.url) {
-                    HomeTileMenu(menuFor(site)) { menuUrl = null }
-                }
-                }
-                if (index < sites.lastIndex) {
-                    HorizontalDivider(
-                        color = colors.divider,
-                        thickness = 1.dp,
-                        modifier = Modifier.padding(start = 68.dp)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SiteIcon(site: HomeSite, boxSize: Dp, iconSize: Dp, corner: Dp, background: Color) {
-    val colors = LocalClintColors.current
-    val bitmap = rememberClintFavicon(site.url, site.faviconUrl)
-    Box(
-        modifier = Modifier
-            .size(boxSize)
-            .clip(RoundedCornerShape(corner))
-            .background(background),
-        contentAlignment = Alignment.Center
-    ) {
-        if (bitmap != null) {
-            Image(
-                bitmap = bitmap.asImageBitmap(),
-                contentDescription = null,
-                modifier = Modifier.size(iconSize).clip(RoundedCornerShape(6.dp))
-            )
-        } else {
-            Text(
-                text = labelOf(site).take(1).uppercase(),
-                color = colors.primary,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
-    }
-}
-
-@Composable
-private fun HomeTilesSection(
-    tiles: List<HomeTile>,
-    columns: Int,
-    desktop: Boolean,
-    iconVersion: Int,
-    onOpen: (HomeTile) -> Unit,
-    onDrop: (List<HomeTile>, String, String?) -> Unit,
-    onAdd: () -> Unit,
-    menuFor: (HomeTile) -> List<HomeMenuEntry>
-) {
-    HomeSectionTitle(stringResource(R.string.home_favorites))
-    if (tiles.isEmpty()) {
-        HomeEmptyFavorites(onAdd)
-    } else {
-        HomeTileGrid(
-            tiles = tiles,
-            columns = columns,
-            desktop = desktop,
-            iconVersion = iconVersion,
-            allowMerge = true,
-            showAdd = true,
-            onOpen = onOpen,
-            onDrop = onDrop,
-            onAdd = onAdd,
-            menu = { tile, dismiss -> HomeTileMenu(menuFor(tile), dismiss) }
-        )
-    }
-}
-
-@Composable
-private fun HomeRecentSection(recent: List<HomeSite>, onOpen: (HomeSite) -> Unit, menuFor: (HomeSite) -> List<HomeMenuEntry>) {
-    HomeSectionTitle(stringResource(R.string.home_recent))
-    HomeRecentCard(sites = recent, onOpen = onOpen, menuFor = menuFor)
-}
-
-@Composable
-private fun HomeDesktopHero(isIncognito: Boolean, showGlow: Boolean, compact: Boolean, greeting: String, date: String, style: String, title: String) {
-    val colors = LocalClintColors.current
-    val cardSize = if (compact) 56.dp else 76.dp
-    val shape = RoundedCornerShape(22.dp)
-    val showLogo = style != HOMEPAGE_HERO_TEXT
-    val showText = style != HOMEPAGE_HERO_LOGO
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (showLogo) Box(modifier = Modifier.size(cardSize + 24.dp), contentAlignment = Alignment.Center) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .background(
-                            Brush.radialGradient(listOf(colors.primary.copy(alpha = 0.30f), Color.Transparent)),
-                            CircleShape
-                        )
-                )
-                Box(
-                    modifier = Modifier
-                        .size(cardSize)
-                        .clip(shape)
-                        .background(colors.cardBackground.copy(alpha = LocalHomeCardAlpha.current))
-                        .border(1.dp, colors.primary.copy(alpha = 0.25f), shape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (isIncognito) {
-                        Icon(
-                            imageVector = Icons.Filled.VisibilityOff,
-                            contentDescription = null,
-                            tint = colors.primary,
-                            modifier = Modifier.size(if (compact) 28.dp else 38.dp)
-                        )
-                    } else {
-                        Image(
-                            painter = painterResource(R.drawable.ic_clint_logo),
-                            contentDescription = null,
-                            colorFilter = ColorFilter.tint(colors.primary),
-                            modifier = Modifier.size(if (compact) 40.dp else 54.dp)
-                        )
-                    }
-                }
-            }
-            if (showLogo && showText) Spacer(Modifier.width(8.dp))
-            if (showText) Column {
-                if (!isIncognito && greeting.isNotEmpty()) {
-                    Text(
-                        text = greeting,
-                        color = colors.secondaryText,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-                Text(
-                    text = if (isIncognito) stringResource(R.string.incognito) else title,
-                    color = colors.onSurface,
-                    fontSize = if (compact) 32.sp else 44.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.5).sp
-                )
-                if (!isIncognito) {
-                    Text(
-                        text = date,
-                        color = colors.secondaryText,
-                        fontSize = 14.sp
-                    )
-                }
-            }
-        }
-        if (isIncognito) {
-            Text(
-                text = stringResource(R.string.home_incognito_message),
-                color = colors.secondaryText,
-                fontSize = 14.sp,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.widthIn(max = 480.dp).padding(top = 8.dp, start = 12.dp, end = 12.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun HomeDesktopActions(actions: List<HomeAction>, perRow: Int) {
-    val colors = LocalClintColors.current
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        actions.chunked(perRow).forEach { rowActions ->
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                rowActions.forEach { action ->
-                    Surface(
-                        onClick = action.onClick,
-                        color = colors.cardBackground.copy(alpha = LocalHomeCardAlpha.current),
-                        shape = RoundedCornerShape(LocalHomeCardCorner.current * 0.8f),
-                        modifier = Modifier.weight(1f).height(48.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center,
-                            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp)
-                        ) {
-                            Icon(
-                                imageVector = action.icon,
-                                contentDescription = null,
-                                tint = colors.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Text(
-                                text = stringResource(action.labelRes),
-                                color = colors.onSurface,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(start = 10.dp)
-                            )
-                        }
-                    }
-                }
-                repeat(perRow - rowActions.size) { Spacer(Modifier.weight(1f)) }
-            }
         }
     }
 }

@@ -1,295 +1,214 @@
 package com.jhaiian.clint.browser.delegates
-import com.jhaiian.clint.browser.MainActivity
 
 import android.Manifest
-import com.jhaiian.clint.browser.webview.GeolocationCallback
-import com.jhaiian.clint.browser.webview.ClintPermissionRequest as PermissionRequest
-import androidx.core.content.ContextCompat
-import androidx.preference.PreferenceManager
+import android.os.Build
+import androidx.annotation.StringRes
 import com.jhaiian.clint.R
+import com.jhaiian.clint.browser.MainActivity
+import com.jhaiian.clint.browser.webview.ClintWebView
+import com.jhaiian.clint.browser.webview.GeolocationCallback
+import com.jhaiian.clint.settings.sitepermissions.SiteDecision
 import com.jhaiian.clint.settings.sitepermissions.SitePermissionDatabase
 import com.jhaiian.clint.settings.sitepermissions.SitePermissionManager
-import com.jhaiian.clint.settings.sitepermissions.SitePermissionActivity
+import com.jhaiian.clint.ui.WebPermissionDialogRequest
+import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
+import com.jhaiian.clint.browser.webview.ClintPermissionRequest as PermissionRequest
+import android.net.Uri
 
-private fun originFromRequest(request: PermissionRequest): String =
-    request.origin.host?.takeIf { it.isNotEmpty() }
-        ?: request.origin.toString()
+internal class SitePermissionPrompt(
+    @StringRes val title: Int,
+    @StringRes val message: Int,
+    @StringRes val unknownOrigin: Int
+)
 
-private fun originFromString(origin: String): String =
-    android.net.Uri.parse(origin).host?.takeIf { it.isNotEmpty() } ?: origin
+internal class PermissionRationale(
+    @StringRes val title: Int,
+    @StringRes val message: Int,
+    @StringRes val negativeLabel: Int = R.string.action_deny,
+    val cancelable: Boolean = true
+)
 
-internal fun MainActivity.isSystemPermissionGranted(permission: String): Boolean =
-    ContextCompat.checkSelfPermission(this, permission) ==
-        android.content.pm.PackageManager.PERMISSION_GRANTED
+private class WebPermissionSpec(
+    val type: String,
+    val prompt: SitePermissionPrompt,
+    val systemPermissions: Array<String>,
+    val rationale: PermissionRationale?
+)
 
-private fun MainActivity.showWebPermissionDialog(
-    title: String,
-    message: String,
-    isIncognito: Boolean,
-    onAllow: (remember: Boolean) -> Unit,
-    onDeny: (remember: Boolean) -> Unit
+private val CAMERA_PROMPT = SitePermissionPrompt(R.string.camera_web_request_title, R.string.camera_web_request_message, R.string.camera_web_request_origin_unknown)
+
+private val CAMERA = WebPermissionSpec(
+    SitePermissionDatabase.TYPE_CAMERA,
+    CAMERA_PROMPT,
+    arrayOf(Manifest.permission.CAMERA),
+    PermissionRationale(R.string.camera_permission_title, R.string.camera_permission_message)
+)
+
+private val MICROPHONE = WebPermissionSpec(
+    SitePermissionDatabase.TYPE_MIC,
+    SitePermissionPrompt(R.string.mic_web_request_title, R.string.mic_web_request_message, R.string.mic_web_request_origin_unknown),
+    arrayOf(Manifest.permission.RECORD_AUDIO),
+    PermissionRationale(R.string.voice_search_permission_title, R.string.voice_search_permission_message)
+)
+
+private val LOCATION = WebPermissionSpec(
+    SitePermissionDatabase.TYPE_LOCATION,
+    SitePermissionPrompt(R.string.location_web_request_title, R.string.location_web_request_message, R.string.location_web_request_origin_unknown),
+    arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+    null
+)
+
+private val NOTIFICATION = WebPermissionSpec(
+    SitePermissionDatabase.TYPE_NOTIFICATION,
+    SitePermissionPrompt(R.string.notification_web_request_title, R.string.notification_web_request_message, R.string.notification_web_request_origin_unknown),
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) arrayOf(Manifest.permission.POST_NOTIFICATIONS) else emptyArray(),
+    PermissionRationale(R.string.notification_permission_title, R.string.notification_permission_message)
+)
+
+private val CLIPBOARD = WebPermissionSpec(
+    SitePermissionDatabase.TYPE_CLIPBOARD,
+    SitePermissionPrompt(R.string.clipboard_web_request_title, R.string.clipboard_web_request_message, R.string.clipboard_web_request_origin_unknown),
+    emptyArray(),
+    null
+)
+
+internal fun siteHost(origin: String): String =
+    Uri.parse(origin).host?.takeIf { it.isNotEmpty() } ?: origin.trim()
+
+internal fun MainActivity.ensureSystemPermission(
+    permissions: Array<String>,
+    rationale: PermissionRationale?,
+    onResult: (Boolean) -> Unit
 ) {
-    uiState.webPermissionDialogRequest = com.jhaiian.clint.ui.WebPermissionDialogRequest(
-        title = title,
-        message = message,
-        isIncognito = isIncognito,
-        onAllow = onAllow,
-        onDeny = onDeny
+    if (permissions.isEmpty() || permissions.any { isSystemPermissionGranted(it) }) {
+        onResult(true)
+        return
+    }
+    if (rationale == null || permissions.none { shouldShowRequestPermissionRationale(it) }) {
+        requestSystemPermission(*permissions, onResult = onResult)
+        return
+    }
+    uiState.confirmDialogConfig = ConfirmDialogConfig(
+        title = getString(rationale.title),
+        message = getString(rationale.message),
+        cancelable = rationale.cancelable,
+        positiveLabel = getString(R.string.action_allow),
+        onPositive = { requestSystemPermission(*permissions, onResult = onResult) },
+        negativeLabel = getString(rationale.negativeLabel),
+        onNegative = { onResult(false) }
     )
 }
 
-internal fun MainActivity.onWebPermissionRequest(request: PermissionRequest) {
-    val resources = request.resources
-    val wantsCamera = PermissionRequest.RESOURCE_VIDEO_CAPTURE in resources
-    val wantsMic = PermissionRequest.RESOURCE_AUDIO_CAPTURE in resources
+internal fun MainActivity.askSitePermission(
+    types: List<String>,
+    host: String,
+    isIncognito: Boolean,
+    prompt: SitePermissionPrompt,
+    onResult: (Boolean) -> Unit
+) {
+    var answered = false
+    fun answer(granted: Boolean, remember: Boolean) {
+        if (answered) return
+        answered = true
+        if (remember && !isIncognito) {
+            val state = if (granted) SitePermissionDatabase.STATE_ALLOW else SitePermissionDatabase.STATE_DENY
+            types.forEach { SitePermissionManager.setState(this, host, it, state) }
+        }
+        onResult(granted)
+    }
+    uiState.webPermissionDialogRequest = WebPermissionDialogRequest(
+        title = getString(prompt.title),
+        message = getString(prompt.message, host.ifEmpty { getString(prompt.unknownOrigin) }),
+        isIncognito = isIncognito,
+        types = types,
+        onAllow = { remember -> answer(true, remember) },
+        onDeny = { remember -> answer(false, remember) }
+    )
+}
 
-    if (!wantsCamera && !wantsMic) {
-        request.deny()
+private fun MainActivity.resolveWebPermission(
+    spec: WebPermissionSpec,
+    host: String,
+    isIncognito: Boolean,
+    onResult: (Boolean) -> Unit
+) {
+    val decision = if (isIncognito) SiteDecision.ASK else SitePermissionManager.decide(this, host, spec.type)
+    if (decision == SiteDecision.DENY) {
+        onResult(false)
         return
     }
-
-    val isIncognito = tabManager.activeTab?.isIncognito == true
-    val origin = originFromRequest(request)
-
-    if (wantsCamera && !wantsMic) {
-        if (!isIncognito) {
-            val stored = SitePermissionManager.getState(this, origin, SitePermissionDatabase.TYPE_CAMERA)
-            if (stored == SitePermissionDatabase.STATE_ALLOW) {
-                if (isSystemPermissionGranted(Manifest.permission.CAMERA)) {
-                    request.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE))
-                } else {
-                    pendingWebPermissionRequest = request
-                    webCameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-                }
-                return
-            }
-            if (stored == SitePermissionDatabase.STATE_DENY) {
-                request.deny()
-                return
-            }
+    val rationale = spec.rationale.takeIf { decision == SiteDecision.ASK }
+    ensureSystemPermission(spec.systemPermissions, rationale) { systemGranted ->
+        when {
+            !systemGranted -> onResult(false)
+            decision == SiteDecision.ALLOW -> onResult(true)
+            else -> askSitePermission(listOf(spec.type), host, isIncognito, spec.prompt, onResult)
         }
-        if (isSystemPermissionGranted(Manifest.permission.CAMERA)) {
-            if (!isIncognito) {
-                val globalDefault = PreferenceManager.getDefaultSharedPreferences(this)
-                    .getString("site_perm_default_${SitePermissionDatabase.TYPE_CAMERA}", SitePermissionActivity.PREF_VALUE_ASK) ?: SitePermissionActivity.PREF_VALUE_ASK
-                when (globalDefault) {
-                    SitePermissionActivity.PREF_VALUE_ALLOW -> { request.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE)); return }
-                    SitePermissionActivity.PREF_VALUE_DENY -> { request.deny(); return }
-                    else -> {}
-                }
-            }
-            showWebCameraDialog(request)
-        } else {
-            pendingWebPermissionRequest = request
-            val needsRationale = shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)
-            if (needsRationale) {
-                uiState.confirmDialogConfig = com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig(
-                    title = getString(R.string.camera_permission_title),
-                    message = getString(R.string.camera_permission_message),
-                    positiveLabel = getString(R.string.action_allow),
-                    onPositive = { webCameraPermissionLauncher.launch(Manifest.permission.CAMERA) },
-                    negativeLabel = getString(R.string.action_deny),
-                    onNegative = {
-                        pendingWebPermissionRequest?.deny()
-                        pendingWebPermissionRequest = null
-                    }
-                )
-            } else {
-                webCameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-            }
-        }
-        return
     }
+}
 
-    if (wantsMic && !wantsCamera) {
-        if (!isIncognito) {
-            val stored = SitePermissionManager.getState(this, origin, SitePermissionDatabase.TYPE_MIC)
-            if (stored == SitePermissionDatabase.STATE_ALLOW) {
-                if (isSystemPermissionGranted(Manifest.permission.RECORD_AUDIO)) {
-                    request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
-                } else {
-                    pendingWebMicPermissionRequest = request
-                    webMicrophonePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                }
-                return
-            }
-            if (stored == SitePermissionDatabase.STATE_DENY) {
-                request.deny()
-                return
-            }
+internal fun MainActivity.onWebPermissionRequest(request: PermissionRequest, isIncognito: Boolean) {
+    val wantsCamera = PermissionRequest.RESOURCE_VIDEO_CAPTURE in request.resources
+    val wantsMic = PermissionRequest.RESOURCE_AUDIO_CAPTURE in request.resources
+    val host = siteHost(request.origin.toString())
+    when {
+        wantsCamera && wantsMic -> onCameraAndMicRequest(request, host, isIncognito)
+        wantsCamera -> resolveWebPermission(CAMERA, host, isIncognito) { granted ->
+            if (granted) request.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) else request.deny()
         }
-        if (isSystemPermissionGranted(Manifest.permission.RECORD_AUDIO)) {
-            if (!isIncognito) {
-                val globalDefault = PreferenceManager.getDefaultSharedPreferences(this)
-                    .getString("site_perm_default_${SitePermissionDatabase.TYPE_MIC}", SitePermissionActivity.PREF_VALUE_ASK) ?: SitePermissionActivity.PREF_VALUE_ASK
-                when (globalDefault) {
-                    SitePermissionActivity.PREF_VALUE_ALLOW -> { request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE)); return }
-                    SitePermissionActivity.PREF_VALUE_DENY -> { request.deny(); return }
-                    else -> {}
-                }
-            }
-            showWebMicDialog(request)
-        } else {
-            pendingWebMicPermissionRequest = request
-            val needsRationale = shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)
-            if (needsRationale) {
-                uiState.confirmDialogConfig = com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig(
-                    title = getString(R.string.voice_search_permission_title),
-                    message = getString(R.string.voice_search_permission_message),
-                    positiveLabel = getString(R.string.action_allow),
-                    onPositive = { webMicrophonePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) },
-                    negativeLabel = getString(R.string.action_deny),
-                    onNegative = {
-                        pendingWebMicPermissionRequest?.deny()
-                        pendingWebMicPermissionRequest = null
-                    }
-                )
-            } else {
-                webMicrophonePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-            }
+        wantsMic -> resolveWebPermission(MICROPHONE, host, isIncognito) { granted ->
+            if (granted) request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) else request.deny()
         }
-        return
+        else -> request.deny()
     }
+}
 
+private fun MainActivity.onCameraAndMicRequest(request: PermissionRequest, host: String, isIncognito: Boolean) {
+    val cameraGranted = isSystemPermissionGranted(Manifest.permission.CAMERA)
+    val micGranted = isSystemPermissionGranted(Manifest.permission.RECORD_AUDIO)
     if (!isIncognito) {
-        val cameraStored = SitePermissionManager.getState(this, origin, SitePermissionDatabase.TYPE_CAMERA)
-        val micStored = SitePermissionManager.getState(this, origin, SitePermissionDatabase.TYPE_MIC)
+        val cameraStored = SitePermissionManager.getState(this, host, SitePermissionDatabase.TYPE_CAMERA)
+        val micStored = SitePermissionManager.getState(this, host, SitePermissionDatabase.TYPE_MIC)
         if (cameraStored != null && micStored != null) {
-            val toGrant = mutableListOf<String>()
-            if (cameraStored == SitePermissionDatabase.STATE_ALLOW && isSystemPermissionGranted(Manifest.permission.CAMERA))
-                toGrant.add(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
-            if (micStored == SitePermissionDatabase.STATE_ALLOW && isSystemPermissionGranted(Manifest.permission.RECORD_AUDIO))
-                toGrant.add(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
+            val toGrant = buildList {
+                if (cameraStored == SitePermissionDatabase.STATE_ALLOW && cameraGranted) add(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
+                if (micStored == SitePermissionDatabase.STATE_ALLOW && micGranted) add(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
+            }
             if (toGrant.isEmpty()) request.deny() else request.grant(toGrant.toTypedArray())
             return
         }
     }
-
-    val cameraOk = isSystemPermissionGranted(Manifest.permission.CAMERA)
-    val micOk = isSystemPermissionGranted(Manifest.permission.RECORD_AUDIO)
-    if (cameraOk && micOk) {
-        showWebCameraAndMicDialog(request, origin)
-    } else {
+    if (!cameraGranted || !micGranted) {
         request.deny()
+        return
+    }
+    askSitePermission(listOf(SitePermissionDatabase.TYPE_CAMERA, SitePermissionDatabase.TYPE_MIC), host, isIncognito, CAMERA_PROMPT) { granted ->
+        if (granted) request.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE, PermissionRequest.RESOURCE_AUDIO_CAPTURE)) else request.deny()
     }
 }
 
-internal fun MainActivity.showWebCameraDialog(request: PermissionRequest) {
-    val isIncognito = tabManager.activeTab?.isIncognito == true
-    val rawOrigin = originFromRequest(request)
-    val origin = rawOrigin.ifEmpty { getString(R.string.camera_web_request_origin_unknown) }
-    showWebPermissionDialog(
-        title = getString(R.string.camera_web_request_title),
-        message = getString(R.string.camera_web_request_message, origin),
-        isIncognito = isIncognito,
-        onAllow = { remember ->
-            if (remember && !isIncognito) SitePermissionManager.setState(this, rawOrigin, SitePermissionDatabase.TYPE_CAMERA, SitePermissionDatabase.STATE_ALLOW)
-            request.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE))
-        },
-        onDeny = { remember ->
-            if (remember && !isIncognito) SitePermissionManager.setState(this, rawOrigin, SitePermissionDatabase.TYPE_CAMERA, SitePermissionDatabase.STATE_DENY)
-            request.deny()
-        }
-    )
+internal fun MainActivity.onWebGeolocationRequest(origin: String, isIncognito: Boolean, callback: GeolocationCallback) {
+    resolveWebPermission(LOCATION, siteHost(origin), isIncognito) { granted -> callback.invoke(origin, granted, false) }
 }
 
-internal fun MainActivity.showWebMicDialog(request: PermissionRequest) {
-    val isIncognito = tabManager.activeTab?.isIncognito == true
-    val rawOrigin = originFromRequest(request)
-    val origin = rawOrigin.ifEmpty { getString(R.string.mic_web_request_origin_unknown) }
-    showWebPermissionDialog(
-        title = getString(R.string.mic_web_request_title),
-        message = getString(R.string.mic_web_request_message, origin),
-        isIncognito = isIncognito,
-        onAllow = { remember ->
-            if (remember && !isIncognito) SitePermissionManager.setState(this, rawOrigin, SitePermissionDatabase.TYPE_MIC, SitePermissionDatabase.STATE_ALLOW)
-            request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
-        },
-        onDeny = { remember ->
-            if (remember && !isIncognito) SitePermissionManager.setState(this, rawOrigin, SitePermissionDatabase.TYPE_MIC, SitePermissionDatabase.STATE_DENY)
-            request.deny()
-        }
-    )
-}
-
-private fun MainActivity.showWebCameraAndMicDialog(request: PermissionRequest, rawOrigin: String) {
-    val isIncognito = tabManager.activeTab?.isIncognito == true
-    val origin = rawOrigin.ifEmpty { getString(R.string.camera_web_request_origin_unknown) }
-    showWebPermissionDialog(
-        title = getString(R.string.camera_web_request_title),
-        message = getString(R.string.camera_web_request_message, origin),
-        isIncognito = isIncognito,
-        onAllow = { remember ->
-            if (remember && !isIncognito) {
-                SitePermissionManager.setState(this, rawOrigin, SitePermissionDatabase.TYPE_CAMERA, SitePermissionDatabase.STATE_ALLOW)
-                SitePermissionManager.setState(this, rawOrigin, SitePermissionDatabase.TYPE_MIC, SitePermissionDatabase.STATE_ALLOW)
-            }
-            request.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE, PermissionRequest.RESOURCE_AUDIO_CAPTURE))
-        },
-        onDeny = { remember ->
-            if (remember && !isIncognito) {
-                SitePermissionManager.setState(this, rawOrigin, SitePermissionDatabase.TYPE_CAMERA, SitePermissionDatabase.STATE_DENY)
-                SitePermissionManager.setState(this, rawOrigin, SitePermissionDatabase.TYPE_MIC, SitePermissionDatabase.STATE_DENY)
-            }
-            request.deny()
-        }
-    )
-}
-
-private fun MainActivity.isSystemLocationGranted(): Boolean =
-    isSystemPermissionGranted(Manifest.permission.ACCESS_FINE_LOCATION) ||
-        isSystemPermissionGranted(Manifest.permission.ACCESS_COARSE_LOCATION)
-
-private fun MainActivity.grantWebLocation(origin: String, callback: GeolocationCallback) {
-    if (isSystemLocationGranted()) {
-        callback.invoke(origin, true, false)
-    } else {
-        pendingWebGeoOrigin = origin
-        pendingWebGeoCallback = callback
-        webLocationPermissionLauncher.launch(
-            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
-        )
+internal fun MainActivity.onWebNotificationRequest(origin: String, isIncognito: Boolean, onResult: (Boolean) -> Unit) {
+    if (isIncognito) {
+        onResult(false)
+        return
     }
+    resolveWebPermission(NOTIFICATION, siteHost(origin), false, onResult)
 }
 
-internal fun MainActivity.onWebGeolocationRequest(origin: String, callback: GeolocationCallback) {
-    val isIncognito = tabManager.activeTab?.isIncognito == true
-    val rawOrigin = originFromString(origin)
-
-    if (!isIncognito) {
-        when (SitePermissionManager.getState(this, rawOrigin, SitePermissionDatabase.TYPE_LOCATION)) {
-            SitePermissionDatabase.STATE_ALLOW -> { grantWebLocation(origin, callback); return }
-            SitePermissionDatabase.STATE_DENY -> { callback.invoke(origin, false, false); return }
-            else -> {}
-        }
-
-        val globalDefault = PreferenceManager.getDefaultSharedPreferences(this)
-            .getString("site_perm_default_${SitePermissionDatabase.TYPE_LOCATION}", SitePermissionActivity.PREF_VALUE_ASK) ?: SitePermissionActivity.PREF_VALUE_ASK
-        when (globalDefault) {
-            SitePermissionActivity.PREF_VALUE_ALLOW -> { grantWebLocation(origin, callback); return }
-            SitePermissionActivity.PREF_VALUE_DENY -> { callback.invoke(origin, false, false); return }
-            else -> {}
-        }
+internal fun MainActivity.showWebClipboardPermission(webView: ClintWebView, uri: String, onResult: (Boolean) -> Unit) {
+    if (webView.isPrivate || tabManager.activeTab?.webView !== webView) {
+        onResult(false)
+        return
     }
-
-    showWebLocationDialog(origin, callback)
+    resolveWebPermission(CLIPBOARD, siteHost(uri), false, onResult)
 }
 
-internal fun MainActivity.showWebLocationDialog(origin: String, callback: GeolocationCallback) {
-    val isIncognito = tabManager.activeTab?.isIncognito == true
-    val rawOrigin = originFromString(origin)
-    val displayOrigin = rawOrigin.ifEmpty { getString(R.string.location_web_request_origin_unknown) }
-    showWebPermissionDialog(
-        title = getString(R.string.location_web_request_title),
-        message = getString(R.string.location_web_request_message, displayOrigin),
-        isIncognito = isIncognito,
-        onAllow = { remember ->
-            if (remember && !isIncognito) SitePermissionManager.setState(this, rawOrigin, SitePermissionDatabase.TYPE_LOCATION, SitePermissionDatabase.STATE_ALLOW)
-            grantWebLocation(origin, callback)
-        },
-        onDeny = { remember ->
-            if (remember && !isIncognito) SitePermissionManager.setState(this, rawOrigin, SitePermissionDatabase.TYPE_LOCATION, SitePermissionDatabase.STATE_DENY)
-            callback.invoke(origin, false, false)
-        }
-    )
+internal fun MainActivity.dismissWebClipboardPermission() {
+    if (uiState.webPermissionDialogRequest?.types == listOf(SitePermissionDatabase.TYPE_CLIPBOARD)) {
+        uiState.webPermissionDialogRequest = null
+    }
 }

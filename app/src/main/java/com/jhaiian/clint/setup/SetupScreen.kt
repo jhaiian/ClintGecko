@@ -94,9 +94,12 @@ import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
 import com.jhaiian.clint.ui.ClintSwitch
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import com.jhaiian.clint.util.ignoreErrors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.BreakIterator
+import androidx.compose.ui.text.TextStyle
+import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
 
 internal data class PageMetrics(val wide: Boolean, val heroHeight: Dp) {
     val align: TextAlign get() = if (wide) TextAlign.Start else TextAlign.Center
@@ -190,7 +193,7 @@ fun SetupScreen(activity: SetupActivity, state: SetupUiState) {
             }
             SetupStep.SEARCH -> {
                 if (state.engine == "google") {
-                    state.confirmDialogConfig = com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig(
+                    state.confirmDialogConfig = ConfirmDialogConfig(
                         title = googleTitle,
                         message = googleMessage,
                         positiveLabel = googlePositive,
@@ -254,8 +257,6 @@ fun SetupScreen(activity: SetupActivity, state: SetupUiState) {
                                 activity = activity,
                                 metrics = metrics,
                                 scrollState = scroll,
-                                hideStatusBar = state.hideStatusBar,
-                                hideSystemNavigation = state.hideSystemNavigation,
                                 onRestoreComplete = { activity.restartAppAfterRestore() }
                             )
                             SetupStep.LOOK -> SetupLookPage(activity, state, metrics, scroll)
@@ -271,7 +272,7 @@ fun SetupScreen(activity: SetupActivity, state: SetupUiState) {
                                 onAllow = {
                                     haptics.click()
                                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                        runCatching { permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+                                        ignoreErrors { permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
                                     }
                                 }
                             )
@@ -509,7 +510,7 @@ internal fun RevealTitle(text: String, centered: Boolean) {
 }
 
 @Composable
-private fun RevealGlyph(glyph: String, order: Int, style: androidx.compose.ui.text.TextStyle) {
+private fun RevealGlyph(glyph: String, order: Int, style: TextStyle) {
     val colors = LocalClintColors.current
     val progress = rememberEntranceProgress()
     LaunchedEffect(Unit) {

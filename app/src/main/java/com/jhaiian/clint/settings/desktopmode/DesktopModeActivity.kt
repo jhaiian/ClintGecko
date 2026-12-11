@@ -21,8 +21,8 @@ import androidx.core.view.WindowCompat
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
 import com.jhaiian.clint.base.ClintActivity
-import com.jhaiian.clint.setup.SectionLabel
-import com.jhaiian.clint.setup.SelectableCard
+import com.jhaiian.clint.ui.SectionLabel
+import com.jhaiian.clint.ui.SelectableCard
 import com.jhaiian.clint.settings.sitepermissions.SitePermissionDatabase
 import com.jhaiian.clint.settings.sitepermissions.SitePermissionManager
 import com.jhaiian.clint.ui.rememberMaxContentWidth
@@ -48,9 +48,6 @@ class DesktopModeActivity : ClintActivity() {
 
         val type = SitePermissionDatabase.TYPE_DESKTOP_MODE
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        val theme = prefs.getString("app_theme", "system") ?: "system"
-        val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
-        val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
 
         val listState = SiteListUiState()
         fun reload() {
@@ -59,7 +56,7 @@ class DesktopModeActivity : ClintActivity() {
         reload()
 
         setContent {
-            ClintComposeTheme(theme = theme) {
+            ClintComposeTheme {
                 val colors = LocalClintColors.current
                 val maxContentWidth = rememberMaxContentWidth(this)
                 var saveState by remember {
@@ -110,7 +107,6 @@ class DesktopModeActivity : ClintActivity() {
                     if (listState.addDialogOpen) {
                         AddSiteDialog(
                             title = stringResource(R.string.desktop_mode_add_site),
-                            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                             showStateChoice = false,
                             onConfirm = { origin, _ ->
                                 SitePermissionManager.setState(this@DesktopModeActivity, origin, type, SitePermissionDatabase.STATE_ALLOW)
@@ -123,10 +119,9 @@ class DesktopModeActivity : ClintActivity() {
                     if (listState.deleteConfirmOpen) {
                         SiteListDeleteConfirmDialog(
                             title = stringResource(R.string.desktop_mode_delete_confirm_title),
-                            message = stringResource(R.string.desktop_mode_delete_confirm_message, listState.selectedOrigins.size),
-                            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
+                            message = stringResource(R.string.desktop_mode_delete_confirm_message, listState.selectedKeys.size),
                             onConfirm = {
-                                listState.selectedOrigins.forEach { origin -> SitePermissionManager.deleteEntry(this@DesktopModeActivity, origin, type) }
+                                listState.selectedKeys.forEach { origin -> SitePermissionManager.deleteEntry(this@DesktopModeActivity, origin, type) }
                                 listState.removeSelectedItems()
                                 listState.deleteConfirmOpen = false
                                 Toast.makeText(this@DesktopModeActivity, getString(R.string.desktop_mode_items_deleted), Toast.LENGTH_SHORT).show()

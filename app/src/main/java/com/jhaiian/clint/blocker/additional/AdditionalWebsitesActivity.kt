@@ -11,13 +11,14 @@ import androidx.core.view.WindowCompat
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
 import com.jhaiian.clint.base.ClintActivity
-import com.jhaiian.clint.blocker.WebsiteBlockerActivity
+import com.jhaiian.clint.blocker.WebsiteBlocker
 import com.jhaiian.clint.blocker.WebsiteBlockerGuardHost
 import com.jhaiian.clint.parental.ParentalGateRequest
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogHost
 import com.jhaiian.clint.ui.rememberMaxContentWidth
 import com.jhaiian.clint.ui.theme.ClintComposeTheme
+import com.jhaiian.clint.util.get
 
 class AdditionalWebsitesActivity : ClintActivity() {
 
@@ -31,7 +32,7 @@ class AdditionalWebsitesActivity : ClintActivity() {
     }
 
     private fun isProtectionActive(): Boolean =
-        PreferenceManager.getDefaultSharedPreferences(this).getBoolean(WebsiteBlockerActivity.PREF_ENABLED, false) &&
+        PreferenceManager.getDefaultSharedPreferences(this)[WebsiteBlocker.ENABLED] &&
             AdditionalWebsitesState.isEnabled(this)
 
     private fun setAdditionalEnabled(enabled: Boolean) {
@@ -65,23 +66,18 @@ class AdditionalWebsitesActivity : ClintActivity() {
         }
 
         db = AdditionalWebsitesDatabase(this)
-        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        val theme = prefs.getString("app_theme", "system") ?: "system"
-        val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
-        val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
 
         uiState = AdditionalWebsitesUiState()
         uiState.isEnabled = AdditionalWebsitesState.isEnabled(this)
         reload()
 
         setContent {
-            ClintComposeTheme(theme = theme) {
+            ClintComposeTheme {
                 val maxContentWidth = rememberMaxContentWidth(this)
                 Box {
                     AdditionalWebsitesScreen(
                         state = uiState,
                         maxContentWidth = maxContentWidth,
-                        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                         onExit = { finish() },
                         onToggleEnabled = { enabled -> requestToggleEnabled(enabled) },
                         onAddHosts = { hosts ->
@@ -91,15 +87,15 @@ class AdditionalWebsitesActivity : ClintActivity() {
                         onDeleteSelected = { showDeleteSelectedConfirm() }
                     )
 
-                    ConfirmDialogHost(deleteConfirm, hideStatusBar, hideSystemNavigation) { deleteConfirm = null }
-                    WebsiteBlockerGuardHost(guardRequest, hideStatusBar, hideSystemNavigation) { guardRequest = null }
+                    ConfirmDialogHost(deleteConfirm) { deleteConfirm = null }
+                    WebsiteBlockerGuardHost(guardRequest) { guardRequest = null }
                 }
             }
         }
     }
 
     private fun showDeleteSelectedConfirm() {
-        val ids = uiState.selectedIds
+        val ids = uiState.selectedKeys
         if (ids.isEmpty()) return
         if (isProtectionActive()) {
             guardRequest = ParentalGateRequest(

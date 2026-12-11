@@ -12,19 +12,16 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 
 import com.jhaiian.clint.browser.find.FindBar
 import com.jhaiian.clint.browser.find.onSuggestionFindChosen
+import com.jhaiian.clint.browser.find.openFind
 import com.jhaiian.clint.browser.delegates.*
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,9 +40,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -57,10 +52,10 @@ import com.jhaiian.clint.tabs.TabMenuScreen
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.WindowInsets
@@ -72,6 +67,59 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.ui.viewinterop.AndroidView
 import com.jhaiian.clint.R
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import android.content.Intent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.material.icons.Icons
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.style.TextOverflow
+import com.jhaiian.clint.blocker.blockedpage.WebsiteBlockedOverlay
+import com.jhaiian.clint.bookmarks.MoveToFolderDialog
+import com.jhaiian.clint.browser.dialogs.ColorPickerDialog
+import com.jhaiian.clint.browser.dialogs.CookiesControlDialog
+import com.jhaiian.clint.browser.dialogs.CookiesControlExportDialog
+import com.jhaiian.clint.browser.dialogs.CookiesControlImportDialog
+import com.jhaiian.clint.browser.dialogs.CreateShortcutDialog
+import com.jhaiian.clint.browser.dialogs.DateTimePickerDialog
+import com.jhaiian.clint.browser.dialogs.HttpAuthDialog
+import com.jhaiian.clint.browser.dialogs.HttpsOnlyDialog
+import com.jhaiian.clint.browser.dialogs.JsDialog
+import com.jhaiian.clint.browser.dialogs.PopupAlertDialog
+import com.jhaiian.clint.browser.dialogs.RefreshLinkDialog
+import com.jhaiian.clint.browser.dialogs.SelectPickerDialog
+import com.jhaiian.clint.browser.home.HomeSiteEditDialog
+import com.jhaiian.clint.browser.menu.MenuTriggerButton
+import com.jhaiian.clint.browser.menu.onMenuDownloads
+import com.jhaiian.clint.browser.menu.onMenuHistory
+import com.jhaiian.clint.browser.menu.onMenuShare
+import com.jhaiian.clint.browser.sheets.ContentPreviewSheet
+import com.jhaiian.clint.browser.sheets.ImageLongPressSheet
+import com.jhaiian.clint.browser.sheets.LinkLongPressSheet
+import com.jhaiian.clint.browser.siteinfo.SiteInfoSheet
+import com.jhaiian.clint.browser.suggestions.readSuggestionDisplay
+import com.jhaiian.clint.browser.toolbar.PROGRESS_SQUIGGLE
+import com.jhaiian.clint.browser.toolbar.SquigglyProgress
+import com.jhaiian.clint.browser.toolbar.searchBarShape
+import com.jhaiian.clint.browser.video.VideoFloatingBar
+import com.jhaiian.clint.browser.video.VideoPlayerOverlay
+import com.jhaiian.clint.browser.webview.OpenInAppDialog
+import com.jhaiian.clint.downloads.DownloadConflictDialog
+import com.jhaiian.clint.downloads.mega.MegaDownloadFab
+import com.jhaiian.clint.parental.ParentalGateHost
+import com.jhaiian.clint.privacy.IncognitoKeyboard
+import com.jhaiian.clint.profiles.ProfilePickerDialog
+import com.jhaiian.clint.profiles.ProfileRepository
+import com.jhaiian.clint.profiles.ProfilesActivity
+import com.jhaiian.clint.tabs.TabBarPlacement
+import com.jhaiian.clint.tabs.TabGroupBar
+import com.jhaiian.clint.tabs.TabGroupColor
+import com.jhaiian.clint.tabs.TabGroupEditorDialog
+import com.jhaiian.clint.tabs.TabStrip
+import com.jhaiian.clint.translation.TranslateBar
+import com.jhaiian.clint.ui.WebPermissionDialog
+import com.jhaiian.clint.ui.listscreen.ConfirmDialogHost
 
 @Composable
 internal fun MainScreen(activity: MainActivity, state: MainUiState) {
@@ -112,7 +160,8 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
         activity.updateMainContentInsets()
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(colors.surface)) {
+    val framelessThemeColor = state.framelessThemeColor
+    Box(modifier = Modifier.fillMaxSize().background(if (framelessThemeColor != null) Color(framelessThemeColor) else colors.surface)) {
 
         AndroidView(
             factory = { activity.swipeRefreshView },
@@ -134,16 +183,16 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
         }
 
         if (!state.isFullscreen && !state.isHomePage && !state.searchOverlayOpen && !tabSwitcherOpen && state.video.floatingButton) {
-            com.jhaiian.clint.browser.video.VideoFloatingBar(activity, state)
+            VideoFloatingBar(activity, state)
         }
-        com.jhaiian.clint.downloads.mega.MegaDownloadFab(
+        MegaDownloadFab(
             activity = activity,
             state = state,
             visible = !state.isFullscreen && !state.isHomePage && !state.searchOverlayOpen && !tabSwitcherOpen,
             modifier = Modifier.align(Alignment.BottomEnd)
         )
         if (state.isFullscreen && state.video.active && !state.video.inPip) {
-            com.jhaiian.clint.browser.video.VideoPlayerOverlay(state.video, remember { activity.videoPlayerController() })
+            VideoPlayerOverlay(state.video, remember { activity.videoPlayerController() })
         }
 
         val openTabSwitcher: () -> Unit = {
@@ -223,7 +272,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
 
         FindBar(activity, state, tabSwitcherOpen)
 
-        com.jhaiian.clint.translation.TranslateBar(
+        TranslateBar(
             request = state.translateBarRequest,
             visible = !state.isFullscreen && !state.searchOverlayOpen && !tabSwitcherOpen,
             activeTabId = state.activeTabId,
@@ -255,22 +304,19 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             val currentEngine = searchEngineFor(activity.prefs, state.isIncognito)
             val customEngine = customSearchEngineName(activity.prefs, state.isIncognito)
             val engines = buildList {
-                add(SearchEngineOption("duckduckgo", engineDisplayName("duckduckgo", customEngine), "https://duckduckgo.com"))
-                add(SearchEngineOption("brave", engineDisplayName("brave", customEngine), "https://search.brave.com"))
-                add(SearchEngineOption("ecosia", engineDisplayName("ecosia", customEngine), "https://www.ecosia.org"))
-                add(SearchEngineOption("google", engineDisplayName("google", customEngine), "https://www.google.com"))
+                BuiltInSearchEngine.entries.forEach { add(SearchEngineOption(it.key, stringResource(it.titleRes), it.homeUrl)) }
                 customSearchEngines(activity.prefs).filter { it.hasSearch }.forEach {
                     add(SearchEngineOption(it.key, it.name, searchHomeUrlFor(activity.prefs, it.key)))
                 }
             }
             SearchOverlay(
-                fieldShape = com.jhaiian.clint.browser.toolbar.searchBarShape(state.toolbarLayout.searchShape),
+                fieldShape = searchBarShape(state.toolbarLayout.searchShape),
                 initialText = state.searchQuery,
                 isBottom = state.searchOverlayIsBottom,
                 hint = stringResource(R.string.search_bar_hint, engineDisplayName(currentEngine, customEngine)),
                 suggestions = state.suggestions,
                 statusBarPaddingPx = effectiveStatusBarPx,
-                display = remember { com.jhaiian.clint.browser.suggestions.readSuggestionDisplay(activity.prefs) },
+                display = remember { readSuggestionDisplay(activity.prefs) },
                 navBarPaddingPx = effectiveNavBarPx,
                 onQueryChange = { activity.onSearchQueryChanged(it) },
                 onSubmit = { activity.onSearchSubmitted(it) },
@@ -288,7 +334,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 },
                 onSuggestionDelete = { activity.onSuggestionHistoryDelete(it) },
                 modifier = Modifier.fillMaxSize(),
-                incognitoKeyboard = state.isIncognito && com.jhaiian.clint.privacy.IncognitoKeyboard.isEnabled(activity),
+                incognitoKeyboard = state.isIncognito && IncognitoKeyboard.isEnabled(activity),
                 engines = engines,
                 currentEngine = currentEngine,
                 onSearchWithEngine = { query, engine -> activity.onSearchSubmitted(query, engine) },
@@ -306,61 +352,54 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
         }
 
         state.imageLongPressRequest?.let { req ->
-            com.jhaiian.clint.browser.sheets.ImageLongPressSheet(request = req, activity = activity, onDismiss = { state.imageLongPressRequest = null })
+            ImageLongPressSheet(request = req, activity = activity, onDismiss = { state.imageLongPressRequest = null })
         }
         state.linkLongPressRequest?.let { req ->
-            com.jhaiian.clint.browser.sheets.LinkLongPressSheet(request = req, activity = activity, onDismiss = { state.linkLongPressRequest = null })
+            LinkLongPressSheet(request = req, activity = activity, onDismiss = { state.linkLongPressRequest = null })
         }
         state.contentPreviewRequest?.let { req ->
-            com.jhaiian.clint.browser.sheets.ContentPreviewSheet(request = req, activity = activity, onDismiss = { state.contentPreviewRequest = null })
+            ContentPreviewSheet(request = req, activity = activity, onDismiss = { state.contentPreviewRequest = null })
         }
 
-        val hideStatusBarPref = remember { androidx.preference.PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("hide_status_bar", false) }
-        val hideSystemNavigationPref = remember { androidx.preference.PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("hide_system_navigation", false) }
-        com.jhaiian.clint.ui.listscreen.ConfirmDialogHost(state.confirmDialogConfig, hideStatusBarPref, hideSystemNavigationPref) { state.confirmDialogConfig = null }
+        ConfirmDialogHost(state.confirmDialogConfig) { state.confirmDialogConfig = null }
         state.conflictDialogRequest?.let { req ->
-            com.jhaiian.clint.downloads.DownloadConflictDialog(req, hideStatusBarPref, hideSystemNavigationPref) { state.conflictDialogRequest = null }
+            DownloadConflictDialog(req) { state.conflictDialogRequest = null }
         }
         state.webPermissionDialogRequest?.let { req ->
-            com.jhaiian.clint.ui.WebPermissionDialog(req, hideStatusBarPref, hideSystemNavigationPref) { state.webPermissionDialogRequest = null }
+            WebPermissionDialog(req) { state.webPermissionDialogRequest = null }
         }
         state.selectPickerRequest?.let { req ->
-            com.jhaiian.clint.browser.dialogs.SelectPickerDialog(req, hideStatusBarPref, hideSystemNavigationPref) {
+            SelectPickerDialog(req) {
                 req.onCancel?.invoke()
                 if (state.selectPickerRequest === req) state.selectPickerRequest = null
             }
         }
         state.dateTimePickerRequest?.let { req ->
-            com.jhaiian.clint.browser.dialogs.DateTimePickerDialog(req, hideStatusBarPref, hideSystemNavigationPref) { state.dateTimePickerRequest = null }
+            DateTimePickerDialog(req) { state.dateTimePickerRequest = null }
         }
         state.colorPickerRequest?.let { req ->
-            com.jhaiian.clint.browser.dialogs.ColorPickerDialog(req, hideStatusBarPref, hideSystemNavigationPref) { state.colorPickerRequest = null }
+            ColorPickerDialog(req) { state.colorPickerRequest = null }
         }
         state.jsDialogRequest?.let { req ->
-            com.jhaiian.clint.browser.dialogs.JsDialog(req, hideStatusBarPref, hideSystemNavigationPref) { state.jsDialogRequest = null }
+            JsDialog(req) { state.jsDialogRequest = null }
         }
         state.httpAuthRequest?.let { req ->
-            com.jhaiian.clint.browser.dialogs.HttpAuthDialog(req, hideStatusBarPref, hideSystemNavigationPref) { state.httpAuthRequest = null }
-        }
-        state.sslWarningRequest?.let { req ->
-            com.jhaiian.clint.browser.dialogs.SslWarningDialog(req, hideStatusBarPref, hideSystemNavigationPref) { state.sslWarningRequest = null }
+            HttpAuthDialog(req) { state.httpAuthRequest = null }
         }
         state.httpsOnlyRequest?.let { req ->
-            com.jhaiian.clint.browser.dialogs.HttpsOnlyDialog(req, hideStatusBarPref, hideSystemNavigationPref) { state.httpsOnlyRequest = null }
+            HttpsOnlyDialog(req) { state.httpsOnlyRequest = null }
         }
         if (!state.isFullscreen) {
             state.popupAlertRequest?.let { req ->
-                com.jhaiian.clint.browser.dialogs.PopupAlertDialog(req, hideStatusBarPref, hideSystemNavigationPref) { state.popupAlertRequest = null }
+                PopupAlertDialog(req) { state.popupAlertRequest = null }
             }
         }
         state.refreshLinkDialogRequest?.let { req ->
-            com.jhaiian.clint.browser.dialogs.RefreshLinkDialog(req, hideStatusBarPref, hideSystemNavigationPref) { state.refreshLinkDialogRequest = null }
+            RefreshLinkDialog(req) { state.refreshLinkDialogRequest = null }
         }
         state.siteInfoRequest?.let { req ->
-            com.jhaiian.clint.browser.siteinfo.SiteInfoSheet(
+            SiteInfoSheet(
                 request = req,
-                hideStatusBar = hideStatusBarPref,
-                hideSystemNavigation = hideSystemNavigationPref,
                 onPermissionChange = { type, newState -> activity.changeSiteInfoPermission(req.host, type, newState) },
                 onResetPermissions = { activity.resetSiteInfoPermissions(req.host) },
                 onTrackingProtectionChange = { enabled -> activity.setSiteInfoTrackingProtection(req.host, enabled) },
@@ -370,36 +409,32 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             )
         }
         state.cookiesControlRequest?.let { req ->
-            com.jhaiian.clint.browser.dialogs.CookiesControlDialog(req, hideStatusBarPref, hideSystemNavigationPref) { state.cookiesControlRequest = null }
+            CookiesControlDialog(req) { state.cookiesControlRequest = null }
         }
         state.cookiesControlExportRequest?.let { req ->
-            com.jhaiian.clint.browser.dialogs.CookiesControlExportDialog(req, hideStatusBarPref, hideSystemNavigationPref) { state.cookiesControlExportRequest = null }
+            CookiesControlExportDialog(req) { state.cookiesControlExportRequest = null }
         }
         state.cookiesControlImportRequest?.let { req ->
-            com.jhaiian.clint.browser.dialogs.CookiesControlImportDialog(req, hideStatusBarPref, hideSystemNavigationPref) { state.cookiesControlImportRequest = null }
+            CookiesControlImportDialog(req) { state.cookiesControlImportRequest = null }
         }
         if (state.profilePickerOpen) {
-            com.jhaiian.clint.profiles.ProfilePickerDialog(
-                profiles = remember { com.jhaiian.clint.profiles.ProfileRepository.all(activity) },
-                hideStatusBar = hideStatusBarPref,
-                hideSystemNavigation = hideSystemNavigationPref,
+            ProfilePickerDialog(
+                profiles = remember { ProfileRepository.all(activity) },
                 onPick = { id -> state.profilePickerOpen = false; activity.onSwitchProfile(id) },
                 selectedId = activity.tabManager.activeProfileId,
                 onManage = {
                     state.profilePickerOpen = false
-                    activity.startActivity(android.content.Intent(activity, com.jhaiian.clint.profiles.ProfilesActivity::class.java))
+                    activity.startActivity(Intent(activity, ProfilesActivity::class.java))
                 },
                 onDismiss = { state.profilePickerOpen = false }
             )
         }
         state.tabStripNewGroupTabId?.let { tabId ->
-            com.jhaiian.clint.tabs.TabGroupEditorDialog(
+            TabGroupEditorDialog(
                 title = stringResource(R.string.tab_group_new),
                 positiveLabel = stringResource(R.string.tab_group_create),
                 initialName = "",
-                initialColor = remember(tabId) { com.jhaiian.clint.tabs.TabGroupColor.next(activity.tabManager.groups.map { it.color }) },
-                hideStatusBar = hideStatusBarPref,
-                hideSystemNavigation = hideSystemNavigationPref,
+                initialColor = remember(tabId) { TabGroupColor.next(activity.tabManager.groups.map { it.color }) },
                 onDismiss = { state.tabStripNewGroupTabId = null },
                 onConfirm = { name, color ->
                     state.tabStripNewGroupTabId = null
@@ -408,33 +443,30 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             )
         }
         state.createShortcutRequest?.let { req ->
-            com.jhaiian.clint.browser.dialogs.CreateShortcutDialog(req, activity, hideStatusBarPref, hideSystemNavigationPref) { state.createShortcutRequest = null }
+            CreateShortcutDialog(req, activity) { state.createShortcutRequest = null }
         }
         state.favoriteRequest?.let { req ->
-            com.jhaiian.clint.browser.home.HomeSiteEditDialog(
+            HomeSiteEditDialog(
                 activity = activity,
                 request = req,
                 iconVersion = 0,
-                hideStatusBar = hideStatusBarPref,
-                hideSystemNavigation = hideSystemNavigationPref,
                 onDismiss = { state.favoriteRequest = null }
             ) { url, title, icon, _ -> activity.saveFavorite(url, title, icon) }
         }
         state.openInAppRequest?.let { req ->
-            com.jhaiian.clint.browser.webview.OpenInAppDialog(req, hideStatusBarPref, hideSystemNavigationPref) { state.openInAppRequest = null }
+            OpenInAppDialog(req) { state.openInAppRequest = null }
         }
-        com.jhaiian.clint.parental.ParentalGateHost(state.parentalGate, hideStatusBarPref, hideSystemNavigationPref) { state.parentalGate = null }
+        ParentalGateHost(state.parentalGate) { state.parentalGate = null }
         if (state.bookmarkFolderDialogOpen) {
-            com.jhaiian.clint.bookmarks.MoveToFolderDialog(
+            MoveToFolderDialog(
                 tree = state.bookmarkFolderTree,
-                hideStatusBar = hideStatusBarPref, hideSystemNavigation = hideSystemNavigationPref,
                 onDismiss = { activity.dismissBookmarkFolderDialog() },
                 onSelect = { folderId -> activity.confirmPendingBookmark(folderId) },
                 title = stringResource(R.string.bookmarks_save_to_title)
             )
         }
         state.websiteBlockedRequest?.let { req ->
-            com.jhaiian.clint.blocker.blockedpage.WebsiteBlockedOverlay(
+            WebsiteBlockedOverlay(
                 request = req,
                 statusBarPaddingPx = effectiveStatusBarPx,
                 navBarPaddingPx = effectiveNavBarPx,
@@ -448,9 +480,11 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                     .align(Alignment.TopStart)
                     .fillMaxWidth()
                     .height(with(density) { effectiveStatusBarPx.toDp() })
-                    .background(colors.surface)
+                    .background(if (framelessThemeColor != null) Color(framelessThemeColor) else colors.surface)
             )
         }
+
+        ShortcutSplashOverlay(activity, state.shortcutSplash) { state.shortcutSplash = null }
     }
 }
 
@@ -510,9 +544,9 @@ private fun TopToolbar(
 }
 
 private fun resolveTabBarAtTop(position: String, addressBarPosition: AddressBarPosition): Boolean =
-    when (com.jhaiian.clint.tabs.TabBarPlacement.normalize(position)) {
-        com.jhaiian.clint.tabs.TabBarPlacement.TOP -> true
-        com.jhaiian.clint.tabs.TabBarPlacement.BOTTOM -> false
+    when (TabBarPlacement.normalize(position)) {
+        TabBarPlacement.TOP -> true
+        TabBarPlacement.BOTTOM -> false
         else -> addressBarPosition != AddressBarPosition.BOTTOM
     }
 
@@ -605,7 +639,7 @@ private fun TabStripSlot(activity: MainActivity, state: MainUiState, onOpenTabGr
         val lastStrip = remember { mutableStateOf(strip) }
         if (strip != null) lastStrip.value = strip
         lastStrip.value?.let { shown ->
-            com.jhaiian.clint.tabs.TabStrip(
+            TabStrip(
                 state = shown,
                 onSelectTab = { id -> activity.focusTabById(id) },
                 onCloseTab = { id -> activity.closeTabFromStrip(id) },
@@ -636,7 +670,7 @@ private fun TabGroupBarSlot(activity: MainActivity, state: MainUiState, onOpenTa
         val lastBar = remember { mutableStateOf(bar) }
         if (bar != null) lastBar.value = bar
         lastBar.value?.let { shown ->
-            com.jhaiian.clint.tabs.TabGroupBar(
+            TabGroupBar(
                 state = shown,
                 onSelectTab = { id -> activity.focusTabById(id) },
                 onNewTab = { activity.openNewTabInGroup(shown.group.id) },
@@ -656,8 +690,8 @@ private fun PageLoadProgress(state: MainUiState) {
                 animationSpec = tween(250),
                 label = "pageLoadProgress"
             )
-            if (state.toolbarLayout.progressStyle == com.jhaiian.clint.browser.toolbar.PROGRESS_SQUIGGLE) {
-                com.jhaiian.clint.browser.toolbar.SquigglyProgress(
+            if (state.toolbarLayout.progressStyle == PROGRESS_SQUIGGLE) {
+                SquigglyProgress(
                     progress = shownProgress,
                     color = colors.primary,
                     trackColor = colors.surface,
@@ -717,6 +751,7 @@ private fun BottomToolbar(
             onTabCountClick = onTabCountClick,
             onMediaCaptureClick = { activity.mountMediaCaptureDialog() },
             showHomeButton = state.showHomeButton,
+            homeButtonOnRight = state.homeButtonOnRight,
             stripUrlScheme = state.stripUrlScheme,
             onHomeClick = { activity.navGoHome() },
             onSwipeTabChange = { direction -> activity.onSwipeTabChange(direction) },
@@ -770,7 +805,7 @@ private fun BottomNavButtons(activity: MainActivity, state: MainUiState, navBarP
             .fillMaxWidth()
             .height(barHeight)
             .padding(bottom = with(density) { navBarPaddingPx.toDp() }),
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly
+        horizontalArrangement = Arrangement.SpaceEvenly
     ) {
         layout.bottomActions.forEach { action ->
             val label = stringResource(action.titleRes())
@@ -779,7 +814,7 @@ private fun BottomNavButtons(activity: MainActivity, state: MainUiState, navBarP
                     modifier = Modifier.weight(1f).fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    com.jhaiian.clint.browser.menu.MenuTriggerButton(activity)
+                    MenuTriggerButton(activity)
                 }
             } else {
                 val longPressTarget = layout.longPress[action]
@@ -828,9 +863,9 @@ private fun bottomActionEnabled(action: BottomBarAction, state: MainUiState): Bo
     else -> true
 }
 
-private fun bottomActionIcon(action: BottomBarAction, state: MainUiState): androidx.compose.ui.graphics.vector.ImageVector = when (action) {
-    BottomBarAction.RELOAD -> if (state.isPageLoading) androidx.compose.material.icons.Icons.Filled.Close else androidx.compose.material.icons.Icons.Filled.Refresh
-    BottomBarAction.BOOKMARK -> if (state.isBookmarked) androidx.compose.material.icons.Icons.Filled.Bookmark else androidx.compose.material.icons.Icons.Filled.BookmarkBorder
+private fun bottomActionIcon(action: BottomBarAction, state: MainUiState): ImageVector = when (action) {
+    BottomBarAction.RELOAD -> if (state.isPageLoading) Icons.Filled.Close else Icons.Filled.Refresh
+    BottomBarAction.BOOKMARK -> if (state.isBookmarked) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder
     else -> action.icon()
 }
 
@@ -846,14 +881,14 @@ private fun performBottomAction(activity: MainActivity, state: MainUiState, acti
         BottomBarAction.TABS -> onTabCountClick()
         BottomBarAction.DOWNLOADS -> activity.onMenuDownloads()
         BottomBarAction.HISTORY -> activity.onMenuHistory()
-        BottomBarAction.FIND_IN_PAGE -> activity.onMenuFindInPage()
+        BottomBarAction.FIND_IN_PAGE -> activity.openFind()
         BottomBarAction.MENU -> Unit
     }
 }
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun androidx.compose.foundation.layout.RowScope.NavButton(
+private fun RowScope.NavButton(
     label: String,
     enabled: Boolean,
     showLabel: Boolean,
@@ -862,7 +897,7 @@ private fun androidx.compose.foundation.layout.RowScope.NavButton(
     glyph: @Composable () -> Unit
 ) {
     val colors = LocalClintColors.current
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val haptic = LocalHapticFeedback.current
     Box(
         modifier = Modifier
             .weight(1f)
@@ -873,7 +908,7 @@ private fun androidx.compose.foundation.layout.RowScope.NavButton(
                 onClick = onClick,
                 onLongClick = onLongClick?.let { action ->
                     {
-                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         action()
                     }
                 }
@@ -892,7 +927,7 @@ private fun androidx.compose.foundation.layout.RowScope.NavButton(
                     fontSize = 10.sp,
                     lineHeight = 12.sp,
                     maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -900,9 +935,7 @@ private fun androidx.compose.foundation.layout.RowScope.NavButton(
 }
 
 @Composable
-internal fun engineDisplayName(engine: String, customName: String): String = when (engine) {
-    "brave" -> stringResource(R.string.engine_brave)
-    "ecosia" -> stringResource(R.string.engine_ecosia)
-    "google" -> stringResource(R.string.engine_google)
-    else -> if (isCustomEngineKey(engine)) customName.ifBlank { stringResource(R.string.engine_custom) } else stringResource(R.string.engine_duckduckgo)
+internal fun engineDisplayName(engine: String, customName: String): String = when {
+    isCustomEngineKey(engine) -> customName.ifBlank { stringResource(R.string.engine_custom) }
+    else -> stringResource((BuiltInSearchEngine.of(engine) ?: BuiltInSearchEngine.DEFAULT).titleRes)
 }

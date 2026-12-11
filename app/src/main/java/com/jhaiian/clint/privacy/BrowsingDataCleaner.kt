@@ -8,6 +8,7 @@ import com.jhaiian.clint.history.SearchHistoryManager
 import com.jhaiian.clint.settings.datasaver.DataSaverSiteException
 import com.jhaiian.clint.settings.sitepermissions.SitePermissionManager
 import com.jhaiian.clint.tabs.TabSessionManager
+import com.jhaiian.clint.util.ignoreErrors
 import com.jhaiian.clint.util.registeredDomain
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -59,7 +60,7 @@ object BrowsingDataCleaner {
 
     const val PREF_RANGE = "delete_data_range"
 
-    private val SITE_DATA_FLAGS = StorageController.ClearFlags.COOKIES or
+    internal val SITE_DATA_FLAGS = StorageController.ClearFlags.COOKIES or
         StorageController.ClearFlags.DOM_STORAGES or
         StorageController.ClearFlags.AUTH_SESSIONS
 
@@ -193,7 +194,7 @@ object BrowsingDataCleaner {
     }
 
     private fun ensureRuntime(app: Context): Boolean {
-        runCatching { ClintGecko.init(app) }
+        ignoreErrors { ClintGecko.init(app) }
         return ClintGecko.isRuntimeReady()
     }
 

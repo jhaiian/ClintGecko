@@ -3,19 +3,23 @@ package com.jhaiian.clint.ui
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.util.Base64
 import android.os.Handler
 import android.os.Looper
+import android.util.LruCache
 import androidx.preference.PreferenceManager
-import com.jhaiian.clint.settings.datasaver.DataSaverMode
+import com.jhaiian.clint.util.ignoreErrors
 import java.io.File
 import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.Executors
+import com.jhaiian.clint.settings.datasaver.DataSaverMode
+import com.jhaiian.clint.util.DataUri
 
 object FaviconCache {
 
-    private val memoryCache = HashMap<String, Bitmap>()
+    private val memoryCache = object : LruCache<String, Bitmap>((Runtime.getRuntime().maxMemory() / 32).toInt()) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
+    }
     private val executor = Executors.newCachedThreadPool()
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -28,23 +32,33 @@ object FaviconCache {
 
     private fun isNetworkBlocked(context: Context): Boolean {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        return DataSaverMode.isActive(prefs) && prefs.getBoolean("data_saver_disable_favicons", true)
+        return DataSaverMode.isActive(prefs, DataSaverMode.DISABLE_FAVICONS)
     }
 
-    fun load(context: Context, faviconUrl: String, cacheOnly: Boolean = false, onResult: (Bitmap?) -> Unit) {
+    fun load(
+        context: Context,
+        faviconUrl: String,
+        cacheOnly: Boolean = false,
+        incognito: Boolean = false,
+        onResult: (Bitmap?) -> Unit
+    ) {
         if (faviconUrl.isEmpty()) {
             onResult(null)
             return
         }
         val key = keyFor(faviconUrl)
-        memoryCache[key]?.let { onResult(it); return }
+        memoryCache.get(key)?.let { onResult(it); return }
+        if (incognito) {
+            loadMemoryOnly(context, key, faviconUrl, onResult)
+            return
+        }
         val appContext = context.applicationContext
         val cacheOnly = cacheOnly || isNetworkBlocked(appContext)
         executor.execute {
             val file = diskFile(appContext, key)
             val cached = if (file.exists()) BitmapFactory.decodeFile(file.absolutePath) else null
             if (cached != null) {
-                memoryCache[key] = cached
+                memoryCache.put(key, cached)
                 mainHandler.post { onResult(cached) }
                 return@execute
             }
@@ -54,8 +68,8 @@ object FaviconCache {
             }
             val bmp = tryFetch(faviconUrl) ?: tryFetch(fallbackUrlFor(faviconUrl))
             if (bmp != null) {
-                memoryCache[key] = bmp
-                runCatching {
+                memoryCache.put(key, bmp)
+                ignoreErrors {
                     file.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 }
             }
@@ -63,20 +77,14 @@ object FaviconCache {
         }
     }
 
-    fun loadMemoryOnly(context: Context, faviconUrl: String, onResult: (Bitmap?) -> Unit) {
-        if (faviconUrl.isEmpty()) {
-            onResult(null)
-            return
-        }
-        val key = keyFor(faviconUrl)
-        memoryCache[key]?.let { onResult(it); return }
+    private fun loadMemoryOnly(context: Context, key: String, faviconUrl: String, onResult: (Bitmap?) -> Unit) {
         if (isNetworkBlocked(context.applicationContext)) {
             onResult(null)
             return
         }
         executor.execute {
             val bmp = tryFetch(faviconUrl) ?: tryFetch(fallbackUrlFor(faviconUrl))
-            if (bmp != null) memoryCache[key] = bmp
+            if (bmp != null) memoryCache.put(key, bmp)
             mainHandler.post { onResult(bmp) }
         }
     }
@@ -102,15 +110,7 @@ object FaviconCache {
 
     private fun decodeDataUri(uri: String): Bitmap? {
         return runCatching {
-            val comma = uri.indexOf(',')
-            if (comma < 0) return@runCatching null
-            val header = uri.substring(0, comma)
-            val payload = uri.substring(comma + 1)
-            val bytes = if (header.contains(";base64", ignoreCase = true)) {
-                Base64.decode(payload, Base64.DEFAULT)
-            } else {
-                java.net.URLDecoder.decode(payload, "UTF-8").toByteArray()
-            }
+            val bytes = DataUri.parse(uri)?.bytes() ?: return@runCatching null
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
         }.getOrNull()
     }

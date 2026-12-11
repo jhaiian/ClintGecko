@@ -77,6 +77,7 @@ import com.jhaiian.clint.util.formatFileSize
 import com.jhaiian.clint.util.formatRelativeTimestamp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.graphics.Color
 
 internal class ChipSpec(val text: String, val icon: ImageVector?, val emphasized: Boolean = false)
 
@@ -101,7 +102,8 @@ internal fun downloadStatusInfo(
     item: DownloadItem,
     onPause: (Int) -> Unit,
     onResume: (Int) -> Unit,
-    onRetry: (Int) -> Unit
+    onRetry: (Int) -> Unit,
+    etaSeconds: Long? = DownloadEta.secondsLeft(item)
 ): StatusInfo {
     val context = LocalContext.current
     val appearance = LocalDownloadAppearance.current
@@ -181,12 +183,10 @@ internal fun downloadStatusInfo(
             val isSegmented = item.segmentsTotal > 0
             val pct = if (isSegmented) item.segmentsCompleted * 100 / item.segmentsTotal else item.progressPercent
             val speed = item.speedBytesPerSec
-            val remaining = item.totalBytes - item.bytesDownloaded
-            val etaSpeed = item.averageSpeedBytesPerSec().takeIf { it > 0L } ?: speed
             val chips = listOfNotNull(
                 if (appearance.showSpeed && speed > 0L) ChipSpec(context.getString(R.string.download_speed_only, formatFileSize(speed)), Icons.Filled.Bolt, emphasized = true) else null,
-                if (appearance.showEta && speed > 0L && item.totalBytes > 0L && remaining > 0L && etaSpeed > 0L)
-                    ChipSpec(context.getString(R.string.downloads_eta_left, formatEta(context, remaining / etaSpeed)), Icons.Filled.Schedule, emphasized = true) else null,
+                if (appearance.showEta && etaSeconds != null)
+                    ChipSpec(context.getString(R.string.downloads_eta_left, formatEta(context, etaSeconds)), Icons.Filled.Schedule, emphasized = true) else null,
                 streamStageLabel(context, item)?.let { ChipSpec(it, Icons.Filled.Layers) },
                 elapsedChip,
                 resumableChip
@@ -229,13 +229,13 @@ internal fun downloadStatusInfo(
         )
         DownloadStatus.PAUSED -> {
             val pct = item.progressPercent
-            val waiting = item.waitingForUnmetered || item.waitingForNetwork || item.waitingForSchedule || item.waitingForCustomSchedule
-            val label = when {
-                item.waitingForNetwork -> context.getString(R.string.download_paused_waiting_network)
-                item.waitingForUnmetered -> context.getString(R.string.download_paused_waiting_unmetered)
-                item.waitingForSchedule -> context.getString(R.string.download_paused_waiting_schedule)
-                item.waitingForCustomSchedule -> context.getString(R.string.download_paused_waiting_custom_schedule, formatScheduledDateTime(context, item.scheduledStartAtMillis))
-                else -> context.getString(R.string.download_paused)
+            val waiting = item.isWaiting
+            val label = when (item.wait) {
+                DownloadWait.NETWORK -> context.getString(R.string.download_paused_waiting_network)
+                DownloadWait.UNMETERED -> context.getString(R.string.download_paused_waiting_unmetered)
+                DownloadWait.SCHEDULE -> context.getString(R.string.download_paused_waiting_schedule)
+                DownloadWait.CUSTOM_SCHEDULE -> context.getString(R.string.download_paused_waiting_custom_schedule, formatScheduledDateTime(context, item.scheduledStartAtMillis))
+                DownloadWait.NONE, DownloadWait.SYSTEM -> context.getString(R.string.download_paused)
             }
             info(
                 headline = label,
@@ -312,7 +312,7 @@ internal fun DownloadsQueueContent(
             item = item,
             tick = tick,
             expanded = item.id in state.expandedIds,
-            isSelected = item.id in state.selectedIds,
+            isSelected = item.id in state.selectedKeys,
             isInSelectionMode = state.isInSelectionMode,
             history = perItemHistory[item.id].orEmpty(),
             onClick = { onItemClick(item) },
@@ -360,7 +360,7 @@ internal fun DownloadsQueueContent(
                         position = queued.indexOf(item) + 1,
                         isFirst = queued.firstOrNull()?.id == item.id,
                         isLast = queued.lastOrNull()?.id == item.id,
-                        isSelected = item.id in state.selectedIds,
+                        isSelected = item.id in state.selectedKeys,
                         isInSelectionMode = state.isInSelectionMode,
                         onClick = { onItemClick(item) },
                         onLongClick = { onItemLongClick(item) },
@@ -418,12 +418,13 @@ private fun PulseCard(
     val colors = LocalClintColors.current
     val context = LocalContext.current
     val workingCount = allItems.count { it.status in DownloadStatus.ACTIVELY_WORKING }
-    val transferring = allItems.any { it.status == DownloadStatus.DOWNLOADING || it.status == DownloadStatus.CONNECTING || it.status == DownloadStatus.RETRYING }
+    val transferring = allItems.any { it.status in DownloadStatus.ON_NETWORK }
     val queuedCount = allItems.count { it.status == DownloadStatus.QUEUED }
     val pausedCount = allItems.count { it.status == DownloadStatus.PAUSED }
     val speed = allItems.sumOf { if (it.status == DownloadStatus.DOWNLOADING) it.speedBytesPerSec else 0L }
-    val remaining = allItems.filter { it.status in DownloadStatus.NOT_FINISHED && it.totalBytes > 0L }
+    val remaining = allItems.filter { it.status in DownloadStatus.RUNNING_OR_QUEUED && it.totalBytes > 0L }
         .sumOf { (it.totalBytes - it.bytesDownloaded).coerceAtLeast(0L) }
+    val etaSeconds = DownloadEta.overallSecondsLeft(allItems)
     val peak = history.maxOrNull() ?: 0L
     val freeBytes by produceState(initialValue = -1L, tick / 15L) {
         value = withContext(Dispatchers.IO) {
@@ -486,7 +487,7 @@ private fun PulseCard(
                 modifier = Modifier.weight(1f)
             )
             PulseStat(
-                value = if (speed > 0L && remaining > 0L) formatEta(context, remaining / speed) else "—",
+                value = etaSeconds?.let { formatEta(context, it) } ?: "—",
                 label = stringResource(R.string.downloads_pulse_eta),
                 modifier = Modifier.weight(1f)
             )
@@ -580,13 +581,14 @@ internal fun DownloadCard(
     onRetry: (Int) -> Unit,
     onMore: () -> Unit,
     onChangeSettings: () -> Unit,
-    onRemove: () -> Unit
+    onRemove: () -> Unit,
+    etaSeconds: Long? = DownloadEta.secondsLeft(item)
 ) {
     val colors = LocalClintColors.current
     val appearance = LocalDownloadAppearance.current
     val density = appearance.density
     val ring = appearance.progressStyle == DownloadProgressStyle.RING
-    val info = downloadStatusInfo(item, onPause, onResume, onRetry)
+    val info = downloadStatusInfo(item, onPause, onResume, onRetry, etaSeconds)
     val parts = downloadPartFractions(item)
     val shape = RoundedCornerShape(22.dp)
     val accent = if (info.isError) colors.colorError else if (info.muted) colors.secondaryText else colors.primary
@@ -728,7 +730,7 @@ private fun ExpandedDetails(
     info: StatusInfo,
     parts: List<Float>?,
     history: List<Long>,
-    accent: androidx.compose.ui.graphics.Color,
+    accent: Color,
     onMore: () -> Unit,
     onChangeSettings: () -> Unit,
     onRemove: () -> Unit
@@ -829,7 +831,7 @@ private fun ExpandedDetails(
 }
 
 @Composable
-private fun DownloadProgressBar(progress: DownloadRowProgress, color: androidx.compose.ui.graphics.Color) {
+private fun DownloadProgressBar(progress: DownloadRowProgress, color: Color) {
     val track = LocalClintColors.current.primary.copy(alpha = 0.14f)
     val modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape)
     when (progress) {
@@ -840,7 +842,7 @@ private fun DownloadProgressBar(progress: DownloadRowProgress, color: androidx.c
 }
 
 @Composable
-private fun LegendDot(color: androidx.compose.ui.graphics.Color, label: String) {
+private fun LegendDot(color: Color, label: String) {
     val colors = LocalClintColors.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(color))

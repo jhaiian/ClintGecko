@@ -1,4 +1,5 @@
 package com.jhaiian.clint.history
+import com.jhaiian.clint.ui.ClintDropdownMenu
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Close
@@ -18,7 +19,6 @@ import android.content.Context
 import android.text.format.DateFormat
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -40,7 +40,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -71,13 +70,13 @@ import com.jhaiian.clint.ui.listscreen.ListFastScroller
 import com.jhaiian.clint.ui.listscreen.ListMenuItem
 import com.jhaiian.clint.ui.listscreen.ListSortKey
 import com.jhaiian.clint.ui.listscreen.ListSortOrder
-import com.jhaiian.clint.ui.listscreen.PopupShape
 import com.jhaiian.clint.ui.listscreen.SelectionOptionsMenu
 import com.jhaiian.clint.ui.listscreen.SortMenu
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import androidx.compose.material.icons.Icons
 
 private val GroupOuterRadius = 20.dp
 private val GroupInnerRadius = 6.dp
@@ -138,8 +137,8 @@ fun HistoryScreen(
             HistoryToolbar(
                 state = state,
                 onBack = ::handleBack,
-                onSelectAll = { state.selectAll(displayed) },
-                onInvertSelection = { state.invertSelection(displayed) },
+                onSelectAll = { state.selectAll(displayed.map { it.query }) },
+                onInvertSelection = { state.invertSelection(displayed.map { it.query }) },
                 onClearAllClick = onClearAllClick,
                 onDeleteBrowsingDataClick = onDeleteBrowsingDataClick
             )
@@ -174,11 +173,7 @@ fun HistoryScreen(
                                                 if (state.isInSelectionMode) state.toggleSelection(entry.item.query) else onOpenItem(entry.item)
                                             },
                                             onLongClick = {
-                                                if (!state.isInSelectionMode) {
-                                                    state.enterSelectionWith(entry.item.query)
-                                                } else if (entry.item.query !in state.selectedKeys) {
-                                                    state.selectedKeys = state.selectedKeys + entry.item.query
-                                                }
+                                                state.enterSelectionWith(entry.item.query)
                                             },
                                             onDelete = { onDeleteItem(entry.item) },
                                             modifier = Modifier.animateItem()
@@ -204,7 +199,7 @@ fun HistoryScreen(
                         contentColor = colors.buttonIconTint,
                         icon = {
                             Icon(
-                                androidx.compose.material.icons.Icons.Filled.Delete,
+                                Icons.Filled.Delete,
                                 contentDescription = null
                             )
                         },
@@ -237,7 +232,7 @@ private fun HistoryToolbar(
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
                 Icon(
-                    if (state.isInSelectionMode) androidx.compose.material.icons.Icons.Filled.Close else androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack,
+                    if (state.isInSelectionMode) Icons.Filled.Close else Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = stringResource(if (state.isInSelectionMode) R.string.history_cancel_selection_desc else R.string.back),
                     tint = colors.onSurface
                 )
@@ -261,11 +256,11 @@ private fun HistoryToolbar(
 
             if (showToolbarIcons) {
                 IconButton(onClick = { state.isSearchMode = true }) {
-                    Icon(androidx.compose.material.icons.Icons.Filled.Search, contentDescription = stringResource(R.string.history_search), tint = colors.iconTint)
+                    Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.history_search), tint = colors.iconTint)
                 }
                 Box {
                     IconButton(onClick = { state.sortMenuOpen = true }) {
-                        Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.Sort, contentDescription = stringResource(R.string.history_sort), tint = colors.iconTint)
+                        Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = stringResource(R.string.history_sort), tint = colors.iconTint)
                     }
                     SortMenu(
                         expanded = state.sortMenuOpen,
@@ -280,7 +275,7 @@ private fun HistoryToolbar(
                 }
                 Box {
                     IconButton(onClick = { state.historyActionsMenuOpen = true }) {
-                        Icon(androidx.compose.material.icons.Icons.Filled.MoreVert, contentDescription = stringResource(R.string.history_actions_desc), tint = colors.iconTint)
+                        Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.history_actions_desc), tint = colors.iconTint)
                     }
                     HistoryActionsMenu(
                         expanded = state.historyActionsMenuOpen,
@@ -293,7 +288,7 @@ private fun HistoryToolbar(
             if (state.isInSelectionMode) {
                 Box {
                     IconButton(onClick = { state.selectionOptionsMenuOpen = true }) {
-                        Icon(androidx.compose.material.icons.Icons.Filled.Checklist, contentDescription = stringResource(R.string.history_more_options), tint = colors.primary)
+                        Icon(Icons.Filled.Checklist, contentDescription = stringResource(R.string.history_more_options), tint = colors.primary)
                     }
                     SelectionOptionsMenu(
                         expanded = state.selectionOptionsMenuOpen,
@@ -309,18 +304,14 @@ private fun HistoryToolbar(
 
 @Composable
 private fun HistoryActionsMenu(expanded: Boolean, onDismiss: () -> Unit, onClearAllClick: () -> Unit, onDeleteBrowsingDataClick: () -> Unit) {
-    val colors = LocalClintColors.current
-    DropdownMenu(
+    ClintDropdownMenu(
         expanded = expanded,
-        onDismissRequest = onDismiss,
-        shape = PopupShape,
-        containerColor = colors.popupBackground,
-        border = BorderStroke(1.dp, colors.popupStroke)
+        onDismissRequest = onDismiss
     ) {
-        ListMenuItem(androidx.compose.material.icons.Icons.Filled.DeleteSweep, stringResource(R.string.delete_data_title), checked = false) {
+        ListMenuItem(Icons.Filled.DeleteSweep, stringResource(R.string.delete_data_title), checked = false) {
             onDismiss(); onDeleteBrowsingDataClick()
         }
-        ListMenuItem(androidx.compose.material.icons.Icons.Filled.Delete, stringResource(R.string.history_clear_all), checked = false) {
+        ListMenuItem(Icons.Filled.Delete, stringResource(R.string.history_clear_all), checked = false) {
             onDismiss(); onClearAllClick()
         }
     }
@@ -402,7 +393,7 @@ private fun HistoryRow(
         ) {
             when {
                 isSelected -> Icon(
-                    androidx.compose.material.icons.Icons.Filled.Check,
+                    Icons.Filled.Check,
                     contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(22.dp)
                 )
                 favicon != null -> Image(
@@ -410,7 +401,7 @@ private fun HistoryRow(
                     modifier = Modifier.size(22.dp).clip(RoundedCornerShape(4.dp))
                 )
                 else -> Icon(
-                    if (isUrl) androidx.compose.material.icons.Icons.Filled.Public else androidx.compose.material.icons.Icons.Filled.Search,
+                    if (isUrl) Icons.Filled.Public else Icons.Filled.Search,
                     contentDescription = null, tint = colors.iconTint, modifier = Modifier.size(20.dp)
                 )
             }
@@ -434,7 +425,7 @@ private fun HistoryRow(
         } else {
             IconButton(onClick = onDelete) {
                 Icon(
-                    androidx.compose.material.icons.Icons.Filled.Close,
+                    Icons.Filled.Close,
                     contentDescription = stringResource(R.string.history_delete_desc),
                     tint = colors.secondaryText,
                     modifier = Modifier.size(20.dp)
@@ -457,7 +448,7 @@ private fun HistoryEmptyState(query: String, modifier: Modifier = Modifier) {
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                if (isSearching) androidx.compose.material.icons.Icons.Filled.SearchOff else androidx.compose.material.icons.Icons.Filled.History,
+                if (isSearching) Icons.Filled.SearchOff else Icons.Filled.History,
                 contentDescription = null,
                 tint = colors.primary,
                 modifier = Modifier.size(40.dp)

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -24,6 +25,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
@@ -35,8 +37,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import com.jhaiian.clint.R
 import com.jhaiian.clint.base.ClintActivity
 import com.jhaiian.clint.ui.theme.LocalClintColors
@@ -48,9 +48,10 @@ val ClintDialogContentMaxHeight = 440.dp
 private val ClintDialogChromeHeight = 140.dp
 
 @Composable
-internal fun ClintDialogStatusBarEffect(hideStatusBar: Boolean, hideSystemNavigation: Boolean) {
+internal fun ClintDialogStatusBarEffect() {
     val view = LocalView.current
     val context = LocalContext.current
+    val systemBars = LocalSystemBars.current
 
     DisposableEffect(Unit) {
         val activity = context as? ClintActivity
@@ -58,22 +59,8 @@ internal fun ClintDialogStatusBarEffect(hideStatusBar: Boolean, hideSystemNaviga
         onDispose { activity?.trackDialogDismissed() }
     }
 
-    DisposableEffect(hideStatusBar, hideSystemNavigation) {
-        val window = (view.parent as? DialogWindowProvider)?.window
-        if (window != null) {
-            val controller = WindowInsetsControllerCompat(window, window.decorView)
-            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            if (hideStatusBar) {
-                controller.hide(WindowInsetsCompat.Type.statusBars())
-            } else {
-                controller.show(WindowInsetsCompat.Type.statusBars())
-            }
-            if (hideSystemNavigation) {
-                controller.hide(WindowInsetsCompat.Type.navigationBars())
-            } else {
-                controller.show(WindowInsetsCompat.Type.navigationBars())
-            }
-        }
+    DisposableEffect(systemBars) {
+        (view.parent as? DialogWindowProvider)?.window?.let(systemBars::applyTo)
         onDispose {}
     }
 }
@@ -93,12 +80,34 @@ fun Modifier.scrollToSelection(scrollState: ScrollState, selected: Boolean): Mod
 }
 
 @Composable
+fun ClintDialogFooter(content: @Composable RowScope.() -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.End,
+        content = content
+    )
+}
+
+@Composable
+fun ClintDialogButton(
+    label: String,
+    enabled: Boolean = true,
+    color: Color = LocalClintColors.current.primary,
+    onClick: () -> Unit
+) {
+    TextButton(onClick = onClick, enabled = enabled) {
+        Text(
+            label,
+            color = if (enabled) color else LocalClintColors.current.secondaryText,
+            fontWeight = FontWeight.Medium
+        )
+    }
+}
+
+@Composable
 fun ClintDialogCancelFooter(onDismiss: () -> Unit) {
-    val colors = LocalClintColors.current
-    Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-        TextButton(onClick = onDismiss) {
-            Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-        }
+    ClintDialogFooter {
+        ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
     }
 }
 
@@ -110,25 +119,15 @@ fun ClintDialogActionFooter(
     positiveEnabled: Boolean = true,
     cancelLabel: String = stringResource(R.string.action_cancel)
 ) {
-    val colors = LocalClintColors.current
-    Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-        TextButton(onClick = onCancel) {
-            Text(cancelLabel, color = colors.primary, fontWeight = FontWeight.Medium)
-        }
-        TextButton(onClick = onPositive, enabled = positiveEnabled) {
-            Text(
-                positiveLabel,
-                color = if (positiveEnabled) colors.primary else colors.secondaryText,
-                fontWeight = FontWeight.Medium
-            )
-        }
+    ClintDialogFooter {
+        ClintDialogButton(cancelLabel, onClick = onCancel)
+        ClintDialogButton(positiveLabel, enabled = positiveEnabled, onClick = onPositive)
     }
 }
 
 @Composable
 fun ClintDialog(
     title: String,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onDismiss: () -> Unit,
     cancelable: Boolean = true,
     footer: @Composable () -> Unit = { ClintDialogCancelFooter(onDismiss) },
@@ -145,7 +144,7 @@ fun ClintDialog(
             dismissOnClickOutside = cancelable
         )
     ) {
-        ClintDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
+        ClintDialogStatusBarEffect()
         BoxWithConstraints {
             val maxContentHeight = (maxHeight - ClintDialogChromeHeight)
                 .coerceIn(0.dp, ClintDialogContentMaxHeight)
@@ -177,7 +176,6 @@ fun ClintDialog(
 
 @Composable
 fun ClintTitlelessDialog(
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onDismiss: () -> Unit,
     cancelable: Boolean = true,
     footer: @Composable () -> Unit = { ClintDialogCancelFooter(onDismiss) },
@@ -193,7 +191,7 @@ fun ClintTitlelessDialog(
             dismissOnClickOutside = cancelable
         )
     ) {
-        ClintDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
+        ClintDialogStatusBarEffect()
         BoxWithConstraints {
             val maxContentHeight = (maxHeight - ClintDialogChromeHeight)
                 .coerceIn(0.dp, ClintDialogContentMaxHeight)

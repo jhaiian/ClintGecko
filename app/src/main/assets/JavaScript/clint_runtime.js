@@ -1,8 +1,31 @@
 var W = window.wrappedJSObject;
 var isTop = window === window.top;
+var GUARD_HOSTS = ["challenges.cloudflare.com", "hcaptcha.com", "recaptcha.net", "arkoselabs.com", "funcaptcha.com", "arkoselabs.cn", "geetest.com"];
+var GUARD_PATHS = ["/recaptcha/", "/cdn-cgi/challenge-platform/", "/turnstile/"];
+var guarded = isGuardedFrame();
 var seq = 0;
-var permCache = {};
 var port = null;
+
+function isGuardedFrame() {
+  var host = "", path = "";
+  try {
+    var origin = window.origin;
+    if (origin && origin !== "null") host = new URL(origin).hostname.toLowerCase();
+  } catch (e) {}
+  try {
+    if (!host) host = String(location.hostname || "").toLowerCase();
+    path = String(location.pathname || "").toLowerCase();
+  } catch (e) {}
+  for (var i = 0; i < GUARD_HOSTS.length; i++) {
+    var h = GUARD_HOSTS[i];
+    if (host === h || host.endsWith("." + h)) return true;
+  }
+  if (isTop) return false;
+  for (var j = 0; j < GUARD_PATHS.length; j++) {
+    if (path.indexOf(GUARD_PATHS[j]) !== -1) return true;
+  }
+  return false;
+}
 
 function post(msg) {
   try { return browser.runtime.sendNativeMessage("clint", msg); } catch (e) { return Promise.reject(e); }
@@ -30,6 +53,7 @@ function injectElement(code) {
 }
 
 function pageEval(code) {
+  if (guarded) return { ok: false };
   try {
     return { ok: true, v: W.eval(code) };
   } catch (e) {
@@ -50,43 +74,41 @@ function toArgs(list) {
   return out;
 }
 
-function invoke(iface, method, kind, args) {
-  var key = iface + "." + method;
-  if (kind === "c") return CFG.snap[key] === undefined ? true : CFG.snap[key];
-  if (kind === "x") {
-    var h = String(args[0] || "");
-    for (var i = 0; i < CFG.dsx.length; i++) {
-      var d = CFG.dsx[i];
-      if (h === d || h.endsWith("." + d)) return true;
-    }
-    return false;
-  }
-  if (kind === "p") {
-    var ck = key + "|" + args[0];
-    post({ k: "call", i: iface, m: method, a: toArgs(args) }).then(function (r) {
-      if (r && r.r !== undefined) permCache[ck] = r.r;
-    }, function () {});
-    return permCache[ck] !== undefined ? permCache[ck] : (CFG.perm[ck] !== undefined ? CFG.perm[ck] : "default");
-  }
-  if (kind === "a") {
-    var a = toArgs(args);
-    return new W.Promise(exportFunction(function (resolve) {
-      post({ k: "call", i: iface, m: method, a: a }).then(function (r) {
-        resolve(r && r.r !== undefined && r.r !== null ? r.r : "");
-      }, function () { resolve(""); });
-    }, W));
-  }
+function invoke(iface, method, args) {
   post({ k: "call", i: iface, m: method, a: toArgs(args) });
+}
+
+function exposeObject(name, obj) {
+  try {
+    Object.defineProperty(W, name, { value: obj, writable: true, configurable: true, enumerable: false });
+  } catch (e) {
+    W[name] = obj;
+  }
 }
 
 function exposeInterface(spec) {
   var obj = new W.Object();
-  spec.m.forEach(function (m) {
+  spec.m.forEach(function (name) {
     exportFunction(function () {
-      return invoke(spec.n, m.n, m.k, Array.prototype.slice.call(arguments));
-    }, obj, { defineAs: m.n });
+      return invoke(spec.n, name, Array.prototype.slice.call(arguments));
+    }, obj, { defineAs: name });
   });
-  W[spec.n] = obj;
+  exposeObject(spec.n, obj);
+}
+
+function isDataSaverExcepted(host) {
+  var h = String(host || "");
+  for (var i = 0; i < CFG.dsx.length; i++) {
+    var d = CFG.dsx[i];
+    if (h === d || h.endsWith("." + d)) return true;
+  }
+  return false;
+}
+
+function exposeDataSaver() {
+  var obj = new W.Object();
+  exportFunction(isDataSaverExcepted, obj, { defineAs: "isExcepted" });
+  exposeObject("ClintDataSaverBridge", obj);
 }
 
 function shadowOf(el) {
@@ -275,12 +297,31 @@ try {
 
 var CFX_OVERLAY = "__clint_cfx";
 var CFX_FILTERS = { grayscale: "grayscale(1)", sepia: "sepia(1)", black_white: "grayscale(1) contrast(1000%)" };
+var CFX_LAYERS = {
+  grayscale: [["color", "rgb(128,128,128)"]],
+  sepia: [["color", "rgb(172,153,120)"]],
+  black_white: [
+    ["color", "rgb(128,128,128)"],
+    ["overlay", "rgb(77,77,77)"],
+    ["overlay", "rgb(255,255,255)"],
+    ["overlay", "rgb(0,0,0)"],
+    ["overlay", "rgb(255,255,255)"]
+  ]
+};
 var cfxCfg = null;
 var cfxKey = "";
 var cfxApplied = "";
 var cfxFor = "";
 var cfxObserver = null;
 var cfxRoot = null;
+var CFX_MEDIA = "img, video, canvas, input[type=image]";
+var CFX_MAX_HOLES = 300;
+var cfxFrame = 0;
+var cfxMeasure = true;
+var cfxSize = null;
+var cfxTracking = false;
+var cfxContent = null;
+var cfxSizer = null;
 
 function cfxChannel(v) {
   var n = Number(v);
@@ -289,26 +330,157 @@ function cfxChannel(v) {
   return Math.round(n * 255);
 }
 
-function cfxBuildOverlay(cfg) {
-  var t = cfg.t || [0.5, 0.5, 0.5];
+function cfxLayerSpecs(cfg) {
+  if (cfg.m === "monochrome") {
+    var t = cfg.t || [0.5, 0.5, 0.5];
+    return [["color", "rgb(" + cfxChannel(t[0]) + "," + cfxChannel(t[1]) + "," + cfxChannel(t[2]) + ")"]];
+  }
+  return CFX_LAYERS[cfg.m] || [];
+}
+
+function cfxBuildOverlay(cfg, spec, index) {
   var el = document.createElement("div");
-  el.setAttribute("id", CFX_OVERLAY);
+  el.setAttribute("id", CFX_OVERLAY + index);
   el.setAttribute("aria-hidden", "true");
+  el.setAttribute("data-cfx", "1");
   el.setAttribute("data-k", cfxKey);
   var props = [
-    ["position", "fixed"], ["inset", "0"], ["top", "0"], ["left", "0"], ["right", "0"], ["bottom", "0"],
-    ["width", "auto"], ["height", "auto"], ["margin", "0"], ["padding", "0"], ["border", "0"],
+    ["top", "0"], ["left", "0"], ["margin", "0"], ["padding", "0"], ["border", "0"],
     ["z-index", "2147483647"], ["pointer-events", "none"], ["display", "block"], ["opacity", "1"],
-    ["background", "rgb(" + cfxChannel(t[0]) + "," + cfxChannel(t[1]) + "," + cfxChannel(t[2]) + ")"],
-    ["mix-blend-mode", "color"]
+    ["background", spec[1]], ["mix-blend-mode", spec[0]]
   ];
+  if (cfg.i) {
+    props.push(["position", "absolute"], ["width", "0"], ["height", "0"]);
+  } else {
+    props.push(["position", "fixed"], ["inset", "0"], ["right", "0"], ["bottom", "0"], ["width", "auto"], ["height", "auto"]);
+  }
   props.forEach(function (p) { el.style.setProperty(p[0], p[1], "important"); });
   return el;
 }
 
+function cfxOverlays() {
+  return Array.prototype.slice.call(document.querySelectorAll("[data-cfx]"));
+}
+
+function cfxShown(n, r, vw, vh) {
+  var s = getComputedStyle(n);
+  if (s.visibility === "hidden" || s.opacity === "0") return false;
+  var cx = r.left + r.width / 2;
+  var cy = r.top + r.height / 2;
+  if (cx < 0 || cy < 0 || cx >= vw || cy >= vh) return true;
+  var top = document.elementFromPoint(cx, cy);
+  return !top || top === n || n.contains(top);
+}
+
+function cfxLayout(measure) {
+  var els = cfxOverlays();
+  var root = document.documentElement;
+  if (!els.length || !root || !cfxCfg || !cfxCfg.i) return;
+  var vw = window.innerWidth;
+  var vh = window.innerHeight;
+  if (measure || !cfxSize) {
+    els.forEach(function (el) { el.style.setProperty("display", "none", "important"); });
+    var body = document.body;
+    cfxSize = {
+      w: Math.max(root.scrollWidth, body ? body.scrollWidth : 0, vw),
+      h: Math.max(root.scrollHeight, body ? body.scrollHeight : 0, vh)
+    };
+    els.forEach(function (el) {
+      el.style.setProperty("display", "block", "important");
+      el.style.setProperty("width", cfxSize.w + "px", "important");
+      el.style.setProperty("height", cfxSize.h + "px", "important");
+    });
+  }
+  var w = cfxSize.w;
+  var h = cfxSize.h;
+  var sx = window.pageXOffset;
+  var sy = window.pageYOffset;
+  var list = document.querySelectorAll(CFX_MEDIA);
+  var holes = [];
+  for (var i = 0; i < list.length && holes.length < CFX_MAX_HOLES; i++) {
+    var n = list[i];
+    var r = n.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) continue;
+    if (r.bottom < -vh || r.top > vh * 2 || r.right < -vw || r.left > vw * 2) continue;
+    var x1 = Math.max(0, Math.round(r.left + sx));
+    var y1 = Math.max(0, Math.round(r.top + sy));
+    var x2 = Math.min(w, Math.round(r.right + sx));
+    var y2 = Math.min(h, Math.round(r.bottom + sy));
+    if (x2 <= x1 || y2 <= y1) continue;
+    var covered = false;
+    for (var j = 0; j < holes.length; j++) {
+      var o = holes[j];
+      if (x1 >= o[0] && y1 >= o[1] && x2 <= o[2] && y2 <= o[3]) {
+        covered = true;
+        break;
+      }
+    }
+    if (covered || !cfxShown(n, r, vw, vh)) continue;
+    holes.push([x1, y1, x2, y2]);
+  }
+  var path = "M0 0H" + w + "V" + h + "H0Z";
+  holes.forEach(function (o) {
+    path += "M" + o[0] + " " + o[1] + "H" + o[2] + "V" + o[3] + "H" + o[0] + "Z";
+  });
+  var clip = 'path(evenodd, "' + path + '")';
+  els.forEach(function (el) { el.style.setProperty("clip-path", clip, "important"); });
+}
+
+function cfxSchedule(measure) {
+  if (measure) cfxMeasure = true;
+  if (cfxFrame) return;
+  cfxFrame = requestAnimationFrame(function () {
+    cfxFrame = 0;
+    var m = cfxMeasure;
+    cfxMeasure = false;
+    try { cfxLayout(m); } catch (e) {}
+  });
+}
+
+function cfxOnScroll() { cfxSchedule(false); }
+
+function cfxOnChange() { cfxSchedule(true); }
+
+function cfxTrack(root) {
+  if (cfxTracking) return;
+  cfxTracking = true;
+  window.addEventListener("scroll", cfxOnScroll, { capture: true, passive: true });
+  window.addEventListener("resize", cfxOnChange, true);
+  window.addEventListener("load", cfxOnChange, true);
+  if (window.MutationObserver) {
+    cfxContent = new MutationObserver(cfxOnChange);
+    cfxContent.observe(root, { childList: true, subtree: true });
+  }
+  if (window.ResizeObserver) {
+    cfxSizer = new ResizeObserver(cfxOnChange);
+    cfxSizer.observe(root);
+  }
+}
+
+function cfxUntrack() {
+  if (!cfxTracking) return;
+  cfxTracking = false;
+  window.removeEventListener("scroll", cfxOnScroll, true);
+  window.removeEventListener("resize", cfxOnChange, true);
+  window.removeEventListener("load", cfxOnChange, true);
+  if (cfxContent) {
+    cfxContent.disconnect();
+    cfxContent = null;
+  }
+  if (cfxSizer) {
+    cfxSizer.disconnect();
+    cfxSizer = null;
+  }
+  if (cfxFrame) {
+    cancelAnimationFrame(cfxFrame);
+    cfxFrame = 0;
+  }
+  cfxSize = null;
+  cfxMeasure = true;
+}
+
 function cfxRemoveOverlay() {
-  var el = document.getElementById(CFX_OVERLAY);
-  if (el) el.remove();
+  cfxOverlays().forEach(function (el) { el.remove(); });
 }
 
 function cfxClearFilter(root) {
@@ -324,17 +496,27 @@ function cfxEnsure() {
     cfxRoot = root;
     cfxObserver.observe(root, { attributes: true, attributeFilter: ["style"], childList: true });
   }
-  if (cfxCfg.m === "monochrome") {
+  if (cfxCfg.m === "monochrome" || cfxCfg.i) {
     cfxClearFilter(root);
-    var el = document.getElementById(CFX_OVERLAY);
-    if (el && el.getAttribute("data-k") !== cfxKey) {
-      el.remove();
-      el = null;
+    var specs = cfxLayerSpecs(cfxCfg);
+    var els = cfxOverlays();
+    var valid = els.length === specs.length && els.every(function (el) { return el.getAttribute("data-k") === cfxKey; });
+    if (!valid) {
+      cfxRemoveOverlay();
+      els = specs.map(function (spec, index) { return cfxBuildOverlay(cfxCfg, spec, index); });
     }
-    if (!el) el = cfxBuildOverlay(cfxCfg);
-    if (el.parentNode !== root) root.appendChild(el);
+    els.forEach(function (el) {
+      if (el.parentNode !== root) root.appendChild(el);
+    });
+    if (cfxCfg.i) {
+      cfxTrack(root);
+      cfxSchedule(true);
+    } else {
+      cfxUntrack();
+    }
     return;
   }
+  cfxUntrack();
   cfxRemoveOverlay();
   var value = CFX_FILTERS[cfxCfg.m];
   if (!value) return;
@@ -350,6 +532,7 @@ function cfxClear() {
     cfxObserver = null;
   }
   cfxRoot = null;
+  cfxUntrack();
   cfxRemoveOverlay();
   cfxClearFilter(document.documentElement);
 }
@@ -370,7 +553,7 @@ function cfxSet(cfg) {
     cfxClear();
     return;
   }
-  var key = cfg.m + ":" + (cfg.t || []).join(",");
+  var key = cfg.m + ":" + (cfg.t || []).join(",") + ":" + (cfg.i ? 1 : 0);
   if (cfxCfg && key === cfxKey) return;
   cfxCfg = cfg;
   cfxKey = key;
@@ -438,7 +621,10 @@ function onNative(m) {
 }
 
 try {
-  CFG.ifaces.forEach(exposeInterface);
+  if (!guarded) {
+    CFG.ifaces.forEach(exposeInterface);
+    exposeDataSaver();
+  }
 } catch (e) {}
 
 function connect(attempt) {
@@ -476,7 +662,7 @@ if (isTop) {
 }
 
 CFG.scripts.forEach(function (s) {
-  if (s.top && !isTop) return;
+  if (guarded || (s.top && !isTop)) return;
   pageEval(s.c);
 });
 
