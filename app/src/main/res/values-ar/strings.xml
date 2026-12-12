@@ -423,7 +423,7 @@
     <string name="support_clint_summary">ساعد في إبقاء Clint مجانيًا إلى الأبد. فكّر في التبرع لمطوّر Clint.</string>
     <string name="support_clint_view_supporters_title">عرض الداعمين الحاليين</string>
     <string name="support_clint_view_supporters_summary">تعرّف على كل من ساهم في دعم تطوير Clint</string>
-    <string name="support_clint_markdown">## ساعد في إبقاء Clint مجانيًا إلى الأبد 💜\n\nClint مشروع مستقل مفتوح المصدر يبنيه مطوّر واحد يؤمن بأن الجميع يستحقون تجربة تصفح قابلة للتخصيص، بلا إعلانات ولا جدران دفع ولا ميزات مقفلة.\n\nتدعم تبرعاتك استمرار التطوير والصيانة والتحسينات المستقبلية. كل مساهمة، مهما كانت صغيرة، لها قيمة كبيرة وتساعد Clint على المضي قدمًا.\n\nسيبقى Clint مجانيًا دائمًا. شكرًا لك على كونك جزءًا من هذه الرحلة. 💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/Jhaiian)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/jhaiian)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/jhaiian)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/jhaiian/jhaiian/blob/main/docs/Insta%20Pay.jpg)</string>
+    <string name="support_clint_markdown">## ساعد في إبقاء Clint مجانيًا إلى الأبد 💜\n\nClint مشروع مستقل مفتوح المصدر يبنيه مطوّر واحد يؤمن بأن الجميع يستحقون تجربة تصفح قابلة للتخصيص، بلا إعلانات ولا جدران دفع ولا ميزات مقفلة.\n\nتدعم تبرعاتك استمرار التطوير والصيانة والتحسينات المستقبلية. كل مساهمة، مهما كانت صغيرة، لها قيمة كبيرة وتساعد Clint على المضي قدمًا.\n\nسيبقى Clint مجانيًا دائمًا. شكرًا لك على كونك جزءًا من هذه الرحلة. 💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/Jhaiian)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/jhaiian)\n[![Buy Me a Coffee](https://img.shields.io/badge/Support%20me-Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&amp;logo=buymeacoffee&amp;logoColor=black)](https://buymeacoffee.com/jhaiian)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/jhaiian)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/jhaiian/jhaiian/blob/main/docs/Insta%20Pay.jpg)</string>
     <string name="default_browser_title">المتصفح الافتراضي</string>
     <string name="default_browser_none">بدون</string>
     <string name="look_and_feel">المظهر والأسلوب</string>
@@ -480,6 +480,8 @@
     <string name="tab_bar_position_top_desc">دائمًا أعلى الشاشة</string>
     <string name="tab_bar_position_bottom_desc">دائمًا أسفل الشاشة</string>
     <string name="pref_menu_style_title">نمط القائمة</string>
+    <string name="pref_menu_remember_scroll_title">تذكّر موضع تمرير القائمة</string>
+    <string name="pref_menu_remember_scroll_summary">تُفتح القائمة عند آخر موضع وصلتَ إليه بدلًا من بدايتها</string>
     <string name="menu_style_popup">قائمة منبثقة</string>
     <string name="menu_style_popup_desc">قائمة مضغوطة تظهر عائمة بالقرب من شريط الأدوات</string>
     <string name="menu_style_bottom_sheet">ورقة سفلية</string>
@@ -1021,6 +1023,7 @@
     <string name="download_error_stream_encryption_unsupported">يستخدم هذا البث تشفير %1$s الذي لا يستطيع Clint فك تشفيره.</string>
     <string name="download_error_stream_key_unavailable">تعذّر الحصول على المفتاح اللازم لفك تشفير هذا البث. ربما انتهت صلاحيته — جرّب إعادة اكتشاف الوسائط.</string>
     <string name="download_error_link_expired">انتهت صلاحية رابط التنزيل أثناء الإيقاف المؤقت. أعد تشغيل التنزيل للحصول على رابط جديد.</string>
+    <string name="download_error_connection_stalled">توقف الاتصال: لم يعد الخادم يرسل أي بيانات</string>
     <string name="download_error_mux_failed">تعذّر دمج الفيديو والصوت المنزَّلين في ملف واحد.</string>
     <string name="download_error_mux_failed_detail">تعذّر دمج الفيديو والصوت المنزَّلين في ملف واحد: %1$s</string>
     <string name="download_error_saf_no_access">يتعذّر الوصول إلى مجلد التنزيل المحدد</string>
@@ -1225,6 +1228,8 @@
     <string name="app_icon_rose">وردي</string>
     <string name="app_icon_midnight">منتصف الليل</string>
     <string name="app_icon_noir">حالك</string>
+    <string name="app_icon_christmas">عيد الميلاد</string>
+    <string name="app_icon_doomsday">يوم القيامة</string>
     <string name="pref_surface_intensity_disabled_summary">متاحة فقط عند استخدام لون تمييز مع السمة الداكنة أو الفاتحة</string>
     <string name="surface_intensity_no_tint">بلا تلوين</string>
     <string name="surface_intensity_no_tint_desc">خلفية سادة مع أزرار وأيقونات بلون التمييز فقط</string>
@@ -2250,11 +2255,10 @@
     <string name="media_capture_cue_count">%1$d سطرًا</string>
     <string name="media_capture_estimated_size">تقريبًا %1$s</string>
     <string name="media_capture_more_options">خيارات إضافية</string>
-    <string name="media_capture_menu_stream">بث</string>
     <string name="media_capture_menu_copy_link">نسخ رابط التنزيل</string>
     <string name="media_capture_menu_share_link">مشاركة رابط التنزيل</string>
     <string name="media_capture_convert_ts_to_mp4">تحويل TS إلى MP4 أو AAC</string>
-    <string name="media_capture_menu_preview">معاينة</string>
+    <string name="media_capture_menu_play">تشغيل</string>
     <string name="media_capture_subtitle_preview_title">معاينة الترجمة</string>
     <string name="media_capture_subtitle_preview_error">تعذّر تحميل الترجمة.\nيرجى التحقق من اتصالك والمحاولة مرة أخرى.</string>
     <string name="media_capture_video_preview_title">معاينة الفيديو</string>

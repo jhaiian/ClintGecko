@@ -54,7 +54,7 @@ Clint Gecko được xây dựng bằng Material 3 và Jetpack Compose, với gi
 
 <b>TRÌNH CHẶN TRANG WEB</b>
 • Chặn nội dung khiêu dâm, cờ bạc và các danh mục không mong muốn khác
-• Danh sách bộ lọc theo danh mục (lạm dụng, quảng cáo, tiền mã hóa, ma túy, gian lận, cờ bạc và nhiều hơn nữa)
+• Danh sách bộ lọc theo danh mục từ HaGeZi (cờ bạc, phần mềm độc hại, vi phạm bản quyền, nội dung khiêu dâm, lừa đảo và mạng xã hội)
 • Thêm các trang web tùy chỉnh của riêng bạn để chặn
 
 <b>HỒ SƠ</b>

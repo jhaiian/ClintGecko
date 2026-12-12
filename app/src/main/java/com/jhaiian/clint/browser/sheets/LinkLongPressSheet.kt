@@ -71,7 +71,7 @@ internal fun LinkLongPressSheet(request: LinkLongPressRequest, activity: MainAct
     val colors = LocalClintColors.current
     val context = LocalContext.current
     val sheetState = rememberClintSheetState()
-    val flingBoundaryConnection = rememberSheetFlingConnection(sheetState)
+    val flingBoundaryConnection = rememberSheetFlingConnection(sheetState, consumeFling = false)
     var favicon by remember(request.url) { mutableStateOf<Bitmap?>(null) }
 
     LaunchedEffect(request.url) {

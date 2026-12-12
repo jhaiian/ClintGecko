@@ -83,6 +83,9 @@ internal fun HomeSiteEditDialog(
 ) {
     val colors = LocalClintColors.current
     val site = request.site
+    val previewSite = remember(request) {
+        site ?: normalizeCustomHomepageUrl(request.url)?.let { HomeSiteTile(newHomeTileId(), it, request.title) }
+    }
     var name by remember(request) { mutableStateOf(site?.title ?: request.title) }
     var address by remember(request) { mutableStateOf(site?.url ?: request.url) }
     var pickedIcon by remember(request) { mutableStateOf<Bitmap?>(null) }
@@ -143,8 +146,8 @@ internal fun HomeSiteEditDialog(
                         filterQuality = FilterQuality.High,
                         modifier = Modifier.size(64.dp)
                     )
-                    site != null && normalized == site.url -> HomeTileVisual(
-                        tile = site.copy(title = name, customIcon = site.customIcon && !resetIcon),
+                    previewSite != null && normalized == previewSite.url -> HomeTileVisual(
+                        tile = previewSite.copy(title = name, customIcon = previewSite.customIcon && !resetIcon),
                         size = 64.dp,
                         corner = 18.dp,
                         background = colors.surfaceVariant,

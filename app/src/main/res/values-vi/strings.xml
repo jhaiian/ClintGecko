@@ -388,7 +388,7 @@
     <string name="support_clint_summary">Hãy giúp Clint luôn miễn phí. Hãy cân nhắc quyên góp cho nhà phát triển Clint.</string>
     <string name="support_clint_view_supporters_title">Xem những người ủng hộ hiện tại</string>
     <string name="support_clint_view_supporters_summary">Xem tất cả những ai đã giúp hỗ trợ quá trình phát triển Clint</string>
-    <string name="support_clint_markdown">## Hãy giúp Clint luôn miễn phí 💜\n\nClint là một dự án mã nguồn mở độc lập do một nhà phát triển xây dựng, người tin rằng ai cũng xứng đáng có trải nghiệm duyệt web tùy biến được mà không có quảng cáo, tường phí hay tính năng bị khóa.\n\nCác khoản quyên góp của bạn giúp duy trì việc phát triển, bảo trì và cải tiến trong tương lai. Mỗi đóng góp, dù nhỏ đến đâu, đều có ý nghĩa rất lớn và giúp Clint tiếp tục tiến về phía trước.\n\nClint sẽ luôn miễn phí. Cảm ơn bạn đã đồng hành cùng hành trình này. 💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/Jhaiian)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/jhaiian)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/jhaiian)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/jhaiian/jhaiian/blob/main/docs/Insta%20Pay.jpg)</string>
+    <string name="support_clint_markdown">## Hãy giúp Clint luôn miễn phí 💜\n\nClint là một dự án mã nguồn mở độc lập do một nhà phát triển xây dựng, người tin rằng ai cũng xứng đáng có trải nghiệm duyệt web tùy biến được mà không có quảng cáo, tường phí hay tính năng bị khóa.\n\nCác khoản quyên góp của bạn giúp duy trì việc phát triển, bảo trì và cải tiến trong tương lai. Mỗi đóng góp, dù nhỏ đến đâu, đều có ý nghĩa rất lớn và giúp Clint tiếp tục tiến về phía trước.\n\nClint sẽ luôn miễn phí. Cảm ơn bạn đã đồng hành cùng hành trình này. 💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/Jhaiian)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/jhaiian)\n[![Buy Me a Coffee](https://img.shields.io/badge/Support%20me-Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&amp;logo=buymeacoffee&amp;logoColor=black)](https://buymeacoffee.com/jhaiian)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/jhaiian)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/jhaiian/jhaiian/blob/main/docs/Insta%20Pay.jpg)</string>
     <string name="default_browser_title">Trình duyệt mặc định</string>
     <string name="default_browser_none">Không có</string>
     <string name="look_and_feel">Giao diện &amp; Cảm nhận</string>
@@ -445,6 +445,8 @@
     <string name="tab_bar_position_top_desc">Luôn ở đầu màn hình</string>
     <string name="tab_bar_position_bottom_desc">Luôn ở cuối màn hình</string>
     <string name="pref_menu_style_title">Kiểu menu</string>
+    <string name="pref_menu_remember_scroll_title">Nhớ vị trí cuộn của menu</string>
+    <string name="pref_menu_remember_scroll_summary">Menu mở lại ở chỗ bạn đã dừng, thay vì ở đầu</string>
     <string name="menu_style_popup">Menu bật lên</string>
     <string name="menu_style_popup_desc">Menu gọn nổi gần thanh công cụ</string>
     <string name="menu_style_bottom_sheet">Bảng dưới cùng</string>
@@ -986,6 +988,7 @@
     <string name="download_error_stream_encryption_unsupported">Luồng này dùng mã hóa %1$s mà Clint không thể giải mã.</string>
     <string name="download_error_stream_key_unavailable">Không lấy được khóa cần để giải mã luồng này. Có thể nó đã hết hạn — hãy thử phát hiện lại phương tiện.</string>
     <string name="download_error_link_expired">Liên kết tải xuống đã hết hạn trong lúc tạm dừng. Hãy khởi động lại lượt tải xuống để lấy liên kết mới.</string>
+    <string name="download_error_connection_stalled">Kết nối bị treo: máy chủ đã ngừng gửi dữ liệu</string>
     <string name="download_error_mux_failed">Không thể ghép video và âm thanh đã tải thành một tệp.</string>
     <string name="download_error_mux_failed_detail">Không thể ghép video và âm thanh đã tải thành một tệp: %1$s</string>
     <string name="download_error_saf_no_access">Không thể truy cập thư mục tải xuống đã chọn</string>
@@ -1190,6 +1193,8 @@
     <string name="app_icon_rose">Hồng</string>
     <string name="app_icon_midnight">Nửa đêm</string>
     <string name="app_icon_noir">Đen tuyền</string>
+    <string name="app_icon_christmas">Giáng sinh</string>
+    <string name="app_icon_doomsday">Ngày tận thế</string>
     <string name="pref_surface_intensity_disabled_summary">Chỉ khả dụng khi có màu nhấn ở chủ đề Tối hoặc Sáng</string>
     <string name="surface_intensity_no_tint">Không pha màu</string>
     <string name="surface_intensity_no_tint_desc">Nền trơn, chỉ có nút và biểu tượng mang màu nhấn</string>
@@ -2120,11 +2125,10 @@
     <string name="media_capture_cue_count">%1$d dòng</string>
     <string name="media_capture_estimated_size">Ước tính %1$s</string>
     <string name="media_capture_more_options">Tùy chọn khác</string>
-    <string name="media_capture_menu_stream">Luồng</string>
     <string name="media_capture_menu_copy_link">Sao chép liên kết tải xuống</string>
     <string name="media_capture_menu_share_link">Chia sẻ liên kết tải xuống</string>
     <string name="media_capture_convert_ts_to_mp4">Chuyển TS sang MP4 hoặc AAC</string>
-    <string name="media_capture_menu_preview">Xem trước</string>
+    <string name="media_capture_menu_play">Phát</string>
     <string name="media_capture_subtitle_preview_title">Xem trước phụ đề</string>
     <string name="media_capture_subtitle_preview_error">Không thể tải phụ đề.\nVui lòng kiểm tra kết nối và thử lại.</string>
     <string name="media_capture_video_preview_title">Xem trước video</string>

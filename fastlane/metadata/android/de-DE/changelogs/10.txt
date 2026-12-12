@@ -1,0 +1,6 @@
+• Custom Tabs unterstützen jetzt Downloads, Datei-Uploads, Vollbild und Desktop-Version
+• Menü und Bottom Sheets per Wischgeste schließen
+• Einstellungen und Menü merken sich die Scrollposition
+• Erkannte Medien mit einem Tipp abspielen
+• Hängende Downloads erholen sich von selbst
+• Stabilere Tabs nach Abstürzen und bei wenig Speicher

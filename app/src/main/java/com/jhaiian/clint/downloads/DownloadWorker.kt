@@ -33,6 +33,8 @@ import java.io.SequenceInputStream
 import java.net.Socket
 import java.nio.ByteBuffer
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import java.io.ByteArrayInputStream
 import java.io.InputStream
 
@@ -48,8 +50,12 @@ internal object DownloadWorker {
     private const val SAF_COPY_BUFFER_BYTES = 256 * 1024
     private const val MAX_PARALLEL_RESTARTS = 2
     private const val NON_RESUMABLE_READ_TIMEOUT_SEC = 3600L
+    private const val NON_RESUMABLE_STALL_MS = 120_000L
+    private const val IDLE_SPEED_RESET_MS = 3000L
 
     private class SafAccessException(message: String) : IOException(message)
+
+    private class ConnectionStalledException(message: String) : IOException(message)
 
     private class SocketHolder {
         @Volatile
@@ -234,6 +240,7 @@ internal object DownloadWorker {
             DownloadNotificationHelper.showProgressNotification(context, item)
 
             val socketHolder = SocketHolder()
+            val probesRange = !isResumingFile && source is DownloadSource.Http
             val request = Request.Builder()
                 .tag(ClintDownloadManager.CallTag::class.java, ClintDownloadManager.CallTag(item.id))
                 .tag(SocketHolder::class.java, socketHolder)
@@ -252,6 +259,7 @@ internal object DownloadWorker {
                         }
                     } else {
                         url(item.url)
+                        if (probesRange) header("Range", "bytes=0-")
                     }
                 }
                 .build()
@@ -261,9 +269,17 @@ internal object DownloadWorker {
 
             DownloadLog.i(item.id, "HTTP") { "GET $requestUrl" + (request.header("Range")?.let { " \u00B7 Range $it" } ?: "") }
             val requestStartedAt = System.currentTimeMillis()
-            val call = singleConnectionClient.newCall(request)
-            val response = withContext(DownloadDispatchers.network) {
+            var call = singleConnectionClient.newCall(request)
+            var response = withContext(DownloadDispatchers.network) {
                 runInterruptible { call.execute() }
+            }
+            if (probesRange && response.code == 416) {
+                DownloadLog.w(item.id, "HTTP") { "Server rejected the range probe (HTTP 416); requesting the whole file" }
+                response.close()
+                call = singleConnectionClient.newCall(request.newBuilder().removeHeader("Range").build())
+                response = withContext(DownloadDispatchers.network) {
+                    runInterruptible { call.execute() }
+                }
             }
             DownloadLog.i(item.id, "HTTP") {
                 buildString {
@@ -353,9 +369,13 @@ internal object DownloadWorker {
                 outputTarget = checkNotNull(existingTarget)
             } else {
                 val beforeProbe = item
+                val probedRange = ContentRangeInfo.parse(response.header("Content-Range"))?.takeIf { response.code == 206 && it.start == 0L }
+                if (probedRange != null && response.header("Accept-Ranges") != "bytes") {
+                    DownloadLog.i(item.id, "HTTP") { "Server does not advertise range support but answered the range probe with 206; treating the download as resumable" }
+                }
                 item = item.copy(
-                    resumable = source.alwaysResumable || response.header("Accept-Ranges") == "bytes",
-                    totalBytes = response.header("Content-Length")?.toLongOrNull() ?: -1L,
+                    resumable = source.alwaysResumable || probedRange != null || response.header("Accept-Ranges") == "bytes",
+                    totalBytes = probedRange?.total ?: response.header("Content-Length")?.toLongOrNull() ?: -1L,
                     bytesDownloaded = 0L,
                     etag = response.header("ETag"),
                     lastModified = response.header("Last-Modified"),
@@ -465,7 +485,7 @@ internal object DownloadWorker {
             ClintDownloadManager.publish(item)
             DownloadLog.i(item.id, "TRANSFER") {
                 "Single connection transfer from byte $writeStartPos" + when {
-                    !item.resumable -> " \u00B7 server does not support ranges, so a stalled connection gets ${NON_RESUMABLE_READ_TIMEOUT_SEC / 60} min to recover"
+                    !item.resumable -> " \u00B7 server does not support ranges, so a stalled connection gets ${NON_RESUMABLE_STALL_MS / 60_000} min to recover"
                     item.parallelRateLimited -> " \u00B7 parallel mode disabled after rate limiting"
                     item.totalBytes <= 0L -> " \u00B7 size unknown"
                     else -> ""
@@ -572,13 +592,32 @@ internal object DownloadWorker {
         var reachedEof = false
         var lastPublishAt = 0L
         var lastCheckpointTime = System.currentTimeMillis()
+        val lastDataAt = AtomicLong(System.currentTimeMillis())
+        val stalled = AtomicBoolean(false)
 
         fun snapshot(): DownloadItem = item.copy(bytesDownloaded = downloaded, speedBytesPerSec = sampler.speed)
 
         coroutineScope {
             val pauseWatcher = launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
                 try {
-                    while (!DownloadLifecycle.isStopping(id)) delay(MONITOR_TICK_MS)
+                    var idlePublished = false
+                    while (!DownloadLifecycle.isStopping(id)) {
+                        delay(MONITOR_TICK_MS)
+                        val idleMs = System.currentTimeMillis() - lastDataAt.get()
+                        if (!item.resumable && idleMs >= NON_RESUMABLE_STALL_MS) {
+                            DownloadLog.w(id, "STALL") { "No data received for ${NON_RESUMABLE_STALL_MS / 1000}s; reconnecting" }
+                            stalled.set(true)
+                            break
+                        }
+                        if (idleMs < IDLE_SPEED_RESET_MS) {
+                            idlePublished = false
+                        } else if (!idlePublished) {
+                            idlePublished = true
+                            val idle = item.copy(bytesDownloaded = downloaded, speedBytesPerSec = 0L)
+                            DownloadNotificationHelper.showProgressNotificationThrottled(context, idle)
+                            ClintDownloadManager.publish(idle)
+                        }
+                    }
                 } finally {
                     call.cancel()
                     ignoreErrors { inputStream.close() }
@@ -609,6 +648,7 @@ internal object DownloadWorker {
                                     val chunk = ByteBuffer.wrap(reader.buffer, 0, read)
                                     while (chunk.hasRemaining()) position += channel.write(chunk, position)
                                     downloaded += read
+                                    lastDataAt.set(System.currentTimeMillis())
                                     onProgress(downloaded)
                                     meter.record(read)
                                     val now = System.currentTimeMillis()
@@ -631,6 +671,9 @@ internal object DownloadWorker {
                         }
                     }
                 }
+            } catch (e: IOException) {
+                if (stalled.get()) throw ConnectionStalledException(context.getString(R.string.download_error_connection_stalled))
+                throw e
             } finally {
                 pauseWatcher.cancel()
             }

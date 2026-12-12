@@ -9,6 +9,7 @@ import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
 import android.os.Build
+import androidx.annotation.RequiresApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,6 +24,8 @@ class DownloadTransferJobService : JobService() {
 
     companion object {
         private const val JOB_ID = 74_210
+        private const val PROGRESS_REPORT_MS = 5_000L
+        private const val ESTIMATE_STEP_BYTES = 1024L * 1024L
 
         @Volatile
         private var running = false
@@ -33,9 +36,7 @@ class DownloadTransferJobService : JobService() {
             val scheduler = context.getSystemService(JobScheduler::class.java) ?: return false
             if (scheduler.getPendingJob(JOB_ID) != null) return true
             if (!isAppVisible()) return false
-            val remainingBytes = ClintDownloadManager.downloadsFlow.value
-                .filter { it.status in DownloadStatus.NOT_FINISHED && it.totalBytes > 0L }
-                .sumOf { (it.totalBytes - it.bytesDownloaded).coerceAtLeast(0L) }
+            val remainingBytes = remainingBytes()
             val builder = JobInfo.Builder(JOB_ID, ComponentName(context, DownloadTransferJobService::class.java))
                 .setUserInitiated(true)
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
@@ -47,6 +48,14 @@ class DownloadTransferJobService : JobService() {
             }
             return scheduled
         }
+
+        private fun remainingBytes(): Long = ClintDownloadManager.downloadsFlow.value
+            .filter { it.status in DownloadStatus.NOT_FINISHED && it.totalBytes > 0L }
+            .sumOf { (it.totalBytes - it.bytesDownloaded).coerceAtLeast(0L) }
+
+        private fun downloadedBytes(): Long = ClintDownloadManager.downloadsFlow.value
+            .filter { it.status in DownloadStatus.NOT_FINISHED }
+            .sumOf { it.bytesDownloaded }
 
         private fun isAppVisible(): Boolean = runCatching {
             val info = ActivityManager.RunningAppProcessInfo()
@@ -84,7 +93,28 @@ class DownloadTransferJobService : JobService() {
                     }
                 }
         }
+        scope.launch { reportTransfer(params) }
         return true
+    }
+
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    private suspend fun reportTransfer(params: JobParameters) {
+        ClintDownloadManager.init(applicationContext).join()
+        var transferred = 0L
+        var previous = downloadedBytes()
+        var reportedEstimate = 0L
+        while (running) {
+            delay(PROGRESS_REPORT_MS)
+            val downloaded = downloadedBytes()
+            if (downloaded > previous) transferred += downloaded - previous
+            previous = downloaded
+            val estimate = transferred + remainingBytes()
+            if (estimate > reportedEstimate + ESTIMATE_STEP_BYTES) {
+                reportedEstimate = estimate
+                updateEstimatedNetworkBytes(params, estimate, 0L)
+            }
+            updateTransferredNetworkBytes(params, transferred, 0L)
+        }
     }
 
     override fun onStopJob(params: JobParameters): Boolean {

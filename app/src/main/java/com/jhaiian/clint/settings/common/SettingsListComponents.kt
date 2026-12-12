@@ -59,6 +59,7 @@ fun SettingsScreenScaffold(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = LocalClintColors.current
+    val scrollState = rememberSettingsScrollState()
     Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
         val maxContentWidth = rememberMaxContentWidth(LocalContext.current)
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -67,7 +68,7 @@ fun SettingsScreenScaffold(
                     Column(
                         Modifier
                             .then(if (maxContentWidth != null) Modifier.widthIn(max = maxContentWidth) else Modifier.fillMaxWidth())
-                            .verticalScroll(rememberScrollState())
+                            .verticalScroll(scrollState)
                             .navigationBarsPadding()
                             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
                         content = content
@@ -84,7 +85,7 @@ fun SettingsScreenScaffold(
                             Modifier
                                 .fillMaxWidth()
                                 .weight(1f)
-                                .verticalScroll(rememberScrollState())
+                                .verticalScroll(scrollState)
                                 .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
                             content = content
                         )

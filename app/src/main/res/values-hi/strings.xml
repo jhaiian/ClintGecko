@@ -395,7 +395,7 @@
     <string name="support_clint_summary">Clint को हमेशा मुफ़्त रखने में मदद करें. Clint के डेवलपर को दान देने पर विचार करें.</string>
     <string name="support_clint_view_supporters_title">मौजूदा समर्थकों को देखें</string>
     <string name="support_clint_view_supporters_summary">उन सभी लोगों को देखें जिन्होंने Clint को बनाने में मदद की है</string>
-    <string name="support_clint_markdown">## Clint को हमेशा मुफ़्त रखने में मदद करें 💜\n\nClint एक स्वतंत्र, ओपन-सोर्स प्रोजेक्ट है, जिसे एक अकेले डेवलपर ने बनाया है. उनका मानना है कि हर किसी को बिना विज्ञापनों, पेवॉल या लॉक की गई सुविधाओं के, अपनी पसंद के मुताबिक ब्राउज़िंग का अनुभव मिलना चाहिए.\n\nआपका दान ऐप को लगातार बेहतर बनाने, उसका रखरखाव करने और आगे के सुधारों में मदद करता है. हर योगदान, चाहे कितना भी छोटा हो, बहुत मायने रखता है और Clint को आगे बढ़ाने में मदद करता है.\n\nClint हमेशा मुफ़्त रहेगा. इस सफ़र का हिस्सा बनने के लिए धन्यवाद. 💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/Jhaiian)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/jhaiian)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/jhaiian)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/jhaiian/jhaiian/blob/main/docs/Insta%20Pay.jpg)</string>
+    <string name="support_clint_markdown">## Clint को हमेशा मुफ़्त रखने में मदद करें 💜\n\nClint एक स्वतंत्र, ओपन-सोर्स प्रोजेक्ट है, जिसे एक अकेले डेवलपर ने बनाया है. उनका मानना है कि हर किसी को बिना विज्ञापनों, पेवॉल या लॉक की गई सुविधाओं के, अपनी पसंद के मुताबिक ब्राउज़िंग का अनुभव मिलना चाहिए.\n\nआपका दान ऐप को लगातार बेहतर बनाने, उसका रखरखाव करने और आगे के सुधारों में मदद करता है. हर योगदान, चाहे कितना भी छोटा हो, बहुत मायने रखता है और Clint को आगे बढ़ाने में मदद करता है.\n\nClint हमेशा मुफ़्त रहेगा. इस सफ़र का हिस्सा बनने के लिए धन्यवाद. 💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/Jhaiian)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/jhaiian)\n[![Buy Me a Coffee](https://img.shields.io/badge/Support%20me-Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&amp;logo=buymeacoffee&amp;logoColor=black)](https://buymeacoffee.com/jhaiian)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/jhaiian)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/jhaiian/jhaiian/blob/main/docs/Insta%20Pay.jpg)</string>
     <string name="default_browser_title">डिफ़ॉल्ट ब्राउज़र</string>
     <string name="default_browser_none">कोई नहीं</string>
     <string name="look_and_feel">रंग-रूप और अनुभव</string>
@@ -452,6 +452,8 @@
     <string name="tab_bar_position_top_desc">हमेशा स्क्रीन के सबसे ऊपर</string>
     <string name="tab_bar_position_bottom_desc">हमेशा स्क्रीन के सबसे नीचे</string>
     <string name="pref_menu_style_title">मेन्यू की स्टाइल</string>
+    <string name="pref_menu_remember_scroll_title">मेन्यू की स्क्रॉल स्थिति याद रखें</string>
+    <string name="pref_menu_remember_scroll_summary">मेन्यू ऊपर से नहीं, बल्कि वहीं से खुलता है जहाँ आपने छोड़ा था</string>
     <string name="menu_style_popup">पॉप-अप मेन्यू</string>
     <string name="menu_style_popup_desc">टूलबार के पास दिखने वाला छोटा मेन्यू</string>
     <string name="menu_style_bottom_sheet">बॉटम शीट</string>
@@ -1001,6 +1003,7 @@
     <string name="download_error_stream_encryption_unsupported">यह स्ट्रीम %1$s एन्क्रिप्शन इस्तेमाल करती है, जिसे Clint डिक्रिप्ट नहीं कर सकता.</string>
     <string name="download_error_stream_key_unavailable">इस स्ट्रीम को डिक्रिप्ट करने के लिए ज़रूरी की नहीं मिल सकी. हो सकता है इसकी समय-सीमा खत्म हो गई हो — मीडिया को फिर से पहचानने की कोशिश करें.</string>
     <string name="download_error_link_expired">डाउनलोड रुके रहने के दौरान लिंक की समय-सीमा खत्म हो गई. नया लिंक पाने के लिए डाउनलोड फिर से शुरू करें.</string>
+    <string name="download_error_connection_stalled">कनेक्शन अटक गया: सर्वर ने डेटा भेजना बंद कर दिया</string>
     <string name="download_error_mux_failed">डाउनलोड किए गए वीडियो और ऑडियो को एक फ़ाइल में नहीं जोड़ा जा सका.</string>
     <string name="download_error_mux_failed_detail">डाउनलोड किए गए वीडियो और ऑडियो को एक फ़ाइल में नहीं जोड़ा जा सका: %1$s</string>
     <string name="download_error_saf_no_access">चुने गए डाउनलोड फ़ोल्डर को ऐक्सेस नहीं किया जा सकता</string>
@@ -1208,6 +1211,8 @@
     <string name="app_icon_rose">गुलाबी</string>
     <string name="app_icon_midnight">आधी रात</string>
     <string name="app_icon_noir">गहरा काला</string>
+    <string name="app_icon_christmas">क्रिसमस</string>
+    <string name="app_icon_doomsday">प्रलय</string>
     <string name="pref_surface_intensity_disabled_summary">यह सिर्फ़ गहरी या हल्की थीम पर एक्सेंट रंग के साथ उपलब्ध है</string>
     <string name="surface_intensity_no_tint">कोई रंगत नहीं</string>
     <string name="surface_intensity_no_tint_desc">सादा बैकग्राउंड, सिर्फ़ बटन और आइकॉन एक्सेंट रंग में</string>
@@ -2209,11 +2214,10 @@
     <string name="media_capture_cue_count">%1$d लाइनें</string>
     <string name="media_capture_estimated_size">लगभग %1$s</string>
     <string name="media_capture_more_options">और विकल्प</string>
-    <string name="media_capture_menu_stream">स्ट्रीम करें</string>
     <string name="media_capture_menu_copy_link">डाउनलोड लिंक कॉपी करें</string>
     <string name="media_capture_menu_share_link">डाउनलोड लिंक शेयर करें</string>
     <string name="media_capture_convert_ts_to_mp4">TS को MP4 या AAC में बदलें</string>
-    <string name="media_capture_menu_preview">झलक देखें</string>
+    <string name="media_capture_menu_play">चलाएं</string>
     <string name="media_capture_subtitle_preview_title">सबटाइटल की झलक</string>
     <string name="media_capture_subtitle_preview_error">सबटाइटल लोड नहीं हो सका.\nअपना कनेक्शन जांचें और फिर से कोशिश करें.</string>
     <string name="media_capture_video_preview_title">वीडियो की झलक</string>

@@ -1,0 +1,6 @@
+• Custom Tabs now support downloads, file uploads, fullscreen and Desktop site
+• Flick to close the menu and bottom sheets
+• Settings and the menu can remember where you scrolled
+• Play detected media with one tap
+• Stalled downloads recover on their own
+• Steadier tabs after crashes and low memory

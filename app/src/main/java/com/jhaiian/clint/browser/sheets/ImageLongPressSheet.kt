@@ -98,7 +98,7 @@ data class ImageLongPressRequest(
 internal fun ImageLongPressSheet(request: ImageLongPressRequest, activity: MainActivity, onDismiss: () -> Unit) {
     val colors = LocalClintColors.current
     val sheetState = rememberClintSheetState()
-    val flingBoundaryConnection = rememberSheetFlingConnection(sheetState)
+    val flingBoundaryConnection = rememberSheetFlingConnection(sheetState, consumeFling = false)
 
     fun dismissAnd(action: () -> Unit) {
         onDismiss()

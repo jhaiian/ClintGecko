@@ -22,7 +22,9 @@ enum class AppIcon(
     SUNSET("Sunset", R.string.app_icon_sunset, R.color.ic_launcher_bg_sunset, R.drawable.ic_launcher_foreground_white),
     ROSE("Rose", R.string.app_icon_rose, R.color.ic_launcher_bg_rose, R.drawable.ic_launcher_foreground_white),
     MIDNIGHT("Midnight", R.string.app_icon_midnight, R.color.ic_launcher_bg_midnight, R.drawable.ic_launcher_foreground_cyan),
-    NOIR("Noir", R.string.app_icon_noir, R.color.ic_launcher_bg_noir, R.drawable.ic_launcher_foreground_white);
+    NOIR("Noir", R.string.app_icon_noir, R.color.ic_launcher_bg_noir, R.drawable.ic_launcher_foreground_white),
+    CHRISTMAS("Christmas", R.string.app_icon_christmas, R.color.ic_launcher_bg_christmas, R.drawable.ic_launcher_foreground_white),
+    DOOMSDAY("Doomsday", R.string.app_icon_doomsday, R.color.ic_launcher_bg_doomsday, R.drawable.ic_launcher_foreground_doom);
 
     fun component(context: Context): ComponentName =
         ComponentName(context, "com.jhaiian.clint.appicon.Launcher$aliasSuffix")

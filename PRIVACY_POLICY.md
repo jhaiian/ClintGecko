@@ -1,6 +1,6 @@
 # Privacy Policy for Clint Gecko
 
-*Last updated: December 11, 2026*
+*Last updated: December 12, 2026*
 
 ## Overview
 
@@ -371,6 +371,7 @@ Other apps can ask Clint Gecko to open a link inside the app you're using, throu
 - **The page loads like a normal tab.** It uses your Default profile's cookies and site data. It isn't Incognito.
 - **Nothing is sent back to the other app.** Clint Gecko doesn't preload links an app says you might open, and it doesn't send the app any information about the pages you visit.
 - **The other app knows the link it opened**, since it's the one that sent it to Clint Gecko.
+- **Downloads, file uploads, and Desktop site work like in a normal tab.** Downloads go through Clint Gecko's download manager and are saved where you choose. Files you pick to upload go only to the website that asked for them. Your Desktop site choice is saved on your device for that site.
 
 ---
 

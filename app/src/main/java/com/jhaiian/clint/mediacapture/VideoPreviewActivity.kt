@@ -72,7 +72,6 @@ import kotlinx.coroutines.delay
 import androidx.annotation.OptIn
 import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.util.UnstableApi
-import com.jhaiian.clint.lucky.LuckyHandoff
 import java.util.Locale
 
 private const val EXTRA_TAB_ID = "tab_id"
@@ -157,7 +156,6 @@ class VideoPreviewActivity : ClintActivity() {
     private var resumeOnStart = false
     private var previewTitle = ""
     private var currentMedia: DetectedMedia? = null
-    private var currentAudio: DetectedMedia? = null
     private var alternates: List<DetectedMedia> = emptyList()
     private var pendingVideo: DetectedMedia? = null
     private var pendingAudio: DetectedMedia? = null
@@ -210,13 +208,6 @@ class VideoPreviewActivity : ClintActivity() {
                 if (id == VIDEO_TRACK_OFF) params.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
                 else trackOverride(id)?.let { params.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setOverrideForType(it) }
             }
-        }
-        override val canPlayWithLucky: Boolean = true
-        override fun playWithLucky() {
-            val media = currentMedia ?: return
-            val position = player?.currentPosition ?: 0L
-            setPreviewPaused(true)
-            LuckyHandoff.playMedia(this@VideoPreviewActivity, media, currentAudio, previewTitle, position)
         }
     }
 
@@ -366,7 +357,6 @@ class VideoPreviewActivity : ClintActivity() {
         val playMedia = if (manifestUrl != null) media.copy(url = manifestUrl) else media
         val playAudio = if (manifestUrl != null) null else audio
         currentMedia = media
-        currentAudio = audio
         if (manifestUrl != null) {
             pendingVideo = if (autoQuality) null else media
             pendingAudio = audio

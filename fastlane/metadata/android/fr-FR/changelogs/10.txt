@@ -1,0 +1,6 @@
+• Les Custom Tabs gèrent maintenant les téléchargements, l'envoi de fichiers, le plein écran et le site pour ordinateur
+• Un petit geste pour fermer le menu et les feuilles du bas
+• Les réglages et le menu retiennent où vous en étiez
+• Lisez les médias détectés d'un seul toucher
+• Les téléchargements bloqués repartent tout seuls
+• Onglets plus stables après un plantage ou avec peu de mémoire

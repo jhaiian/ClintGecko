@@ -395,7 +395,7 @@
     <string name="support_clint_summary">Tulungang manatiling libre ang Clint habambuhay. Pag-isipang mag-donate sa developer ng Clint.</string>
     <string name="support_clint_view_supporters_title">Tingnan ang mga Kasalukuyang Supporter</string>
     <string name="support_clint_view_supporters_summary">Tingnan ang lahat ng sumusuporta sa development ng Clint</string>
-    <string name="support_clint_markdown">## Tulungan Mong Manatiling Libre ang Clint Magpakailanman 💜\n\nAng Clint ay isang independent at open-source na proyekto na ginawa ng nag-iisang developer na naniniwalang karapat-dapat ang lahat sa customizable na karanasan sa pagba-browse nang walang ads, paywall, o naka-lock na features.\n\nAng mga donasyon mo ay nakakatulong sa patuloy na development, maintenance, at mga pagpapabuti sa hinaharap. Malaking bagay ang bawat ambag, gaano man kaliit, at nakakatulong itong panatilihing sumusulong ang Clint.\n\nPalaging libre ang Clint. Salamat sa pagiging bahagi ng paglalakbay na ito. 💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/Jhaiian)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/jhaiian)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/jhaiian)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/jhaiian/jhaiian/blob/main/docs/Insta%20Pay.jpg)</string>
+    <string name="support_clint_markdown">## Tulungan Mong Manatiling Libre ang Clint Magpakailanman 💜\n\nAng Clint ay isang independent at open-source na proyekto na ginawa ng nag-iisang developer na naniniwalang karapat-dapat ang lahat sa customizable na karanasan sa pagba-browse nang walang ads, paywall, o naka-lock na features.\n\nAng mga donasyon mo ay nakakatulong sa patuloy na development, maintenance, at mga pagpapabuti sa hinaharap. Malaking bagay ang bawat ambag, gaano man kaliit, at nakakatulong itong panatilihing sumusulong ang Clint.\n\nPalaging libre ang Clint. Salamat sa pagiging bahagi ng paglalakbay na ito. 💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/Jhaiian)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/jhaiian)\n[![Buy Me a Coffee](https://img.shields.io/badge/Support%20me-Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&amp;logo=buymeacoffee&amp;logoColor=black)](https://buymeacoffee.com/jhaiian)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/jhaiian)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/jhaiian/jhaiian/blob/main/docs/Insta%20Pay.jpg)</string>
     <string name="default_browser_title">Default na Browser</string>
     <string name="default_browser_none">Wala</string>
     <string name="look_and_feel">Hitsura</string>
@@ -452,6 +452,8 @@
     <string name="tab_bar_position_top_desc">Laging nasa itaas ng screen</string>
     <string name="tab_bar_position_bottom_desc">Laging nasa ibaba ng screen</string>
     <string name="pref_menu_style_title">Istilo ng Menu</string>
+    <string name="pref_menu_remember_scroll_title">Tandaan ang scroll ng menu</string>
+    <string name="pref_menu_remember_scroll_summary">Magbubukas ang menu kung saan ka huminto, hindi sa itaas</string>
     <string name="menu_style_popup">Pop-up na Menu</string>
     <string name="menu_style_popup_desc">Compact na menu na lumulutang malapit sa toolbar</string>
     <string name="menu_style_bottom_sheet">Bottom Sheet</string>
@@ -1001,6 +1003,7 @@
     <string name="download_error_stream_encryption_unsupported">Gumagamit ang stream na ito ng %1$s encryption, na hindi kayang i-decrypt ng Clint.</string>
     <string name="download_error_stream_key_unavailable">Hindi makuha ang key na kailangan para i-decrypt ang stream na ito. Baka expired na ito — subukang i-detect ulit ang media.</string>
     <string name="download_error_link_expired">Nag-expire ang download link habang naka-pause. I-restart ang download para makakuha ng bagong link.</string>
+    <string name="download_error_connection_stalled">Huminto ang koneksyon: hindi na nagpapadala ng data ang server</string>
     <string name="download_error_mux_failed">Hindi napagsama ang na-download na video at audio sa isang file.</string>
     <string name="download_error_mux_failed_detail">Hindi napagsama ang na-download na video at audio sa isang file: %1$s</string>
     <string name="download_error_saf_no_access">Hindi ma-access ang piniling download folder</string>
@@ -1208,6 +1211,8 @@
     <string name="app_icon_rose">Rosas</string>
     <string name="app_icon_midnight">Hatinggabi</string>
     <string name="app_icon_noir">Itim</string>
+    <string name="app_icon_christmas">Pasko</string>
+    <string name="app_icon_doomsday">Katapusan ng Mundo</string>
     <string name="pref_surface_intensity_disabled_summary">Available lang kapag may accent color sa Dark o Light theme</string>
     <string name="surface_intensity_no_tint">Walang Tint</string>
     <string name="surface_intensity_no_tint_desc">Payak na background, accent color lang sa mga button at icon</string>
@@ -2218,11 +2223,10 @@
     <string name="media_capture_cue_count">%1$d na linya</string>
     <string name="media_capture_estimated_size">Tinatayang %1$s</string>
     <string name="media_capture_more_options">Higit pang opsyon</string>
-    <string name="media_capture_menu_stream">I-stream</string>
     <string name="media_capture_menu_copy_link">Kopyahin ang Download Link</string>
     <string name="media_capture_menu_share_link">Ibahagi ang Download Link</string>
     <string name="media_capture_convert_ts_to_mp4">I-convert ang TS sa MP4 o AAC</string>
-    <string name="media_capture_menu_preview">I-preview</string>
+    <string name="media_capture_menu_play">I-play</string>
     <string name="media_capture_subtitle_preview_title">Preview ng Subtitle</string>
     <string name="media_capture_subtitle_preview_error">Hindi na-load ang subtitle.\nPaki-check ang iyong koneksyon at subukan ulit.</string>
     <string name="media_capture_video_preview_title">Preview ng Video</string>

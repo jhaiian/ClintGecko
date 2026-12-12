@@ -63,6 +63,7 @@ fun LookAndFeelScreen(
     onTabStripPositionSelected: (String) -> Unit,
     onTabGroupsRowClicked: () -> Unit,
     onTabGroupBarPositionSelected: (String) -> Unit,
+    onMenuRememberScrollRowClicked: () -> Unit,
     onCustomizeMenuRowClicked: () -> Unit,
     onCustomizeToolbarRowClicked: () -> Unit,
     onExitConfirmationConfirmed: (String) -> Unit,
@@ -232,6 +233,12 @@ fun LookAndFeelScreen(
                 LookAndFeelSettings.MENU_STYLE,
                 onClick = { state.openDialog = LookAndFeelDialog.MENU_STYLE },
                 summary = stringResource(menuStyleSummaryRes(state.menuStyle))
+            )
+            RowDivider(colors.divider)
+            SettingsRow(
+                LookAndFeelSettings.MENU_REMEMBER_SCROLL,
+                onClick = onMenuRememberScrollRowClicked,
+                trailing = { ClintSwitch(checked = state.menuRememberScroll) }
             )
             RowDivider(colors.divider)
             SettingsRow(LookAndFeelSettings.MENU_CUSTOMIZATION, onClick = onCustomizeMenuRowClicked)

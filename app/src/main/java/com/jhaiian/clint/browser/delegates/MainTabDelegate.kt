@@ -208,6 +208,8 @@ internal fun MainActivity.openNewTabInBackground(url: String, openerTabId: Strin
     tabManager.addInBackground(tab)
     bindTab(tab)
     webView.loadUrl(url)
+    webView.onPause()
+    trimBackgroundTabs()
     updateTabCount()
     return tab
 }
@@ -225,6 +227,8 @@ internal fun MainActivity.openAdoptedTabInBackground(url: String, popupWindow: C
     bindTab(tab)
     popupWindow.accept()
     webView.bindAdoptedSession(url, popupWindow.title, popupWindow.isLoaded)
+    webView.onPause()
+    trimBackgroundTabs()
     updateTabCount()
 }
 

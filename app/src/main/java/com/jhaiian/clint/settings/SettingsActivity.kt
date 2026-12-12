@@ -53,7 +53,10 @@ import com.jhaiian.clint.BuildConfig
 import com.jhaiian.clint.R
 import com.jhaiian.clint.base.ClintActivity
 import com.jhaiian.clint.settings.backuprestore.BackupRestorePane
+import com.jhaiian.clint.settings.common.LocalSettingsScrollKey
+import com.jhaiian.clint.settings.common.LocalSettingsScrollStates
 import com.jhaiian.clint.settings.common.LocalSettingsSearchTarget
+import com.jhaiian.clint.settings.common.rememberSettingsScrollStates
 import com.jhaiian.clint.settings.common.SettingsSearchTarget
 import com.jhaiian.clint.settings.main.MainSettingsScreen
 import com.jhaiian.clint.settings.search.SettingsSearchResults
@@ -207,6 +210,7 @@ private fun SettingsNavHost(activity: SettingsActivity, initialDestination: Sett
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var searchTarget by remember { mutableStateOf<SettingsSearchTarget?>(null) }
     val isTwoPane = calculateWindowSizeClass(activity).widthSizeClass != WindowWidthSizeClass.Compact
+    val scrollStates = rememberSettingsScrollStates()
 
     val navigate: (SettingsDestination, String?) -> Unit = { destination, targetTitle ->
         searchTarget = targetTitle?.let { SettingsSearchTarget(it) }
@@ -238,51 +242,55 @@ private fun SettingsNavHost(activity: SettingsActivity, initialDestination: Sett
         )
     }
 
-    if (isTwoPane) {
-        Row(Modifier.fillMaxSize()) {
-            Box(Modifier.width(360.dp).fillMaxHeight()) {
-                listPane(navigate)
-            }
-            Box(Modifier.width(1.dp).fillMaxHeight().background(LocalClintColors.current.divider))
-            Box(Modifier.weight(1f).fillMaxHeight()) {
-                SettingsDetailPane(
-                    activity = activity,
-                    destination = selectedDestination,
-                    searchTarget = searchTarget,
-                    onNavigate = { navigate(it, null) },
-                    onBack = { selectedDestination = selectedDestination?.parent }
-                )
-            }
-        }
-    } else {
-        val handleBack: () -> Unit = {
-            if (hasShownList) selectedDestination = selectedDestination?.parent else activity.finish()
-        }
-        if (selectedDestination != null) {
-            BackHandler(onBack = handleBack)
-        }
-        AnimatedContent(
-            targetState = selectedDestination,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
-            label = "settings_pane"
-        ) { destination ->
-            if (destination == null) {
-                listPane { newDestination, targetTitle ->
-                    hasShownList = true
-                    navigate(newDestination, targetTitle)
+    CompositionLocalProvider(LocalSettingsScrollStates provides scrollStates) {
+        if (isTwoPane) {
+            Row(Modifier.fillMaxSize()) {
+                Box(Modifier.width(360.dp).fillMaxHeight()) {
+                    listPane(navigate)
                 }
-            } else {
-                SettingsDetailPane(
-                    activity = activity,
-                    destination = destination,
-                    searchTarget = searchTarget,
-                    onNavigate = { navigate(it, null) },
-                    onBack = handleBack
-                )
+                Box(Modifier.width(1.dp).fillMaxHeight().background(LocalClintColors.current.divider))
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    SettingsDetailPane(
+                        activity = activity,
+                        destination = selectedDestination,
+                        searchTarget = searchTarget,
+                        onNavigate = { navigate(it, null) },
+                        onBack = { selectedDestination = selectedDestination?.parent }
+                    )
+                }
+            }
+        } else {
+            val handleBack: () -> Unit = {
+                if (hasShownList) selectedDestination = selectedDestination?.parent else activity.finish()
+            }
+            if (selectedDestination != null) {
+                BackHandler(onBack = handleBack)
+            }
+            AnimatedContent(
+                targetState = selectedDestination,
+                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                label = "settings_pane"
+            ) { destination ->
+                if (destination == null) {
+                    listPane { newDestination, targetTitle ->
+                        hasShownList = true
+                        navigate(newDestination, targetTitle)
+                    }
+                } else {
+                    SettingsDetailPane(
+                        activity = activity,
+                        destination = destination,
+                        searchTarget = searchTarget,
+                        onNavigate = { navigate(it, null) },
+                        onBack = handleBack
+                    )
+                }
             }
         }
     }
 }
+
+private const val MAIN_SCROLL_KEY = "main"
 
 @Composable
 private fun SettingsListPane(
@@ -316,12 +324,14 @@ private fun SettingsListPane(
                 onBack = { activity.finish() }
             )
             Box(Modifier.weight(1f)) {
-                MainSettingsScreen(
-                    versionName = versionName,
-                    selected = selectedDestination?.root,
-                    onSearchClick = { onSearchActiveChange(true) },
-                    onDestinationClick = { onNavigate(it, null) }
-                )
+                CompositionLocalProvider(LocalSettingsScrollKey provides MAIN_SCROLL_KEY) {
+                    MainSettingsScreen(
+                        versionName = versionName,
+                        selected = selectedDestination?.root,
+                        onSearchClick = { onSearchActiveChange(true) },
+                        onDestinationClick = { onNavigate(it, null) }
+                    )
+                }
             }
         }
     }
@@ -342,7 +352,10 @@ private fun SettingsDetailPane(
     Column(Modifier.fillMaxSize()) {
         SettingsToolbar(title = stringResource(destination.title), onBack = onBack)
         Box(Modifier.weight(1f)) {
-            CompositionLocalProvider(LocalSettingsSearchTarget provides searchTarget) {
+            CompositionLocalProvider(
+                LocalSettingsSearchTarget provides searchTarget,
+                LocalSettingsScrollKey provides destination.name
+            ) {
                 when (destination) {
                     SettingsDestination.LOOK_AND_FEEL -> LookAndFeelPane(activity)
                     SettingsDestination.ACCESSIBILITY -> AccessibilityPane(activity)

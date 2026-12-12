@@ -12,7 +12,9 @@ import com.jhaiian.clint.settings.datasaver.DataSaverMode
 import com.jhaiian.clint.settings.datasaver.DataSaverSiteException
 import com.jhaiian.clint.ui.theme.AppearancePrefs
 import com.jhaiian.clint.util.get
+import android.content.Context
 import android.net.Uri
+import androidx.preference.PreferenceManager
 import com.jhaiian.clint.browser.dialogs.SelectPickerRequest
 import com.jhaiian.clint.browser.home.CLINT_HOME_URL
 import com.jhaiian.clint.browser.home.HOMEPAGE_CLINT
@@ -73,24 +75,7 @@ internal fun MainActivity.createClintWebView(isIncognito: Boolean, profileId: St
         val mimetype = mimeType ?: ""
         if (url.startsWith("blob:")) {
             val filename = DownloadFilenameResolver.resolve(url, contentDisposition, mimetype)
-            val safeUrl = url.replace("\\", "\\\\").replace("'", "\\'")
-            val safeFilename = filename.replace("\\", "\\\\").replace("'", "\\'")
-            val safeMime = mimetype.replace("\\", "\\\\").replace("'", "\\'")
-            webView.evaluateJavascript("""
-                (function(){
-                    fetch('$safeUrl')
-                        .then(function(r){return r.blob();})
-                        .then(function(blob){
-                            var reader=new FileReader();
-                            reader.onloadend=function(){
-                                var b64=reader.result.split(',')[1];
-                                BlobDownloadBridge.receiveBlob(b64,'$safeFilename',blob.type||'$safeMime');
-                            };
-                            reader.readAsDataURL(blob);
-                        })
-                        .catch(function(e){BlobDownloadBridge.onError(e.toString());});
-                })();
-            """.trimIndent(), null)
+            webView.evaluateJavascript(blobDownloadScript(url, filename, mimetype), null)
             return@ClintDownloadListener
         }
         val finalName = DownloadFilenameResolver.resolve(url, contentDisposition, mimetype)
@@ -112,6 +97,27 @@ internal fun MainActivity.createClintWebView(isIncognito: Boolean, profileId: St
     applyWebDarkMode(webView)
     setupLinkLongPress(webView)
     return webView
+}
+
+internal fun blobDownloadScript(url: String, filename: String, mimeType: String): String {
+    val safeUrl = url.replace("\\", "\\\\").replace("'", "\\'")
+    val safeFilename = filename.replace("\\", "\\\\").replace("'", "\\'")
+    val safeMime = mimeType.replace("\\", "\\\\").replace("'", "\\'")
+    return """
+        (function(){
+            fetch('$safeUrl')
+                .then(function(r){return r.blob();})
+                .then(function(blob){
+                    var reader=new FileReader();
+                    reader.onloadend=function(){
+                        var b64=reader.result.split(',')[1];
+                        BlobDownloadBridge.receiveBlob(b64,'$safeFilename',blob.type||'$safeMime');
+                    };
+                    reader.readAsDataURL(blob);
+                })
+                .catch(function(e){BlobDownloadBridge.onError(e.toString());});
+        })();
+    """.trimIndent()
 }
 
 internal fun MainActivity.syncBaseScripts() {
@@ -183,7 +189,8 @@ internal fun MainActivity.applyDoNotTrackSettings() {
 
 internal fun MainActivity.buildUserAgent(): String = ClintGecko.userAgent(desktopMode.enabled)
 
-internal fun MainActivity.applyWebDarkMode(webView: ClintWebView) {
+internal fun Context.applyWebDarkMode(webView: ClintWebView) {
+    val prefs = PreferenceManager.getDefaultSharedPreferences(this)
     val theme = prefs[AppearancePrefs.THEME]
     val chrome = resolveThemeChrome(
         this,

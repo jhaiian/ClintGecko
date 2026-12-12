@@ -10,8 +10,8 @@ Android Firefox-based browser with ADM, media capture, and extensions.
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blueviolet.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B-blueviolet.svg)](https://developer.android.com)
-[![Stable](https://img.shields.io/badge/Stable-1.0.7-blueviolet.svg)](https://github.com/jhaiian/ClintGecko/releases/tag/v1.0.7)
-[![Beta](https://img.shields.io/badge/Beta-1.0.7-blueviolet.svg)](https://github.com/jhaiian/ClintGecko/releases/tag/v1.0.7)
+[![Stable](https://img.shields.io/badge/Stable-1.0.8-blueviolet.svg)](https://github.com/jhaiian/ClintGecko/releases/tag/v1.0.8)
+[![Beta](https://img.shields.io/badge/Beta-1.0.8-blueviolet.svg)](https://github.com/jhaiian/ClintGecko/releases/tag/v1.0.8)
 [![Downloads](https://img.shields.io/github/downloads/jhaiian/ClintGecko/total?color=blueviolet)](https://github.com/jhaiian/ClintGecko/releases)
 [![Open Source](https://img.shields.io/badge/Open%20Source-Yes-blueviolet.svg)](https://github.com/jhaiian/ClintGecko)
 
@@ -79,6 +79,7 @@ Built and maintained by **[@jhaiian](https://github.com/jhaiian)** — a solo de
 - Detects video, audio, and subtitle streams on webpages you visit
 - Supports normal video, HLS/M3U8, and DASH streams
 - Download detected media directly from the browser
+- Send videos to [Lucky](https://github.com/jhaiian/Lucky), the video player from the same developer
 
 ### ⬇️ ADM (Advanced Download Manager)
 
@@ -97,9 +98,11 @@ Clint Gecko is built with **Material 3** and **Jetpack Compose**, with a highly 
 - 5 surface intensities
 - **In total, 500 possible theme combinations**
 - Custom themes: create your own Light and Dark palettes with a live preview
+- App icon: pick from nine launcher icons
 
 ### 🔒 Privacy & Security
 
+- Enhanced Tracking Protection and Total Cookie Protection
 - Tracking protection: strip tracking parameters, fingerprinting protection, Global Privacy Control, and WebRTC leak protection
 - Secure DNS over HTTPS with Cloudflare, Google, Quad9, or your own provider
 - App lock with your fingerprint, face, or screen lock
@@ -113,7 +116,7 @@ Clint Gecko is built with **Material 3** and **Jetpack Compose**, with a highly 
 ### 🚫 Website Blocker
 
 - Blocks pornography, gambling, and other unwanted categories
-- Category-based filter lists (abuse, ads, crypto, drugs, fraud, gambling, and more)
+- Category-based filter lists from HaGeZi (gambling, malware, piracy, pornography, scam, and social)
 - Add your own custom websites to block
 
 ### 👤 Profiles
@@ -128,15 +131,25 @@ Clint Gecko is built with **Material 3** and **Jetpack Compose**, with a highly 
 - Add any website to your home screen with a custom name and icon
 - Frameless mode hides the search bar and bottom bar for an app-like feel
 - Manage all your shortcuts in one place with the built-in Shortcut Manager
+- Open a shortcut as its own app, with its own name, icon, and theme color
+- Icon editor, folders, and custom settings for each shortcut
+- Share a link or text to a shortcut from any app
+
+### 📱 Home Screen Widgets
+
+- Search bar, bookmarks, downloads, quick actions, recent pages, and shortcuts
+- Match your Clint theme and accent color, and switch between light and dark with your phone
 
 ### 🌐 Browser
 
 - Multi-tab browsing
+- Tab groups
 - Incognito mode
 - Reader Mode
 - Desktop Mode
 - Popup protection
 - Data Saver
+- On-device page translation
 
 > Just download the app and explore it yourself.
 
@@ -154,6 +167,7 @@ Clint will always remain free. Thank you for being part of this journey. 💜
 
 [![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&logo=patreon)](https://patreon.com/Jhaiian)
 [![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&logo=ko-fi)](https://ko-fi.com/jhaiian)
+[![Buy Me a Coffee](https://img.shields.io/badge/Support%20me-Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/jhaiian)
 [![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&logo=paypal)](https://paypal.me/jhaiian)
 [![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/jhaiian/jhaiian/blob/main/docs/Insta%20Pay.jpg)
 
@@ -167,10 +181,11 @@ Clint will always remain free. Thank you for being part of this journey. 💜
 
 ## Installation
 
-Download the latest APK from GitHub, or add Clint Gecko to Obtainium to get updates automatically.
+Download the latest APK from GitHub, or get Clint Gecko from Orion Store or Obtainium to receive updates automatically.
 
 <a href="https://github.com/jhaiian/ClintGecko/releases/latest"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get it on GitHub" height="80" /></a>
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/jhaiian/ClintGecko"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="80" /></a>
+<a href="https://rookieenough.github.io/Orion-Data/app/?id=clintgecko"><img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/refs/heads/main/assets/orion-badge.png" alt="Get it on Orion Store" height="58" /></a>
 
 ---
 

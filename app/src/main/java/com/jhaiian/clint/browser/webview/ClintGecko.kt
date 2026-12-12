@@ -19,6 +19,7 @@ import org.mozilla.geckoview.GeckoRuntimeSettings
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.StorageController
 import org.mozilla.geckoview.WebExtension
+import org.mozilla.geckoview.WebExtensionController
 import java.lang.ref.WeakReference
 import java.lang.reflect.Method
 import java.util.Collections
@@ -63,6 +64,10 @@ object ClintGecko {
     private const val TRIM_MEMORY_BACKGROUND_LEVEL = 40
     private const val TRIM_MEMORY_MODERATE_LEVEL = 60
     private const val TRIM_DEBOUNCE_MS = 5000L
+    private const val EXTENSION_RESPAWN_COOLDOWN_MS = 30000L
+    private const val EXTENSION_STABLE_MS = 300000L
+    private const val MAX_FOREGROUND_RESPAWNS = 4
+    private const val BACKGROUND_IMAGE_TRIM_DELAY_MS = 60000L
     private const val COOKIES_TIMEOUT_MS = 3000L
     private const val COOKIE_OP_TIMEOUT_MS = 8000L
     private const val UNSIGNED_INSTALL_TIMEOUT_MS = 30000L
@@ -91,7 +96,7 @@ object ClintGecko {
     private val waiters = ArrayList<() -> Unit>()
     @Volatile var extension: WebExtension? = null
         private set
-    private var bgPort: WebExtension.Port? = null
+    @Volatile private var bgPort: WebExtension.Port? = null
 
     private val views = Collections.synchronizedMap(WeakHashMap<GeckoSession, WeakReference<ClintWebView>>())
     private val pendingNonces = ConcurrentHashMap<String, WeakReference<ClintWebView>>()
@@ -119,6 +124,14 @@ object ClintGecko {
     private var bundleScheduled = false
     @Volatile private var runtimeJs: String? = null
     @Volatile private var lastTrimAt = 0L
+    private var extensionSpawningDisabled = false
+    private var spawningDisabledInForeground = false
+    private var spawningDisabledAt = 0L
+    private var lastExtensionRespawnAt = 0L
+    private var foregroundRespawns = 0
+    private var startedActivities = 0
+    private val extensionRespawn = Runnable { respawnExtensionProcess() }
+    private val backgroundImageTrim = Runnable { if (startedActivities == 0) clearImageCache() }
     @Volatile private var bundleInFlight = false
     private val syncWaiters = ArrayList<() -> Unit>()
 
@@ -187,6 +200,7 @@ object ClintGecko {
         applyTrackingProtection(appContext)
         PrivacyGuard.onRuntimeReady(appContext)
         ClintWebNotifications.install(appContext, runtime)
+        runtime.webExtensionController.setExtensionProcessDelegate(extensionProcessDelegate)
         ClintExtensions.init(appContext, runtime)
         installExtension()
         main.postDelayed({ markReady() }, READY_TIMEOUT_MS)
@@ -287,7 +301,10 @@ object ClintGecko {
                 }
 
                 override fun onDisconnect(port: WebExtension.Port) {
-                    if (bgPort === port) bgPort = null
+                    if (bgPort !== port) return
+                    bgPort = null
+                    bundleInFlight = false
+                    flushSyncWaiters()
                 }
             })
         }
@@ -347,6 +364,53 @@ object ClintGecko {
         if (foregroundView?.get() !== view) foregroundView = WeakReference(view)
     }
 
+    fun onAppForeground() {
+        startedActivities++
+        if (startedActivities != 1) return
+        main.removeCallbacks(backgroundImageTrim)
+        if (foregroundRespawns > MAX_FOREGROUND_RESPAWNS) foregroundRespawns = MAX_FOREGROUND_RESPAWNS
+        scheduleExtensionRespawn()
+    }
+
+    fun onAppBackground() {
+        startedActivities = (startedActivities - 1).coerceAtLeast(0)
+        if (startedActivities == 0) main.removeCallbacks(extensionRespawn)
+    }
+
+    private val extensionProcessDelegate = object : WebExtensionController.ExtensionProcessDelegate {
+        override fun onDisabledProcessSpawning() {
+            val now = SystemClock.elapsedRealtime()
+            extensionSpawningDisabled = true
+            spawningDisabledAt = now
+            spawningDisabledInForeground = startedActivities > 0
+            if (spawningDisabledInForeground) {
+                if (now - lastExtensionRespawnAt > EXTENSION_STABLE_MS) foregroundRespawns = 0
+                foregroundRespawns++
+            }
+            scheduleExtensionRespawn()
+        }
+    }
+
+    private fun scheduleExtensionRespawn() {
+        if (!extensionSpawningDisabled || startedActivities == 0) return
+        main.removeCallbacks(extensionRespawn)
+        if (!spawningDisabledInForeground) {
+            main.post(extensionRespawn)
+            return
+        }
+        if (foregroundRespawns > MAX_FOREGROUND_RESPAWNS) return
+        val backoff = EXTENSION_RESPAWN_COOLDOWN_MS shl (foregroundRespawns - 1).coerceAtLeast(0)
+        val wait = spawningDisabledAt + backoff - SystemClock.elapsedRealtime()
+        main.postDelayed(extensionRespawn, wait.coerceAtLeast(0L))
+    }
+
+    private fun respawnExtensionProcess() {
+        if (!extensionSpawningDisabled || startedActivities == 0 || runtimeRef == null) return
+        extensionSpawningDisabled = false
+        lastExtensionRespawnAt = SystemClock.elapsedRealtime()
+        runtime.webExtensionController.enableExtensionProcessSpawning()
+    }
+
     fun clearForeground(view: ClintWebView) {
         if (foregroundView?.get() === view) foregroundView = null
     }
@@ -362,11 +426,19 @@ object ClintGecko {
     }
 
     fun trimMemory(level: Int) {
-        val rt = runtimeRef ?: return
-        val severe = level >= TRIM_MEMORY_MODERATE_LEVEL || level == RUNNING_CRITICAL ||
-            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && level >= TRIM_MEMORY_BACKGROUND_LEVEL)
+        if (runtimeRef == null) return
         if (level >= TRIM_MEMORY_BACKGROUND_LEVEL) runtimeJs = null
-        if (!severe) return
+        when {
+            level >= TRIM_MEMORY_MODERATE_LEVEL || level == RUNNING_CRITICAL -> clearImageCache()
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && level >= TRIM_MEMORY_BACKGROUND_LEVEL -> {
+                main.removeCallbacks(backgroundImageTrim)
+                main.postDelayed(backgroundImageTrim, BACKGROUND_IMAGE_TRIM_DELAY_MS)
+            }
+        }
+    }
+
+    private fun clearImageCache() {
+        val rt = runtimeRef ?: return
         val now = SystemClock.elapsedRealtime()
         if (now - lastTrimAt < TRIM_DEBOUNCE_MS) return
         lastTrimAt = now
@@ -590,6 +662,10 @@ object ClintGecko {
     }
 
     fun cookiesAsync(url: String, storeId: String?, callback: (String) -> Unit) {
+        if (bgPort == null) {
+            main.post { callback("") }
+            return
+        }
         val id = rpc.open(COOKIES_TIMEOUT_MS) { reply -> callback(reply?.optString("cookie") ?: "") }
         val msg = JSONObject().put("k", "cookies").put("id", id).put("url", url)
         if (!storeId.isNullOrEmpty()) msg.put("storeId", storeId)
@@ -597,6 +673,10 @@ object ClintGecko {
     }
 
     fun cookieOpAsync(op: String, url: String, storeId: String?, payload: JSONObject?, callback: (Any?) -> Unit) {
+        if (bgPort == null) {
+            main.post { callback(null) }
+            return
+        }
         val id = rpc.open(COOKIE_OP_TIMEOUT_MS) { reply -> callback(reply?.opt("res")?.takeIf { it !== JSONObject.NULL }) }
         val msg = JSONObject().put("k", "ck").put("id", id).put("op", op).put("url", url)
         if (!storeId.isNullOrEmpty()) msg.put("storeId", storeId)

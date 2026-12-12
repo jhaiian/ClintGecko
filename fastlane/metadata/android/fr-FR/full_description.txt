@@ -54,7 +54,7 @@ Clint Gecko est conçu avec Material 3 et Jetpack Compose, avec une interface ha
 
 <b>BLOQUEUR DE SITES WEB</b>
 • Bloque la pornographie, les jeux d'argent et d'autres catégories indésirables
-• Listes de filtres par catégorie (abus, publicités, crypto, drogues, fraude, jeux d'argent et plus encore)
+• Listes de filtres par catégorie de HaGeZi (jeux d'argent, logiciels malveillants, piratage, pornographie, arnaques et réseaux sociaux)
 • Ajoutez vos propres sites web à bloquer
 
 <b>PROFILS</b>

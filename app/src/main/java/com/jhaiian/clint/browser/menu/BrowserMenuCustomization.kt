@@ -30,6 +30,11 @@ import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.jhaiian.clint.R
+import com.jhaiian.clint.util.BoolPref
+
+object MenuPrefs {
+    val REMEMBER_SCROLL = BoolPref("menu_remember_scroll", false)
+}
 
 enum class CustomizableMenuItem(val id: String, val defaultSection: MenuSection) {
     NEW_TAB("new_tab", MenuSection.GRID),

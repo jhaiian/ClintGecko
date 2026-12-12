@@ -54,7 +54,7 @@ Clint Gecko dibuat dengan Material 3 dan Jetpack Compose, dengan tampilan yang b
 
 <b>PEMBLOKIR SITUS</b>
 • Memblokir pornografi, judi, dan kategori lain yang tidak diinginkan
-• Daftar filter per kategori (penyalahgunaan, iklan, kripto, narkoba, penipuan, judi, dan lainnya)
+• Daftar filter per kategori dari HaGeZi (judi, malware, pembajakan, pornografi, penipuan, dan media sosial)
 • Tambahkan sendiri situs yang ingin diblokir
 
 <b>PROFIL</b>

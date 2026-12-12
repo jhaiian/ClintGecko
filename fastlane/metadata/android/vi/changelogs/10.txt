@@ -1,0 +1,6 @@
+• Custom Tabs nay hỗ trợ tải xuống, tải tệp lên, toàn màn hình và trang web máy tính
+• Vuốt nhanh để đóng menu và bảng dưới
+• Cài đặt và menu nhớ vị trí bạn đã cuộn tới
+• Phát phương tiện được phát hiện chỉ với một chạm
+• Tải xuống bị đứng tự phục hồi
+• Tab ổn định hơn sau khi gặp sự cố và khi thiếu bộ nhớ

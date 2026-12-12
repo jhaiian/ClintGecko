@@ -26,7 +26,6 @@ import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.VideoFile
-import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -203,18 +202,6 @@ private fun MediaInfoChipView(chip: MediaInfoChip) {
     )
 }
 
-private fun startExternalStream(context: Context, media: DetectedMedia) {
-    val mime = media.mimeType ?: when (media.kind) {
-        MediaKind.AUDIO -> "audio/*"
-        MediaKind.SUBTITLE -> "text/*"
-        MediaKind.VIDEO -> "video/*"
-    }
-    val intent = Intent(Intent.ACTION_VIEW).apply {
-        setDataAndType(Uri.parse(media.url), mime)
-    }
-    ignoreErrors { context.startActivity(Intent.createChooser(intent, media.url)) }
-}
-
 private fun shareDownloadLink(context: Context, url: String) {
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
@@ -357,20 +344,16 @@ internal fun MediaCaptureRow(
                 expanded = menuExpanded,
                 onDismissRequest = { menuExpanded = false }
             ) {
+                if (onPreview != null) {
+                    ListMenuItem(Icons.Filled.PlayCircle, stringResource(R.string.media_capture_menu_play), checked = false) {
+                        menuExpanded = false
+                        onPreview()
+                    }
+                }
                 if (onPlayWithLucky != null) {
                     ListMenuItem(luckyIcon(), stringResource(R.string.lucky_play_with), checked = false) {
                         menuExpanded = false
                         onPlayWithLucky()
-                    }
-                }
-                ListMenuItem(Icons.Filled.PlayCircle, stringResource(R.string.media_capture_menu_stream), checked = false) {
-                    menuExpanded = false
-                    startExternalStream(context, media)
-                }
-                if (onPreview != null) {
-                    ListMenuItem(Icons.Filled.Visibility, stringResource(R.string.media_capture_menu_preview), checked = false) {
-                        menuExpanded = false
-                        onPreview()
                     }
                 }
                 ListMenuItem(Icons.Filled.Download, stringResource(R.string.media_capture_download), checked = false) {

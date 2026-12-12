@@ -59,6 +59,11 @@ internal object ClintErrorPage {
         game = true
     )
 
+    private val crashedSpec = Spec(
+        "ERROR_CONTENT_CRASHED", Icon.ERROR, R.string.error_page_crashed_title, R.string.error_page_crashed_message,
+        messageHasHost = false
+    )
+
     private fun isDeviceOffline(context: Context): Boolean {
         val manager = context.getSystemService(ConnectivityManager::class.java) ?: return false
         return runCatching {
@@ -159,10 +164,7 @@ internal object ClintErrorPage {
         WebRequestError.ERROR_UNSAFE_CONTENT_TYPE -> Spec(
             "ERROR_UNSAFE_CONTENT_TYPE", Icon.ERROR, R.string.error_page_content_title, R.string.error_page_unsafe_type_message
         )
-        WebRequestError.ERROR_CONTENT_CRASHED -> Spec(
-            "ERROR_CONTENT_CRASHED", Icon.ERROR, R.string.error_page_crashed_title, R.string.error_page_crashed_message,
-            messageHasHost = false
-        )
+        WebRequestError.ERROR_CONTENT_CRASHED -> crashedSpec
         WebRequestError.ERROR_MALFORMED_URI -> Spec(
             "ERROR_MALFORMED_URI", Icon.LINK_OFF, R.string.error_page_invalid_address_title, R.string.error_page_invalid_address_message,
             messageHasHost = false
@@ -202,6 +204,12 @@ internal object ClintErrorPage {
             prefs.getBoolean(PrivacyPrefs.STRICT_CERTIFICATES, PrivacyPrefs.DEFAULT_STRICT_CERTIFICATES),
             error.code == WebRequestError.ERROR_UNKNOWN_HOST && isDeviceOffline(context)
         )
+        return render(context, uri, spec)
+    }
+
+    fun buildCrashed(context: Context, uri: String): String = render(context, uri, crashedSpec)
+
+    private fun render(context: Context, uri: String, spec: Spec): String {
         val host = runCatching { Uri.parse(uri).host }.getOrNull().orEmpty().ifEmpty { uri }
         val title = context.getString(spec.title)
         val message = if (spec.messageHasHost) context.getString(spec.message, host) else context.getString(spec.message)

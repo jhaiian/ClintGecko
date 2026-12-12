@@ -54,7 +54,7 @@ Ginawa ang Clint Gecko gamit ang Material 3 at Jetpack Compose, at madaling i-cu
 
 <b>WEBSITE BLOCKER</b>
 • Hinaharangan ang porn, sugal, at iba pang ayaw mong makita
-• Mga filter list ayon sa kategorya (abuse, ads, crypto, droga, panloloko, sugal, at iba pa)
+• Mga filter list ayon sa kategorya mula sa HaGeZi (sugal, malware, piracy, porn, scam, at social)
 • Idagdag ang sarili mong mga website na gusto mong harangan
 
 <b>MGA PROFILE</b>

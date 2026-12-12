@@ -396,7 +396,7 @@
     <string name="support_clint_summary">Help keep Clint free forever. Consider making a donation to the Clint developer.</string>
     <string name="support_clint_view_supporters_title">View Current Supporters</string>
     <string name="support_clint_view_supporters_summary">See everyone who has helped support Clint\u2019s development</string>
-    <string name="support_clint_markdown">## Help Keep Clint Free Forever 💜\n\nClint is an independent, open-source project built by one developer who believes everyone deserves a customizable browsing experience without ads, paywalls, or locked features.\n\nYour donations help support continued development, maintenance, and future improvements. Every contribution, no matter how small, means a lot and helps keep Clint moving forward.\n\nClint will always remain free. Thank you for being part of this journey. 💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/Jhaiian)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/jhaiian)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/jhaiian)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/jhaiian/jhaiian/blob/main/docs/Insta%20Pay.jpg)</string>
+    <string name="support_clint_markdown">## Help Keep Clint Free Forever 💜\n\nClint is an independent, open-source project built by one developer who believes everyone deserves a customizable browsing experience without ads, paywalls, or locked features.\n\nYour donations help support continued development, maintenance, and future improvements. Every contribution, no matter how small, means a lot and helps keep Clint moving forward.\n\nClint will always remain free. Thank you for being part of this journey. 💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/Jhaiian)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/jhaiian)\n[![Buy Me a Coffee](https://img.shields.io/badge/Support%20me-Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&amp;logo=buymeacoffee&amp;logoColor=black)](https://buymeacoffee.com/jhaiian)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/jhaiian)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/jhaiian/jhaiian/blob/main/docs/Insta%20Pay.jpg)</string>
     <string name="default_browser_title">Default Browser</string>
     <string name="default_browser_none">None</string>
     <string name="look_and_feel">Look &amp; Feel</string>
@@ -453,6 +453,8 @@
     <string name="tab_bar_position_top_desc">Always at the top of the screen</string>
     <string name="tab_bar_position_bottom_desc">Always at the bottom of the screen</string>
     <string name="pref_menu_style_title">Menu Style</string>
+    <string name="pref_menu_remember_scroll_title">Remember menu scroll position</string>
+    <string name="pref_menu_remember_scroll_summary">Reopen the menu where you left off instead of at the top</string>
     <string name="menu_style_popup">Pop-up Menu</string>
     <string name="menu_style_popup_desc">Compact menu floating near the toolbar</string>
     <string name="menu_style_bottom_sheet">Bottom Sheet</string>
@@ -1002,6 +1004,7 @@
     <string name="download_error_stream_encryption_unsupported">This stream uses %1$s encryption, which Clint can\'t decrypt.</string>
     <string name="download_error_stream_key_unavailable">Couldn\'t get the key needed to decrypt this stream. It may have expired — try re-detecting the media.</string>
     <string name="download_error_link_expired">The download link expired while paused. Restart the download to get a fresh link.</string>
+    <string name="download_error_connection_stalled">Connection stalled: the server stopped sending data</string>
     <string name="download_error_mux_failed">Failed to combine the downloaded video and audio into one file.</string>
     <string name="download_error_mux_failed_detail">Failed to combine the downloaded video and audio into one file: %1$s</string>
     <string name="download_error_saf_no_access">Cannot access the selected download folder</string>
@@ -1209,6 +1212,8 @@
     <string name="app_icon_rose">Rose</string>
     <string name="app_icon_midnight">Midnight</string>
     <string name="app_icon_noir">Noir</string>
+    <string name="app_icon_christmas">Christmas</string>
+    <string name="app_icon_doomsday">Doomsday</string>
     <string name="pref_surface_intensity_disabled_summary">Only available with an accent color on Dark or Light theme</string>
     <string name="surface_intensity_no_tint">No Tint</string>
     <string name="surface_intensity_no_tint_desc">Plain background with accent-colored buttons and icons only</string>
@@ -2234,11 +2239,10 @@
     <string name="media_capture_cue_count">%1$d lines</string>
     <string name="media_capture_estimated_size">Est. %1$s</string>
     <string name="media_capture_more_options">More options</string>
-    <string name="media_capture_menu_stream">Stream</string>
     <string name="media_capture_menu_copy_link">Copy Download Link</string>
     <string name="media_capture_menu_share_link">Share Download Link</string>
     <string name="media_capture_convert_ts_to_mp4">Convert TS to MP4 or AAC</string>
-    <string name="media_capture_menu_preview">Preview</string>
+    <string name="media_capture_menu_play">Play</string>
     <string name="media_capture_subtitle_preview_title">Subtitle Preview</string>
     <string name="media_capture_subtitle_preview_error">Couldn\u2019t load subtitle.\nPlease check your connection and try again.</string>
     <string name="media_capture_video_preview_title">Video Preview</string>

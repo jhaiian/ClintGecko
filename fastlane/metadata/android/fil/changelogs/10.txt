@@ -1,0 +1,6 @@
+• Kaya na ng Custom Tabs ang mga download, pag-upload ng file, fullscreen, at desktop site
+• I-flick para isara ang menu at mga bottom sheet
+• Naaalala na ng Settings at menu kung hanggang saan ka nag-scroll
+• I-play ang nakitang media sa isang tap
+• Kusang nakakabawi ang mga natigil na download
+• Mas matatag na mga tab pagkatapos ng crash at kapag kulang ang memory

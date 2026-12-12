@@ -64,7 +64,7 @@ import android.net.Uri
 internal fun RecentlyClosedSheet(activity: MainActivity, onDismiss: () -> Unit, onReopened: () -> Unit) {
     val colors = LocalClintColors.current
     val sheetState = rememberClintSheetState()
-    val flingBoundaryConnection = rememberSheetFlingConnection(sheetState)
+    val flingBoundaryConnection = rememberSheetFlingConnection(sheetState, consumeFling = false)
     var entries by remember { mutableStateOf<List<ClosedTab>?>(null) }
     val maxContentWidth = rememberMaxContentWidth(activity)
     val configuration = LocalConfiguration.current

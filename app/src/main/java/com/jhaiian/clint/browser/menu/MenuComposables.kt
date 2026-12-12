@@ -27,8 +27,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -53,6 +54,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -94,15 +96,21 @@ import com.jhaiian.clint.ui.rememberSheetFlingConnection
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import com.jhaiian.clint.profiles.WebProfiles
 import com.jhaiian.clint.ui.status.formatCompactCount
+import com.jhaiian.clint.util.get
 
 @Composable
 internal fun MenuTriggerButton(activity: MainActivity, modifier: Modifier = Modifier) {
     var expanded by remember { mutableStateOf(false) }
+    var openCount by remember { mutableIntStateOf(0) }
     var snapshot by remember { mutableStateOf<BrowserMenuSnapshot?>(null) }
     val colors = LocalClintColors.current
     val configuration = LocalConfiguration.current
     val maxMenuHeight = configuration.screenHeightDp.dp * 0.9f
     val actions = remember(activity) { activity.buildMenuActions(dismiss = { expanded = false }) }
+    val rememberScroll = activity.prefs[MenuPrefs.REMEMBER_SCROLL]
+    val scrollResetKey = if (rememberScroll) null else openCount
+    val popupScrollState = remember(scrollResetKey) { ScrollState(0) }
+    val sheetListState = remember(scrollResetKey) { LazyListState() }
 
     LaunchedEffect(expanded) {
         if (!expanded) return@LaunchedEffect
@@ -114,6 +122,7 @@ internal fun MenuTriggerButton(activity: MainActivity, modifier: Modifier = Modi
     Box(modifier = modifier) {
         IconButton(onClick = {
             snapshot = activity.buildMenuSnapshot(snapshot)
+            openCount++
             expanded = true
         }) {
             Icon(
@@ -127,13 +136,14 @@ internal fun MenuTriggerButton(activity: MainActivity, modifier: Modifier = Modi
         val currentSnapshot = snapshot
         if (menuStyle == "bottom_sheet") {
             if (expanded && currentSnapshot != null) {
-                BrowserMenuBottomSheet(currentSnapshot, actions, onDismissRequest = { expanded = false })
+                BrowserMenuBottomSheet(currentSnapshot, actions, sheetListState, onDismissRequest = { expanded = false })
             }
         } else {
             ClintDropdownMenu(
                 expanded = expanded && currentSnapshot != null,
                 onDismissRequest = { expanded = false },
-                modifier = Modifier.width(PopupMenuWidth).heightIn(max = maxMenuHeight)
+                modifier = Modifier.width(PopupMenuWidth).heightIn(max = maxMenuHeight),
+                scrollState = popupScrollState
             ) {
                 if (currentSnapshot != null) BrowserMenuContent(currentSnapshot, actions, popup = true)
             }
@@ -148,11 +158,11 @@ internal val PopupMenuWidth = 288.dp
 private fun BrowserMenuBottomSheet(
     snapshot: BrowserMenuSnapshot,
     actions: BrowserMenuActions,
+    listState: LazyListState,
     onDismissRequest: () -> Unit
 ) {
     val colors = LocalClintColors.current
     val configuration = LocalConfiguration.current
-    val listState = rememberLazyListState()
 
     val isPortrait = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
     val maxSheetHeight = if (isPortrait) {
@@ -161,7 +171,7 @@ private fun BrowserMenuBottomSheet(
         (configuration.screenHeightDp.dp - 96.dp).coerceAtLeast(320.dp)
     }
     val sheetState = rememberClintSheetState()
-    val flingBoundaryConnection = rememberSheetFlingConnection(sheetState)
+    val flingBoundaryConnection = rememberSheetFlingConnection(sheetState, consumeFling = false)
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,

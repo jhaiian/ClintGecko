@@ -1,0 +1,6 @@
+• Custom Tabs kini mendukung unduhan, unggah file, layar penuh, dan situs desktop
+• Gesek cepat untuk menutup menu dan bottom sheet
+• Pengaturan dan menu mengingat posisi gulir terakhir
+• Putar media yang terdeteksi dengan sekali ketuk
+• Unduhan yang macet pulih sendiri
+• Tab lebih stabil setelah crash dan saat memori menipis

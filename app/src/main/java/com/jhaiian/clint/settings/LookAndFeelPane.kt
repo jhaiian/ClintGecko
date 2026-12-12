@@ -17,6 +17,8 @@ import com.jhaiian.clint.ui.listscreen.ConfirmDialogHost
 import com.jhaiian.clint.util.LocaleHelper
 import com.jhaiian.clint.ui.theme.AppearancePrefs
 import com.jhaiian.clint.util.get
+import com.jhaiian.clint.util.set
+import com.jhaiian.clint.browser.menu.MenuPrefs
 import com.jhaiian.clint.browser.delegates.PREF_BACK_RETURN_HOME
 import com.jhaiian.clint.customtheme.CustomThemesActivity
 import com.jhaiian.clint.settings.menucustomization.MenuCustomizationActivity
@@ -39,6 +41,7 @@ fun LookAndFeelPane(activity: SettingsActivity) {
         scrollHideMode = prefs[ToolbarPrefs.SCROLL_HIDE_MODE]
         addressBarPosition = prefs[ToolbarPrefs.ADDRESS_BAR_POSITION]
         menuStyle = prefs.getString("menu_style", "popup") ?: "popup"
+        menuRememberScroll = prefs[MenuPrefs.REMEMBER_SCROLL]
         hideStatusBar = activity.systemBars.hideStatusBar
         hideSystemNavigation = activity.systemBars.hideSystemNavigation
         showHomeButton = prefs.getBoolean("show_home_button", true)
@@ -247,6 +250,11 @@ fun LookAndFeelPane(activity: SettingsActivity) {
             prefs.edit().putString("back_close_tab", value).apply()
             uiState.backCloseTab = value
             uiState.openDialog = null
+        },
+        onMenuRememberScrollRowClicked = {
+            val value = !uiState.menuRememberScroll
+            prefs[MenuPrefs.REMEMBER_SCROLL] = value
+            uiState.menuRememberScroll = value
         },
         onBackReturnHomeRowClicked = {
             val value = !uiState.backReturnHome

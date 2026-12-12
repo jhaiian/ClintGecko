@@ -409,7 +409,7 @@
     <string name="support_clint_summary">Помогите сохранить Clint бесплатным навсегда. Рассмотрите возможность пожертвования разработчику Clint.</string>
     <string name="support_clint_view_supporters_title">Посмотреть текущих спонсоров</string>
     <string name="support_clint_view_supporters_summary">Посмотрите всех, кто помог поддержать разработку Clint</string>
-    <string name="support_clint_markdown">## Помогите сохранить Clint бесплатным навсегда 💜\n\nClint — независимый проект с открытым исходным кодом, созданный одним разработчиком, который верит, что каждый заслуживает настраиваемого браузера без рекламы, платных барьеров и закрытых функций.\n\nВаши пожертвования помогают развивать и поддерживать проект и работать над будущими улучшениями. Любой вклад, даже самый небольшой, очень важен и помогает Clint двигаться вперёд.\n\nClint всегда останется бесплатным. Спасибо, что вы с нами на этом пути. 💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/Jhaiian)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/jhaiian)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/jhaiian)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/jhaiian/jhaiian/blob/main/docs/Insta%20Pay.jpg)</string>
+    <string name="support_clint_markdown">## Помогите сохранить Clint бесплатным навсегда 💜\n\nClint — независимый проект с открытым исходным кодом, созданный одним разработчиком, который верит, что каждый заслуживает настраиваемого браузера без рекламы, платных барьеров и закрытых функций.\n\nВаши пожертвования помогают развивать и поддерживать проект и работать над будущими улучшениями. Любой вклад, даже самый небольшой, очень важен и помогает Clint двигаться вперёд.\n\nClint всегда останется бесплатным. Спасибо, что вы с нами на этом пути. 💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/Jhaiian)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/jhaiian)\n[![Buy Me a Coffee](https://img.shields.io/badge/Support%20me-Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&amp;logo=buymeacoffee&amp;logoColor=black)](https://buymeacoffee.com/jhaiian)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/jhaiian)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/jhaiian/jhaiian/blob/main/docs/Insta%20Pay.jpg)</string>
     <string name="default_browser_title">Браузер по умолчанию</string>
     <string name="default_browser_none">Нет</string>
     <string name="look_and_feel">Внешний вид</string>
@@ -466,6 +466,8 @@
     <string name="tab_bar_position_top_desc">Всегда в верхней части экрана</string>
     <string name="tab_bar_position_bottom_desc">Всегда в нижней части экрана</string>
     <string name="pref_menu_style_title">Стиль меню</string>
+    <string name="pref_menu_remember_scroll_title">Запоминать прокрутку меню</string>
+    <string name="pref_menu_remember_scroll_summary">Меню открывается там, где вы остановились, а не с самого начала</string>
     <string name="menu_style_popup">Всплывающее меню</string>
     <string name="menu_style_popup_desc">Компактное меню рядом с панелью инструментов</string>
     <string name="menu_style_bottom_sheet">Нижняя панель</string>
@@ -1015,6 +1017,7 @@
     <string name="download_error_stream_encryption_unsupported">Этот поток использует шифрование %1$s, которое Clint не может расшифровать.</string>
     <string name="download_error_stream_key_unavailable">Не удалось получить ключ для расшифровки этого потока. Возможно, он устарел — попробуйте определить медиа заново.</string>
     <string name="download_error_link_expired">Ссылка на загрузку истекла, пока файл был на паузе. Перезапустите загрузку, чтобы получить новую ссылку.</string>
+    <string name="download_error_connection_stalled">Соединение зависло: сервер перестал отправлять данные</string>
     <string name="download_error_mux_failed">Не удалось объединить загруженное видео и аудио в один файл.</string>
     <string name="download_error_mux_failed_detail">Не удалось объединить загруженное видео и аудио в один файл: %1$s</string>
     <string name="download_error_saf_no_access">Нет доступа к выбранной папке загрузок</string>
@@ -1222,6 +1225,8 @@
     <string name="app_icon_rose">Розовый</string>
     <string name="app_icon_midnight">Полночь</string>
     <string name="app_icon_noir">Нуар</string>
+    <string name="app_icon_christmas">Рождество</string>
+    <string name="app_icon_doomsday">Апокалипсис</string>
     <string name="pref_surface_intensity_disabled_summary">Доступно только при выбранном акцентном цвете в тёмной или светлой теме</string>
     <string name="surface_intensity_no_tint">Без оттенка</string>
     <string name="surface_intensity_no_tint_desc">Обычный фон, акцентный цвет только у кнопок и значков</string>
@@ -2279,11 +2284,10 @@
     <string name="media_capture_cue_count">Строк: %1$d</string>
     <string name="media_capture_estimated_size">Прибл. %1$s</string>
     <string name="media_capture_more_options">Дополнительные параметры</string>
-    <string name="media_capture_menu_stream">Поток</string>
     <string name="media_capture_menu_copy_link">Скопировать ссылку загрузки</string>
     <string name="media_capture_menu_share_link">Поделиться ссылкой загрузки</string>
     <string name="media_capture_convert_ts_to_mp4">Конвертировать TS в MP4 или AAC</string>
-    <string name="media_capture_menu_preview">Предпросмотр</string>
+    <string name="media_capture_menu_play">Воспроизвести</string>
     <string name="media_capture_subtitle_preview_title">Предпросмотр субтитров</string>
     <string name="media_capture_subtitle_preview_error">Не удалось загрузить субтитры.\nПроверьте подключение к интернету и повторите попытку.</string>
     <string name="media_capture_video_preview_title">Просмотр видео</string>

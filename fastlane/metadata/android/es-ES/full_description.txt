@@ -52,7 +52,7 @@ Clint Gecko está creado con Material 3 y Jetpack Compose, con una interfaz muy 
 
 <b>BLOQUEADOR DE SITIOS WEB</b>
 • Bloquea pornografía, apuestas y otras categorías no deseadas
-• Listas de filtros por categoría (abuso, anuncios, criptomonedas, drogas, fraude, apuestas y más)
+• Listas de filtros por categoría de HaGeZi (apuestas, malware, piratería, pornografía, estafas y redes sociales)
 • Añade tus propios sitios para bloquearlos
 
 <b>PERFILES</b>

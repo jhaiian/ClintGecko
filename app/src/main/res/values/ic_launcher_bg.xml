@@ -9,4 +9,6 @@
     <color name="ic_launcher_bg_rose">#DB2777</color>
     <color name="ic_launcher_bg_midnight">#0F172A</color>
     <color name="ic_launcher_bg_noir">#000000</color>
+    <color name="ic_launcher_bg_christmas">#B91C1C</color>
+    <color name="ic_launcher_bg_doomsday">#06150C</color>
 </resources>

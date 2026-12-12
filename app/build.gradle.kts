@@ -39,8 +39,8 @@ android {
         applicationId = "com.jhaiian.clint.gecko"
         minSdk = 26
         targetSdk = 37
-        versionCode = 9
-        versionName = "1.0.7"
+        versionCode = 10
+        versionName = "1.0.8"
 
         externalNativeBuild {
             cmake {
@@ -160,7 +160,7 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.8.0")
     implementation("androidx.browser:browser:1.10.0")
     implementation("com.google.android.material:material:1.14.0")
-    implementation("org.mozilla.geckoview:geckoview:160.0.20261116130455")
+    implementation("org.mozilla.geckoview:geckoview:162.0.20261204170453")
     implementation("androidx.preference:preference-ktx:1.2.1")
     implementation("androidx.recyclerview:recyclerview:1.4.0")
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.2.0")

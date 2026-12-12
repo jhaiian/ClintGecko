@@ -3,6 +3,7 @@ package com.jhaiian.clint.browser.webview
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.SystemClock
 import android.util.Base64
 import android.view.MotionEvent
 import android.view.View
@@ -170,7 +171,12 @@ class ClintWebView(
     private var recoveryPending = false
     private var neverOpened = deferOpen
     private var paused = false
+    private var backgrounded = false
     private var sessionDeactivated = false
+    private var sessionActivated = false
+    private val recentCrashes = ArrayDeque<Long>()
+    private var crashLoop = false
+    private var crashRestoreState: GeckoSession.SessionState? = null
 
     val url: String? get() = currentUrl
     val originalUrl: String? get() = currentUrl
@@ -296,7 +302,7 @@ class ClintWebView(
     }
 
     fun onMediaIdle() {
-        if (!destroyed && session.isOpen && (paused || !isAttachedToWindow)) deactivateSession()
+        if (!destroyed && session.isOpen && (paused || backgrounded || !isAttachedToWindow)) deactivateSession()
     }
 
     fun evaluateJavascript(script: String, callback: ((String?) -> Unit)?) {
@@ -418,6 +424,7 @@ class ClintWebView(
             }
         }
         lastFailedUrl = null
+        crashRestoreState = null
         awaitingRealLoad = true
         if (!pagePainted) showCover()
         ensureOpen()
@@ -456,6 +463,7 @@ class ClintWebView(
         if (isClintHomeUrl(currentUrl)) return
         if (recoverIfNeeded()) return
         if (destroyed || !session.isOpen) return
+        if (restoreAfterCrash()) return
         if (LongShot.isLongShotUrl(currentUrl)) {
             showLongShot(replace = true)
             return
@@ -491,6 +499,7 @@ class ClintWebView(
     fun onResume() {
         if (destroyed) return
         paused = false
+        backgrounded = false
         ClintGecko.setForeground(this)
         if (recoverIfNeeded()) return
         if (!session.isOpen) return
@@ -501,26 +510,32 @@ class ClintWebView(
         paused = true
         ClintGecko.clearForeground(this)
         if (destroyed || !session.isOpen) return
-        session.setFocused(false)
+        if (!sessionDeactivated) session.setFocused(false)
         if (!isMediaPlaying) deactivateSession()
     }
 
     fun onBackground() {
+        backgrounded = true
         ClintGecko.clearForeground(this)
         if (destroyed || !session.isOpen) return
-        session.setFocused(false)
+        if (!sessionDeactivated) session.setFocused(false)
+        if (!isMediaPlaying) deactivateSession()
     }
 
     private fun activateSession() {
-        sessionDeactivated = false
-        session.setActive(true)
+        if (sessionDeactivated || !sessionActivated) {
+            sessionDeactivated = false
+            sessionActivated = true
+            session.setActive(true)
+            session.setPriorityHint(GeckoSession.PRIORITY_HIGH)
+        }
         session.setFocused(true)
-        session.setPriorityHint(GeckoSession.PRIORITY_HIGH)
     }
 
     private fun deactivateSession() {
         if (sessionDeactivated) return
         sessionDeactivated = true
+        sessionActivated = false
         session.setActive(false)
         session.setPriorityHint(GeckoSession.PRIORITY_DEFAULT)
     }
@@ -627,13 +642,19 @@ class ClintWebView(
         topPort = null
         bridges.clear()
         lastSessionState = null
+        crashRestoreState = null
         MediaPlaybackController.onViewReleased(this)
         ClintGecko.clearForeground(this)
         ClintGecko.unregisterView(this)
+        ClintExtensions.onSessionDestroyed(session)
+        ClintGecko.extension?.takeIf { extensionAttached }?.let { ext ->
+            ignoreErrors { session.webExtensionController.setMessageDelegate(ext, null, ClintGecko.CONTENT_APP) }
+        }
         ignoreErrors { geckoView.releaseSession() }
         ignoreErrors { session.close() }
         ignoreErrors {
             session.contentDelegate = null
+            session.contentBlockingDelegate = null
             session.navigationDelegate = null
             session.progressDelegate = null
             session.permissionDelegate = null
@@ -822,6 +843,12 @@ class ClintWebView(
             request: GeckoSession.NavigationDelegate.LoadRequest
         ): GeckoResult<AllowOrDeny>? {
             if (LongShot.isLongShotAddress(request.uri)) return GeckoResult.fromValue(AllowOrDeny.DENY)
+            if (crashRestoreState != null && request.uri == lastFailedUrl &&
+                request.target == GeckoSession.NavigationDelegate.TARGET_WINDOW_CURRENT
+            ) {
+                ClintGecko.main.post { restoreAfterCrash() }
+                return GeckoResult.fromValue(AllowOrDeny.DENY)
+            }
             if (ClintExtensions.isXpiUrl(request.uri) &&
                 ClintExtensions.installFromWeb(request.uri)
             ) {
@@ -997,6 +1024,10 @@ class ClintWebView(
 
     private fun markForRecovery() {
         if (destroyed) return
+        val now = SystemClock.elapsedRealtime()
+        while (recentCrashes.isNotEmpty() && now - recentCrashes.first() > CRASH_LOOP_WINDOW_MS) recentCrashes.removeFirst()
+        recentCrashes.addLast(now)
+        crashLoop = recentCrashes.size > MAX_AUTO_RECOVERIES
         recoveryPending = true
         ClintGecko.main.post {
             if (!destroyed && recoveryPending && isWindowActive()) recoverNow()
@@ -1008,6 +1039,7 @@ class ClintWebView(
         pagePainted = false
         contentFullScreen = false
         sessionDeactivated = false
+        sessionActivated = false
         ignoreErrors { geckoView.releaseSession() }
         if (!session.isOpen) session.open(ClintGecko.runtime)
         geckoView.setSession(session)
@@ -1024,6 +1056,13 @@ class ClintWebView(
         val target = currentUrl
         if (!target.isNullOrEmpty() && !isClintHomeUrl(target)) showCover()
         val state = lastSessionState
+        if (crashLoop && !target.isNullOrEmpty() && !isClintHomeUrl(target)) {
+            crashLoop = false
+            showCrashedPage(target, state)
+            activateSession()
+            return
+        }
+        crashLoop = false
         awaitingRealLoad = !(target.isNullOrEmpty() || isClintHomeUrl(target))
         when {
             target.isNullOrEmpty() || isClintHomeUrl(target) -> session.loadUri("about:blank")
@@ -1032,6 +1071,24 @@ class ClintWebView(
             else -> session.loadUri(target)
         }
         activateSession()
+    }
+
+    private fun showCrashedPage(target: String, state: GeckoSession.SessionState?) {
+        crashRestoreState = state
+        lastFailedUrl = target
+        awaitingRealLoad = false
+        hideCover()
+        session.load(GeckoSession.Loader().uri(ClintErrorPage.buildCrashed(context, target)))
+    }
+
+    private fun restoreAfterCrash(): Boolean {
+        val state = crashRestoreState ?: return false
+        if (destroyed || !session.isOpen) return false
+        crashRestoreState = null
+        awaitingRealLoad = true
+        showCover()
+        session.restoreState(state)
+        return true
     }
 
     private fun ensureOpen() {
@@ -1173,7 +1230,7 @@ class ClintWebView(
                 webChromeClient?.onReceivedTitle(this, title)
             }
         }
-        if (isWindowActive() && !paused) activateSession()
+        if (isWindowActive() && !paused) activateSession() else if (paused && !isMediaPlaying) deactivateSession()
     }
 
     private fun trackPopup(popup: ClintPopupWindow) {
@@ -1217,6 +1274,8 @@ class ClintWebView(
         private const val ADOPT_MAX_ATTEMPTS = 40
         const val ERROR_PAGE_PREFIX = "data:text/html;charset=utf-8;base64,"
         private const val DETACH_DEACTIVATE_DELAY_MS = 500L
+        private const val CRASH_LOOP_WINDOW_MS = 60000L
+        private const val MAX_AUTO_RECOVERIES = 2
         private const val FIND_MENU_ID = 0x4C46
         private const val FIND_MENU_ORDER = 100
         private const val FIND_SELECTION_MAX_CHARS = 200

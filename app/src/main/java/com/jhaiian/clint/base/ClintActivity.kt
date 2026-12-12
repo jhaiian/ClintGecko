@@ -20,6 +20,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.app.ClintApplication
+import com.jhaiian.clint.browser.webview.ClintGecko
 import com.jhaiian.clint.ui.SystemBars
 import com.jhaiian.clint.ui.ThemeRevealHolder
 import com.jhaiian.clint.ui.ThemeRevealOverlay
@@ -108,6 +109,16 @@ abstract class ClintActivity : AppCompatActivity() {
     protected open fun onSystemThemeChanged() {}
 
     protected open val translucentWindow: Boolean get() = false
+
+    override fun onStart() {
+        super.onStart()
+        ClintGecko.onAppForeground()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        ClintGecko.onAppBackground()
+    }
 
     override fun onResume() {
         super.onResume()

@@ -396,7 +396,7 @@
     <string name="support_clint_summary">Aidez Clint à rester gratuit pour toujours. Pensez à faire un don au développeur de Clint.</string>
     <string name="support_clint_view_supporters_title">Voir les soutiens actuels</string>
     <string name="support_clint_view_supporters_summary">Découvrez toutes les personnes qui ont soutenu le développement de Clint</string>
-    <string name="support_clint_markdown">## Aidez Clint à rester gratuit pour toujours 💜\n\nClint est un projet open source indépendant, créé par un seul développeur qui croit que chacun mérite une expérience de navigation personnalisable, sans publicités, sans abonnement obligatoire et sans fonctionnalités verrouillées.\n\nVos dons soutiennent le développement, la maintenance et les améliorations à venir. Chaque contribution, même modeste, compte énormément et permet à Clint d\'avancer.\n\nClint restera toujours gratuit. Merci de faire partie de cette aventure. 💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/Jhaiian)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/jhaiian)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/jhaiian)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/jhaiian/jhaiian/blob/main/docs/Insta%20Pay.jpg)</string>
+    <string name="support_clint_markdown">## Aidez Clint à rester gratuit pour toujours 💜\n\nClint est un projet open source indépendant, créé par un seul développeur qui croit que chacun mérite une expérience de navigation personnalisable, sans publicités, sans abonnement obligatoire et sans fonctionnalités verrouillées.\n\nVos dons soutiennent le développement, la maintenance et les améliorations à venir. Chaque contribution, même modeste, compte énormément et permet à Clint d\'avancer.\n\nClint restera toujours gratuit. Merci de faire partie de cette aventure. 💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/Jhaiian)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/jhaiian)\n[![Buy Me a Coffee](https://img.shields.io/badge/Support%20me-Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&amp;logo=buymeacoffee&amp;logoColor=black)](https://buymeacoffee.com/jhaiian)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/jhaiian)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/jhaiian/jhaiian/blob/main/docs/Insta%20Pay.jpg)</string>
     <string name="default_browser_title">Navigateur par défaut</string>
     <string name="default_browser_none">Aucun</string>
     <string name="look_and_feel">Interface &amp; ergonomie</string>
@@ -453,6 +453,8 @@
     <string name="tab_bar_position_top_desc">Toujours en haut de l\'écran</string>
     <string name="tab_bar_position_bottom_desc">Toujours en bas de l\'écran</string>
     <string name="pref_menu_style_title">Style du menu</string>
+    <string name="pref_menu_remember_scroll_title">Mémoriser le défilement du menu</string>
+    <string name="pref_menu_remember_scroll_summary">Le menu se rouvre à l\'endroit où vous l\'aviez laissé, au lieu de revenir en haut</string>
     <string name="menu_style_popup">Menu contextuel</string>
     <string name="menu_style_popup_desc">Menu compact flottant près de la barre d\'outils</string>
     <string name="menu_style_bottom_sheet">Panneau inférieur</string>
@@ -994,6 +996,7 @@
     <string name="download_error_stream_encryption_unsupported">Ce flux utilise le chiffrement %1$s, que Clint ne peut pas déchiffrer.</string>
     <string name="download_error_stream_key_unavailable">Impossible d\'obtenir la clé nécessaire pour déchiffrer ce flux. Elle a peut-être expiré — essayez de détecter à nouveau le média.</string>
     <string name="download_error_link_expired">Le lien de téléchargement a expiré pendant la pause. Relancez le téléchargement pour obtenir un nouveau lien.</string>
+    <string name="download_error_connection_stalled">Connexion bloquée : le serveur n\'envoie plus de données</string>
     <string name="download_error_mux_failed">Échec de la fusion de la vidéo et de l\'audio téléchargés en un seul fichier.</string>
     <string name="download_error_mux_failed_detail">Échec de la fusion de la vidéo et de l\'audio téléchargés en un seul fichier\u00A0: %1$s</string>
     <string name="download_error_saf_no_access">Impossible d\'accéder au dossier de téléchargement sélectionné</string>
@@ -1198,6 +1201,8 @@
     <string name="app_icon_rose">Rose</string>
     <string name="app_icon_midnight">Minuit</string>
     <string name="app_icon_noir">Noir</string>
+    <string name="app_icon_christmas">Noël</string>
+    <string name="app_icon_doomsday">Apocalypse</string>
     <string name="pref_surface_intensity_disabled_summary">Disponible uniquement avec une couleur d\'accent en thème sombre ou clair</string>
     <string name="surface_intensity_no_tint">Sans teinte</string>
     <string name="surface_intensity_no_tint_desc">Arrière-plan uni, avec uniquement des boutons et des icônes de la couleur d\'accent</string>
@@ -2147,11 +2152,10 @@
     <string name="media_capture_cue_count">%1$d lignes</string>
     <string name="media_capture_estimated_size">Env. %1$s</string>
     <string name="media_capture_more_options">Plus d\'options</string>
-    <string name="media_capture_menu_stream">Flux</string>
     <string name="media_capture_menu_copy_link">Copier le lien de téléchargement</string>
     <string name="media_capture_menu_share_link">Partager le lien de téléchargement</string>
     <string name="media_capture_convert_ts_to_mp4">Convertir TS en MP4 ou AAC</string>
-    <string name="media_capture_menu_preview">Aperçu</string>
+    <string name="media_capture_menu_play">Lire</string>
     <string name="media_capture_subtitle_preview_title">Aperçu des sous-titres</string>
     <string name="media_capture_subtitle_preview_error">Impossible de charger les sous-titres.\nVérifiez votre connexion et réessayez.</string>
     <string name="media_capture_video_preview_title">Aperçu de la vidéo</string>

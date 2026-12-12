@@ -388,7 +388,7 @@
     <string name="support_clint_summary">Bantu Clint tetap gratis selamanya. Pertimbangkan untuk berdonasi kepada developer Clint.</string>
     <string name="support_clint_view_supporters_title">Lihat Pendukung Saat Ini</string>
     <string name="support_clint_view_supporters_summary">Lihat semua orang yang telah membantu mendukung pengembangan Clint</string>
-    <string name="support_clint_markdown">## Bantu Clint Tetap Gratis Selamanya 💜\n\nClint adalah proyek open source independen yang dibuat oleh satu developer yang percaya bahwa setiap orang berhak mendapatkan pengalaman menjelajah yang bisa disesuaikan, tanpa iklan, paywall, atau fitur terkunci.\n\nDonasi Anda membantu pengembangan, pemeliharaan, dan peningkatan Clint ke depannya. Setiap kontribusi, sekecil apa pun, sangat berarti dan membantu Clint terus berkembang.\n\nClint akan selalu gratis. Terima kasih sudah menjadi bagian dari perjalanan ini. 💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/Jhaiian)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/jhaiian)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/jhaiian)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/jhaiian/jhaiian/blob/main/docs/Insta%20Pay.jpg)</string>
+    <string name="support_clint_markdown">## Bantu Clint Tetap Gratis Selamanya 💜\n\nClint adalah proyek open source independen yang dibuat oleh satu developer yang percaya bahwa setiap orang berhak mendapatkan pengalaman menjelajah yang bisa disesuaikan, tanpa iklan, paywall, atau fitur terkunci.\n\nDonasi Anda membantu pengembangan, pemeliharaan, dan peningkatan Clint ke depannya. Setiap kontribusi, sekecil apa pun, sangat berarti dan membantu Clint terus berkembang.\n\nClint akan selalu gratis. Terima kasih sudah menjadi bagian dari perjalanan ini. 💜\n\n[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&amp;logo=patreon)](https://patreon.com/Jhaiian)\n[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&amp;logo=ko-fi)](https://ko-fi.com/jhaiian)\n[![Buy Me a Coffee](https://img.shields.io/badge/Support%20me-Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&amp;logo=buymeacoffee&amp;logoColor=black)](https://buymeacoffee.com/jhaiian)\n[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&amp;logo=paypal)](https://paypal.me/jhaiian)\n[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/jhaiian/jhaiian/blob/main/docs/Insta%20Pay.jpg)</string>
     <string name="default_browser_title">Browser Default</string>
     <string name="default_browser_none">Tidak ada</string>
     <string name="look_and_feel">Tampilan &amp; Nuansa</string>
@@ -445,6 +445,8 @@
     <string name="tab_bar_position_top_desc">Selalu di bagian atas layar</string>
     <string name="tab_bar_position_bottom_desc">Selalu di bagian bawah layar</string>
     <string name="pref_menu_style_title">Gaya Menu</string>
+    <string name="pref_menu_remember_scroll_title">Ingat posisi gulir menu</string>
+    <string name="pref_menu_remember_scroll_summary">Menu terbuka di posisi terakhir, bukan dari atas</string>
     <string name="menu_style_popup">Menu Pop-up</string>
     <string name="menu_style_popup_desc">Menu ringkas yang muncul di dekat toolbar</string>
     <string name="menu_style_bottom_sheet">Sheet Bawah</string>
@@ -994,6 +996,7 @@
     <string name="download_error_stream_encryption_unsupported">Streaming ini menggunakan enkripsi %1$s yang tidak dapat didekripsi oleh Clint.</string>
     <string name="download_error_stream_key_unavailable">Tidak dapat memperoleh kunci untuk mendekripsi streaming ini. Mungkin sudah kedaluwarsa — coba deteksi ulang medianya.</string>
     <string name="download_error_link_expired">Link download kedaluwarsa saat dijeda. Mulai ulang download untuk mendapatkan link baru.</string>
+    <string name="download_error_connection_stalled">Koneksi macet: server berhenti mengirim data</string>
     <string name="download_error_mux_failed">Gagal menggabungkan video dan audio yang didownload menjadi satu file.</string>
     <string name="download_error_mux_failed_detail">Gagal menggabungkan video dan audio yang didownload menjadi satu file: %1$s</string>
     <string name="download_error_saf_no_access">Tidak dapat mengakses folder download yang dipilih</string>
@@ -1201,6 +1204,8 @@
     <string name="app_icon_rose">Mawar</string>
     <string name="app_icon_midnight">Tengah Malam</string>
     <string name="app_icon_noir">Hitam Pekat</string>
+    <string name="app_icon_christmas">Natal</string>
+    <string name="app_icon_doomsday">Kiamat</string>
     <string name="pref_surface_intensity_disabled_summary">Hanya tersedia dengan warna aksen pada tema Gelap atau Terang</string>
     <string name="surface_intensity_no_tint">Tanpa Rona</string>
     <string name="surface_intensity_no_tint_desc">Latar polos, hanya tombol dan ikon yang berwarna aksen</string>
@@ -2183,11 +2188,10 @@
     <string name="media_capture_cue_count">%1$d baris</string>
     <string name="media_capture_estimated_size">Perkiraan %1$s</string>
     <string name="media_capture_more_options">Opsi lainnya</string>
-    <string name="media_capture_menu_stream">Streaming</string>
     <string name="media_capture_menu_copy_link">Salin Link Download</string>
     <string name="media_capture_menu_share_link">Bagikan Link Download</string>
     <string name="media_capture_convert_ts_to_mp4">Konversi TS ke MP4 atau AAC</string>
-    <string name="media_capture_menu_preview">Pratinjau</string>
+    <string name="media_capture_menu_play">Putar</string>
     <string name="media_capture_subtitle_preview_title">Pratinjau Subtitel</string>
     <string name="media_capture_subtitle_preview_error">Tidak dapat memuat subtitel.\nPeriksa koneksi Anda, lalu coba lagi.</string>
     <string name="media_capture_video_preview_title">Pratinjau Video</string>

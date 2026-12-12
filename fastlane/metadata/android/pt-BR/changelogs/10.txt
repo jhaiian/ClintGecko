@@ -1,0 +1,6 @@
+• As Custom Tabs agora aceitam downloads, envio de arquivos, tela cheia e site para computador
+• Deslize rápido para fechar o menu e as folhas inferiores
+• As configurações e o menu lembram onde você parou
+• Reproduza a mídia detectada com um toque
+• Downloads travados se recuperam sozinhos
+• Abas mais estáveis após travamentos e com pouca memória

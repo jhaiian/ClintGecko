@@ -261,6 +261,14 @@ object ClintExtensions {
         actionVersion++
     }
 
+    fun onSessionDestroyed(session: GeckoSession) {
+        synchronized(sessions) { sessions.remove(session) }
+        sessionActions.remove(session)
+        if (activeSession !== session) return
+        activeSession = null
+        actionVersion++
+    }
+
     fun reassertActiveSession() {
         val c = controller ?: return
         val session = activeSession ?: return

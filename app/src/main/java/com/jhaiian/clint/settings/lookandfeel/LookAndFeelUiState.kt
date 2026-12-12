@@ -21,6 +21,7 @@ class LookAndFeelUiState {
     var scrollHideMode by mutableStateOf("")
     var addressBarPosition by mutableStateOf("")
     var menuStyle by mutableStateOf("")
+    var menuRememberScroll by mutableStateOf(false)
     var hideStatusBar by mutableStateOf(false)
     var hideSystemNavigation by mutableStateOf(false)
     var showHomeButton by mutableStateOf(false)

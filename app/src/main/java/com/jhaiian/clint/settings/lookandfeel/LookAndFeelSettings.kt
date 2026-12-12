@@ -77,6 +77,7 @@ object LookAndFeelSettings {
         R.string.pref_menu_style_title, Icons.Filled.MoreVert,
         keywords = listOf(R.string.menu_style_bottom_sheet, R.string.menu_style_popup)
     )
+    val MENU_REMEMBER_SCROLL = SettingSpec(R.string.pref_menu_remember_scroll_title, Icons.Filled.SwapVert, R.string.pref_menu_remember_scroll_summary)
     val MENU_CUSTOMIZATION = SettingSpec(
         R.string.menu_customization_title, Icons.Filled.Reorder, R.string.menu_customization_settings_summary,
         listOf(
@@ -110,7 +111,7 @@ object LookAndFeelSettings {
         ADDRESS_BAR_POSITION, SCROLL_HIDE_MODE, SHOW_HOME_BUTTON, HOME_BUTTON_RIGHT, STRIP_URL_SCHEME, TOOLBAR_CUSTOMIZATION
     )
     val TABS = SettingsGroupSpec(R.string.pref_category_tabs, TAB_STRIP, TAB_STRIP_POSITION, TAB_GROUPS, TAB_GROUP_BAR_POSITION)
-    val MENU = SettingsGroupSpec(R.string.menu, MENU_STYLE, MENU_CUSTOMIZATION)
+    val MENU = SettingsGroupSpec(R.string.menu, MENU_STYLE, MENU_REMEMBER_SCROLL, MENU_CUSTOMIZATION)
     val FULLSCREEN = SettingsGroupSpec(R.string.pref_category_fullscreen, HIDE_STATUS_BAR, HIDE_SYSTEM_NAVIGATION)
     val NAVIGATION = SettingsGroupSpec(
         R.string.pref_category_navigation,
