@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
+import com.jhaiian.clint.browser.find.PREF_FIND_ADDRESS_BAR_SUGGESTION
 import com.jhaiian.clint.browser.suggestions.PREF_SUGGESTIONS_BOOKMARK_LIMIT
 import com.jhaiian.clint.browser.suggestions.PREF_SUGGESTIONS_HISTORY_LIMIT
 import com.jhaiian.clint.browser.suggestions.PREF_SUGGESTIONS_ORDER
@@ -136,6 +137,7 @@ fun SuggestionSettingsSection() {
         SuggestionSwitchRow(SuggestionRows.SHOW_TABS, rememberBooleanPref(prefs, PREF_SUGGESTIONS_SHOW_TABS, true), prefs, PREF_SUGGESTIONS_SHOW_TABS)
         SuggestionSwitchRow(SuggestionRows.SHOW_FAVORITES, rememberBooleanPref(prefs, PREF_SUGGESTIONS_SHOW_FAVORITES, true), prefs, PREF_SUGGESTIONS_SHOW_FAVORITES)
         SuggestionSwitchRow(SuggestionRows.SHOW_PASTE, rememberBooleanPref(prefs, PREF_SUGGESTIONS_SHOW_PASTE, true), prefs, PREF_SUGGESTIONS_SHOW_PASTE)
+        SuggestionSwitchRow(SuggestionRows.SHOW_FIND, rememberBooleanPref(prefs, PREF_FIND_ADDRESS_BAR_SUGGESTION, true), prefs, PREF_FIND_ADDRESS_BAR_SUGGESTION)
         SuggestionSwitchRow(SuggestionRows.SHOW_ENGINES, rememberBooleanPref(prefs, PREF_SUGGESTIONS_SHOW_ENGINES, true), prefs, PREF_SUGGESTIONS_SHOW_ENGINES)
     }
 }

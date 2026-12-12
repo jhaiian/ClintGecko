@@ -37,6 +37,8 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.Update
+import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -65,6 +67,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
+import com.jhaiian.clint.settings.common.RowDivider
+import com.jhaiian.clint.settings.common.SettingsSection
 import com.jhaiian.clint.ui.ClintDialog
 import com.jhaiian.clint.ui.ClintDialogActionFooter
 import com.jhaiian.clint.ui.ClintOutlinedTextField
@@ -154,6 +158,7 @@ fun ExtensionsScreen(
                             onLink = { showLink = true }
                         )
                     }
+                    item(span = { GridItemSpan(maxLineSpan) }) { AutoUpdateCard() }
                     if (extensions.isNotEmpty()) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
                             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -296,6 +301,30 @@ private fun HeroCard(
                 HeroSecondary(Icons.Filled.Folder, stringResource(R.string.ext_install_file), onPickFile, Modifier.weight(1f))
                 HeroSecondary(Icons.Filled.Link, stringResource(R.string.ext_install_link), onLink, Modifier.weight(1f))
             }
+        }
+    }
+}
+
+@Composable
+private fun AutoUpdateCard() {
+    val colors = LocalClintColors.current
+    SettingsSection(colors.cardBackground, bottomSpacing = 0.dp) {
+        ActionRow(
+            icon = Icons.Filled.Update,
+            title = stringResource(R.string.ext_auto_update_title),
+            summary = stringResource(R.string.ext_auto_update_summary),
+            onClick = { ClintExtensions.setAutoUpdateEnabled(!ClintExtensions.autoUpdate) },
+            trailing = { ClintSwitch(checked = ClintExtensions.autoUpdate) }
+        )
+        if (ClintExtensions.autoUpdate) {
+            RowDivider(colors.divider)
+            ActionRow(
+                icon = Icons.Filled.Wifi,
+                title = stringResource(R.string.ext_auto_update_wifi_title),
+                summary = stringResource(R.string.ext_auto_update_wifi_summary),
+                onClick = { ClintExtensions.setAutoUpdateOnWifiOnly(!ClintExtensions.autoUpdateWifiOnly) },
+                trailing = { ClintSwitch(checked = ClintExtensions.autoUpdateWifiOnly) }
+            )
         }
     }
 }

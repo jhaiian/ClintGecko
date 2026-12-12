@@ -19,6 +19,7 @@ import com.jhaiian.clint.browser.delegates.exitClint
 import com.jhaiian.clint.browser.delegates.navToggleBookmark
 import com.jhaiian.clint.browser.delegates.openCookiesControl
 import com.jhaiian.clint.browser.delegates.openCreateFavorite
+import com.jhaiian.clint.browser.delegates.openGrabber
 import com.jhaiian.clint.browser.delegates.openNewTab
 import com.jhaiian.clint.browser.delegates.openSiteInfo
 import com.jhaiian.clint.browser.delegates.openTranslatePage
@@ -103,6 +104,7 @@ internal class BrowserMenuActions(
     val onDownloads: () -> Unit = {},
     val onOpenDownloadSettings: () -> Unit = {},
     val onMediaCapture: () -> Unit = {},
+    val onGrabber: () -> Unit = {},
     val onExtensionClick: (String, Boolean) -> Unit = { _, _ -> },
     val onOpenExtensionSettings: (String) -> Unit = {},
     val onOpenExtensionsSettings: () -> Unit = {},
@@ -208,6 +210,7 @@ internal fun MainActivity.buildMenuActions(dismiss: () -> Unit): BrowserMenuActi
     onDownloads = { dismiss(); onMenuDownloads() },
     onOpenDownloadSettings = { dismiss(); openSettingsPage("download_settings") },
     onMediaCapture = { dismiss(); prefs[MediaCapturePrefs.ENABLED] = !prefs[MediaCapturePrefs.ENABLED] },
+    onGrabber = { dismiss(); openGrabber() },
     onExtensionClick = { id, actionable -> dismiss(); onMenuExtensionClick(id, actionable) },
     onOpenExtensionSettings = { id -> dismiss(); onMenuOpenExtensionSettings(id) },
     onOpenExtensionsSettings = { dismiss(); onMenuOpenExtensionsSettings() },

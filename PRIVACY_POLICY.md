@@ -223,6 +223,7 @@ Clint Gecko supports browser extensions through Gecko's WebExtensions system. Ex
 - Before an extension is installed, Clint Gecko shows the permissions it requests, including which websites it can access and any data collection it declares, and asks you to approve or cancel. Extensions can also ask for extra permissions later, and you'll be asked again.
 - You can turn an extension off, remove it, or change its optional permissions at any time from the Extensions screen.
 - Gecko may periodically contact Mozilla's Add-ons servers to check for updates to extensions you've installed from there. When it does, your IP address is visible to Mozilla for that request, the same as visiting any website.
+- Auto-update is on by default. About every 12 hours, Clint Gecko checks for new versions of your extensions and installs them in the background, and an update that asks for new permissions waits for your approval. You can turn it off, or limit it to Wi-Fi, on the Extensions screen.
 
 **Unverified extensions.** You can also install an extension that Mozilla hasn't reviewed or signed. Clint Gecko warns you first and only installs it if you tap Install anyway. A copy of the extension file is kept inside the app and loaded again every time Clint Gecko starts. Unverified extensions never update on their own, so nobody is contacted to check for updates. Since nobody has checked what an unverified extension does, it carries more risk than one from Mozilla's Add-ons site. Only install one if you trust where it came from.
 
@@ -338,6 +339,14 @@ Media Capture detects media resources used by websites, such as video, audio, su
 All of this detection happens locally on your device, and so does the size filter. Selecting several items and downloading them at once works the same as downloading them one by one. Clint Gecko does not intentionally upload captured media, browsing data, or any information about detected media to an external server.
 
 That said, this privacy statement is not an absolute guarantee of privacy or security. Media Capture works by interacting with webpage content, network requests, Android, the Gecko engine, and other components outside Clint Gecko's control. Websites may use their own tracking, DRM, authentication, or other technologies that affect how Media Capture behaves. Media Capture is provided as-is, and Clint Gecko does not guarantee that it will detect every type of media, prevent websites from tracking you, or provide complete privacy or security while using the feature.
+
+---
+
+## Grabber
+
+Grabber lists the files on a web page so you can download several at once. When you open it from the browser menu, Clint Gecko reads the links on the page you're viewing. For a deeper scan, or when you type a page address, Clint Gecko loads that page and, for scan depths above 1, other pages on the same website, up to 50 pages, to find more files. These requests are sent from your device straight to the website, the same way the page itself would load, and they include your user agent and the cookies of the profile or Incognito session you opened Grabber from. Clint Gecko may also contact a website to check the size of a file and to show a preview of an image, video, audio, or subtitle file. Sites blocked by Website Blocker are skipped.
+
+The file types you choose, your custom extensions, and your view and filter choices are saved on your device. The results of a scan stay on your device and are not saved after you close Grabber. Files you download follow the rules in the Downloads section above. Clint Gecko does not send scan results or page addresses to any server of its own.
 
 ---
 

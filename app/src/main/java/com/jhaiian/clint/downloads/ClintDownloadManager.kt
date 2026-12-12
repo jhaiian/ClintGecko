@@ -894,19 +894,20 @@ object ClintDownloadManager {
         scheduledStartAtMillis: Long = 0L,
         categorizeEnabled: Boolean = DownloadSettingsKeys.CATEGORIZE_DOWNLOADS.default,
         pageUrl: String = "",
-        startPaused: Boolean = false
+        startPaused: Boolean = false,
+        incognito: Boolean = startedInIncognito()
     ) {
         if (DownloadDestinationGate.blocks(context, locationMode, customLocationUri) { mode, uri ->
                 enqueue(
                     context, url, filename, userAgent, referer, cookies, retryEnabled, unmeteredOnly,
                     splitParts, multithreadingParts, speedLimitBytesPerSec,
-                    mode, uri, scheduledStartAtMillis, categorizeEnabled, pageUrl, startPaused
+                    mode, uri, scheduledStartAtMillis, categorizeEnabled, pageUrl, startPaused, incognito
                 )
             }
         ) return
         val id = nextId(context)
         val baseItem = DownloadItem(
-            id = id, isIncognito = startedInIncognito(), profileId = startedInProfile(), url = url, filename = filename, userAgent = userAgent, referer = referer, pageUrl = pageUrl,
+            id = id, isIncognito = incognito, profileId = startedInProfile(), url = url, filename = filename, userAgent = userAgent, referer = referer, pageUrl = pageUrl,
             cookies = cookies, retryEnabled = retryEnabled, unmeteredOnly = unmeteredOnly,
             splitParts = splitParts, multithreadingParts = multithreadingParts,
             speedLimitBytesPerSec = speedLimitBytesPerSec,

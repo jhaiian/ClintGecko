@@ -1,0 +1,4 @@
+• Grabber baru menemukan file di halaman mana pun agar bisa diunduh sekaligus
+• Unduhan lebih cepat dan stabil
+• Ekstensi bisa memperbarui diri sendiri
+• Unduh langsung dari clipboard di layar Unduhan

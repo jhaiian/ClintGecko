@@ -10,8 +10,8 @@ Android Firefox-based browser with ADM, media capture, and extensions.
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blueviolet.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B-blueviolet.svg)](https://developer.android.com)
-[![Stable](https://img.shields.io/badge/Stable-1.0.8-blueviolet.svg)](https://github.com/jhaiian/ClintGecko/releases/tag/v1.0.8)
-[![Beta](https://img.shields.io/badge/Beta-1.0.8-blueviolet.svg)](https://github.com/jhaiian/ClintGecko/releases/tag/v1.0.8)
+[![Stable](https://img.shields.io/badge/Stable-1.0.9-blueviolet.svg)](https://github.com/jhaiian/ClintGecko/releases/tag/v1.0.9)
+[![Beta](https://img.shields.io/badge/Beta-1.0.9-blueviolet.svg)](https://github.com/jhaiian/ClintGecko/releases/tag/v1.0.9)
 [![Downloads](https://img.shields.io/github/downloads/jhaiian/ClintGecko/total?color=blueviolet)](https://github.com/jhaiian/ClintGecko/releases)
 [![Open Source](https://img.shields.io/badge/Open%20Source-Yes-blueviolet.svg)](https://github.com/jhaiian/ClintGecko)
 
@@ -67,6 +67,7 @@ Built and maintained by **[@jhaiian](https://github.com/jhaiian)** — a solo de
 - Browse the Firefox add-on store or open an `.xpi` file
 - Choose whether an extension can run in incognito tabs
 - Open an extension's options page from the extension manager
+- Update extensions automatically, with a Wi-Fi only option
 
 ### 🎧 Background Playback
 
@@ -80,6 +81,14 @@ Built and maintained by **[@jhaiian](https://github.com/jhaiian)** — a solo de
 - Supports normal video, HLS/M3U8, and DASH streams
 - Download detected media directly from the browser
 - Send videos to [Lucky](https://github.com/jhaiian/Lucky), the video player from the same developer
+
+### 🧲 Grabber
+
+- Scan any web page and list the videos, images, audio, documents, archives, and more on it
+- Follow links to other pages on the same site with a scan depth of up to 3
+- Filter by file type, your own extensions, search, and minimum size
+- Preview images, videos, audio, and subtitles before you download
+- Select everything you want and download it all at once, or add it paused
 
 ### ⬇️ ADM (Advanced Download Manager)
 

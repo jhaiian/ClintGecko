@@ -1,0 +1,4 @@
+• Le nouveau Grabber repère les fichiers d'une page pour tout télécharger d'un coup
+• Téléchargements plus rapides et plus stables
+• Les extensions se mettent à jour toutes seules
+• Téléchargez depuis le presse-papiers dans l'écran Téléchargements

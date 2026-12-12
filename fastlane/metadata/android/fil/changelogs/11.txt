@@ -1,0 +1,4 @@
+• Hinahanap ng bagong Grabber ang mga file sa kahit anong page para ma-download mo silang lahat nang sabay
+• Mas mabilis at mas matatag na mga download
+• Kusa nang nag-a-update ang mga extension
+• Mag-download mula sa clipboard sa screen ng Downloads

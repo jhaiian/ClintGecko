@@ -1,0 +1,4 @@
+• Neuer Grabber findet die Dateien einer Seite, damit du sie alle auf einmal herunterladen kannst
+• Schnellere und stabilere Downloads
+• Erweiterungen aktualisieren sich selbst
+• In den Downloads direkt aus der Zwischenablage herunterladen

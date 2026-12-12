@@ -2,6 +2,8 @@ package com.jhaiian.clint.extensions
 
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -22,7 +24,9 @@ import com.jhaiian.clint.parental.ParentalGateRequest
 import com.jhaiian.clint.browser.MainActivity
 import com.jhaiian.clint.browser.webview.ClintGecko
 import com.jhaiian.clint.browser.webview.ClintWebView
+import com.jhaiian.clint.util.get
 import com.jhaiian.clint.util.ignoreErrors
+import com.jhaiian.clint.util.set
 import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
@@ -45,6 +49,8 @@ object ClintExtensions {
     private const val PINNED_PREF = "pinned_extensions"
     private const val BUTTON_PINNED_PREF = "extensions_button_pinned"
     private const val POPUP_APPROVAL_MS = 5000L
+    private const val AUTO_UPDATE_INTERVAL_MS = 12L * 60 * 60 * 1000
+    private const val AUTO_UPDATE_DELAY_MS = 15_000L
 
     internal lateinit var appContext: Context
         private set
@@ -63,6 +69,10 @@ object ClintExtensions {
         private set
     var checkingAll by mutableStateOf(false)
         private set
+    var autoUpdate by mutableStateOf(true)
+        private set
+    var autoUpdateWifiOnly by mutableStateOf(true)
+        private set
     var busyIds by mutableStateOf<Set<String>>(emptySet())
         private set
     var modal by mutableStateOf<ExtensionModal?>(null)
@@ -72,6 +82,8 @@ object ClintExtensions {
         private set
     private var unsignedPromptAt = 0L
     private var unsignedRestored = false
+    private var autoUpdateScheduled = false
+    private var silentUpdateId: String? = null
 
     private val popupApprovals = HashMap<String, Long>()
     private val approvedPages = WeakHashMap<Any, String>()
@@ -99,6 +111,8 @@ object ClintExtensions {
         val prefs = PreferenceManager.getDefaultSharedPreferences(appContext)
         pinnedIds = prefs.getStringSet(PINNED_PREF, null)?.toSet().orEmpty()
         buttonPinned = prefs.getBoolean(BUTTON_PINNED_PREF, false)
+        autoUpdate = prefs[ExtensionPrefs.AUTO_UPDATE]
+        autoUpdateWifiOnly = prefs[ExtensionPrefs.AUTO_UPDATE_WIFI_ONLY]
         val c = runtime.webExtensionController
         controller = c
         c.setPromptDelegate(promptDelegate)
@@ -207,6 +221,7 @@ object ClintExtensions {
             profileApplied = true
             applyProfile(activeProfileId())
         }
+        scheduleAutoUpdate()
     }
 
     private fun loadIcon(image: Image?, size: Int, onDone: (ImageBitmap) -> Unit) {
@@ -711,27 +726,74 @@ object ClintExtensions {
         )
     }
 
-    fun checkAllUpdates() {
+    fun checkAllUpdates() = sweepUpdates(silent = false)
+
+    fun setAutoUpdateEnabled(enabled: Boolean) {
+        if (autoUpdate == enabled) return
+        autoUpdate = enabled
+        PreferenceManager.getDefaultSharedPreferences(appContext)[ExtensionPrefs.AUTO_UPDATE] = enabled
+        scheduleAutoUpdate()
+    }
+
+    fun setAutoUpdateOnWifiOnly(wifiOnly: Boolean) {
+        if (autoUpdateWifiOnly == wifiOnly) return
+        autoUpdateWifiOnly = wifiOnly
+        PreferenceManager.getDefaultSharedPreferences(appContext)[ExtensionPrefs.AUTO_UPDATE_WIFI_ONLY] = wifiOnly
+    }
+
+    private fun scheduleAutoUpdate() {
+        if (autoUpdateScheduled || !autoUpdate || controller == null) return
+        autoUpdateScheduled = true
+        main.postDelayed({ runAutoUpdate() }, AUTO_UPDATE_DELAY_MS)
+    }
+
+    private fun runAutoUpdate() {
+        if (!autoUpdate || checkingAll || !autoUpdateDue() || !autoUpdateNetworkAllowed()) return
+        PreferenceManager.getDefaultSharedPreferences(appContext).edit()
+            .putLong(ExtensionPrefs.LAST_AUTO_UPDATE, System.currentTimeMillis())
+            .apply()
+        sweepUpdates(silent = true)
+    }
+
+    private fun autoUpdateDue(): Boolean {
+        val last = PreferenceManager.getDefaultSharedPreferences(appContext).getLong(ExtensionPrefs.LAST_AUTO_UPDATE, 0L)
+        val elapsed = System.currentTimeMillis() - last
+        return elapsed < 0 || elapsed >= AUTO_UPDATE_INTERVAL_MS
+    }
+
+    private fun autoUpdateNetworkAllowed(): Boolean {
+        val manager = appContext.getSystemService(ConnectivityManager::class.java) ?: return false
+        val capabilities = manager.getNetworkCapabilities(manager.activeNetwork) ?: return false
+        if (!capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return false
+        return !autoUpdateWifiOnly || capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+    }
+
+    private fun sweepUpdates(silent: Boolean) {
         if (checkingAll) return
         val targets = extensions.filter { !it.temporary }
         if (targets.isEmpty()) {
-            toast(R.string.ext_toast_no_extensions)
+            if (!silent) toast(R.string.ext_toast_no_extensions)
             return
         }
         checkingAll = true
         var updated = 0
+        fun finish() {
+            checkingAll = false
+            silentUpdateId = null
+        }
         fun next(index: Int) {
             if (index >= targets.size) {
-                checkingAll = false
-                toast(R.string.ext_toast_all_checked, targets.size, updated)
+                finish()
+                if (!silent) toast(R.string.ext_toast_all_checked, targets.size, updated)
                 return
             }
             val info = targets[index]
             val c = controller
             if (c == null) {
-                checkingAll = false
+                finish()
                 return
             }
+            silentUpdateId = if (silent) info.id else null
             setBusy(info.id, true)
             c.update(info.raw).accept(
                 { ext ->
@@ -819,6 +881,7 @@ object ClintExtensions {
             newOrigins: Array<String>,
             newDataCollectionPermissions: Array<String>
         ): GeckoResult<AllowOrDeny>? {
+            if (extension.id == silentUpdateId) return GeckoResult.fromValue(AllowOrDeny.DENY)
             val result = GeckoResult<AllowOrDeny>()
             enqueue(ExtensionPrompt.Update(extension, newPermissions.toList(), newOrigins.toList(), newDataCollectionPermissions.toList(), result))
             return result
@@ -839,8 +902,11 @@ object ClintExtensions {
     private val addonDelegate = object : WebExtensionController.AddonManagerDelegate {
         override fun onInstalled(extension: WebExtension) {
             if (isBuiltIn(extension)) return
+            val alreadyInstalled = extensions.any { it.id == extension.id }
             register(extension)
-            toastOnce("installed:${extension.id}", R.string.ext_toast_installed, extension.metaData.name ?: extension.id)
+            if (!alreadyInstalled) {
+                toastOnce("installed:${extension.id}", R.string.ext_toast_installed, extension.metaData.name ?: extension.id)
+            }
             refresh()
         }
 

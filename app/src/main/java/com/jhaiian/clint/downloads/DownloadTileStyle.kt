@@ -184,8 +184,8 @@ internal fun TextStyle.tileSized(size: TextUnit): TextStyle = copy(
 
 private fun Density.lineHeightPx(size: TextUnit): Int = ceil((size.value * TileLineHeight).sp.toPx()).toInt()
 
-internal fun Density.listRowHeight(style: TileStyle): Int {
-    val text = lineHeightPx(style.titleSize) + ListSubtitleGap.roundToPx() + lineHeightPx(style.subtitleSize)
+internal fun Density.listRowHeight(style: TileStyle, titleLines: Int = 1): Int {
+    val text = lineHeightPx(style.titleSize) * titleLines + ListSubtitleGap.roundToPx() + lineHeightPx(style.subtitleSize)
     val meta = lineHeightPx(style.metaSize) + MetaChipGap.roundToPx() +
         lineHeightPx(style.chipSize) + style.chipPaddingV.roundToPx() * 2
     val content = maxOf(style.artSize.roundToPx(), text, meta)

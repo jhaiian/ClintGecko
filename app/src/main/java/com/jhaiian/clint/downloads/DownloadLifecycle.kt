@@ -226,7 +226,8 @@ internal object DownloadLifecycle {
             attempt = initialItem.retryAttempt,
             settings = settings,
             retryable = scheduleRetry && initialItem.generation != 0L && !ClintDownloadManager.isRemoved(id),
-            networkAvailable = DownloadNetworkMonitor.isNetworkAvailable(ctx)
+            networkAvailable = DownloadNetworkMonitor.isNetworkAvailable(ctx),
+            resumable = initialItem.resumable
         )
         val serverError = failureKind == FailureKind.SERVER_REJECTED
         val displayMessage = if (failureKind == FailureKind.DISK_FULL) ctx.getString(R.string.download_error_disk_full) else message

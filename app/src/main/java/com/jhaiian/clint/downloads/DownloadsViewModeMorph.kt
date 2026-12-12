@@ -28,6 +28,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -37,8 +38,8 @@ import kotlin.math.floor
 import kotlin.math.ln
 import kotlin.math.roundToInt
 
-internal class MorphSession(
-    val tiles: List<DownloadItem>,
+internal class MorphSession<T>(
+    val tiles: List<T>,
     val anchorIndex: Int,
     val anchorViewportY: Float
 )
@@ -80,7 +81,7 @@ internal class ModeGeometry(
 
     fun contentTopOf(anchor: Int): Int = if (anchor < 0 || count == 0) 0 else itemTops[anchor.coerceAtMost(count - 1)]
 
-    fun scrollFor(session: MorphSession): Float =
+    fun scrollFor(session: MorphSession<*>): Float =
         (contentTopOf(session.anchorIndex) - session.anchorViewportY).coerceIn(0f, maxScroll.toFloat())
 
     fun anchorAt(scroll: Int): Int {
@@ -111,11 +112,13 @@ internal fun computeModeGeometry(
     bottomPadding: Int,
     sectionCounts: List<Int>,
     hasHeaders: Boolean,
-    density: Density
+    density: Density,
+    titleLines: Int = 1,
+    sectionHeaderHeight: Dp = LibrarySectionHeaderHeight
 ): ModeGeometry = with(density) {
     val style = tileStyleFor(mode)
     val summaryHeight = LibrarySummaryHeight.roundToPx()
-    val headerHeight = LibrarySectionHeaderHeight.roundToPx()
+    val headerHeight = sectionHeaderHeight.roundToPx()
     val count = sectionCounts.sum()
     val columns: Int
     val padding: Int
@@ -145,7 +148,7 @@ internal fun computeModeGeometry(
         columns = 1
         widths = intArrayOf(viewportWidth.coerceAtLeast(1))
         lefts = intArrayOf(0)
-        itemHeight = listRowHeight(style).coerceAtLeast(1)
+        itemHeight = listRowHeight(style, titleLines).coerceAtLeast(1)
     }
     val itemTops = IntArray(count)
     val itemColumns = IntArray(count)
@@ -196,8 +199,8 @@ internal fun computeModeGeometry(
 }
 
 @Stable
-internal class ViewModeMorphState(private val scope: CoroutineScope) {
-    var session by mutableStateOf<MorphSession?>(null)
+internal class ViewModeMorphState<T>(private val scope: CoroutineScope) {
+    var session by mutableStateOf<MorphSession<T>?>(null)
         private set
     var fromMode by mutableStateOf(LibraryViewMode.Default)
         private set
@@ -208,7 +211,7 @@ internal class ViewModeMorphState(private val scope: CoroutineScope) {
 
     var pinchEnabled = true
     var currentMode: () -> LibraryViewMode = { LibraryViewMode.Default }
-    var captureSession: () -> MorphSession? = { null }
+    var captureSession: () -> MorphSession<T>? = { null }
     var commit: suspend (LibraryViewMode) -> Unit = {}
     var onStep: () -> Unit = {}
 
@@ -324,7 +327,7 @@ internal class ViewModeMorphState(private val scope: CoroutineScope) {
     }
 }
 
-internal fun Modifier.viewModePinch(morph: ViewModeMorphState): Modifier = pointerInput(morph) {
+internal fun Modifier.viewModePinch(morph: ViewModeMorphState<*>): Modifier = pointerInput(morph) {
     awaitEachGesture {
         awaitFirstDown(requireUnconsumed = false)
         var pinching = false
@@ -349,14 +352,16 @@ internal fun Modifier.viewModePinch(morph: ViewModeMorphState): Modifier = point
 }
 
 @Composable
-internal fun ViewModeMorphOverlay(
-    morph: ViewModeMorphState,
-    session: MorphSession,
+internal fun <T> ViewModeMorphOverlay(
+    morph: ViewModeMorphState<T>,
+    session: MorphSession<T>,
     geometries: Map<LibraryViewMode, ModeGeometry>,
-    selectedIds: Set<Int>,
+    itemKey: (T) -> Any,
+    isSelected: (T) -> Boolean,
     sectionCount: Int,
     summary: @Composable () -> Unit,
     sectionHeader: @Composable (Int) -> Unit,
+    tile: @Composable (T, Boolean, TileFrame, TileFrame?, () -> Float, Modifier) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val fromGeometry = geometries.getValue(morph.fromMode)
@@ -410,10 +415,10 @@ internal fun ViewModeMorphOverlay(
         }
         for (index in ordered) {
             val item = tiles.getOrNull(index) ?: continue
-            val isSelected = item.id in selectedIds
+            val selected = isSelected(item)
             val inFrom = index in fromRange
             val inTo = index in toRange
-            key(item.id) {
+            key(itemKey(item)) {
                 if (inFrom && inTo) {
                     val fromX = fromGeometry.itemLeft(index).toFloat()
                     val fromY = fromGeometry.itemTop(index) - fromScroll
@@ -423,13 +428,13 @@ internal fun ViewModeMorphOverlay(
                     val toY = toGeometry.itemTop(index) - toScroll
                     val toWidth = toGeometry.itemWidth(index)
                     val toHeight = toGeometry.itemHeight(index)
-                    LibraryTileView(
-                        item = item,
-                        selected = isSelected,
-                        from = TileFrame(fromGeometry.style, fromWidth, fromHeight),
-                        to = TileFrame(toGeometry.style, toWidth, toHeight),
-                        fraction = fraction,
-                        modifier = Modifier.layout { measurable, constraints ->
+                    tile(
+                        item,
+                        selected,
+                        TileFrame(fromGeometry.style, fromWidth, fromHeight),
+                        TileFrame(toGeometry.style, toWidth, toHeight),
+                        fraction,
+                        Modifier.layout { measurable, constraints ->
                             val t = morph.fraction
                             val placeable = measurable.measure(
                                 Constraints.fixed(
@@ -449,13 +454,13 @@ internal fun ViewModeMorphOverlay(
                     val y = (geometry.itemTop(index) - scroll).roundToInt()
                     val width = geometry.itemWidth(index)
                     val height = geometry.itemHeight(index)
-                    LibraryTileView(
-                        item = item,
-                        selected = isSelected,
-                        from = TileFrame(geometry.style, width, height),
-                        to = null,
-                        fraction = StaticFraction,
-                        modifier = Modifier.layout { measurable, constraints ->
+                    tile(
+                        item,
+                        selected,
+                        TileFrame(geometry.style, width, height),
+                        null,
+                        StaticFraction,
+                        Modifier.layout { measurable, constraints ->
                             val placeable = measurable.measure(Constraints.fixed(width, height))
                             layout(constraints.maxWidth, constraints.maxHeight) {
                                 placeable.placeRelativeWithLayer(x, y) {

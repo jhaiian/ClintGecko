@@ -5,6 +5,7 @@ import androidx.compose.material.icons.automirrored.filled.CallMade
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.ContentPaste
+import androidx.compose.material.icons.filled.FindInPage
 import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.History
@@ -44,12 +45,13 @@ object SuggestionRows {
     val SHOW_TABS = SettingSpec(R.string.suggestions_show_tabs_title, Icons.Filled.Tab, R.string.suggestions_show_tabs_summary)
     val SHOW_FAVORITES = SettingSpec(R.string.suggestions_show_favorites_title, Icons.Filled.Star, R.string.suggestions_show_favorites_summary)
     val SHOW_PASTE = SettingSpec(R.string.suggestions_show_paste_title, Icons.Filled.ContentPaste, R.string.suggestions_show_paste_summary)
+    val SHOW_FIND = SettingSpec(R.string.suggestions_show_find_title, Icons.Filled.FindInPage, R.string.suggestions_show_find_summary)
     val SHOW_ENGINES = SettingSpec(R.string.suggestions_show_engines_title, Icons.Filled.TravelExplore, R.string.suggestions_show_engines_summary)
 
     val DISPLAY = SettingsGroupSpec(R.string.pref_category_suggestions, STYLE, ORDER, TEXT_SIZE, URL_MODE, SHOW_HEADERS, SHOW_FILL)
     val SOURCES = SettingsGroupSpec(
         null,
-        SHOW_BOOKMARKS, BOOKMARK_LIMIT, SHOW_HISTORY, HISTORY_LIMIT, SHOW_TABS, SHOW_FAVORITES, SHOW_PASTE, SHOW_ENGINES
+        SHOW_BOOKMARKS, BOOKMARK_LIMIT, SHOW_HISTORY, HISTORY_LIMIT, SHOW_TABS, SHOW_FAVORITES, SHOW_PASTE, SHOW_FIND, SHOW_ENGINES
     )
 
     val groups = listOf(DISPLAY, SOURCES)

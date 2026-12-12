@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material.icons.filled.Tune
 
 import com.jhaiian.clint.R
@@ -80,6 +81,7 @@ fun DownloadsOverflowMenu(
     onResumeAll: () -> Unit,
     onPauseAll: () -> Unit,
     onSettings: () -> Unit,
+    onGrabber: () -> Unit,
     onDownloadLog: (() -> Unit)? = null
 ) {
     val colors = LocalClintColors.current
@@ -90,6 +92,7 @@ fun DownloadsOverflowMenu(
         ListMenuItem(Icons.Filled.PlayArrow, stringResource(R.string.downloads_resume_all), false) { onDismiss(); onResumeAll() }
         ListMenuItem(Icons.Filled.Pause, stringResource(R.string.downloads_pause_all), false) { onDismiss(); onPauseAll() }
         HorizontalDivider(color = colors.divider)
+        ListMenuItem(Icons.Filled.TravelExplore, stringResource(R.string.menu_grabber), false) { onDismiss(); onGrabber() }
         if (onDownloadLog != null) {
             ListMenuItem(Icons.Filled.BugReport, stringResource(R.string.download_log_title), false) { onDismiss(); onDownloadLog() }
         }

@@ -48,6 +48,7 @@ internal object DownloadRetryPolicy {
         settings: RetrySettings,
         retryable: Boolean,
         networkAvailable: Boolean,
+        resumable: Boolean = true,
         random: Random = Random.Default
     ): RetryDecision {
         if (!retryable) return RetryDecision.GiveUp
@@ -55,7 +56,8 @@ internal object DownloadRetryPolicy {
         if (kind == FailureKind.NEEDS_USER_ACTION || !settings.enabled) return RetryDecision.GiveUp
         if (!settings.retryUnrecoverable && (kind == FailureKind.SERVER_REJECTED || kind == FailureKind.DISK_FULL)) return RetryDecision.GiveUp
         if (settings.maxAttempts != 0 && attempt >= settings.maxAttempts) return RetryDecision.GiveUp
-        val delayMs = backoffMillis(settings.intervalSeconds.coerceAtLeast(1L) * 1000L, attempt + 1, MAX_RETRY_DELAY_MS, random)
+        val intervalMs = settings.intervalSeconds.coerceAtLeast(1L) * 1000L
+        val delayMs = if (resumable) backoffMillis(intervalMs, attempt + 1, MAX_RETRY_DELAY_MS, random) else intervalMs
         return RetryDecision.Retry(delayMs / 1000L)
     }
 

@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MoreHoriz
@@ -33,6 +34,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -75,11 +77,13 @@ fun DownloadsScreen(
     onExit: () -> Unit,
     onOpenItem: (DownloadItem) -> Unit,
     onDownloadSettingsClick: () -> Unit,
+    onGrabberClick: () -> Unit,
     onPause: (Int) -> Unit,
     onResume: (Int) -> Unit,
     onRetry: (Int) -> Unit,
     itemActions: DownloadItemActions,
     onAddClick: () -> Unit,
+    onPasteClick: () -> Unit,
     onDeleteSelectedClick: (List<DownloadItem>) -> Unit,
     onDeleteConfirmed: (List<DownloadItem>, Boolean) -> Unit,
     onMultiRedownload: (List<DownloadItem>) -> Unit,
@@ -153,6 +157,7 @@ fun DownloadsScreen(
                     itemActions = itemActions,
                     onBack = ::handleBack,
                     onDownloadSettingsClick = onDownloadSettingsClick,
+                    onGrabberClick = onGrabberClick,
                     onSelectAll = { state.selectAll(displayed.map { it.id }) },
                     onInvertSelection = { state.invertSelection(displayed.map { it.id }) },
                     onMultiRedownload = { onMultiRedownload(selectedItems) },
@@ -222,15 +227,27 @@ fun DownloadsScreen(
                         modifier = Modifier.align(Alignment.BottomCenter)
                     )
                 } else {
-                    ExtendedFloatingActionButton(
-                        onClick = onAddClick,
-                        expanded = fabExpanded,
-                        icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                        text = { Text(stringResource(R.string.download_manual_fab_desc), fontWeight = FontWeight.Bold) },
-                        shape = RoundedCornerShape(20.dp),
-                        containerColor = colors.primary, contentColor = colors.onPrimary,
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(bottom = 20.dp, end = 16.dp)
-                    )
+                    ) {
+                        FloatingActionButton(
+                            onClick = onPasteClick,
+                            shape = RoundedCornerShape(20.dp),
+                            containerColor = colors.buttonBackground, contentColor = colors.buttonIconTint
+                        ) {
+                            Icon(Icons.Filled.ContentPaste, contentDescription = stringResource(R.string.download_clipboard_fab_desc))
+                        }
+                        ExtendedFloatingActionButton(
+                            onClick = onAddClick,
+                            expanded = fabExpanded,
+                            icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                            text = { Text(stringResource(R.string.download_manual_fab_desc), fontWeight = FontWeight.Bold) },
+                            shape = RoundedCornerShape(20.dp),
+                            containerColor = colors.primary, contentColor = colors.onPrimary
+                        )
+                    }
                 }
             }
         }
@@ -333,6 +350,7 @@ private fun DownloadsToolbar(
     itemActions: DownloadItemActions,
     onBack: () -> Unit,
     onDownloadSettingsClick: () -> Unit,
+    onGrabberClick: () -> Unit,
     onSelectAll: () -> Unit,
     onInvertSelection: () -> Unit,
     onMultiRedownload: () -> Unit,
@@ -410,6 +428,7 @@ private fun DownloadsToolbar(
                     onResumeAll = onResumeAll,
                     onPauseAll = onPauseAll,
                     onSettings = onDownloadSettingsClick,
+                    onGrabber = onGrabberClick,
                     onDownloadLog = if (DownloadLog.enabled || DownloadLog.hasLog(context, DownloadLog.GLOBAL_ID)) {
                         { state.logViewerId = DownloadLog.GLOBAL_ID }
                     } else null

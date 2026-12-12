@@ -329,6 +329,11 @@ class ClintWebView(
         dispatchToPage(JSONObject().put("k", "linkText").put("id", id))
     }
 
+    fun queryGrabberLinks(callback: (String?) -> Unit) {
+        val id = evalRpc.open(5000, callback).toString()
+        dispatchToPage(JSONObject().put("k", "grab").put("id", id))
+    }
+
     fun extractReaderContent(callback: (String?) -> Unit) {
         val id = evalRpc.open(8000, callback).toString()
         dispatchToPage(JSONObject().put("k", "reader").put("id", id))

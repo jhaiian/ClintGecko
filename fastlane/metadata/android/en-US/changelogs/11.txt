@@ -1,0 +1,4 @@
+• New Grabber finds the files on any page so you can download them all at once
+• Faster, steadier downloads
+• Extensions can update themselves
+• Download straight from your clipboard on the Downloads screen

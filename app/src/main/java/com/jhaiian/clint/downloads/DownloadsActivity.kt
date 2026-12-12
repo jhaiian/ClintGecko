@@ -2,6 +2,7 @@ package com.jhaiian.clint.downloads
 
 import com.jhaiian.clint.R
 
+import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -27,6 +28,7 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.base.ClintActivity
+import com.jhaiian.clint.grabber.GrabberActivity
 import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
 import com.jhaiian.clint.ui.ClintSnackbarHost
 import com.jhaiian.clint.ui.ConfirmDialogHostActivity
@@ -51,7 +53,9 @@ import com.jhaiian.clint.util.get
 import com.jhaiian.clint.util.copyToClipboard
 import com.jhaiian.clint.browser.refreshlink.RefreshLinkTarget
 
-open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity, ConfirmDialogHostActivity {
+private val CLIPBOARD_LINK_REGEX = Regex("https?://[^\\s<>\"']+", RegexOption.IGNORE_CASE)
+
+open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHostActivity, ConfirmDialogHostActivity {
 
     protected open val isDownloadReceiver: Boolean get() = false
 
@@ -226,6 +230,7 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
                             startActivity(Intent(this@DownloadsActivity, SettingsActivity::class.java)
                                 .putExtra(SettingsActivity.EXTRA_OPEN_FRAGMENT, "download_settings"))
                         },
+                        onGrabberClick = { GrabberActivity.launch(this@DownloadsActivity) },
                         onPause = { id -> ClintDownloadManager.pauseByUser(this@DownloadsActivity, id) },
                         onResume = { id -> ClintDownloadManager.resume(this@DownloadsActivity, id) },
                         onRetry = { id -> ClintDownloadManager.retryFailed(this@DownloadsActivity, id) },
@@ -247,6 +252,7 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
                             onPlayWithLucky = { item -> playWithLucky(item) }
                         ),
                         onAddClick = { uiState.manualDownloadDialogOpen = true },
+                        onPasteClick = { downloadFromClipboard() },
                         onDeleteSelectedClick = { items -> uiState.deleteConfirmItems = items },
                         onDeleteConfirmed = { items, deleteFromStorage -> executeDelete(items, deleteFromStorage) },
                         onMultiRedownload = { items -> multiRedownload(items); uiState.exitSelectionMode() },
@@ -310,6 +316,24 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
             uiState.exitSelectionMode()
             Toast.makeText(this@DownloadsActivity, getString(R.string.downloads_items_removed), Toast.LENGTH_SHORT).show()
         }
+    }
+
+    private fun downloadFromClipboard() {
+        val url = clipboardLink()
+        if (url == null) {
+            showClintSnackbar(message = getString(R.string.download_clipboard_no_link))
+            return
+        }
+        uiState.manualDownloadPrefillUrl = url
+        uiState.manualDownloadSession = null
+        uiState.manualDownloadDialogOpen = true
+    }
+
+    private fun clipboardLink(): String? {
+        val clip = getSystemService(ClipboardManager::class.java)?.primaryClip ?: return null
+        if (clip.itemCount == 0) return null
+        val text = clip.getItemAt(0).coerceToText(this)?.toString() ?: return null
+        return CLIPBOARD_LINK_REGEX.find(text)?.value?.trimEnd('.', ',', ';', ':', '!', '?')
     }
 
     private fun handleDownloaderIntent(intent: Intent?) {

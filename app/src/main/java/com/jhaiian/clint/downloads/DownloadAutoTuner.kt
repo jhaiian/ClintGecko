@@ -7,6 +7,7 @@ import android.os.PowerManager
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.abs
 
 internal object DownloadAutoTuner {
 
@@ -22,13 +23,12 @@ internal object DownloadAutoTuner {
     private const val MAX_SEGMENTS_HTTP1 = 16
     private const val METERED_SEGMENTS = 12
     private const val CONSTRAINED_SEGMENTS = 6
-    private const val START_CONNECTIONS = 3
+    private const val START_CONNECTIONS = 8
     private const val START_SEGMENTS = 4
 
     private const val PREFS_NAME = "clint_download_auto"
     private const val KIND_CONNECTIONS = "c"
     private const val KIND_SEGMENTS = "s"
-    private const val KIND_MANUAL_CONNECTIONS = "m"
     private const val MAX_REMEMBERED = 100
 
     private enum class Condition { NORMAL, METERED, CONSTRAINED }
@@ -67,20 +67,16 @@ internal object DownloadAutoTuner {
     }
 
     fun startingConnections(context: Context?, host: String, ceiling: Int): Int =
-        (learned(context, KIND_CONNECTIONS, host) ?: START_CONNECTIONS).coerceIn(1, ceiling.coerceAtLeast(1))
-
-    fun manualConnections(context: Context?, host: String, manual: Int): Int =
-        (learned(context, KIND_MANUAL_CONNECTIONS, host) ?: manual).coerceIn(1, manual.coerceAtLeast(1))
-
-    fun rememberManualConnections(context: Context?, host: String, value: Int) =
-        remember(context, KIND_MANUAL_CONNECTIONS, host, value)
+        maxOf(learned(context, KIND_CONNECTIONS, host) ?: 0, START_CONNECTIONS).coerceIn(1, ceiling.coerceAtLeast(1))
 
     fun startingSegments(context: Context?, host: String, ceiling: Int): Int =
-        (learned(context, KIND_SEGMENTS, host) ?: START_SEGMENTS).coerceIn(1, ceiling.coerceAtLeast(1))
+        maxOf(learned(context, KIND_SEGMENTS, host) ?: 0, START_SEGMENTS).coerceIn(1, ceiling.coerceAtLeast(1))
 
-    fun rememberConnections(context: Context?, host: String, value: Int) = remember(context, KIND_CONNECTIONS, host, value)
+    fun rememberConnections(context: Context?, host: String, value: Int) =
+        rememberHigher(context, KIND_CONNECTIONS, host, value, START_CONNECTIONS)
 
-    fun rememberSegments(context: Context?, host: String, value: Int) = remember(context, KIND_SEGMENTS, host, value)
+    fun rememberSegments(context: Context?, host: String, value: Int) =
+        rememberHigher(context, KIND_SEGMENTS, host, value, START_SEGMENTS)
 
     fun plannedParts(context: Context?, item: DownloadItem, host: String, manualMinPartBytes: Long): Int {
         if (!isAuto(item.splitParts)) {
@@ -116,11 +112,11 @@ internal object DownloadAutoTuner {
         return remembered[keyFor(kind, host)]
     }
 
-    private fun remember(context: Context?, kind: String, host: String, value: Int) {
-        if (context == null || host.isBlank() || value <= 0) return
+    private fun rememberHigher(context: Context?, kind: String, host: String, value: Int, floor: Int) {
+        if (context == null || host.isBlank() || value <= floor) return
         ensureLoaded(context)
         val key = keyFor(kind, host)
-        if (remembered[key] == value) return
+        if ((remembered[key] ?: 0) >= value) return
         remembered[key] = value
         val editor = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
         val overflow = remembered.size - MAX_REMEMBERED
@@ -139,11 +135,13 @@ internal class AutoConcurrencyController(
     private val maxAllowed: () -> Int,
     private val speedLimit: () -> Long
 ) {
+    private val rates = ArrayDeque<Double>()
     private var windowStartAt = 0L
     private var windowStartBytes = 0L
-    private var lastRate = -1.0
-    private var probing = false
-    private var holdUntil = 0L
+    private var probeStartedAt = 0L
+    private var probeBaseCount = 0
+    private var probeBaseRate = 0.0
+    private var settled = false
 
     fun onTick(now: Long, totalBytes: Long, canGrow: Boolean, blocked: Boolean) {
         if (windowStartAt == 0L) {
@@ -158,34 +156,46 @@ internal class AutoConcurrencyController(
         windowStartBytes = totalBytes
         val ceiling = maxAllowed().coerceAtLeast(1)
         if (current.get() > ceiling) current.set(ceiling)
+        if (settled) return
         if (blocked) {
-            probing = false
-            lastRate = rate
-            holdUntil = now + HOLD_MS
+            rates.clear()
+            probeStartedAt = 0L
             return
         }
-        if (probing) {
-            probing = false
-            if (lastRate > 0.0 && rate < lastRate * (1.0 + REQUIRED_GAIN)) {
-                current.updateAndGet { (it - 1).coerceAtLeast(1) }
-                lastRate = rate
-                holdUntil = now + HOLD_MS
-                return
-            }
+        rates.addLast(rate)
+        while (rates.size > STABLE_SAMPLES) rates.removeFirst()
+        if (probeStartedAt != 0L) {
+            if (now - probeStartedAt < PROBE_SETTLE_MS || rates.size < STABLE_SAMPLES) return
+            judgeProbe(rates.average())
+            return
         }
-        lastRate = rate
+        if (rates.size < STABLE_SAMPLES || !canGrow || current.get() >= ceiling) return
+        val average = rates.average()
+        if (average <= 0.0 || rates.any { abs(it - average) / average > MAX_DEVIATION }) return
         val limit = speedLimit()
-        val nearLimit = limit > 0L && rate >= limit * LIMIT_SATURATION
-        if (now >= holdUntil && canGrow && !nearLimit && current.get() < ceiling) {
-            current.incrementAndGet()
-            probing = true
-        }
+        if (limit > 0L && average >= limit * LIMIT_SATURATION) return
+        probeBaseCount = current.get()
+        probeBaseRate = average
+        probeStartedAt = now
+        current.set(minOf(ceiling, probeBaseCount + GROWTH_STEP))
+        rates.clear()
+    }
+
+    private fun judgeProbe(rate: Double) {
+        probeStartedAt = 0L
+        rates.clear()
+        val connectionGain = (current.get() - probeBaseCount).toDouble() / probeBaseCount.coerceAtLeast(1)
+        val speedGain = (rate - probeBaseRate) / probeBaseRate
+        if (connectionGain <= 0.0 || speedGain < connectionGain * REQUIRED_GAIN_SHARE) settled = true
     }
 
     private companion object {
-        const val WINDOW_MS = 3000L
-        const val HOLD_MS = 30_000L
-        const val REQUIRED_GAIN = 0.07
+        const val WINDOW_MS = 1000L
+        const val STABLE_SAMPLES = 5
+        const val MAX_DEVIATION = 0.15
+        const val PROBE_SETTLE_MS = 5000L
+        const val GROWTH_STEP = 4
+        const val REQUIRED_GAIN_SHARE = 0.8
         const val LIMIT_SATURATION = 0.9
     }
 }

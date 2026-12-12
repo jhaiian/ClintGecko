@@ -447,7 +447,7 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun ActionRow(
+internal fun ActionRow(
     icon: ImageVector,
     title: String,
     summary: String,

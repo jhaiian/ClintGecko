@@ -10,7 +10,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 internal object DownloadStallMonitor {
 
     private const val CHECK_INTERVAL_MS = 10_000L
-    private const val STALL_THRESHOLD_MS = 30_000L
+    private const val STALL_THRESHOLD_MS = 60_000L
     private const val RESUME_GRACE_MS = 1_500L
     private const val PAUSE_CONFIRM_TIMEOUT_MS = 20_000L
 

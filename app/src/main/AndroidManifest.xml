@@ -483,6 +483,13 @@
             android:parentActivityName=".browser.MainActivity" />
 
         <activity
+            android:name=".grabber.GrabberActivity"
+            android:exported="false"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:windowSoftInputMode="stateHidden|adjustResize"
+            android:parentActivityName=".browser.MainActivity" />
+
+        <activity
             android:name=".downloads.DownloadReceiverActivity"
             android:exported="false"
             android:taskAffinity=""

@@ -99,7 +99,7 @@ internal fun DownloadsLibraryContent(
     val context = LocalContext.current
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
     val scope = rememberCoroutineScope()
-    val morph = remember(scope) { ViewModeMorphState(scope) }
+    val morph = remember(scope) { ViewModeMorphState<DownloadItem>(scope) }
     val kindCounts = remember(items) { items.groupingBy { downloadFileKind(it.filename) }.eachCount() }
     val kind = state.libraryKind
     val visible = remember(items, kind) { if (kind == null) items else items.filter { downloadFileKind(it.filename) == kind } }
@@ -168,7 +168,7 @@ internal fun DownloadsLibraryContent(
 @Composable
 private fun LibraryMorphList(
     state: DownloadsUiState,
-    morph: ViewModeMorphState,
+    morph: ViewModeMorphState<DownloadItem>,
     prefs: SharedPreferences,
     grouped: List<Pair<LibraryBucket?, List<DownloadItem>>>,
     gridState: LazyGridState,
@@ -305,19 +305,30 @@ private fun LibraryMorphList(
                 morph = morph,
                 session = session,
                 geometries = geometries,
-                selectedIds = state.selectedKeys,
+                itemKey = { it.id },
+                isSelected = { it.id in state.selectedKeys },
                 sectionCount = if (hasHeaders) stats.size else 0,
                 summary = { LibrarySummaryRow(tiles.size, totalBytes, LibraryHeaderInset) },
                 sectionHeader = { section ->
                     val sectionStats = stats[section]
                     LibrarySectionHeaderRow(sectionStats.bucket!!, sectionStats.count, sectionStats.bytes, LibraryHeaderInset)
+                },
+                tile = { item, selected, from, to, fraction, tileModifier ->
+                    LibraryTileView(
+                        item = item,
+                        selected = selected,
+                        from = from,
+                        to = to,
+                        fraction = fraction,
+                        modifier = tileModifier
+                    )
                 }
             )
         }
     }
 }
 
-private fun Modifier.exactSize(width: Int, height: Int): Modifier = layout { measurable, _ ->
+internal fun Modifier.exactSize(width: Int, height: Int): Modifier = layout { measurable, _ ->
     val placeable = measurable.measure(Constraints.fixed(width, height))
     layout(width, height) { placeable.place(0, 0) }
 }

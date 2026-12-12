@@ -1,0 +1,4 @@
+• El nuevo Grabber encuentra los archivos de cualquier página para descargarlos todos de una vez
+• Descargas más rápidas y estables
+• Las extensiones se actualizan solas
+• Descarga desde el portapapeles en la pantalla de descargas

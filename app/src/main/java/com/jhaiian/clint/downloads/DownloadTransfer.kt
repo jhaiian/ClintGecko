@@ -62,7 +62,6 @@ internal sealed class DownloadSource {
 
     abstract val alwaysResumable: Boolean
     abstract val keepsFilename: Boolean
-    abstract val supportsValidators: Boolean
 
     abstract fun applyRange(builder: Request.Builder, url: String, start: Long, endInclusive: Long?, totalBytes: Long)
 
@@ -79,7 +78,6 @@ internal sealed class DownloadSource {
     data object Http : DownloadSource() {
         override val alwaysResumable = false
         override val keepsFilename = false
-        override val supportsValidators = true
 
         override fun applyRange(builder: Request.Builder, url: String, start: Long, endInclusive: Long?, totalBytes: Long) {
             builder.url(url).header("Range", if (endInclusive != null) "bytes=$start-$endInclusive" else "bytes=$start-")
@@ -101,7 +99,6 @@ internal sealed class DownloadSource {
     class Mega(private val source: MegaSource) : DownloadSource() {
         override val alwaysResumable = true
         override val keepsFilename = true
-        override val supportsValidators = false
 
         override fun applyRange(builder: Request.Builder, url: String, start: Long, endInclusive: Long?, totalBytes: Long) {
             val end = endInclusive ?: (totalBytes - 1)

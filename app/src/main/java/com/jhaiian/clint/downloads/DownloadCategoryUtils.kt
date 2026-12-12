@@ -18,34 +18,34 @@ internal object DownloadCategories {
     const val CATEGORY_APPS = "Apps"
     const val CATEGORY_OTHERS = "Others"
 
-    private val VIDEO_EXTENSIONS = setOf(
+    internal val VIDEO_EXTENSIONS = setOf(
         "mp4", "mkv", "webm", "avi", "mov", "wmv", "flv", "m4v", "3gp", "3g2",
         "mpg", "mpeg", "ts", "f4v", "vob", "ogv", "m2ts", "rmvb", "mts",
         "divx", "xvid", "asf", "m2v", "mxf", "ogm",
         "srt", "vtt", "ass", "sub", "ssa", "sbv", "smi"
     )
-    private val IMAGE_EXTENSIONS = setOf(
+    internal val IMAGE_EXTENSIONS = setOf(
         "jpg", "jpeg", "png", "gif", "webp", "bmp", "heic", "heif", "svg",
         "tiff", "tif", "ico", "avif", "raw", "cr2", "nef", "orf", "arw",
         "dng", "jfif", "jp2", "tga"
     )
-    private val AUDIO_EXTENSIONS = setOf(
+    internal val AUDIO_EXTENSIONS = setOf(
         "mp3", "m4a", "aac", "wav", "flac", "ogg", "wma", "opus", "mid", "midi", "amr",
         "aiff", "aif", "alac", "ape", "mka", "caf", "dsd", "dsf", "dff", "ra", "rm",
         "spx", "voc"
     )
-    private val DOCUMENT_EXTENSIONS = setOf(
+    internal val DOCUMENT_EXTENSIONS = setOf(
         "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "rtf",
         "odt", "ods", "odp", "csv", "epub", "mobi", "md", "json", "xml",
         "xlsm", "tsv", "numbers", "pptm", "key", "docm", "pages", "markdown",
         "log", "wpd", "odf", "azw", "azw3", "azw4", "fb2", "djvu", "cbz", "cbr"
     )
-    private val ARCHIVE_EXTENSIONS = setOf(
+    internal val ARCHIVE_EXTENSIONS = setOf(
         "zip", "rar", "7z", "tar", "gz", "bz2", "xz", "iso", "lz4", "zst",
         "br", "cab", "tgz", "tbz2", "txz", "z", "lzma", "lzh", "arj", "ace",
         "sit", "cpio", "xar"
     )
-    private val APP_EXTENSIONS = setOf(
+    internal val APP_EXTENSIONS = setOf(
         "apk", "apks", "xapk", "aab", "apkm", "apkz", "exe", "msi", "msix",
         "dmg", "pkg", "deb", "rpm", "appimage", "run", "bat", "com", "jar"
     )

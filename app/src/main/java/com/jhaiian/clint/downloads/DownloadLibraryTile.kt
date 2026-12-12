@@ -95,12 +95,13 @@ private fun textOutAlpha(fraction: Float, crossKind: Boolean): Float =
 private fun textInAlpha(fraction: Float, crossKind: Boolean): Float =
     if (crossKind) ((fraction - 0.4f) / 0.6f).coerceIn(0f, 1f) else fraction
 
-private class TileTexts(
+internal class TileTexts(
     val title: String,
     val gridSubtitle: String,
     val listSubtitle: String,
     val meta: String,
-    val chips: List<String>
+    val chips: List<String>,
+    val titleLines: Int = 1
 )
 
 @Composable
@@ -129,6 +130,33 @@ internal fun LibraryTileView(
     fraction: () -> Float,
     modifier: Modifier = Modifier
 ) {
+    val thumbnailPx = rememberPx(160.dp)
+    val thumbnail = rememberDownloadThumbnail(item, thumbnailPx)
+    val texts = rememberTileTexts(item, thumbnail)
+    MorphTile(texts, selected, from, to, fraction, modifier) { style, _ ->
+        DownloadThumb(
+            item = item,
+            modifier = Modifier.fillMaxSize(),
+            requestPx = thumbnailPx,
+            corner = 0.dp,
+            iconSize = style.iconSize,
+            showDuration = false,
+            selected = selected,
+            thumbnail = thumbnail
+        )
+    }
+}
+
+@Composable
+internal fun MorphTile(
+    texts: TileTexts,
+    selected: Boolean,
+    from: TileFrame,
+    to: TileFrame?,
+    fraction: () -> Float,
+    modifier: Modifier = Modifier,
+    art: @Composable (TileStyle, () -> Float) -> Unit
+) {
     val colors = LocalClintColors.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val startOrigin = if (rtl) TransformOrigin(1f, 0f) else TransformOrigin(0f, 0f)
@@ -149,9 +177,7 @@ internal fun LibraryTileView(
     val gridBackground = colors.cardBackground
     val selectedBorder = colors.primary
     val progress: () -> Float = if (toStyle == null) StaticFraction else fraction
-    val thumbnailPx = rememberPx(160.dp)
-    val thumbnail = rememberDownloadThumbnail(item, thumbnailPx)
-    val texts = rememberTileTexts(item, thumbnail)
+    val gridWeight: () -> Float = { mix(gridFrom, gridTo, progress().coerceIn(0f, 1f)) }
 
     Layout(
         content = {
@@ -165,16 +191,7 @@ internal fun LibraryTileView(
                     },
                 contentAlignment = Alignment.Center
             ) {
-                DownloadThumb(
-                    item = item,
-                    modifier = Modifier.fillMaxSize(),
-                    requestPx = thumbnailPx,
-                    corner = 0.dp,
-                    iconSize = fromStyle.iconSize,
-                    showDuration = false,
-                    selected = selected,
-                    thumbnail = thumbnail
-                )
+                art(fromStyle, gridWeight)
             }
             Box(
                 modifier = Modifier
@@ -368,14 +385,15 @@ private fun TileText(
     val subtitleColor = if (style.isGrid) Color.White.copy(alpha = 0.78f) else colors.secondaryText
     val subtitle = if (style.isGrid) texts.gridSubtitle else texts.listSubtitle
     Column(modifier = modifier) {
+        val multiline = texts.titleLines > 1
         Text(
             text = texts.title,
             style = typography.bodyLarge.tileSized(style.titleSize),
             fontWeight = FontWeight.SemiBold,
             color = titleColor,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.MiddleEllipsis
+            maxLines = texts.titleLines,
+            softWrap = multiline,
+            overflow = if (multiline) TextOverflow.Ellipsis else TextOverflow.MiddleEllipsis
         )
         Text(
             text = subtitle,

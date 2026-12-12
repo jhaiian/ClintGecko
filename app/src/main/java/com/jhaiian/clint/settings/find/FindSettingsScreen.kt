@@ -10,7 +10,6 @@ import androidx.compose.runtime.setValue
 import androidx.preference.PreferenceManager
 import androidx.compose.ui.res.stringResource
 import com.jhaiian.clint.R
-import com.jhaiian.clint.browser.find.PREF_FIND_ADDRESS_BAR_SUGGESTION
 import com.jhaiian.clint.browser.find.PREF_FIND_BAR_TOP
 import com.jhaiian.clint.browser.find.PREF_FIND_DIM_PAGE
 import com.jhaiian.clint.browser.find.PREF_FIND_RECENT
@@ -32,7 +31,6 @@ fun FindSettingsPane(activity: SettingsActivity) {
     var dimPage by remember { mutableStateOf(prefs.getBoolean(PREF_FIND_DIM_PAGE, false)) }
     var scrollMarkers by remember { mutableStateOf(prefs.getBoolean(PREF_FIND_SCROLL_MARKERS, true)) }
     var rememberOptions by remember { mutableStateOf(prefs.getBoolean(PREF_FIND_REMEMBER_OPTIONS, true)) }
-    var addressBarSuggestion by remember { mutableStateOf(prefs.getBoolean(PREF_FIND_ADDRESS_BAR_SUGGESTION, true)) }
     var saveRecent by remember { mutableStateOf(prefs.getBoolean(PREF_FIND_SAVE_RECENT, true)) }
     val clearedMessage = stringResource(R.string.find_recent_cleared)
 
@@ -74,15 +72,6 @@ fun FindSettingsPane(activity: SettingsActivity) {
                     prefs.edit().putBoolean(PREF_FIND_REMEMBER_OPTIONS, rememberOptions).apply()
                 },
                 trailing = { ClintSwitch(checked = rememberOptions) }
-            )
-            RowDivider(colors.divider)
-            SettingsRow(
-                FindSettings.ADDRESS_BAR,
-                onClick = {
-                    addressBarSuggestion = !addressBarSuggestion
-                    prefs.edit().putBoolean(PREF_FIND_ADDRESS_BAR_SUGGESTION, addressBarSuggestion).apply()
-                },
-                trailing = { ClintSwitch(checked = addressBarSuggestion) }
             )
         }
 

@@ -36,7 +36,7 @@ object BrowserSettings {
     val BOOKMARKS = SettingSpec(R.string.bookmarks_title, Icons.Filled.Bookmark, R.string.bookmarks_settings_summary)
     val TRANSLATIONS = SettingSpec(R.string.translation_settings_title, Icons.Filled.Translate, R.string.translation_settings_summary)
     val FIND_IN_PAGE = SettingSpec(R.string.find_settings_title, Icons.Filled.FindInPage, R.string.find_settings_summary)
-    val EXTENSIONS = SettingSpec(R.string.ext_title, Icons.Filled.Extension, R.string.ext_settings_summary)
+    val EXTENSIONS = SettingSpec(R.string.ext_title, Icons.Filled.Extension, R.string.ext_settings_summary, keywords = listOf(R.string.ext_auto_update_title, R.string.ext_auto_update_wifi_title))
     val PROFILES = SettingSpec(R.string.profiles_title, Icons.Filled.AccountCircle, R.string.profiles_settings_summary)
     val SHORTCUT_MANAGER = SettingSpec(R.string.shortcut_manager_title, Icons.AutoMirrored.Filled.AddToHomeScreen, R.string.shortcut_manager_summary)
     val WEBSITE_BLOCKER = SettingSpec(R.string.website_blocker_title, Icons.Filled.Shield, R.string.website_blocker_settings_summary)

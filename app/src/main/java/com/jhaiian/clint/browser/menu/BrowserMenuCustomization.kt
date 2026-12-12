@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -46,6 +47,7 @@ enum class CustomizableMenuItem(val id: String, val defaultSection: MenuSection)
     CREATE_FAVORITE("create_favorite", MenuSection.LIST),
     DOWNLOADS("downloads", MenuSection.GRID),
     MEDIA_CAPTURE("media_capture", MenuSection.TOGGLES),
+    GRABBER("grabber", MenuSection.LIST),
     EXTENSIONS("extensions", MenuSection.LIST),
     WEBSITE_BLOCKER("website_blocker", MenuSection.TOGGLES),
     BOOKMARKS("bookmarks", MenuSection.GRID),
@@ -150,6 +152,7 @@ fun CustomizableMenuItem.icon(): ImageVector = when (this) {
     CustomizableMenuItem.CREATE_FAVORITE -> Icons.Filled.StarBorder
     CustomizableMenuItem.DOWNLOADS -> Icons.Filled.Download
     CustomizableMenuItem.MEDIA_CAPTURE -> Icons.Filled.VideoLibrary
+    CustomizableMenuItem.GRABBER -> Icons.Filled.TravelExplore
     CustomizableMenuItem.EXTENSIONS -> Icons.Filled.Extension
     CustomizableMenuItem.WEBSITE_BLOCKER -> Icons.Filled.Shield
     CustomizableMenuItem.BOOKMARKS -> Icons.Filled.BookmarkBorder
@@ -175,6 +178,7 @@ fun CustomizableMenuItem.titleRes(): Int = when (this) {
     CustomizableMenuItem.CREATE_FAVORITE -> R.string.menu_create_favorite
     CustomizableMenuItem.DOWNLOADS -> R.string.menu_downloads
     CustomizableMenuItem.MEDIA_CAPTURE -> R.string.menu_media_capture
+    CustomizableMenuItem.GRABBER -> R.string.menu_grabber
     CustomizableMenuItem.EXTENSIONS -> R.string.ext_title
     CustomizableMenuItem.WEBSITE_BLOCKER -> R.string.menu_website_blocker
     CustomizableMenuItem.BOOKMARKS -> R.string.menu_bookmarks
