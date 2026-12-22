@@ -58,7 +58,28 @@ object BookmarksHtmlFormat {
     private val dlOpenRegex = Regex("<DL>", RegexOption.IGNORE_CASE)
     private val dlCloseRegex = Regex("</DL>", RegexOption.IGNORE_CASE)
 
-    fun import(context: Context, html: String, rootFolderId: Long?): Int {
+    fun import(context: Context, html: String, rootFolderId: Long?): Int =
+        importEntries(
+            html, rootFolderId, BookmarkManager.getAllFoldersFlat(context),
+            createFolder = { name, parent -> BookmarkManager.createFolder(context, name, parent) },
+            addBookmark = { BookmarkManager.add(context, it) }
+        )
+
+    internal fun importEntries(
+        html: String,
+        rootFolderId: Long?,
+        folders: List<BookmarkFolder>,
+        createFolder: (String, Long?) -> Long,
+        addBookmark: (Bookmark) -> Unit
+    ): Int {
+        // Earlier imports may have created duplicate siblings. Pick a stable
+        // destination without moving or deleting anything in the other copies.
+        val folderIds = mutableMapOf<Pair<Long?, String>, Long>()
+        for (folder in folders) {
+            val key = folder.parentId to folder.name
+            folderIds[key] = minOf(folderIds[key] ?: folder.id, folder.id)
+        }
+
         var count = 0
         val stack = ArrayDeque<Long?>()
         stack.addLast(rootFolderId)
@@ -72,15 +93,17 @@ object BookmarksHtmlFormat {
             when {
                 folderMatch != null -> {
                     val name = unescapeHtml(folderMatch.groupValues[1]).trim().ifBlank { "Untitled" }
-                    pendingFolderId = BookmarkManager.createFolder(context, name, stack.last())
+                    val parent = stack.last()
+                    pendingFolderId = folderIds.getOrPut(parent to name) {
+                        createFolder(name, parent).also { check(it != -1L) { "Could not create bookmark folder" } }
+                    }
                     pendingIsFolder = true
                 }
                 bookmarkMatch != null -> {
                     val url = bookmarkMatch.groupValues[1].trim()
                     val title = unescapeHtml(bookmarkMatch.groupValues[2]).trim()
                     if (url.isNotBlank()) {
-                        BookmarkManager.add(
-                            context,
+                        addBookmark(
                             Bookmark(url = url, title = title.ifBlank { url }, addedAt = System.currentTimeMillis(), folderId = stack.last())
                         )
                         count++
