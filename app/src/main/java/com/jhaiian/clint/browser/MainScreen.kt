@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -802,17 +803,25 @@ private fun BottomNavBar(
     }
 }
 
+// Split mode draws behind the system bar. In bottom mode the parent already
+// reserves that inset, so it passes zero here.
+internal fun bottomNavHeight(compact: Boolean, labelHeight: Dp, bottomInset: Dp): Dp {
+    val buttonHeight = if (compact) 48.dp else 52.dp
+    return buttonHeight + labelHeight + bottomInset
+}
+
 @Composable
 private fun BottomNavButtons(activity: MainActivity, state: MainUiState, navBarPaddingPx: Int, onTabCountClick: () -> Unit) {
     val density = LocalDensity.current
     val colors = LocalClintColors.current
     val layout = state.toolbarLayout
-    val barHeight = (if (layout.compact) 44.dp else 52.dp) + (if (layout.showLabels) 12.dp else 0.dp)
+    val bottomInset = with(density) { navBarPaddingPx.toDp() }
+    val labelHeight = if (layout.showLabels) with(density) { 12.sp.toDp() } else 0.dp
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(barHeight)
-            .padding(bottom = with(density) { navBarPaddingPx.toDp() }),
+            .height(bottomNavHeight(layout.compact, labelHeight, bottomInset))
+            .padding(bottom = bottomInset),
         horizontalArrangement = Arrangement.SpaceEvenly
     ) {
         layout.bottomActions.forEach { action ->
