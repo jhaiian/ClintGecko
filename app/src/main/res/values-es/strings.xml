@@ -1341,6 +1341,9 @@
     <string name="bookmarks_delete_confirm_message">¿Eliminar %d marcador(es)?</string>
     <string name="bookmarks_items_deleted">Marcadores eliminados</string>
     <string name="bookmarks_sort_by_date_added">Fecha de creación</string>
+    <string name="bookmarks_saved_to">Marcador guardado en %1$s</string>
+    <string name="bookmarks_save_failed">No se pudo guardar el marcador</string>
+    <string name="bookmarks_create_folder_failed">No se pudo crear la carpeta. Vuelve a intentarlo.</string>
     <string name="bookmarks_new_folder_desc">Nueva carpeta</string>
     <string name="bookmarks_new_folder_title">Nueva carpeta</string>
     <string name="bookmarks_folder_name_hint">Nombre de la carpeta</string>

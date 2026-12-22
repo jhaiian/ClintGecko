@@ -2,6 +2,25 @@ package com.jhaiian.clint.bookmarks
 
 data class FolderTreeEntry(val folder: BookmarkFolder, val depth: Int)
 
+// The save picker creates top-level folders. Keep the destination visible at
+// the top of a long list, moving its whole subtree if it already exists.
+internal fun prepareBookmarkDestination(
+    tree: List<FolderTreeEntry>,
+    name: String,
+    create: (String) -> Long
+): List<FolderTreeEntry>? {
+    val trimmed = name.trim()
+    if (trimmed.isEmpty()) return null
+    val index = tree.indexOfFirst { it.depth == 0 && it.folder.name == trimmed }
+    if (index < 0) {
+        val id = create(trimmed)
+        if (id == -1L) return null
+        return listOf(FolderTreeEntry(BookmarkFolder(id, trimmed, null), 0)) + tree
+    }
+    val end = (index + 1 until tree.size).firstOrNull { tree[it].depth == 0 } ?: tree.size
+    return tree.subList(index, end) + tree.take(index) + tree.drop(end)
+}
+
 fun collectDescendantIds(folders: List<BookmarkFolder>, rootIds: Set<Long>): Set<Long> {
     val byParent = folders.groupBy { it.parentId }
     val result = mutableSetOf<Long>()

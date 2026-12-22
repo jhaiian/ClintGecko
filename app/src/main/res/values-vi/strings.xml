@@ -1315,6 +1315,9 @@
     <string name="bookmarks_delete_confirm_message">Xóa %d dấu trang?</string>
     <string name="bookmarks_items_deleted">Đã xóa dấu trang</string>
     <string name="bookmarks_sort_by_date_added">Ngày thêm</string>
+    <string name="bookmarks_saved_to">Đã lưu dấu trang vào %1$s</string>
+    <string name="bookmarks_save_failed">Không thể lưu dấu trang</string>
+    <string name="bookmarks_create_folder_failed">Không thể tạo thư mục. Vui lòng thử lại.</string>
     <string name="bookmarks_new_folder_desc">Thư mục mới</string>
     <string name="bookmarks_new_folder_title">Thư mục mới</string>
     <string name="bookmarks_folder_name_hint">Tên thư mục</string>

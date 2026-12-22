@@ -1343,6 +1343,9 @@
     <string name="bookmarks_delete_confirm_message">Delete %d bookmark(s)?</string>
     <string name="bookmarks_items_deleted">Bookmarks deleted</string>
     <string name="bookmarks_sort_by_date_added">Date Added</string>
+    <string name="bookmarks_saved_to">Bookmark saved to %1$s</string>
+    <string name="bookmarks_save_failed">Could not save bookmark</string>
+    <string name="bookmarks_create_folder_failed">Could not create folder. Please try again.</string>
     <string name="bookmarks_new_folder_desc">New folder</string>
     <string name="bookmarks_new_folder_title">New Folder</string>
     <string name="bookmarks_folder_name_hint">Folder name</string>

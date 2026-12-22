@@ -1322,6 +1322,9 @@
     <string name="bookmarks_delete_confirm_message">%d Lesezeichen löschen?</string>
     <string name="bookmarks_items_deleted">Lesezeichen gelöscht</string>
     <string name="bookmarks_sort_by_date_added">Hinzugefügt am</string>
+    <string name="bookmarks_saved_to">Lesezeichen in „%1$s“ gespeichert</string>
+    <string name="bookmarks_save_failed">Lesezeichen konnte nicht gespeichert werden</string>
+    <string name="bookmarks_create_folder_failed">Ordner konnte nicht erstellt werden. Bitte erneut versuchen.</string>
     <string name="bookmarks_new_folder_desc">Neuer Ordner</string>
     <string name="bookmarks_new_folder_title">Neuer Ordner</string>
     <string name="bookmarks_folder_name_hint">Ordnername</string>

@@ -469,6 +469,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 tree = state.bookmarkFolderTree,
                 onDismiss = { activity.dismissBookmarkFolderDialog() },
                 onSelect = { folderId -> activity.confirmPendingBookmark(folderId) },
+                onCreateFolder = { activity.createPendingBookmarkFolder(it) },
                 title = stringResource(R.string.bookmarks_save_to_title)
             )
         }

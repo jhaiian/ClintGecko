@@ -1350,6 +1350,9 @@
     <string name="bookmarks_delete_confirm_message">Удалить закладок: %d?</string>
     <string name="bookmarks_items_deleted">Закладки удалены</string>
     <string name="bookmarks_sort_by_date_added">Дата добавления</string>
+    <string name="bookmarks_saved_to">Закладка сохранена в папке «%1$s»</string>
+    <string name="bookmarks_save_failed">Не удалось сохранить закладку</string>
+    <string name="bookmarks_create_folder_failed">Не удалось создать папку. Повторите попытку.</string>
     <string name="bookmarks_new_folder_desc">Новая папка</string>
     <string name="bookmarks_new_folder_title">Новая папка</string>
     <string name="bookmarks_folder_name_hint">Название папки</string>

@@ -1336,6 +1336,9 @@
     <string name="bookmarks_delete_confirm_message">Burahin ang %d bookmark?</string>
     <string name="bookmarks_items_deleted">Nabura ang mga bookmark</string>
     <string name="bookmarks_sort_by_date_added">Kailan idinagdag</string>
+    <string name="bookmarks_saved_to">Na-save ang bookmark sa %1$s</string>
+    <string name="bookmarks_save_failed">Hindi ma-save ang bookmark</string>
+    <string name="bookmarks_create_folder_failed">Hindi magawa ang folder. Pakisubukang muli.</string>
     <string name="bookmarks_new_folder_desc">Bagong folder</string>
     <string name="bookmarks_new_folder_title">Bagong Folder</string>
     <string name="bookmarks_folder_name_hint">Pangalan ng folder</string>

@@ -1336,6 +1336,9 @@
     <string name="bookmarks_delete_confirm_message">%d बुकमार्क मिटाने हैं?</string>
     <string name="bookmarks_items_deleted">बुकमार्क मिटा दिए गए</string>
     <string name="bookmarks_sort_by_date_added">जोड़ने की तारीख</string>
+    <string name="bookmarks_saved_to">बुकमार्क %1$s में सेव किया गया</string>
+    <string name="bookmarks_save_failed">बुकमार्क सेव नहीं हो सका</string>
+    <string name="bookmarks_create_folder_failed">फ़ोल्डर नहीं बन सका। कृपया फिर से कोशिश करें।</string>
     <string name="bookmarks_new_folder_desc">नया फ़ोल्डर</string>
     <string name="bookmarks_new_folder_title">नया फ़ोल्डर</string>
     <string name="bookmarks_folder_name_hint">फ़ोल्डर का नाम</string>

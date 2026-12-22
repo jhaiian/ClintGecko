@@ -1337,6 +1337,9 @@
     <string name="bookmarks_delete_confirm_message">Excluir %d favorito(s)?</string>
     <string name="bookmarks_items_deleted">Favoritos excluídos</string>
     <string name="bookmarks_sort_by_date_added">Data de inclusão</string>
+    <string name="bookmarks_saved_to">Favorito salvo em %1$s</string>
+    <string name="bookmarks_save_failed">Não foi possível salvar o favorito</string>
+    <string name="bookmarks_create_folder_failed">Não foi possível criar a pasta. Tente novamente.</string>
     <string name="bookmarks_new_folder_desc">Nova pasta</string>
     <string name="bookmarks_new_folder_title">Nova pasta</string>
     <string name="bookmarks_folder_name_hint">Nome da pasta</string>

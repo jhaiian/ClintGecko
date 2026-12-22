@@ -1323,6 +1323,9 @@
     <string name="bookmarks_delete_confirm_message">Supprimer %d favori(s)\u00A0?</string>
     <string name="bookmarks_items_deleted">Favoris supprimés</string>
     <string name="bookmarks_sort_by_date_added">Date d\'ajout</string>
+    <string name="bookmarks_saved_to">Favori enregistré dans %1$s</string>
+    <string name="bookmarks_save_failed">Impossible d’enregistrer le favori</string>
+    <string name="bookmarks_create_folder_failed">Impossible de créer le dossier. Veuillez réessayer.</string>
     <string name="bookmarks_new_folder_desc">Nouveau dossier</string>
     <string name="bookmarks_new_folder_title">Nouveau dossier</string>
     <string name="bookmarks_folder_name_hint">Nom du dossier</string>

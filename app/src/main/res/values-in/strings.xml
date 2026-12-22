@@ -1329,6 +1329,9 @@
     <string name="bookmarks_delete_confirm_message">Hapus %d bookmark?</string>
     <string name="bookmarks_items_deleted">Bookmark dihapus</string>
     <string name="bookmarks_sort_by_date_added">Tanggal Ditambahkan</string>
+    <string name="bookmarks_saved_to">Bookmark disimpan di %1$s</string>
+    <string name="bookmarks_save_failed">Tidak dapat menyimpan bookmark</string>
+    <string name="bookmarks_create_folder_failed">Tidak dapat membuat folder. Coba lagi.</string>
     <string name="bookmarks_new_folder_desc">Folder baru</string>
     <string name="bookmarks_new_folder_title">Folder Baru</string>
     <string name="bookmarks_folder_name_hint">Nama folder</string>

@@ -171,7 +171,7 @@ object BookmarkManager {
         BookmarksWidgetUpdater.refresh(context)
     }
 
-    fun add(context: Context, bookmark: Bookmark) {
+    fun add(context: Context, bookmark: Bookmark): Boolean {
         val values = ContentValues().apply {
             put(BookmarkDatabase.COL_URL, bookmark.url)
             put(BookmarkDatabase.COL_TITLE, bookmark.title)
@@ -181,10 +181,11 @@ object BookmarkManager {
             put(BookmarkDatabase.COL_LAST_VISIT, bookmark.lastVisit)
             if (bookmark.folderId == null) putNull(BookmarkDatabase.COL_BOOKMARK_FOLDER_ID) else put(BookmarkDatabase.COL_BOOKMARK_FOLDER_ID, bookmark.folderId)
         }
-        db(context).writableDatabase.insertWithOnConflict(
+        val id = db(context).writableDatabase.insertWithOnConflict(
             BookmarkDatabase.TABLE, null, values, SQLiteDatabase.CONFLICT_IGNORE
         )
-        BookmarksWidgetUpdater.refresh(context)
+        if (id != -1L) BookmarksWidgetUpdater.refresh(context)
+        return id != -1L
     }
 
     fun remove(context: Context, url: String) {

@@ -19,6 +19,10 @@ import android.widget.Toast
 import com.jhaiian.clint.R
 import com.jhaiian.clint.bookmarks.Bookmark
 import com.jhaiian.clint.bookmarks.BookmarkManager
+import com.jhaiian.clint.bookmarks.prepareBookmarkDestination
+import android.database.sqlite.SQLiteException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.jhaiian.clint.history.HistoryItem
 import com.jhaiian.clint.history.SearchHistoryManager
 import com.jhaiian.clint.settings.datasaver.DataSaverMode
@@ -326,14 +330,37 @@ internal fun MainActivity.navToggleBookmark() {
     }
 }
 
+internal suspend fun MainActivity.createPendingBookmarkFolder(name: String): Long? {
+    val tree = uiState.bookmarkFolderTree
+    val updated = withContext(Dispatchers.IO) {
+        try {
+            prepareBookmarkDestination(tree, name) { BookmarkManager.createFolder(applicationContext, it, null) }
+        } catch (_: SQLiteException) {
+            null
+        }
+    } ?: return null
+    uiState.bookmarkFolderTree = updated
+    return updated.first().folder.id
+}
+
 internal fun MainActivity.confirmPendingBookmark(folderId: Long?) {
     val url = uiState.pendingBookmarkUrl
     val title = uiState.pendingBookmarkTitle
+    val folder = uiState.bookmarkFolderTree.find { it.folder.id == folderId }?.folder?.name
+        ?: getString(R.string.bookmarks_title)
     uiState.bookmarkFolderDialogOpen = false
     if (url.isEmpty()) return
     Thread {
-        BookmarkManager.add(this, Bookmark(url = url, title = title, folderId = folderId))
-        runOnUiThread { updateBookmarkIcon() }
+        val saved = try {
+            BookmarkManager.add(this, Bookmark(url = url, title = title, folderId = folderId))
+        } catch (_: SQLiteException) {
+            false
+        }
+        runOnUiThread {
+            updateBookmarkIcon()
+            val message = if (saved) getString(R.string.bookmarks_saved_to, folder) else getString(R.string.bookmarks_save_failed)
+            Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+        }
     }.start()
 }
 

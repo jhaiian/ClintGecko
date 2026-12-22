@@ -1315,6 +1315,9 @@
     <string name="bookmarks_delete_confirm_message">要删除 %d 个书签吗？</string>
     <string name="bookmarks_items_deleted">书签已删除</string>
     <string name="bookmarks_sort_by_date_added">按添加时间</string>
+    <string name="bookmarks_saved_to">书签已保存到“%1$s”</string>
+    <string name="bookmarks_save_failed">无法保存书签</string>
+    <string name="bookmarks_create_folder_failed">无法创建文件夹。请重试。</string>
     <string name="bookmarks_new_folder_desc">新建文件夹</string>
     <string name="bookmarks_new_folder_title">新建文件夹</string>
     <string name="bookmarks_folder_name_hint">文件夹名称</string>

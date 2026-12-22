@@ -1350,6 +1350,9 @@
     <string name="bookmarks_delete_confirm_message">حذف %d من الإشارات المرجعية؟</string>
     <string name="bookmarks_items_deleted">تم حذف الإشارات المرجعية</string>
     <string name="bookmarks_sort_by_date_added">تاريخ الإضافة</string>
+    <string name="bookmarks_saved_to">تم حفظ الإشارة المرجعية في %1$s</string>
+    <string name="bookmarks_save_failed">تعذّر حفظ الإشارة المرجعية</string>
+    <string name="bookmarks_create_folder_failed">تعذّر إنشاء المجلد. يُرجى المحاولة مرة أخرى.</string>
     <string name="bookmarks_new_folder_desc">مجلد جديد</string>
     <string name="bookmarks_new_folder_title">مجلد جديد</string>
     <string name="bookmarks_folder_name_hint">اسم المجلد</string>
