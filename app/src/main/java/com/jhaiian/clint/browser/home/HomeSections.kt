@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.layer.*
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,8 +57,11 @@ import com.jhaiian.clint.R
 import com.jhaiian.clint.ui.rememberClintFavicon
 import com.jhaiian.clint.ui.theme.LocalClintColors
 
+private fun Modifier.logoShortcut(action: HomeAction?): Modifier =
+    if (action == null) this else clickable(role = Role.Button, onClick = action.onClick)
+
 @Composable
-internal fun HomeHero(isIncognito: Boolean, showGlow: Boolean, compact: Boolean, greeting: String, style: String, title: String) {
+internal fun HomeHero(isIncognito: Boolean, showGlow: Boolean, compact: Boolean, greeting: String, style: String, title: String, logoAction: HomeAction? = null) {
     val colors = LocalClintColors.current
     val glowSize = if (compact) 72.dp else 96.dp
     val cardSize = if (compact) 52.dp else 68.dp
@@ -81,7 +85,8 @@ internal fun HomeHero(isIncognito: Boolean, showGlow: Boolean, compact: Boolean,
                     .size(cardSize)
                     .clip(shape)
                     .background(colors.cardBackground.copy(alpha = LocalHomeCardAlpha.current))
-                    .border(1.dp, colors.primary.copy(alpha = 0.25f), shape),
+                    .border(1.dp, colors.primary.copy(alpha = 0.25f), shape)
+                    .logoShortcut(logoAction),
                 contentAlignment = Alignment.Center
             ) {
                 if (isIncognito) {
@@ -94,7 +99,7 @@ internal fun HomeHero(isIncognito: Boolean, showGlow: Boolean, compact: Boolean,
                 } else {
                     Image(
                         painter = painterResource(R.drawable.ic_clint_logo),
-                        contentDescription = null,
+                        contentDescription = logoAction?.let { stringResource(it.labelRes) },
                         colorFilter = ColorFilter.tint(colors.primary),
                         modifier = Modifier.size(if (compact) 40.dp else 52.dp)
                     )
@@ -395,7 +400,7 @@ internal fun HomeRecentSection(recent: List<HomeSite>, onOpen: (HomeSite) -> Uni
 }
 
 @Composable
-internal fun HomeDesktopHero(isIncognito: Boolean, showGlow: Boolean, compact: Boolean, greeting: String, date: String, style: String, title: String) {
+internal fun HomeDesktopHero(isIncognito: Boolean, showGlow: Boolean, compact: Boolean, greeting: String, date: String, style: String, title: String, logoAction: HomeAction? = null) {
     val colors = LocalClintColors.current
     val cardSize = if (compact) 56.dp else 76.dp
     val shape = RoundedCornerShape(22.dp)
@@ -417,7 +422,8 @@ internal fun HomeDesktopHero(isIncognito: Boolean, showGlow: Boolean, compact: B
                         .size(cardSize)
                         .clip(shape)
                         .background(colors.cardBackground.copy(alpha = LocalHomeCardAlpha.current))
-                        .border(1.dp, colors.primary.copy(alpha = 0.25f), shape),
+                        .border(1.dp, colors.primary.copy(alpha = 0.25f), shape)
+                        .logoShortcut(logoAction),
                     contentAlignment = Alignment.Center
                 ) {
                     if (isIncognito) {
@@ -430,7 +436,7 @@ internal fun HomeDesktopHero(isIncognito: Boolean, showGlow: Boolean, compact: B
                     } else {
                         Image(
                             painter = painterResource(R.drawable.ic_clint_logo),
-                            contentDescription = null,
+                            contentDescription = logoAction?.let { stringResource(it.labelRes) },
                             colorFilter = ColorFilter.tint(colors.primary),
                             modifier = Modifier.size(if (compact) 40.dp else 54.dp)
                         )

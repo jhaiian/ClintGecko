@@ -2261,6 +2261,7 @@
     <string name="homepage_section_header">Header</string>
     <string name="homepage_section_shortcuts">Pintasan dan Gaya</string>
     <string name="homepage_hero_style_title">Gaya Header</string>
+    <string name="homepage_logo_action_title">Pintasan logo</string>
     <string name="homepage_hero_full">Logo dan Judul</string>
     <string name="homepage_hero_logo">Hanya Logo</string>
     <string name="homepage_hero_text">Hanya Judul</string>

@@ -78,6 +78,7 @@ import com.jhaiian.clint.browser.home.PREF_HOMEPAGE_GRADIENT_ANGLE
 import com.jhaiian.clint.browser.home.PREF_HOMEPAGE_GRADIENT_END
 import com.jhaiian.clint.browser.home.PREF_HOMEPAGE_GRADIENT_START
 import com.jhaiian.clint.browser.home.PREF_HOMEPAGE_HERO_STYLE
+import com.jhaiian.clint.browser.home.PREF_HOMEPAGE_LOGO_ACTION
 import com.jhaiian.clint.browser.home.PREF_HOMEPAGE_IMAGE_BLUR
 import com.jhaiian.clint.browser.home.PREF_HOMEPAGE_IMAGE_DIM
 import com.jhaiian.clint.browser.home.PREF_HOMEPAGE_IMAGE_FULL_BRIGHTNESS
@@ -112,6 +113,7 @@ import com.jhaiian.clint.browser.home.readHomepageLayout
 import com.jhaiian.clint.browser.home.resetHomepageProfile
 import com.jhaiian.clint.browser.home.resolveHomepageImage
 import com.jhaiian.clint.browser.home.saveHomepageBackground
+import com.jhaiian.clint.browser.home.showsLogo
 import com.jhaiian.clint.browser.home.solidColor
 import com.jhaiian.clint.profiles.ProfileRepository
 import com.jhaiian.clint.settings.SettingsActivity
@@ -270,6 +272,7 @@ fun HomepageSettingsPane(activity: SettingsActivity) {
     val scopeOptions = listOf("" to defaultProfileName) + profiles.map { it.id to it.name }
     val defaultTitle = stringResource(R.string.app_name)
     val noneLabel = stringResource(R.string.homepage_quick_actions_none)
+    val logoOptions = listOf("" to noneLabel) + HOMEPAGE_ALL_ACTIONS.map { it to stringResource(homepageActionLabel(it)) }
     val orderSummary = layout.sectionOrder.map { stringResource(homepageBlockLabel(it)) }.joinToString(", ")
     val actionsSummary = layout.quickActions.map { stringResource(homepageActionLabel(it)) }.joinToString(", ").ifEmpty { noneLabel }
     val widgetsSummary = layout.widgets.map { stringResource(homepageWidgetLabel(it)) }.joinToString(", ").ifEmpty { noneLabel }
@@ -345,6 +348,11 @@ fun HomepageSettingsPane(activity: SettingsActivity) {
                 "hero" -> HomepageChoiceDialog(
                     title = stringResource(R.string.homepage_hero_style_title), options = heroOptions, current = layout.heroStyle,
                     onConfirm = { picked -> save { putString(key(PREF_HOMEPAGE_HERO_STYLE), picked) } },
+                    onDismiss = dismiss
+                )
+                "logoAction" -> HomepageChoiceDialog(
+                    title = stringResource(R.string.homepage_logo_action_title), options = logoOptions, current = layout.logoAction,
+                    onConfirm = { picked -> save { putString(key(PREF_HOMEPAGE_LOGO_ACTION), picked) } },
                     onDismiss = dismiss
                 )
                 "title" -> HomepageTitleDialog(
@@ -589,6 +597,10 @@ fun HomepageSettingsPane(activity: SettingsActivity) {
                 HomepageRows.HERO_STYLE,
                 optionLabel(heroOptions, layout.heroStyle), optionsEnabled
             ) { dialog = "hero" }
+            HomepageValueRow(
+                HomepageRows.LOGO_ACTION,
+                optionLabel(logoOptions, layout.logoAction), optionsEnabled && layout.showsLogo
+            ) { dialog = "logoAction" }
             HomepageValueRow(
                 HomepageRows.TITLE_TEXT,
                 layout.title.ifBlank { defaultTitle }, optionsEnabled

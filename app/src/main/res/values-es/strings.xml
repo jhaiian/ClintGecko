@@ -2315,6 +2315,7 @@
     <string name="homepage_section_header">Encabezado</string>
     <string name="homepage_section_shortcuts">Accesos y estilo</string>
     <string name="homepage_hero_style_title">Estilo del encabezado</string>
+    <string name="homepage_logo_action_title">Acceso directo del logotipo</string>
     <string name="homepage_hero_full">Logotipo y título</string>
     <string name="homepage_hero_logo">Solo el logotipo</string>
     <string name="homepage_hero_text">Solo el título</string>

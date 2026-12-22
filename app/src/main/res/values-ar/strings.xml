@@ -2328,6 +2328,7 @@
     <string name="homepage_section_header">الترويسة</string>
     <string name="homepage_section_shortcuts">الاختصارات والنمط</string>
     <string name="homepage_hero_style_title">نمط الترويسة</string>
+    <string name="homepage_logo_action_title">اختصار الشعار</string>
     <string name="homepage_hero_full">الشعار والعنوان</string>
     <string name="homepage_hero_logo">الشعار فقط</string>
     <string name="homepage_hero_text">العنوان فقط</string>

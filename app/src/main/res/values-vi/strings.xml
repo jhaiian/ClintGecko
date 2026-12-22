@@ -2198,6 +2198,7 @@
     <string name="homepage_section_header">Phần đầu</string>
     <string name="homepage_section_shortcuts">Lối tắt và kiểu dáng</string>
     <string name="homepage_hero_style_title">Kiểu phần đầu</string>
+    <string name="homepage_logo_action_title">Lối tắt trên logo</string>
     <string name="homepage_hero_full">Logo và tiêu đề</string>
     <string name="homepage_hero_logo">Chỉ logo</string>
     <string name="homepage_hero_text">Chỉ tiêu đề</string>

@@ -390,7 +390,7 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
         val contentWidth = if (maxWidth < maxContent) maxWidth else maxContent
         val centered = layout.centerContent
         val showFavorites = layout.showFavorites
-        val actions = layout.quickActions.map { key ->
+        fun homeAction(key: String): HomeAction =
             when (key) {
                 HOMEPAGE_ACTION_BOOKMARKS -> HomeAction(homepageActionIcon(key), homepageActionLabel(key)) { activity.onMenuBookmarks() }
                 HOMEPAGE_ACTION_HISTORY -> HomeAction(homepageActionIcon(key), homepageActionLabel(key)) { activity.onMenuHistory() }
@@ -404,7 +404,8 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
                     HomeAction(Icons.Filled.VisibilityOff, R.string.incognito) { activity.switchToTabMode(true) }
                 }
             }
-        }
+        val actions = layout.quickActions.map(::homeAction)
+        val logoAction = layout.logoActionKey(isIncognito)?.let(::homeAction)
         val showQuickActions = layout.showQuickActions && actions.isNotEmpty()
         val showRecent = layout.showRecent && recentShown.isNotEmpty()
         val sideBySide = isDesktop && !isIncognito && showFavorites && showRecent && contentWidth >= 800.dp
@@ -532,7 +533,8 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
                                 greeting = heroGreeting,
                                 date = dateText,
                                 style = heroStyle,
-                                title = heroTitle
+                                title = heroTitle,
+                                logoAction = logoAction
                             )
                             Spacer(Modifier.height(if (compact) 18.dp else 32.dp))
                         } else {
@@ -542,7 +544,8 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
                                 compact = compact,
                                 greeting = heroGreeting,
                                 style = heroStyle,
-                                title = heroTitle
+                                title = heroTitle,
+                                logoAction = logoAction
                             )
                             Spacer(Modifier.height(if (compact) 16.dp else 28.dp))
                         }

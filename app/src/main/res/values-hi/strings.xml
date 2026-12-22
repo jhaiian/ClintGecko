@@ -2287,6 +2287,7 @@
     <string name="homepage_section_header">हेडर</string>
     <string name="homepage_section_shortcuts">शॉर्टकट और स्टाइल</string>
     <string name="homepage_hero_style_title">हेडर की शैली</string>
+    <string name="homepage_logo_action_title">लोगो का शॉर्टकट</string>
     <string name="homepage_hero_full">लोगो और शीर्षक</string>
     <string name="homepage_hero_logo">सिर्फ़ लोगो</string>
     <string name="homepage_hero_text">सिर्फ़ शीर्षक</string>

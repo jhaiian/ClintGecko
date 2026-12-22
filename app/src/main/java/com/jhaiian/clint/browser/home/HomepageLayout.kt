@@ -21,6 +21,7 @@ import com.jhaiian.clint.ui.theme.ClintColors
 import com.jhaiian.clint.browser.toolbar.resolveSearchBarShape
 
 const val PREF_HOMEPAGE_HERO_STYLE = "homepage_hero_style"
+const val PREF_HOMEPAGE_LOGO_ACTION = "homepage_logo_action"
 const val PREF_HOMEPAGE_TITLE_TEXT = "homepage_title_text"
 const val PREF_HOMEPAGE_SHOW_GREETING = "homepage_show_greeting"
 const val PREF_HOMEPAGE_SEARCH_SHAPE = "homepage_search_shape"
@@ -139,6 +140,7 @@ data class HomepageLayout(
     val centerContent: Boolean = true,
     val fullBrightness: Boolean = false,
     val heroStyle: String = HOMEPAGE_HERO_FULL,
+    val logoAction: String = "",
     val title: String = "",
     val showGreeting: Boolean = true,
     val searchShape: String = HOMEPAGE_SHAPE_PILL,
@@ -164,6 +166,12 @@ data class HomepageLayout(
     val imageSeparateDark: Boolean = false,
     val separateTiles: Boolean = false
 )
+
+internal val HomepageLayout.showsLogo: Boolean
+    get() = heroStyle == HOMEPAGE_HERO_FULL || heroStyle == HOMEPAGE_HERO_LOGO
+
+internal fun HomepageLayout.logoActionKey(isIncognito: Boolean): String? =
+    logoAction.takeIf { !isIncognito && showsLogo && it in HOMEPAGE_ALL_ACTIONS }
 
 internal fun HomepageLayout.solidColor(colors: ClintColors): Color =
     if (bgColor != 0) Color(bgColor) else colors.background
@@ -227,6 +235,7 @@ fun readHomepageLayout(context: Context, prefs: SharedPreferences, profileId: St
         centerContent = scope.bool(PREF_HOMEPAGE_CENTER_CONTENT, true),
         fullBrightness = legacyFullBrightness,
         heroStyle = scope.string(PREF_HOMEPAGE_HERO_STYLE, HOMEPAGE_HERO_FULL),
+        logoAction = scope.string(PREF_HOMEPAGE_LOGO_ACTION, "").takeIf { it in HOMEPAGE_ALL_ACTIONS }.orEmpty(),
         title = scope.string(PREF_HOMEPAGE_TITLE_TEXT, ""),
         showGreeting = scope.bool(PREF_HOMEPAGE_SHOW_GREETING, true),
         searchShape = resolveSearchBarShape(prefs),

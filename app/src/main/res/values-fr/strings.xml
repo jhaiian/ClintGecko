@@ -2225,6 +2225,7 @@
     <string name="homepage_section_header">En-tête</string>
     <string name="homepage_section_shortcuts">Raccourcis et style</string>
     <string name="homepage_hero_style_title">Style de l\'en-tête</string>
+    <string name="homepage_logo_action_title">Raccourci du logo</string>
     <string name="homepage_hero_full">Logo et titre</string>
     <string name="homepage_hero_logo">Logo uniquement</string>
     <string name="homepage_hero_text">Titre uniquement</string>

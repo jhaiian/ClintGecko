@@ -2288,6 +2288,7 @@
     <string name="homepage_section_header">Cabeçalho</string>
     <string name="homepage_section_shortcuts">Atalhos e estilo</string>
     <string name="homepage_hero_style_title">Estilo do cabeçalho</string>
+    <string name="homepage_logo_action_title">Atalho do logo</string>
     <string name="homepage_hero_full">Logo e título</string>
     <string name="homepage_hero_logo">Somente o logo</string>
     <string name="homepage_hero_text">Somente o título</string>

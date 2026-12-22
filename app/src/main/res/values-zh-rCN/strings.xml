@@ -2198,6 +2198,7 @@
     <string name="homepage_section_header">页眉</string>
     <string name="homepage_section_shortcuts">快捷方式与样式</string>
     <string name="homepage_hero_style_title">页眉样式</string>
+    <string name="homepage_logo_action_title">点击标志时的操作</string>
     <string name="homepage_hero_full">标志和标题</string>
     <string name="homepage_hero_logo">仅标志</string>
     <string name="homepage_hero_text">仅标题</string>

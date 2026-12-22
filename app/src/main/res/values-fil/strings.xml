@@ -2296,6 +2296,7 @@
     <string name="homepage_section_header">Header</string>
     <string name="homepage_section_shortcuts">Mga shortcut at istilo</string>
     <string name="homepage_hero_style_title">Istilo ng header</string>
+    <string name="homepage_logo_action_title">Shortcut sa logo</string>
     <string name="homepage_hero_full">Logo at pamagat</string>
     <string name="homepage_hero_logo">Logo lang</string>
     <string name="homepage_hero_text">Pamagat lang</string>

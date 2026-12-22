@@ -2312,6 +2312,7 @@
     <string name="homepage_section_header">Header</string>
     <string name="homepage_section_shortcuts">Shortcuts and style</string>
     <string name="homepage_hero_style_title">Header Style</string>
+    <string name="homepage_logo_action_title">Logo shortcut</string>
     <string name="homepage_hero_full">Logo and title</string>
     <string name="homepage_hero_logo">Logo only</string>
     <string name="homepage_hero_text">Title only</string>

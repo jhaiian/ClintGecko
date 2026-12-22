@@ -2224,6 +2224,7 @@
     <string name="homepage_section_header">Kopfbereich</string>
     <string name="homepage_section_shortcuts">Verknüpfungen und Stil</string>
     <string name="homepage_hero_style_title">Stil des Kopfbereichs</string>
+    <string name="homepage_logo_action_title">Aktion beim Tippen auf das Logo</string>
     <string name="homepage_hero_full">Logo und Titel</string>
     <string name="homepage_hero_logo">Nur Logo</string>
     <string name="homepage_hero_text">Nur Titel</string>

@@ -79,6 +79,7 @@ object HomepageRows {
         R.string.homepage_hero_style_title, Icons.Filled.Title,
         keywords = listOf(R.string.homepage_hero_full, R.string.homepage_hero_logo, R.string.homepage_hero_text, R.string.homepage_hero_none)
     )
+    val LOGO_ACTION = SettingSpec(R.string.homepage_logo_action_title, Icons.Filled.Apps)
     val TITLE_TEXT = SettingSpec(R.string.homepage_title_text_title, Icons.Filled.Edit)
     val GREETING = SettingSpec(R.string.homepage_greeting_title, Icons.Filled.WbSunny, R.string.homepage_greeting_summary)
 
@@ -107,7 +108,7 @@ object HomepageRows {
         R.string.homepage_section_content,
         SHOW_QUICK_ACTIONS, SHOW_FAVORITES, SHOW_RECENT, CENTER_CONTENT, SECTION_ORDER, QUICK_ACTIONS, WIDGETS, RECENT_COUNT, COLUMNS
     )
-    val HEADER = SettingsGroupSpec(R.string.homepage_section_header, HERO_STYLE, TITLE_TEXT, GREETING)
+    val HEADER = SettingsGroupSpec(R.string.homepage_section_header, HERO_STYLE, LOGO_ACTION, TITLE_TEXT, GREETING)
     val SHORTCUTS = SettingsGroupSpec(R.string.homepage_section_shortcuts, VOICE, CARD_OPACITY, CARD_CORNER)
     val TILES = SettingsGroupSpec(R.string.homepage_section_tiles, TILE_SHAPE, TILE_SIZE, TILE_LABELS, FOLDER_STYLE)
 

@@ -2357,6 +2357,7 @@
     <string name="homepage_section_header">Заголовок</string>
     <string name="homepage_section_shortcuts">Ярлыки и стиль</string>
     <string name="homepage_hero_style_title">Стиль заголовка</string>
+    <string name="homepage_logo_action_title">Действие при нажатии на логотип</string>
     <string name="homepage_hero_full">Логотип и название</string>
     <string name="homepage_hero_logo">Только логотип</string>
     <string name="homepage_hero_text">Только название</string>
