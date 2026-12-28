@@ -28,7 +28,7 @@ jobs:
 
       - name: Cache Gradle Wrapper JAR
         id: cache-wrapper-jar
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: gradle/wrapper/gradle-wrapper.jar
           key: gradle-wrapper-jar-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}
