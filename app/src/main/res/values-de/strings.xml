@@ -489,10 +489,12 @@
     <string name="menu_customization_show_header_desc">Namen der Website und Verbindungssicherheit oben anzeigen</string>
     <string name="menu_customization_grid_labels">Beschriftungen unter Symbolen</string>
     <string name="menu_customization_grid_labels_desc">Namen im Raster der Schnellaktionen anzeigen</string>
+    <string name="menu_customization_actions_bottom">Aktionen unten</string>
+    <string name="menu_customization_actions_bottom_desc">Navigationsleiste und Schnellaktionen unten im Menü anzeigen</string>
     <string name="menu_customization_nav_bar">Navigationsleiste</string>
     <string name="menu_customization_nav_bar_desc">Tippe auf eine Schaltfläche, um sie durch eine andere zu ersetzen</string>
     <string name="menu_customization_show_nav_bar">Navigationsleiste anzeigen</string>
-    <string name="menu_customization_show_nav_bar_desc">Zurück, Vorwärts und deine anderen Buttons über den Menüeinträgen</string>
+    <string name="menu_customization_show_nav_bar_desc">Zurück, Vorwärts und deine anderen Buttons in einer Reihe</string>
     <string name="menu_customization_nav_bar_change">Schaltfläche ändern</string>
     <string name="menu_customization_move_item">%1$s in einen anderen Bereich verschieben</string>
     <string name="menu_customization_section_empty">Einträge hierher ziehen</string>

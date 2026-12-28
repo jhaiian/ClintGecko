@@ -482,10 +482,12 @@
     <string name="menu_customization_show_header_desc">Tampilkan nama situs dan keamanan koneksi di bagian atas</string>
     <string name="menu_customization_grid_labels">Label di bawah ikon</string>
     <string name="menu_customization_grid_labels_desc">Tampilkan nama di petak aksi cepat</string>
+    <string name="menu_customization_actions_bottom">Aksi di bagian bawah</string>
+    <string name="menu_customization_actions_bottom_desc">Tampilkan bilah navigasi dan aksi cepat di bagian bawah menu</string>
     <string name="menu_customization_nav_bar">Bilah navigasi</string>
     <string name="menu_customization_nav_bar_desc">Ketuk tombol untuk menggantinya dengan tombol lain</string>
     <string name="menu_customization_show_nav_bar">Tampilkan bilah navigasi</string>
-    <string name="menu_customization_show_nav_bar_desc">Kembali, Maju, dan tombol lain Anda di atas item menu</string>
+    <string name="menu_customization_show_nav_bar_desc">Kembali, Maju, dan tombol lain Anda dalam satu baris</string>
     <string name="menu_customization_nav_bar_change">Ganti tombol</string>
     <string name="menu_customization_move_item">Pindahkan %1$s ke bagian lain</string>
     <string name="menu_customization_section_empty">Seret item ke sini</string>

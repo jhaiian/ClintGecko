@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -289,7 +290,11 @@ private fun MenuPreviewFrame(state: MenuCustomizationUiState, width: Dp, scrolla
             .pointerInput(Unit) { detectTapGestures { } }
     ) {
         CompositionLocalProvider(LocalDensity provides scaledDensity) {
-            val scroll = if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier
+            val scroll = when {
+                scrollable -> Modifier.verticalScroll(rememberScrollState(if (layout.actionsAtBottom) Int.MAX_VALUE else 0))
+                layout.actionsAtBottom -> Modifier.wrapContentHeight(Alignment.Bottom, unbounded = true)
+                else -> Modifier
+            }
             Box(Modifier.fillMaxSize(), contentAlignment = if (popup) Alignment.TopEnd else Alignment.BottomCenter) {
                 if (popup) {
                     BrowserMenuPreview(layout, popup = true, modifier = scroll.padding(12.dp))
@@ -421,6 +426,12 @@ private fun MenuLayoutCard(state: MenuCustomizationUiState, onChanged: () -> Uni
                 summary = stringResource(R.string.menu_customization_grid_labels_desc),
                 checked = state.gridLabels,
                 onToggle = { state.gridLabels = !state.gridLabels; onChanged() }
+            )
+            MenuSwitchRow(
+                title = stringResource(R.string.menu_customization_actions_bottom),
+                summary = stringResource(R.string.menu_customization_actions_bottom_desc),
+                checked = state.actionsAtBottom,
+                onToggle = { state.actionsAtBottom = !state.actionsAtBottom; onChanged() }
             )
         }
     }

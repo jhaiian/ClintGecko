@@ -109,8 +109,13 @@ internal fun MenuTriggerButton(activity: MainActivity, modifier: Modifier = Modi
     val actions = remember(activity) { activity.buildMenuActions(dismiss = { expanded = false }) }
     val rememberScroll = activity.prefs[MenuPrefs.REMEMBER_SCROLL]
     val scrollResetKey = if (rememberScroll) null else openCount
-    val popupScrollState = remember(scrollResetKey) { ScrollState(0) }
-    val sheetListState = remember(scrollResetKey) { LazyListState() }
+    val actionsAtBottom = snapshot?.layout?.actionsAtBottom == true
+    val popupScrollState = remember(scrollResetKey, actionsAtBottom) {
+        ScrollState(if (actionsAtBottom) Int.MAX_VALUE else 0)
+    }
+    val sheetListState = remember(scrollResetKey, actionsAtBottom) {
+        LazyListState(firstVisibleItemScrollOffset = if (actionsAtBottom) Int.MAX_VALUE / 2 else 0)
+    }
 
     LaunchedEffect(expanded) {
         if (!expanded) return@LaunchedEffect
@@ -426,16 +431,12 @@ private fun SheetMenuLayout(
 ) {
     val layout = snapshot.layout
     val compact = layout.compact
-    Column(
-        modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 16.dp)
-    ) {
-        if (layout.showHeader && snapshot.isWebPage) {
-            MenuPageHeader(snapshot, preview, actions.onSiteInfo)
-        }
-        if (snapshot.showNavRow && snapshot.layout.showNavBar) {
+    val navRow: @Composable () -> Unit = {
+        if (snapshot.showNavRow && layout.showNavBar) {
             MenuNavRow(snapshot, actions, height = if (compact) 48.dp else 56.dp, corner = 20.dp)
         }
+    }
+    val quickActions: @Composable () -> Unit = {
         if (grid.isNotEmpty()) {
             MenuGrid(
                 grid,
@@ -445,6 +446,18 @@ private fun SheetMenuLayout(
                 rowGap = if (compact) 4.dp else 8.dp
             )
             if (grid.hasExtensions()) extensionsPanel()
+        }
+    }
+    Column(
+        modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 16.dp)
+    ) {
+        if (layout.showHeader && snapshot.isWebPage) {
+            MenuPageHeader(snapshot, preview, actions.onSiteInfo)
+        }
+        if (!layout.actionsAtBottom) {
+            navRow()
+            quickActions()
         }
         if (toggles.isNotEmpty()) {
             MenuChips(toggles, compact)
@@ -469,6 +482,10 @@ private fun SheetMenuLayout(
             MenuFooterButton(Icons.Filled.Settings, stringResource(R.string.settings), filled = true, onClick = actions.onSettings, modifier = Modifier.weight(1f))
             MenuFooterButton(Icons.Filled.Edit, stringResource(R.string.menu_customize), filled = false, onClick = actions.onCustomize, modifier = Modifier.weight(1f))
         }
+        if (layout.actionsAtBottom) {
+            quickActions()
+            navRow()
+        }
     }
 }
 
@@ -485,12 +502,14 @@ private fun PopupMenuLayout(
     val colors = LocalClintColors.current
     val layout = snapshot.layout
     val rowHeight = if (layout.compact) 42.dp else 46.dp
-    Column(modifier.padding(horizontal = 8.dp)) {
-        if (snapshot.showNavRow && snapshot.layout.showNavBar) {
-            MenuNavRow(snapshot, actions, height = 48.dp, corner = 16.dp)
-        }
+    val atBottom = layout.actionsAtBottom
+    val showNavRow = snapshot.showNavRow && layout.showNavBar
+    val navRow: @Composable () -> Unit = {
+        if (showNavRow) MenuNavRow(snapshot, actions, height = 48.dp, corner = 16.dp)
+    }
+    val quickActions: @Composable () -> Unit = {
         if (grid.isNotEmpty()) {
-            Box(Modifier.padding(top = 6.dp, bottom = 2.dp)) {
+            Box(Modifier.padding(top = if (atBottom) 2.dp else 6.dp, bottom = if (atBottom) 6.dp else 2.dp)) {
                 MenuGrid(
                     grid,
                     columns = layout.gridColumns.coerceAtMost(4),
@@ -501,21 +520,27 @@ private fun PopupMenuLayout(
             }
             if (grid.hasExtensions()) extensionsPanel()
         }
+    }
+    Column(modifier.padding(horizontal = 8.dp)) {
+        if (!atBottom) {
+            navRow()
+            quickActions()
+        }
         if (toggles.isNotEmpty()) {
-            MenuDivider()
+            if (!atBottom) MenuDivider()
             toggles.forEach { entry ->
                 MenuItemRow(entry, height = rowHeight, switchStyle = true)
                 if (entry.item == CustomizableMenuItem.EXTENSIONS) extensionsPanel()
             }
         }
         if (list.isNotEmpty()) {
-            MenuDivider()
+            if (!atBottom || toggles.isNotEmpty()) MenuDivider()
             list.forEach { entry ->
                 MenuItemRow(entry, height = rowHeight)
                 if (entry.item == CustomizableMenuItem.EXTENSIONS) extensionsPanel()
             }
         }
-        MenuDivider()
+        if (!atBottom || toggles.isNotEmpty() || list.isNotEmpty()) MenuDivider()
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
                 MenuItemRow(
@@ -529,6 +554,11 @@ private fun PopupMenuLayout(
             ) {
                 Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.menu_customize), tint = colors.iconTint, modifier = Modifier.size(18.dp))
             }
+        }
+        if (atBottom && (showNavRow || grid.isNotEmpty())) {
+            MenuDivider()
+            quickActions()
+            navRow()
         }
     }
 }

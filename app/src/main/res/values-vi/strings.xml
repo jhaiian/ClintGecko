@@ -482,10 +482,12 @@
     <string name="menu_customization_show_header_desc">Hiện tên trang web và mức bảo mật kết nối ở trên cùng</string>
     <string name="menu_customization_grid_labels">Nhãn dưới biểu tượng</string>
     <string name="menu_customization_grid_labels_desc">Hiện tên trong lưới thao tác nhanh</string>
+    <string name="menu_customization_actions_bottom">Thao tác ở cuối</string>
+    <string name="menu_customization_actions_bottom_desc">Hiện thanh điều hướng và thao tác nhanh ở cuối menu</string>
     <string name="menu_customization_nav_bar">Thanh điều hướng</string>
     <string name="menu_customization_nav_bar_desc">Chạm vào một nút để đổi sang nút khác</string>
     <string name="menu_customization_show_nav_bar">Hiện thanh điều hướng</string>
-    <string name="menu_customization_show_nav_bar_desc">Nút Quay lại, Tiến và các nút khác của bạn phía trên các mục menu</string>
+    <string name="menu_customization_show_nav_bar_desc">Nút Quay lại, Tiến và các nút khác của bạn trên một hàng</string>
     <string name="menu_customization_nav_bar_change">Đổi nút</string>
     <string name="menu_customization_move_item">Chuyển %1$s sang phần khác</string>
     <string name="menu_customization_section_empty">Kéo các mục vào đây</string>

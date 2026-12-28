@@ -490,10 +490,12 @@
     <string name="menu_customization_show_header_desc">Show the site name and connection security at the top</string>
     <string name="menu_customization_grid_labels">Labels under icons</string>
     <string name="menu_customization_grid_labels_desc">Show names in the quick actions grid</string>
+    <string name="menu_customization_actions_bottom">Actions at the bottom</string>
+    <string name="menu_customization_actions_bottom_desc">Show the navigation bar and quick actions at the bottom of the menu</string>
     <string name="menu_customization_nav_bar">Navigation bar</string>
     <string name="menu_customization_nav_bar_desc">Tap a button to swap it for another one</string>
     <string name="menu_customization_show_nav_bar">Show navigation bar</string>
-    <string name="menu_customization_show_nav_bar_desc">Back, Forward and your other buttons above the menu items</string>
+    <string name="menu_customization_show_nav_bar_desc">Back, Forward and your other buttons in one row</string>
     <string name="menu_customization_nav_bar_change">Change button</string>
     <string name="menu_customization_move_item">Move %1$s to another section</string>
     <string name="menu_customization_section_empty">Drag items here</string>

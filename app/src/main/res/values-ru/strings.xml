@@ -503,10 +503,12 @@
     <string name="menu_customization_show_header_desc">Показывать вверху название сайта и защищённость подключения</string>
     <string name="menu_customization_grid_labels">Подписи под значками</string>
     <string name="menu_customization_grid_labels_desc">Показывать названия в сетке быстрых действий</string>
+    <string name="menu_customization_actions_bottom">Действия внизу</string>
+    <string name="menu_customization_actions_bottom_desc">Показывать панель навигации и быстрые действия внизу меню</string>
     <string name="menu_customization_nav_bar">Панель навигации</string>
     <string name="menu_customization_nav_bar_desc">Нажмите на кнопку, чтобы заменить её другой</string>
     <string name="menu_customization_show_nav_bar">Показывать панель навигации</string>
-    <string name="menu_customization_show_nav_bar_desc">Кнопки «Назад», «Вперёд» и другие над пунктами меню</string>
+    <string name="menu_customization_show_nav_bar_desc">Кнопки «Назад», «Вперёд» и другие в одном ряду</string>
     <string name="menu_customization_nav_bar_change">Заменить кнопку</string>
     <string name="menu_customization_move_item">Перенести «%1$s» в другой раздел</string>
     <string name="menu_customization_section_empty">Перетащите пункты сюда</string>

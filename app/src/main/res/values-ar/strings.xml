@@ -517,10 +517,12 @@
     <string name="menu_customization_show_header_desc">إظهار اسم الموقع وأمان الاتصال في الأعلى</string>
     <string name="menu_customization_grid_labels">تسميات أسفل الأيقونات</string>
     <string name="menu_customization_grid_labels_desc">إظهار الأسماء في شبكة الإجراءات السريعة</string>
+    <string name="menu_customization_actions_bottom">الإجراءات في الأسفل</string>
+    <string name="menu_customization_actions_bottom_desc">عرض شريط التنقل والإجراءات السريعة أسفل القائمة</string>
     <string name="menu_customization_nav_bar">شريط التنقل</string>
     <string name="menu_customization_nav_bar_desc">انقر على زر لاستبداله بآخر</string>
     <string name="menu_customization_show_nav_bar">إظهار شريط التنقل</string>
-    <string name="menu_customization_show_nav_bar_desc">أزرار الرجوع والتقدم وغيرها من أزرارك فوق عناصر القائمة</string>
+    <string name="menu_customization_show_nav_bar_desc">أزرار الرجوع والتقدم وغيرها من أزرارك في صف واحد</string>
     <string name="menu_customization_nav_bar_change">تغيير الزر</string>
     <string name="menu_customization_move_item">نقل %1$s إلى قسم آخر</string>
     <string name="menu_customization_section_empty">اسحب العناصر إلى هنا</string>

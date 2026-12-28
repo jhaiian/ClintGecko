@@ -494,10 +494,12 @@
     <string name="menu_customization_show_header_desc">Muestra arriba el nombre del sitio y la seguridad de la conexión</string>
     <string name="menu_customization_grid_labels">Nombres bajo los iconos</string>
     <string name="menu_customization_grid_labels_desc">Muestra los nombres en la cuadrícula de acciones rápidas</string>
+    <string name="menu_customization_actions_bottom">Acciones abajo</string>
+    <string name="menu_customization_actions_bottom_desc">Muestra la barra de navegación y las acciones rápidas en la parte inferior del menú</string>
     <string name="menu_customization_nav_bar">Barra de navegación</string>
     <string name="menu_customization_nav_bar_desc">Toca un botón para cambiarlo por otro</string>
     <string name="menu_customization_show_nav_bar">Mostrar barra de navegación</string>
-    <string name="menu_customization_show_nav_bar_desc">Atrás, Adelante y tus otros botones encima de las opciones del menú</string>
+    <string name="menu_customization_show_nav_bar_desc">Atrás, Adelante y tus otros botones en una fila</string>
     <string name="menu_customization_nav_bar_change">Cambiar botón</string>
     <string name="menu_customization_move_item">Mover %1$s a otra sección</string>
     <string name="menu_customization_section_empty">Arrastra elementos aquí</string>

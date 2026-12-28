@@ -482,10 +482,12 @@
     <string name="menu_customization_show_header_desc">在顶部显示网站名称和连接安全状态</string>
     <string name="menu_customization_grid_labels">图标下方显示文字</string>
     <string name="menu_customization_grid_labels_desc">在快捷操作网格中显示名称</string>
+    <string name="menu_customization_actions_bottom">操作区置底</string>
+    <string name="menu_customization_actions_bottom_desc">在菜单底部显示导航栏和快捷操作</string>
     <string name="menu_customization_nav_bar">导航栏</string>
     <string name="menu_customization_nav_bar_desc">点按按钮即可更换为其他按钮</string>
     <string name="menu_customization_show_nav_bar">显示导航栏</string>
-    <string name="menu_customization_show_nav_bar_desc">在菜单项上方显示后退、前进等按钮</string>
+    <string name="menu_customization_show_nav_bar_desc">将后退、前进等按钮排成一行</string>
     <string name="menu_customization_nav_bar_change">更换按钮</string>
     <string name="menu_customization_move_item">将“%1$s”移至其他分区</string>
     <string name="menu_customization_section_empty">将项目拖到此处</string>

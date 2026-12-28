@@ -489,10 +489,12 @@
     <string name="menu_customization_show_header_desc">Ipakita sa itaas ang pangalan ng site at ang seguridad ng koneksyon</string>
     <string name="menu_customization_grid_labels">Mga label sa ilalim ng icon</string>
     <string name="menu_customization_grid_labels_desc">Ipakita ang mga pangalan sa grid ng quick actions</string>
+    <string name="menu_customization_actions_bottom">Mga aksyon sa ibaba</string>
+    <string name="menu_customization_actions_bottom_desc">Ipakita ang navigation bar at quick actions sa ibaba ng menu</string>
     <string name="menu_customization_nav_bar">Navigation bar</string>
     <string name="menu_customization_nav_bar_desc">I-tap ang isang button para palitan ito ng iba</string>
     <string name="menu_customization_show_nav_bar">Ipakita ang navigation bar</string>
-    <string name="menu_customization_show_nav_bar_desc">Back, Forward at iba mo pang button sa itaas ng mga item sa menu</string>
+    <string name="menu_customization_show_nav_bar_desc">Back, Forward at iba mo pang button sa iisang hanay</string>
     <string name="menu_customization_nav_bar_change">Palitan ang button</string>
     <string name="menu_customization_move_item">Ilipat ang %1$s sa ibang section</string>
     <string name="menu_customization_section_empty">I-drag dito ang mga item</string>

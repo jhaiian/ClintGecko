@@ -489,10 +489,12 @@
     <string name="menu_customization_show_header_desc">सबसे ऊपर साइट का नाम और कनेक्शन की सुरक्षा दिखाएं</string>
     <string name="menu_customization_grid_labels">आइकॉन के नीचे नाम</string>
     <string name="menu_customization_grid_labels_desc">क्विक ऐक्शन ग्रिड में नाम दिखाएं</string>
+    <string name="menu_customization_actions_bottom">ऐक्शन सबसे नीचे</string>
+    <string name="menu_customization_actions_bottom_desc">नेविगेशन बार और क्विक ऐक्शन को मेन्यू में सबसे नीचे दिखाएं</string>
     <string name="menu_customization_nav_bar">नेविगेशन बार</string>
     <string name="menu_customization_nav_bar_desc">किसी बटन को दूसरे बटन से बदलने के लिए उस पर टैप करें</string>
     <string name="menu_customization_show_nav_bar">नेविगेशन बार दिखाएं</string>
-    <string name="menu_customization_show_nav_bar_desc">मेन्यू आइटम के ऊपर पीछे, आगे और आपके बाकी बटन</string>
+    <string name="menu_customization_show_nav_bar_desc">पीछे, आगे और आपके बाकी बटन एक ही पंक्ति में</string>
     <string name="menu_customization_nav_bar_change">बटन बदलें</string>
     <string name="menu_customization_move_item">%1$s को दूसरे सेक्शन में ले जाएं</string>
     <string name="menu_customization_section_empty">आइटम यहां खींचकर लाएं</string>

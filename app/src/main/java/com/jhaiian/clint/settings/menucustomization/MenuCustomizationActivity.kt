@@ -31,6 +31,7 @@ class MenuCustomizationActivity : ClintActivity() {
         BrowserMenuCustomizationStore.writeGridLabels(prefs, uiState.gridLabels)
         BrowserMenuCustomizationStore.writeNavSlots(prefs, uiState.navSlots.toList())
         BrowserMenuCustomizationStore.writeShowNavBar(prefs, uiState.showNavBar)
+        BrowserMenuCustomizationStore.writeActionsAtBottom(prefs, uiState.actionsAtBottom)
         prefs.edit().putString("menu_style", uiState.menuStyle).apply()
     }
 
