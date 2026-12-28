@@ -1765,6 +1765,8 @@
     <string name="site_info_permissions_reset">Se restablecieron los permisos de %1$s</string>
     <string name="site_info_cookies_desc">Consulta, exporta, importa o elimina las cookies de este sitio</string>
     <string name="site_info_site_settings_desc">Gestiona los permisos de todos los sitios web</string>
+    <string name="site_info_popups_title">Permitir ventanas emergentes</string>
+    <string name="site_info_popups_desc">Este sitio puede abrir pestañas nuevas sin preguntarte</string>
 
     <string name="battery_opt_rationale_title">Permitir descargas en segundo plano</string>
     <string name="battery_opt_rationale_message">Para que las descargas sigan ejecutándose al cambiar a otra app, permite que Clint ignore la optimización de batería. Sin esto, el sistema podría pausar o cancelar las descargas activas mientras la app está en segundo plano.</string>

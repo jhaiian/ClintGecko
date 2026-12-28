@@ -5,6 +5,7 @@ import com.jhaiian.clint.browser.MainActivity
 import com.jhaiian.clint.browser.dialogs.PopupAlertRequest
 import com.jhaiian.clint.browser.webview.ClintPopupWindow
 import com.jhaiian.clint.browser.webview.isSameOriginUrl
+import com.jhaiian.clint.settings.sitepermissions.SitePermissionManager
 import com.jhaiian.clint.ui.showClintDestinationSnackbar
 import android.net.Uri
 
@@ -32,7 +33,9 @@ internal fun MainActivity.showPopupAlertDialog(popup: ClintPopupWindow, isIncogn
         }
     }
 
-    if (popup.skipPrompt || isSameOriginUrl(sourceUrl, newUrl)) {
+    val popupsAllowed = sourceTab?.isIncognito == false && SitePermissionManager.isPopupsAllowed(this, sourceUrl)
+
+    if (popup.skipPrompt || popupsAllowed || isSameOriginUrl(sourceUrl, newUrl)) {
         onAllow()
         return
     }

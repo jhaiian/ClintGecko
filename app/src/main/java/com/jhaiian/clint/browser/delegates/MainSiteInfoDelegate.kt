@@ -52,6 +52,7 @@ internal fun MainActivity.openSiteInfo(): Boolean {
 
     lifecycleScope.launch {
         val permissions = withContext(Dispatchers.IO) { loadSiteInfoPermissions(host) }
+        val popupsAllowed = if (tab.isIncognito) null else withContext(Dispatchers.IO) { SitePermissionManager.isPopupsAllowed(this@openSiteInfo, url) }
         uiState.siteInfoRequest = SiteInfoRequest(
             url = url,
             isIncognito = tab.isIncognito,
@@ -61,7 +62,8 @@ internal fun MainActivity.openSiteInfo(): Boolean {
             certificate = certificate,
             permissions = permissions,
             canManageCookies = canManageCookies,
-            trackingProtection = trackingProtection
+            trackingProtection = trackingProtection,
+            popupsAllowed = popupsAllowed
         )
         if (trackingProtection == true) {
             webView.loadContentBlockingLog { entries ->
@@ -102,6 +104,19 @@ internal fun MainActivity.setSiteInfoTrackingProtection(host: String, enabled: B
     if (!webView.setTrackingProtectionException(!enabled)) return
     uiState.siteInfoRequest?.takeIf { it.host == host }?.let { uiState.siteInfoRequest = it.copy(trackingProtection = enabled, trackers = null) }
     webView.reload()
+}
+
+internal fun MainActivity.setSiteInfoPopupsAllowed(host: String, allowed: Boolean) {
+    lifecycleScope.launch {
+        withContext(Dispatchers.IO) {
+            if (allowed) {
+                SitePermissionManager.setState(this@setSiteInfoPopupsAllowed, host, SitePermissionDatabase.TYPE_POPUPS, SitePermissionDatabase.STATE_ALLOW)
+            } else {
+                SitePermissionManager.deleteEntry(this@setSiteInfoPopupsAllowed, host, SitePermissionDatabase.TYPE_POPUPS)
+            }
+        }
+        uiState.siteInfoRequest?.takeIf { it.host == host }?.let { uiState.siteInfoRequest = it.copy(popupsAllowed = allowed) }
+    }
 }
 
 internal fun MainActivity.openSiteInfoCookies() {

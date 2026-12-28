@@ -1714,6 +1714,8 @@
     <string name="site_info_permissions_reset">已重置 %1$s 的权限</string>
     <string name="site_info_cookies_desc">查看、导出、导入或删除该网站的 Cookie</string>
     <string name="site_info_site_settings_desc">管理所有网站的权限</string>
+    <string name="site_info_popups_title">允许弹窗</string>
+    <string name="site_info_popups_desc">此网站可直接打开新标签页，无需询问</string>
     <string name="battery_opt_rationale_title">允许后台下载</string>
     <string name="battery_opt_rationale_message">为确保在切换到其他应用时下载任务仍能继续进行，请允许 Clint忽略电池优化。若不开启，当应用转入后台时，系统可能会暂停或中断下载。</string>
     <string name="download_metered_warning_title">检测到按流量计费网络</string>

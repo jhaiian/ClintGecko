@@ -1755,6 +1755,8 @@
     <string name="site_info_permissions_reset">Na-reset ang mga permiso para sa %1$s</string>
     <string name="site_info_cookies_desc">Tingnan, i-export, i-import, o burahin ang cookies ng site na ito</string>
     <string name="site_info_site_settings_desc">Pamahalaan ang mga permiso ng lahat ng website</string>
+    <string name="site_info_popups_title">Payagan ang mga popup</string>
+    <string name="site_info_popups_desc">Puwedeng magbukas ang site na ito ng mga bagong tab nang hindi nagtatanong</string>
 
     <string name="battery_opt_rationale_title">Payagan ang pag-download sa background</string>
     <string name="battery_opt_rationale_message">Para magpatuloy ang mga download kapag lumipat ka sa ibang app, payagan ang Clint na i-ignore ang battery optimization. Kung hindi, maaaring i-pause o i-cancel ng system ang mga aktibong download habang nasa background ang app.</string>

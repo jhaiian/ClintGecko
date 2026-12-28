@@ -1731,6 +1731,8 @@
     <string name="site_info_permissions_reset">Autorisations réinitialisées pour %1$s</string>
     <string name="site_info_cookies_desc">Afficher, exporter, importer ou supprimer les cookies de ce site</string>
     <string name="site_info_site_settings_desc">Gérer les autorisations de tous les sites web</string>
+    <string name="site_info_popups_title">Autoriser les fenêtres contextuelles</string>
+    <string name="site_info_popups_desc">Ce site peut ouvrir de nouveaux onglets sans vous demander</string>
     <string name="battery_opt_rationale_title">Autoriser les téléchargements en arrière-plan</string>
     <string name="battery_opt_rationale_message">Pour que les téléchargements continuent lorsque vous passez à une autre application, autorisez Clint à ignorer l\'optimisation de la batterie. Sans cela, le système peut mettre en pause ou annuler les téléchargements actifs lorsque l\'application est en arrière-plan.</string>
     <string name="download_metered_warning_title">Réseau limité détecté</string>

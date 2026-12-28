@@ -1714,6 +1714,8 @@
     <string name="site_info_permissions_reset">Đã đặt lại quyền cho %1$s</string>
     <string name="site_info_cookies_desc">Xem, xuất, nhập hoặc xóa cookie của trang web này</string>
     <string name="site_info_site_settings_desc">Quản lý quyền cho tất cả trang web</string>
+    <string name="site_info_popups_title">Cho phép cửa sổ bật lên</string>
+    <string name="site_info_popups_desc">Trang web này có thể mở thẻ mới mà không cần hỏi</string>
     <string name="battery_opt_rationale_title">Cho phép tải xuống nền</string>
     <string name="battery_opt_rationale_message">Để các lượt tải xuống tiếp tục chạy khi bạn chuyển sang ứng dụng khác, hãy cho phép Clint bỏ qua tối ưu hóa pin. Nếu không, hệ thống có thể tạm dừng hoặc hủy các lượt tải xuống đang chạy khi ứng dụng ở chế độ nền.</string>
     <string name="download_metered_warning_title">Đã phát hiện mạng tính phí theo dung lượng</string>

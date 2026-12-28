@@ -1794,6 +1794,8 @@
     <string name="site_info_permissions_reset">تمت إعادة ضبط الأذونات لـ %1$s</string>
     <string name="site_info_cookies_desc">عرض ملفات تعريف الارتباط لهذا الموقع أو تصديرها أو استيرادها أو حذفها</string>
     <string name="site_info_site_settings_desc">إدارة الأذونات لجميع المواقع</string>
+    <string name="site_info_popups_title">السماح بالنوافذ المنبثقة</string>
+    <string name="site_info_popups_desc">يمكن لهذا الموقع فتح علامات تبويب جديدة دون أن يسألك</string>
     <string name="battery_opt_rationale_title">السماح بالتنزيلات في الخلفية</string>
     <string name="battery_opt_rationale_message">كي تستمر التنزيلات عند التبديل إلى تطبيق آخر، اسمح لـ Clint بتجاهل تحسين البطارية. وبدون ذلك قد يوقف النظام التنزيلات النشطة مؤقتًا أو يلغيها أثناء وجود التطبيق في الخلفية.</string>
     <string name="download_metered_warning_title">تم اكتشاف شبكة محدودة</string>

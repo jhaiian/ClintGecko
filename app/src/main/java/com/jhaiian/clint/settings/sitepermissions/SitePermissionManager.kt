@@ -3,6 +3,7 @@ package com.jhaiian.clint.settings.sitepermissions
 import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.net.Uri
 import com.jhaiian.clint.profiles.ActiveProfile
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.util.registeredDomain
@@ -28,6 +29,11 @@ object SitePermissionManager {
             SitePermissionActivity.PREF_VALUE_DENY -> SiteDecision.DENY
             else -> SiteDecision.ASK
         }
+    }
+
+    fun isPopupsAllowed(context: Context, url: String?): Boolean {
+        val host = url?.let { Uri.parse(it).host } ?: return false
+        return getState(context, host, SitePermissionDatabase.TYPE_POPUPS) == SitePermissionDatabase.STATE_ALLOW
     }
 
     @Volatile private var db: SitePermissionDatabase? = null

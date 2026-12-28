@@ -24,11 +24,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentPaste
@@ -70,6 +72,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -114,7 +117,8 @@ internal data class SiteInfoRequest(
     val canManageCookies: Boolean,
     val trackingProtection: Boolean?,
     val trackers: SiteInfoTrackers? = null,
-    val isIncognito: Boolean = false
+    val isIncognito: Boolean = false,
+    val popupsAllowed: Boolean? = null
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -124,6 +128,7 @@ internal fun SiteInfoSheet(
     onPermissionChange: (type: String, state: String?) -> Unit,
     onResetPermissions: () -> Unit,
     onTrackingProtectionChange: (Boolean) -> Unit,
+    onPopupsAllowedChange: (Boolean) -> Unit,
     onCookiesClick: () -> Unit,
     onSiteSettingsClick: () -> Unit,
     onDismiss: () -> Unit
@@ -162,6 +167,10 @@ internal fun SiteInfoSheet(
                 }
                 PermissionsCard(request, onPermissionChange, onResetPermissions)
                 Spacer(Modifier.height(12.dp))
+                request.popupsAllowed?.let { allowed ->
+                    PopupsCard(allowed, onPopupsAllowedChange)
+                    Spacer(Modifier.height(12.dp))
+                }
                 SiteInfoCard {
                     if (request.canManageCookies) {
                         SiteInfoActionRow(
@@ -336,27 +345,14 @@ private fun TrackingProtectionCard(enabled: Boolean, trackers: SiteInfoTrackers?
     var expanded by remember { mutableStateOf(false) }
     val chevronRotation by animateFloatAsState(if (expanded) 180f else 0f, label = "siteInfoTrackersChevron")
     SiteInfoCard {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onChange(!enabled) }
-                .heightIn(min = 64.dp)
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-        ) {
-            SiteInfoIconTile(if (enabled) Icons.Filled.Shield else Icons.Filled.RemoveModerator, if (enabled) colors.primary else colors.colorError)
-            Column(Modifier.weight(1f).padding(start = 14.dp, end = 8.dp)) {
-                Text(stringResource(R.string.etp_title), color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                Text(
-                    stringResource(if (enabled) R.string.site_info_etp_on_desc else R.string.site_info_etp_off_desc),
-                    color = colors.secondaryText,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                    modifier = Modifier.padding(top = 2.dp)
-                )
-            }
-            ClintSwitch(checked = enabled)
-        }
+        SiteInfoSwitchRow(
+            icon = if (enabled) Icons.Filled.Shield else Icons.Filled.RemoveModerator,
+            tint = if (enabled) colors.primary else colors.colorError,
+            title = stringResource(R.string.etp_title),
+            summary = stringResource(if (enabled) R.string.site_info_etp_on_desc else R.string.site_info_etp_off_desc),
+            checked = enabled,
+            onCheckedChange = onChange
+        )
         if (enabled && trackers != null) {
             SiteInfoDivider()
             val hasTrackers = trackers.total > 0
@@ -546,6 +542,47 @@ private fun PermissionRow(permission: SiteInfoPermission, onPermissionChange: (t
                 onPermissionChange(permission.type, null)
             }
         }
+    }
+}
+
+@Composable
+private fun PopupsCard(allowed: Boolean, onChange: (Boolean) -> Unit) {
+    SiteInfoCard {
+        SiteInfoSwitchRow(
+            icon = Icons.AutoMirrored.Filled.OpenInNew,
+            tint = LocalClintColors.current.primary,
+            title = stringResource(R.string.site_info_popups_title),
+            summary = stringResource(R.string.site_info_popups_desc),
+            checked = allowed,
+            onCheckedChange = onChange
+        )
+    }
+}
+
+@Composable
+private fun SiteInfoSwitchRow(
+    icon: ImageVector,
+    tint: Color,
+    title: String,
+    summary: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    val colors = LocalClintColors.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .heightIn(min = 64.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+    ) {
+        SiteInfoIconTile(icon, tint)
+        Column(Modifier.weight(1f).padding(start = 14.dp, end = 8.dp)) {
+            Text(title, color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            Text(summary, color = colors.secondaryText, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 2.dp))
+        }
+        ClintSwitch(checked = checked)
     }
 }
 

@@ -1730,6 +1730,8 @@
     <string name="site_info_permissions_reset">Berechtigungen für %1$s zurückgesetzt</string>
     <string name="site_info_cookies_desc">Cookies dieser Website anzeigen, exportieren, importieren oder löschen</string>
     <string name="site_info_site_settings_desc">Berechtigungen für alle Websites verwalten</string>
+    <string name="site_info_popups_title">Popups zulassen</string>
+    <string name="site_info_popups_desc">Diese Website darf neue Tabs öffnen, ohne vorher zu fragen</string>
     <string name="battery_opt_rationale_title">Downloads im Hintergrund erlauben</string>
     <string name="battery_opt_rationale_message">Damit Downloads weiterlaufen, wenn du zu einer anderen App wechselst, erlaube Clint, die Akku-Optimierung zu ignorieren. Andernfalls kann das System aktive Downloads pausieren oder abbrechen, während die App im Hintergrund ist.</string>
     <string name="download_metered_warning_title">Getaktetes Netzwerk erkannt</string>

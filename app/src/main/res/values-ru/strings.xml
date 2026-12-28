@@ -1787,6 +1787,8 @@
     <string name="site_info_permissions_reset">Разрешения для %1$s сброшены</string>
     <string name="site_info_cookies_desc">Просмотр, экспорт, импорт и удаление файлов cookie этого сайта</string>
     <string name="site_info_site_settings_desc">Управление разрешениями для всех сайтов</string>
+    <string name="site_info_popups_title">Разрешить всплывающие окна</string>
+    <string name="site_info_popups_desc">Этот сайт может открывать новые вкладки без запроса</string>
 
     <string name="battery_opt_rationale_title">Разрешить фоновые загрузки</string>
     <string name="battery_opt_rationale_message">Чтобы загрузки продолжались при переключении на другое приложение, разрешите Clint игнорировать оптимизацию батареи. Без этого система может приостанавливать или отменять активные загрузки, пока приложение находится в фоне.</string>

@@ -407,6 +407,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 onPermissionChange = { type, newState -> activity.changeSiteInfoPermission(req.host, type, newState) },
                 onResetPermissions = { activity.resetSiteInfoPermissions(req.host) },
                 onTrackingProtectionChange = { enabled -> activity.setSiteInfoTrackingProtection(req.host, enabled) },
+                onPopupsAllowedChange = { allowed -> activity.setSiteInfoPopupsAllowed(req.host, allowed) },
                 onCookiesClick = { activity.openSiteInfoCookies() },
                 onSiteSettingsClick = { activity.openSiteInfoSiteSettings() },
                 onDismiss = { state.siteInfoRequest = null }

@@ -59,6 +59,7 @@ internal class SitePermissionDatabase(context: Context) :
         const val TYPE_LOCATION      = "location"
         const val TYPE_NOTIFICATION  = "notification"
         const val TYPE_CLIPBOARD     = "clipboard"
+        const val TYPE_POPUPS        = "popups"
         const val TYPE_DESKTOP_MODE            = "desktop_mode"
         const val TYPE_OPEN_IN_APP             = "open_in_app"
         const val TYPE_DATA_SAVER_EXCEPTION    = "data_saver_exception"

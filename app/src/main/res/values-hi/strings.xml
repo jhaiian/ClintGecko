@@ -1755,6 +1755,8 @@
     <string name="site_info_permissions_reset">%1$s की अनुमतियां रीसेट हो गईं</string>
     <string name="site_info_cookies_desc">इस साइट की कुकी देखें, एक्सपोर्ट करें, इंपोर्ट करें या मिटाएं</string>
     <string name="site_info_site_settings_desc">सभी वेबसाइटों की अनुमतियां मैनेज करें</string>
+    <string name="site_info_popups_title">पॉप-अप की अनुमति दें</string>
+    <string name="site_info_popups_desc">यह साइट बिना पूछे नए टैब खोल सकती है</string>
 
     <string name="battery_opt_rationale_title">बैकग्राउंड में डाउनलोड की अनुमति दें</string>
     <string name="battery_opt_rationale_message">दूसरे ऐप पर जाने के बाद भी डाउनलोड चलते रहें, इसके लिए Clint को बैटरी ऑप्टिमाइज़ेशन से छूट दें. ऐसा न करने पर, ऐप के बैकग्राउंड में रहते समय सिस्टम चल रहे डाउनलोड को रोक या रद्द कर सकता है.</string>

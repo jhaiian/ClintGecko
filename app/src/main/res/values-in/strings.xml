@@ -1739,6 +1739,8 @@
     <string name="site_info_permissions_reset">Izin untuk %1$s telah direset</string>
     <string name="site_info_cookies_desc">Lihat, ekspor, impor, atau hapus cookie situs ini</string>
     <string name="site_info_site_settings_desc">Kelola izin untuk semua situs</string>
+    <string name="site_info_popups_title">Izinkan pop-up</string>
+    <string name="site_info_popups_desc">Situs ini dapat membuka tab baru tanpa bertanya dulu</string>
 
     <string name="battery_opt_rationale_title">Izinkan download di latar belakang</string>
     <string name="battery_opt_rationale_message">Agar download tetap berjalan saat Anda beralih ke aplikasi lain, izinkan Clint mengabaikan pengoptimalan baterai. Tanpa izin ini, sistem bisa menjeda atau membatalkan download yang sedang berjalan saat aplikasi berada di latar belakang.</string>

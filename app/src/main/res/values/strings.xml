@@ -1762,6 +1762,8 @@
     <string name="site_info_permissions_reset">Permissions reset for %1$s</string>
     <string name="site_info_cookies_desc">View, export, import or delete this site\'s cookies</string>
     <string name="site_info_site_settings_desc">Manage permissions for all websites</string>
+    <string name="site_info_popups_title">Allow popups</string>
+    <string name="site_info_popups_desc">This site can open new tabs without asking</string>
 
     <string name="battery_opt_rationale_title">Allow background downloads</string>
     <string name="battery_opt_rationale_message">For downloads to keep running when you switch to another app, allow Clint to ignore battery optimization. Without this, the system may pause or cancel active downloads while the app is in the background.</string>
