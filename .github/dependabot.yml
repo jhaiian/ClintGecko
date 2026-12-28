@@ -9,5 +9,15 @@ updates:
     registries:
       - mozilla-maven
     schedule:
-      interval: "weekly"
+      interval: "cron"
+      cronjob: "0 0 * * *"
+    open-pull-requests-limit: 20
+
+  - package-ecosystem: "github-actions"
+    directories:
+      - "/"
+      - "/.github/actions/*"
+    schedule:
+      interval: "cron"
+      cronjob: "0 0 * * *"
     open-pull-requests-limit: 20
