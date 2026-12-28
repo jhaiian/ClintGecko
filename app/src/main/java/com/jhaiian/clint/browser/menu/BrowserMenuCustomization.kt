@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material.icons.filled.VideoLibrary
@@ -60,6 +61,7 @@ enum class CustomizableMenuItem(val id: String, val defaultSection: MenuSection)
     DISABLE_DATA_SAVER_FOR_SITE("disable_data_saver_for_site", MenuSection.LIST),
     MUTE_TAB("mute_tab", MenuSection.LIST),
     COOKIES_CONTROL("cookies_control", MenuSection.LIST),
+    DEVELOPER_TOOLS("developer_tools", MenuSection.LIST),
     EXIT("exit", MenuSection.LIST);
 
     companion object {
@@ -165,6 +167,7 @@ fun CustomizableMenuItem.icon(): ImageVector = when (this) {
     CustomizableMenuItem.DISABLE_DATA_SAVER_FOR_SITE -> Icons.Filled.DataSaverOff
     CustomizableMenuItem.MUTE_TAB -> Icons.AutoMirrored.Filled.VolumeOff
     CustomizableMenuItem.COOKIES_CONTROL -> CookieIcon
+    CustomizableMenuItem.DEVELOPER_TOOLS -> Icons.Filled.Terminal
     CustomizableMenuItem.EXIT -> Icons.Filled.PowerSettingsNew
 }
 
@@ -191,6 +194,7 @@ fun CustomizableMenuItem.titleRes(): Int = when (this) {
     CustomizableMenuItem.DISABLE_DATA_SAVER_FOR_SITE -> R.string.menu_disable_data_saver_for_site
     CustomizableMenuItem.MUTE_TAB -> R.string.menu_mute_tab
     CustomizableMenuItem.COOKIES_CONTROL -> R.string.menu_cookies_control
+    CustomizableMenuItem.DEVELOPER_TOOLS -> R.string.menu_developer_tools
     CustomizableMenuItem.EXIT -> R.string.menu_exit
 }
 

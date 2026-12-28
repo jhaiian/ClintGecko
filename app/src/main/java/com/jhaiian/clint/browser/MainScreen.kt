@@ -45,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -98,6 +99,8 @@ import com.jhaiian.clint.browser.sheets.ContentPreviewSheet
 import com.jhaiian.clint.browser.sheets.ImageLongPressSheet
 import com.jhaiian.clint.browser.sheets.LinkLongPressSheet
 import com.jhaiian.clint.browser.siteinfo.SiteInfoSheet
+import com.jhaiian.clint.devtools.DevToolsPickBanner
+import com.jhaiian.clint.devtools.DevToolsSheet
 import com.jhaiian.clint.browser.suggestions.readSuggestionDisplay
 import com.jhaiian.clint.browser.toolbar.PROGRESS_SQUIGGLE
 import com.jhaiian.clint.browser.toolbar.SquigglyProgress
@@ -370,15 +373,15 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
         }
         state.selectPickerRequest?.let { req ->
             SelectPickerDialog(req) {
-                req.onCancel?.invoke()
+                req.onCancel()
                 if (state.selectPickerRequest === req) state.selectPickerRequest = null
             }
         }
         state.dateTimePickerRequest?.let { req ->
-            DateTimePickerDialog(req) { state.dateTimePickerRequest = null }
+            key(req) { DateTimePickerDialog(req) { state.dateTimePickerRequest = null } }
         }
         state.colorPickerRequest?.let { req ->
-            ColorPickerDialog(req) { state.colorPickerRequest = null }
+            key(req) { ColorPickerDialog(req) { state.colorPickerRequest = null } }
         }
         state.jsDialogRequest?.let { req ->
             JsDialog(req) { state.jsDialogRequest = null }
@@ -408,6 +411,10 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 onDismiss = { state.siteInfoRequest = null }
             )
         }
+        state.devToolsRequest?.let { req ->
+            DevToolsSheet(req) { state.devToolsRequest = null }
+        }
+        state.devToolsPick?.let { pick -> DevToolsPickBanner(pick) }
         state.cookiesControlRequest?.let { req ->
             CookiesControlDialog(req) { state.cookiesControlRequest = null }
         }

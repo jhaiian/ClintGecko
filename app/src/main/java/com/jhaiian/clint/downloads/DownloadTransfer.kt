@@ -5,6 +5,7 @@ import com.jhaiian.clint.R
 import com.jhaiian.clint.downloads.mega.MegaCtrDecryptor
 import com.jhaiian.clint.downloads.mega.MegaRanges
 import com.jhaiian.clint.downloads.mega.MegaSource
+import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
 
@@ -52,6 +53,13 @@ internal class SpeedSampler(private val windowMs: Long, initialBytes: Long = 0L,
     }
 }
 
+internal val Protocol.displayName: String
+    get() = when (this) {
+        Protocol.HTTP_2, Protocol.H2_PRIOR_KNOWLEDGE -> "HTTP/2"
+        Protocol.HTTP_1_0 -> "HTTP/1.0"
+        else -> "HTTP/1.1"
+    }
+
 internal fun interface ChunkCipher {
     fun process(position: Long, buffer: ByteArray, offset: Int, count: Int)
 }
@@ -73,15 +81,28 @@ internal sealed class DownloadSource {
 
     abstract fun cipher(): ChunkCipher?
 
+    open val followsResolvedUrl: Boolean = false
+
+    open fun applyValidator(builder: Request.Builder, item: DownloadItem) = Unit
+
+    open fun changedOnServer(response: Response, item: DownloadItem): Boolean = false
+
     fun failure(code: Int): DownloadFailure = DownloadRetryPolicy.httpFailure(code, mega = this is Mega)
 
     data object Http : DownloadSource() {
         override val alwaysResumable = false
         override val keepsFilename = false
+        override val followsResolvedUrl = true
 
         override fun applyRange(builder: Request.Builder, url: String, start: Long, endInclusive: Long?, totalBytes: Long) {
             builder.url(url).header("Range", if (endInclusive != null) "bytes=$start-$endInclusive" else "bytes=$start-")
         }
+
+        override fun applyValidator(builder: Request.Builder, item: DownloadItem) =
+            DownloadRequestHeaders.applyValidator(builder, item)
+
+        override fun changedOnServer(response: Response, item: DownloadItem): Boolean =
+            DownloadRequestHeaders.changedOnServer(response, item)
 
         override fun acceptedResume(response: Response, start: Long, totalBytes: Long): Boolean = response.code == 206
 

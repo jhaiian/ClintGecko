@@ -970,7 +970,7 @@ object ClintExtensions {
 
     private fun openApprovedPopup(extension: WebExtension): GeckoResult<GeckoSession>? {
         if (parentalControlsActive() && !consumePopupApproval(extension.id)) return null
-        return ExtensionPopupHost.open(extension, false)
+        return ExtensionPopupHost.open(extension, isOptionsPage = false)
     }
 
     private val sessionActionDelegate = object : WebExtension.ActionDelegate {
@@ -986,7 +986,7 @@ object ClintExtensions {
     private val tabDelegate = object : WebExtension.TabDelegate {
         override fun onNewTab(source: WebExtension, createDetails: WebExtension.CreateTabDetails): GeckoResult<GeckoSession>? {
             val result = tabHost?.createTab(createDetails) ?: return null
-            if (createDetails.active != false && ExtensionPopupHost.popup?.fullScreen == false) ExtensionPopupHost.close()
+            if (createDetails.active != false && ExtensionPopupHost.popup?.isOptionsPage == false) ExtensionPopupHost.close()
             return result
         }
 
@@ -1051,7 +1051,7 @@ object ClintExtensions {
             ) {
                 openInTab(url)
             } else {
-                val result = ExtensionPopupHost.open(extension, true)
+                val result = ExtensionPopupHost.open(extension, isOptionsPage = true)
                 result.accept({ session -> session?.loadUri(url) }, { })
             }
         }

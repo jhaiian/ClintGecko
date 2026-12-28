@@ -25,6 +25,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import com.jhaiian.clint.util.ignoreErrors
 import kotlin.math.abs
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.material3.SnackbarHostState
@@ -76,6 +77,7 @@ import com.jhaiian.clint.extensions.ExtensionHost
 import com.jhaiian.clint.media.MediaPlaybackService
 import com.jhaiian.clint.privacy.BrowsingDataCleaner
 import com.jhaiian.clint.privacy.IncognitoNotification
+import com.jhaiian.clint.devtools.DevToolsPrefs
 import com.jhaiian.clint.privacy.PrivacyPrefs
 import com.jhaiian.clint.profiles.ActiveProfile
 import com.jhaiian.clint.profiles.ProfileWiper
@@ -234,6 +236,7 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
             ClintAutofill.PREF_AUTOFILL_ENABLED -> applyAutofillSettings()
             "custom_user_agent" -> applyUserAgent()
             MediaCapturePrefs.ENABLED.key -> updateMediaCaptureEnabledState()
+            DevToolsPrefs.ENABLED.key -> syncDevToolsScript()
             "show_home_button", "home_button_right" -> updateHomeButtonState()
             PREF_STRIP_URL_SCHEME -> updateStripUrlSchemeState()
             TabGroupPrefs.PREF_SHOW_GROUP_BAR, TabStripPrefs.PREF_SHOW_TAB_STRIP -> updateTabCount()
@@ -291,7 +294,9 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
             ClintComposeTheme {
                 MainScreen(activity = this, state = uiState)
                 overlayContent?.invoke()
-                ExtensionHost()
+                ExtensionHost(
+                    browserInsets = WindowInsets(top = uiState.contentPaddingTopPx, bottom = uiState.contentPaddingBottomPx)
+                )
                 ClintSnackbarHost(hostState = snackbarHostState)
             }
         }

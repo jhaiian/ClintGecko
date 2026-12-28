@@ -8,11 +8,16 @@ import java.nio.channels.FileChannel
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.Semaphore
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
-internal class DownloadFileWriter(private val channel: FileChannel, private val chunkBytes: Int) : Closeable {
+internal class DownloadFileWriter(
+    private val channel: FileChannel,
+    private val chunkBytes: Int,
+    private val stalledMessage: String
+) : Closeable {
 
     private class Chunk(val position: Long, val buffer: ByteArray, val count: Int)
 
@@ -32,6 +37,8 @@ internal class DownloadFileWriter(private val channel: FileChannel, private val 
 
     val writtenBytes: Long get() = written.get()
 
+    val hasPending: Boolean get() = room.availablePermits() < MAX_QUEUED_BYTES
+
     private val thread = Thread(::drain, "clint-download-writer").apply {
         isDaemon = true
         start()
@@ -41,7 +48,7 @@ internal class DownloadFileWriter(private val channel: FileChannel, private val 
         failure?.let { throw it }
         if (closed) throw IOException("Download file is already closed")
         if (count <= 0) return
-        room.acquire(count)
+        if (!room.tryAcquire(count, STALL_NANOS, TimeUnit.NANOSECONDS)) throw stalled()
         val buffer = spare.poll()?.takeIf { it.size >= count } ?: ByteArray(maxOf(count, chunkBytes))
         System.arraycopy(source, offset, buffer, 0, count)
         enqueued.incrementAndGet()
@@ -51,9 +58,22 @@ internal class DownloadFileWriter(private val channel: FileChannel, private val 
     fun awaitQueued() {
         val target = enqueued.get()
         drainLock.withLock {
-            while (completed < target) drained.await()
+            var seen = completed
+            var waitNanos = STALL_NANOS
+            while (completed < target) {
+                waitNanos = drained.awaitNanos(waitNanos)
+                if (completed != seen) {
+                    seen = completed
+                    waitNanos = STALL_NANOS
+                } else if (waitNanos <= 0L) {
+                    stalled()
+                    return
+                }
+            }
         }
     }
+
+    private fun stalled(): IOException = failure ?: IOException(stalledMessage).also { failure = it }
 
     fun flush() {
         awaitQueued()
@@ -98,13 +118,15 @@ internal class DownloadFileWriter(private val channel: FileChannel, private val 
             ignoreErrors { channel.force(false) }
         } finally {
             queue.put(STOP)
-            thread.join()
+            thread.join(JOIN_TIMEOUT_MS)
             channel.close()
         }
     }
 
     private companion object {
         const val MAX_QUEUED_BYTES = 16 * 1024 * 1024
+        const val JOIN_TIMEOUT_MS = 5000L
+        val STALL_NANOS = TimeUnit.SECONDS.toNanos(60L)
         private val STOP = Chunk(-1L, ByteArray(0), 0)
     }
 }

@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Environment
 import android.provider.DocumentsContract
 import androidx.documentfile.provider.DocumentFile
+import android.util.AtomicFile
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
 import com.jhaiian.clint.downloads.mega.MegaPaths
@@ -56,9 +57,26 @@ object ClintDownloadManager {
 
     internal val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    internal val rangedHttpClient: OkHttpClient by lazy {
-        httpClient.newBuilder().protocols(listOf(Protocol.HTTP_1_1)).build()
+    internal val transferClient: OkHttpClient by lazy {
+        httpClient.newBuilder()
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .addInterceptor(DownloadRedirects)
+            .dns(DownloadDns)
+            .build()
     }
+
+    internal val rangedHttpClient: OkHttpClient by lazy {
+        httpClient.newBuilder()
+            .protocols(listOf(Protocol.HTTP_1_1))
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .addInterceptor(DownloadRedirects)
+            .dns(DownloadDns)
+            .build()
+    }
+
+    internal val slotLock = Any()
 
     internal val globalSpeedLimiter = SpeedLimiter(0L)
     private var globalLimitListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
@@ -412,11 +430,11 @@ object ClintDownloadManager {
             globalLimitListener = limitListener
             PreferenceManager.getDefaultSharedPreferences(appCtx).registerOnSharedPreferenceChangeListener(limitListener)
             val job = applicationScope.launch {
+                deleteRetiredHttp3Data(appCtx)
                 loadDownloads(appCtx)
                 DownloadNetworkMonitor.register(appCtx)
                 DownloadScheduleMonitor.reconcile(appCtx)
                 DownloadCustomScheduleMonitor.rearmAll(appCtx)
-                DownloadStallMonitor.register(appCtx)
                 DownloadWifiLock.register(appCtx)
                 DownloadSpeedHistory.start(applicationScope, downloadsFlow)
                 tryDequeueNext(appCtx)
@@ -424,6 +442,14 @@ object ClintDownloadManager {
             initJob = job
             return job
         }
+    }
+
+    private fun deleteRetiredHttp3Data(context: Context) {
+        File(context.noBackupFilesDir, "download_http3").deleteRecursively()
+        AtomicFile(File(context.noBackupFilesDir, "download_http3_hosts")).delete()
+        context.deleteSharedPreferences("clint_download_http3")
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        if (prefs.contains("download_http3")) prefs.edit().remove("download_http3").apply()
     }
 
     private suspend fun loadDownloads(context: Context) {
@@ -493,28 +519,30 @@ object ClintDownloadManager {
         val isMetered = !DownloadNetworkMonitor.isNetworkUnmetered(context)
         val globalWindowOpen = DownloadScheduleMonitor.isWithinWindow(context)
         var dequeued: List<DownloadItem> = emptyList()
-        _downloads.update { list ->
-            var active = list.count { it.status in DownloadStatus.ACTIVELY_WORKING }
-            val result = list.toMutableList()
-            val picked = mutableListOf<DownloadItem>()
-            while (active < limit) {
-                val idx = result.withIndex()
-                    .filter { (_, candidate) ->
-                        candidate.status == DownloadStatus.QUEUED && !DownloadLifecycle.isStopping(candidate.id) && (!candidate.unmeteredOnly || !isMetered) &&
-                            (globalWindowOpen || candidate.scheduledStartAtMillis > 0L)
-                    }
-                    .minWithOrNull(compareBy<IndexedValue<DownloadItem>>({ it.value.queueOrder }, { it.value.id }))
-                    ?.index ?: -1
-                if (idx == -1) break
-                val updated = result[idx].copy(
-                    status = DownloadStatus.CONNECTING, speedBytesPerSec = 0L, scheduledStartAtMillis = 0L
-                )
-                result[idx] = updated
-                picked += updated
-                active++
+        synchronized(slotLock) {
+            _downloads.update { list ->
+                var active = list.count { it.status in DownloadStatus.ACTIVELY_WORKING }
+                val result = list.toMutableList()
+                val picked = mutableListOf<DownloadItem>()
+                while (active < limit) {
+                    val idx = result.withIndex()
+                        .filter { (_, candidate) ->
+                            candidate.status == DownloadStatus.QUEUED && !DownloadLifecycle.isStopping(candidate.id) && (!candidate.unmeteredOnly || !isMetered) &&
+                                (globalWindowOpen || candidate.scheduledStartAtMillis > 0L)
+                        }
+                        .minWithOrNull(compareBy<IndexedValue<DownloadItem>>({ it.value.queueOrder }, { it.value.id }))
+                        ?.index ?: -1
+                    if (idx == -1) break
+                    val updated = result[idx].copy(
+                        status = DownloadStatus.CONNECTING, speedBytesPerSec = 0L, scheduledStartAtMillis = 0L
+                    )
+                    result[idx] = updated
+                    picked += updated
+                    active++
+                }
+                dequeued = picked
+                result
             }
-            dequeued = picked
-            result
         }
         dequeued.forEach { updated ->
             DownloadLog.i(updated.id, "QUEUE") { "Starting from queue \u00B7 limit $limit concurrent download(s)" }

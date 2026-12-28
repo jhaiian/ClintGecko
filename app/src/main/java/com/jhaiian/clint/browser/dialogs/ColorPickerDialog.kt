@@ -1,20 +1,21 @@
 package com.jhaiian.clint.browser.dialogs
 
-import com.jhaiian.clint.browser.webview.ClintWebView
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import com.jhaiian.clint.ui.ClintColorPickerDialog
-import java.lang.ref.WeakReference
 import java.util.Locale
-import org.json.JSONObject
 
 class ColorPickerRequest(
-    val id: String,
     val value: String,
-    val webView: WeakReference<ClintWebView>
-)
+    private var onResult: ((String?) -> Unit)?
+) {
+    fun finish(picked: String?) {
+        onResult?.invoke(picked)
+        onResult = null
+    }
+}
 
 private fun parseColorValue(value: String): Color {
     val match = Regex("^#([0-9a-fA-F]{6})$").matchEntire(value.trim())
@@ -29,17 +30,13 @@ private fun formatColorValue(color: Color): String =
 internal fun ColorPickerDialog(request: ColorPickerRequest, onDismiss: () -> Unit) {
     val initial = remember(request) { parseColorValue(request.value) }
 
-    fun applyValue(value: String) {
-        val webView = request.webView.get() ?: return
-        val safeId = request.id.replace("'", "")
-        val quoted = JSONObject.quote(value)
-        webView.evaluateJavascript("window.__clintApplyColor && window.__clintApplyColor('$safeId', $quoted)", null)
-    }
-
     ClintColorPickerDialog(
         initial = initial,
-        onDismiss = onDismiss
+        onDismiss = {
+            request.finish(null)
+            onDismiss()
+        }
     ) { picked ->
-        applyValue(formatColorValue(picked))
+        request.finish(formatColorValue(picked))
     }
 }

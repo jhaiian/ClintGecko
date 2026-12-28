@@ -161,9 +161,10 @@ function pickVideo(list) {
 
 function videoSize() {
   var fs = fullscreenTarget();
-  var v = fs ? pickVideo(collectVideos(fs, [])) : null;
-  if (!v || !(v.videoWidth > 0)) v = pickVideo(collectVideos(document, [])) || v;
-  return v && v.videoWidth > 0 && v.videoHeight > 0 ? v.videoWidth + "," + v.videoHeight : "0,0";
+  if (!fs || fs.tagName === "IFRAME" || fs.tagName === "FRAME") return null;
+  var v = pickVideo(collectVideos(fs, []));
+  if (!v) return "none";
+  return v.videoWidth > 0 && v.videoHeight > 0 ? v.videoWidth + "," + v.videoHeight : "0,0";
 }
 
 var findRanges = [];
@@ -661,9 +662,9 @@ function onNative(m) {
     return;
   }
   if (m.k === "videoSize") {
-    var vs = "0,0";
+    var vs = null;
     try { vs = videoSize(); } catch (e) {}
-    if (m.id) post({ k: "evalRes", id: m.id, v: ser(vs) });
+    if (m.id && vs) post({ k: "evalRes", id: m.id, v: ser(vs) });
     return;
   }
   if (m.k === "mediaScan") {
@@ -689,6 +690,27 @@ function onNative(m) {
       gout = JSON.stringify({ u: location.href, t: document.title || "", l: items });
     } catch (e) {}
     if (m.id) post({ k: "evalRes", id: m.id, v: gout });
+    return;
+  }
+  if (m.k === "source") {
+    var sout = "null";
+    try {
+      var doctype = document.doctype ? new XMLSerializer().serializeToString(document.doctype) + "\n" : "";
+      sout = JSON.stringify(doctype + document.documentElement.outerHTML);
+    } catch (e) {}
+    if (m.id) post({ k: "evalRes", id: m.id, v: sout });
+    return;
+  }
+  if (m.k === "storage") {
+    var tout = "null";
+    try { tout = JSON.stringify(JSON.stringify(clintDevToolsStorage(JSON.parse(m.req)))); } catch (e) {}
+    if (m.id) post({ k: "evalRes", id: m.id, v: tout });
+    return;
+  }
+  if (m.k === "dom") {
+    var dout = "null";
+    try { dout = JSON.stringify(JSON.stringify(clintDevToolsDom(JSON.parse(m.req)))); } catch (e) {}
+    if (m.id) post({ k: "evalRes", id: m.id, v: dout });
     return;
   }
   if (m.k === "cfx") {
@@ -742,6 +764,17 @@ if (isTop) {
   var nonce = Math.random().toString(36).slice(2) + Date.now().toString(36);
   sendNonce(nonce, 0);
   sendWho(nonce, 0);
+}
+
+function clintDevToolsEmit(parts) {
+  post({ k: "dt", d: JSON.stringify(parts) });
+}
+
+if (!guarded) {
+  window.addEventListener("__clint_dt", function (e) {
+    var raw = e.detail;
+    if (typeof raw === "string") post({ k: "dt", d: raw });
+  }, true);
 }
 
 CFG.scripts.forEach(function (s) {

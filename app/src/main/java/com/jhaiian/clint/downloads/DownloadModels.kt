@@ -88,6 +88,7 @@ data class DownloadItem(
     val partMap: String = "",
     val etag: String? = null,
     val lastModified: String? = null,
+    val protocol: String = "",
 
     val isStream: Boolean = false,
     val streamVideoUrl: String = "",

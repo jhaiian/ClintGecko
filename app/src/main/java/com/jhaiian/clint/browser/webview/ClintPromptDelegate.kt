@@ -2,6 +2,9 @@ package com.jhaiian.clint.browser.webview
 
 import android.net.Uri
 import android.webkit.ValueCallback
+import com.jhaiian.clint.browser.dialogs.ColorPickerRequest
+import com.jhaiian.clint.browser.dialogs.DateTimePickerRequest
+import com.jhaiian.clint.browser.dialogs.DateTimePickerType
 import com.jhaiian.clint.browser.dialogs.JsDialogType
 import com.jhaiian.clint.browser.dialogs.SelectPickerOption
 import java.util.concurrent.atomic.AtomicBoolean
@@ -80,46 +83,14 @@ internal class ClintPromptDelegate(private val view: ClintWebView) : GeckoSessio
         return result
     }
 
-    override fun onChoicePrompt(session: GeckoSession, prompt: GeckoSession.PromptDelegate.ChoicePrompt): GeckoResult<PromptResponse>? {
-        val handler = view.selectPromptHandler ?: return null
-        if (prompt.type == GeckoSession.PromptDelegate.ChoicePrompt.Type.MENU) return null
-        val multiple = prompt.type == GeckoSession.PromptDelegate.ChoicePrompt.Type.MULTIPLE
-        val options = ArrayList<SelectPickerOption>()
-        for (choice in prompt.choices) {
-            val children = choice.items
-            if (children != null && children.isNotEmpty()) {
-                for (child in children) {
-                    if (child.separator) continue
-                    options.add(SelectPickerOption(child.id, child.label.orEmpty(), child.selected, child.disabled || choice.disabled, choice.label.orEmpty()))
-                }
-            } else if (!choice.separator) {
-                options.add(SelectPickerOption(choice.id, choice.label.orEmpty(), choice.selected, choice.disabled, null))
-            }
-        }
-        if (options.isEmpty()) return null
-        val result = GeckoResult<PromptResponse>()
-        val finished = AtomicBoolean(false)
-        handler(
-            prompt.title.orEmpty(),
-            options,
-            multiple,
-            { values ->
-                if (finished.compareAndSet(false, true)) {
-                    result.complete(
-                        when {
-                            multiple -> prompt.confirm(values.toTypedArray())
-                            values.isNotEmpty() -> prompt.confirm(values[0])
-                            else -> prompt.dismiss()
-                        }
-                    )
-                }
-            },
-            {
-                if (finished.compareAndSet(false, true)) result.complete(prompt.dismiss())
-            }
-        )
-        return result
-    }
+    override fun onChoicePrompt(session: GeckoSession, prompt: GeckoSession.PromptDelegate.ChoicePrompt): GeckoResult<PromptResponse>? =
+        view.selectPromptHandler?.let { choicePromptResult(prompt, it) }
+
+    override fun onDateTimePrompt(session: GeckoSession, prompt: GeckoSession.PromptDelegate.DateTimePrompt): GeckoResult<PromptResponse>? =
+        view.dateTimePromptHandler?.let { dateTimePromptResult(prompt, it) }
+
+    override fun onColorPrompt(session: GeckoSession, prompt: GeckoSession.PromptDelegate.ColorPrompt): GeckoResult<PromptResponse>? =
+        view.colorPromptHandler?.let { colorPromptResult(prompt, it) }
 
     override fun onFilePrompt(session: GeckoSession, prompt: GeckoSession.PromptDelegate.FilePrompt): GeckoResult<PromptResponse>? {
         val result = GeckoResult<PromptResponse>()
@@ -147,4 +118,80 @@ internal class ClintPromptDelegate(private val view: ClintWebView) : GeckoSessio
         return result
     }
 
+}
+
+internal fun choicePromptResult(
+    prompt: GeckoSession.PromptDelegate.ChoicePrompt,
+    show: (String, List<SelectPickerOption>, Boolean, (List<String>) -> Unit, () -> Unit) -> Unit
+): GeckoResult<PromptResponse>? {
+    if (prompt.type == GeckoSession.PromptDelegate.ChoicePrompt.Type.MENU) return null
+    val multiple = prompt.type == GeckoSession.PromptDelegate.ChoicePrompt.Type.MULTIPLE
+    val options = ArrayList<SelectPickerOption>()
+    for (choice in prompt.choices) {
+        val children = choice.items
+        if (children != null && children.isNotEmpty()) {
+            for (child in children) {
+                if (child.separator) continue
+                options.add(SelectPickerOption(child.id, child.label.orEmpty(), child.selected, child.disabled || choice.disabled, choice.label.orEmpty()))
+            }
+        } else if (!choice.separator) {
+            options.add(SelectPickerOption(choice.id, choice.label.orEmpty(), choice.selected, choice.disabled, null))
+        }
+    }
+    if (options.isEmpty()) return null
+    val result = GeckoResult<PromptResponse>()
+    val finished = AtomicBoolean(false)
+    show(
+        prompt.title.orEmpty(),
+        options,
+        multiple,
+        { values ->
+            if (finished.compareAndSet(false, true)) {
+                result.complete(
+                    when {
+                        multiple -> prompt.confirm(values.toTypedArray())
+                        values.isNotEmpty() -> prompt.confirm(values[0])
+                        else -> prompt.dismiss()
+                    }
+                )
+            }
+        },
+        {
+            if (finished.compareAndSet(false, true)) result.complete(prompt.dismiss())
+        }
+    )
+    return result
+}
+
+internal fun dateTimePromptResult(
+    prompt: GeckoSession.PromptDelegate.DateTimePrompt,
+    show: (DateTimePickerRequest) -> Unit
+): GeckoResult<PromptResponse>? {
+    val type = DateTimePickerType.fromPromptType(prompt.type) ?: return null
+    val result = GeckoResult<PromptResponse>()
+    show(DateTimePickerRequest(type, prompt.defaultValue.orEmpty()) { picked ->
+        result.complete(
+            if (picked == null) prompt.dismiss()
+            else prompt.confirm(clampToRange(picked, prompt.minValue.orEmpty(), prompt.maxValue.orEmpty()))
+        )
+    })
+    return result
+}
+
+internal fun colorPromptResult(
+    prompt: GeckoSession.PromptDelegate.ColorPrompt,
+    show: (ColorPickerRequest) -> Unit
+): GeckoResult<PromptResponse> {
+    val result = GeckoResult<PromptResponse>()
+    show(ColorPickerRequest(prompt.defaultValue.orEmpty()) { picked ->
+        result.complete(if (picked == null) prompt.dismiss() else prompt.confirm(picked))
+    })
+    return result
+}
+
+private fun clampToRange(value: String, min: String, max: String): String = when {
+    min.isNotEmpty() && max.isNotEmpty() && min > max -> value
+    min.isNotEmpty() && value < min -> min
+    max.isNotEmpty() && value > max -> max
+    else -> value
 }

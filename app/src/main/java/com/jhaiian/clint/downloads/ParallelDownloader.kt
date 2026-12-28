@@ -33,6 +33,7 @@ internal class PartRange(val start: Long, end: Long, done: Long) {
     @Volatile var call: Call? = null
     @Volatile var lastDataAt = 0L
     @Volatile var stalled = false
+    @Volatile var reconnect = false
     val position: Long get() = start + done.get()
     val remaining: Long get() = (end - position + 1).coerceAtLeast(0L)
     val length: Long get() = (end - start + 1).coerceAtLeast(1L)
@@ -142,6 +143,7 @@ internal object ParallelDownloader {
         data object Stopped : RangeResult
         data object NoRangeSupport : RangeResult
         data object Stalled : RangeResult
+        data object Reconnect : RangeResult
         class RateLimited(val retryAfterSeconds: Long?, val code: Int = 429) : RangeResult
         class Restart(val reason: String) : RangeResult
         class Fatal(val failure: DownloadFailure) : RangeResult
@@ -154,7 +156,8 @@ internal object ParallelDownloader {
         target: DownloadTarget,
         plannedParts: Int,
         maxConnections: Int,
-        speedLimiter: SpeedLimiter
+        speedLimiter: SpeedLimiter,
+        resolvedUrl: String?
     ): ParallelOutcome {
         var item = initialItem
         val id = item.id
@@ -182,6 +185,11 @@ internal object ParallelDownloader {
         val activeWorkers = AtomicInteger(0)
         val stopped = AtomicBoolean(false)
         val pauseSeen = AtomicBoolean(false)
+        val incognito = item.isIncognito
+        val resolved = AtomicReference(resolvedUrl)
+        val revertedToOriginal = AtomicBoolean(false)
+        val validates = AtomicBoolean(true)
+        val protocolUsed = AtomicReference(item.protocol)
         val autoController = if (autoConnections) {
             AutoConcurrencyController(ceiling, { maxSafe.get() }) { meter.effectiveLimit() }
         } else null
@@ -190,11 +198,11 @@ internal object ParallelDownloader {
             val finished = ranges.count { it.complete }
             "Parallel download · ${ranges.size} ranges · " +
                 (if (autoConnections) "auto connections, starting at ${ceiling.get()} of up to $connectionCap" else "up to ${ceiling.get()} connections") +
-                " over HTTP/1.1" +
+                " over separate HTTP/1.1 connections" +
                 (if (finished > 0) " · $finished ranges already finished" else "")
         }
 
-        val writer = DownloadFileWriter(target.openChannel(context), BUFFER_BYTES)
+        val writer = DownloadFileWriter(target.openChannel(context), BUFFER_BYTES, context.getString(R.string.download_error_storage_not_responding))
         var lastSavedMap = PartMap.encode(ranges)
         var lastSavedBytes = ranges.sumOf { it.done.get() }
 
@@ -251,6 +259,11 @@ internal object ParallelDownloader {
         fun allComplete(): Boolean = synchronized(lock) { ranges.all { it.complete } }
         fun snapshot(): List<PartRange> = synchronized(lock) { ranges.toList() }
         fun cancelLiveCalls() = snapshot().forEach { it.call?.cancel() }
+        fun reconnectLiveCalls() = snapshot().forEach { range ->
+            val call = range.call ?: return@forEach
+            range.reconnect = true
+            call.cancel()
+        }
 
         fun absorbNext(range: PartRange): Boolean = synchronized(lock) {
             val next = ranges.getOrNull(ranges.indexOf(range) + 1)
@@ -278,12 +291,23 @@ internal object ParallelDownloader {
                     response.code == 403 && retryAfter != null && streamingConnections() > 0 -> return RangeResult.RateLimited(retryAfter, 403)
                 }
                 source.limitFailure(context, response.code)?.let { return RangeResult.Fatal(it) }
+                if (response.isSuccessful && source.changedOnServer(response, item)) {
+                    return RangeResult.Restart("the file changed on the server")
+                }
                 val answer = source.rangeAnswer(response, range.position, totalBytes)
                 val wholeFromStart = answer == RangeAnswer.WHOLE && range.position == 0L &&
                     response.header("Content-Length")?.toLongOrNull() == totalBytes
                 when {
-                    answer == RangeAnswer.PARTIAL -> wholeFileAnswers.set(0)
+                    answer == RangeAnswer.PARTIAL -> {
+                        wholeFileAnswers.set(0)
+                        protocolUsed.set(response.protocol.displayName)
+                        if (source.followsResolvedUrl) resolved.set(response.request.url.toString())
+                    }
                     wholeFromStart -> Unit
+                    answer == RangeAnswer.WHOLE && response.request.header("If-Range") != null && validates.compareAndSet(true, false) -> {
+                        DownloadLog.w(id, "RANGE") { "Server did not accept the resume check for bytes ${range.position}-; asking again without it" }
+                        return RangeResult.Reconnect
+                    }
                     answer == RangeAnswer.WHOLE -> when {
                         !source.keepsFilename && servesPlaceholder(response) -> {
                             DownloadLog.e(id, "RANGE") {
@@ -293,6 +317,10 @@ internal object ParallelDownloader {
                         }
                         wholeFileAnswers.incrementAndGet() >= MAX_WHOLE_FILE_ANSWERS -> return RangeResult.NoRangeSupport
                         else -> return RangeResult.Failed("server sent the whole file instead of bytes ${range.position}-")
+                    }
+                    (response.code == 403 || response.code == 410) && resolved.get() != null && revertedToOriginal.compareAndSet(false, true) -> {
+                        resolved.set(null)
+                        return RangeResult.Failed("HTTP ${response.code} from the redirected link; going back to the original link")
                     }
                     else -> return when (response.code) {
                         401, 404, 410 -> RangeResult.Fatal(source.failure(response.code))
@@ -359,21 +387,17 @@ internal object ParallelDownloader {
             val startPosition = range.position
             val endPosition = range.end
             if (startPosition > endPosition) return RangeResult.Done
-            val request = Request.Builder()
+            val request = DownloadRequestHeaders.apply(Request.Builder(), item)
                 .tag(ClintDownloadManager.CallTag::class.java, ClintDownloadManager.CallTag(id))
-                .header("User-Agent", item.userAgent)
-                .header("Accept", "*/*")
-                .header("Accept-Language", "en-US,en;q=0.9")
-                .header("Accept-Encoding", "identity")
                 .apply {
-                    source.applyRange(this, item.url, startPosition, totalBytes - 1, totalBytes)
-                    if (item.referer.isNotEmpty()) header("Referer", item.referer)
-                    if (item.cookies.isNotEmpty()) header("Cookie", item.cookies)
+                    source.applyRange(this, resolved.get() ?: item.url, startPosition, totalBytes - 1, totalBytes)
+                    if (validates.get()) source.applyValidator(this, item)
                 }
                 .build()
+            val client = ClintDownloadManager.rangedHttpClient
             DownloadLog.d(id, "RANGE") { "GET bytes=$startPosition- for range ending at $endPosition (attempt ${range.failures + 1})" }
             return HostConnectionLimiter.withPermit(host) {
-                val call = ClintDownloadManager.rangedHttpClient.newCall(request)
+                val call = client.newCall(request)
                 withContext(DownloadDispatchers.network) { runInterruptible { transfer(range, call) } }
             }
         }
@@ -392,6 +416,7 @@ internal object ParallelDownloader {
                     DownloadLog.d(id, "RANGE") { "Server ended the response at byte ${range.position}; continuing range ${range.start}-${range.end} on a new request" }
                 }
                 is RangeResult.Stopped -> Unit
+                is RangeResult.Reconnect -> range.retryAt = 0L
                 is RangeResult.Stalled -> {
                     range.failures++
                     lastError.set(DownloadFailure("Connection stalled at byte ${range.position}", FailureKind.TRANSIENT))
@@ -474,6 +499,7 @@ internal object ParallelDownloader {
                                     fetch(range)
                                 } catch (e: CancellationException) {
                                     range.stalled = false
+                                    range.reconnect = false
                                     range.active = false
                                     throw e
                                 } catch (e: Throwable) {
@@ -484,8 +510,14 @@ internal object ParallelDownloader {
                                         else -> RangeResult.Failed("${e.javaClass.simpleName}: ${e.message}")
                                     }
                                 }
-                                val result = if (range.stalled && fetched !is RangeResult.Done && fetched !is RangeResult.Stopped) RangeResult.Stalled else fetched
+                                val interrupted = fetched !is RangeResult.Done && fetched !is RangeResult.Stopped
+                                val result = when {
+                                    range.reconnect && interrupted -> RangeResult.Reconnect
+                                    range.stalled && interrupted -> RangeResult.Stalled
+                                    else -> fetched
+                                }
                                 range.stalled = false
+                                range.reconnect = false
                                 handle(range, result, startedAt, startDone)
                                 range.active = false
                             }
@@ -502,6 +534,7 @@ internal object ParallelDownloader {
                 var lastCheckpoint = System.currentTimeMillis()
                 var lastRampUp = System.currentTimeMillis()
                 var lastRefusalRetry = System.currentTimeMillis()
+                var seenNetwork = DownloadNetworkMonitor.networkEpoch
 
                 try {
                     while (true) {
@@ -522,8 +555,15 @@ internal object ParallelDownloader {
                             bytesDownloaded = total,
                             partMap = encoded,
                             partProgress = current.map { (it.done.get().toFloat() / it.length).coerceIn(0f, 1f) },
-                            activeConnections = activeWorkers.get()
+                            activeConnections = activeWorkers.get(),
+                            protocol = protocolUsed.get()
                         )
+                        val network = DownloadNetworkMonitor.networkEpoch
+                        if (network != seenNetwork) {
+                            seenNetwork = network
+                            DownloadLog.i(id, "NETWORK") { "The network changed; reconnecting every range" }
+                            reconnectLiveCalls()
+                        }
                         if (total - lastNotifyBytes >= 65536L) {
                             lastNotifyBytes = total
                             item = item.copy(speedBytesPerSec = sampler.sample(total, now))
@@ -591,7 +631,7 @@ internal object ParallelDownloader {
         }
         writeError?.let { DownloadLog.e(id, "FILE") { "Writing the file failed: ${it.message}; keeping the progress saved before the error" } }
 
-        if (autoConnections) DownloadAutoTuner.rememberConnections(context, host, ceiling.get())
+        if (!incognito && autoConnections) DownloadAutoTuner.rememberConnections(context, host, ceiling.get())
         val finalRanges = snapshot()
         val total = if (writeError != null) lastSavedBytes else finalRanges.sumOf { it.done.get() }
         item = item.copy(
@@ -600,7 +640,8 @@ internal object ParallelDownloader {
             completedPartsMask = 0L,
             partOffsets = "",
             partProgress = finalRanges.map { (it.done.get().toFloat() / it.length).coerceIn(0f, 1f) },
-            activeConnections = 0
+            activeConnections = 0,
+            protocol = protocolUsed.get()
         )
         if (ClintDownloadManager.isRemoved(id)) throw CancellationException("removed")
         writeError?.let { return ParallelOutcome.Failed(item, writeFailure(it)) }

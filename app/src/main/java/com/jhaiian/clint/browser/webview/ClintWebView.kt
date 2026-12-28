@@ -15,6 +15,7 @@ import com.jhaiian.clint.browser.home.isClintHomeUrl
 import com.jhaiian.clint.browser.longshot.LongShot
 import com.jhaiian.clint.media.MediaPlaybackController
 import com.jhaiian.clint.media.TabAudioState
+import com.jhaiian.clint.util.get
 import com.jhaiian.clint.util.ignoreErrors
 import org.json.JSONArray
 import org.json.JSONObject
@@ -43,8 +44,12 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.widget.Toast
 import androidx.preference.PreferenceManager
+import com.jhaiian.clint.browser.dialogs.ColorPickerRequest
+import com.jhaiian.clint.browser.dialogs.DateTimePickerRequest
 import com.jhaiian.clint.browser.dialogs.SelectPickerOption
 import com.jhaiian.clint.crash.GeckoCrashReports
+import com.jhaiian.clint.devtools.DevToolsPrefs
+import com.jhaiian.clint.devtools.DevToolsSession
 import com.jhaiian.clint.downloads.ResponseDownloads
 import com.jhaiian.clint.extensions.ClintExtensions
 import com.jhaiian.clint.privacy.IncognitoKeyboard
@@ -137,6 +142,8 @@ class ClintWebView(
     var touchObserver: ((MotionEvent) -> Unit)? = null
     var cookieStoreId: String? = null
     var selectPromptHandler: ((String, List<SelectPickerOption>, Boolean, (List<String>) -> Unit, () -> Unit) -> Unit)? = null
+    var dateTimePromptHandler: ((DateTimePickerRequest) -> Unit)? = null
+    var colorPromptHandler: ((ColorPickerRequest) -> Unit)? = null
     var autofillAllowed: Boolean = true
         set(value) {
             field = value
@@ -183,6 +190,7 @@ class ClintWebView(
     val title: String? get() = currentTitle
     val bridges = ConcurrentHashMap<String, Any>()
     val audioState = TabAudioState()
+    val devTools = DevToolsSession()
     val isMediaPlaying: Boolean get() = MediaPlaybackController.isPlaying(this)
 
     private val evalRpc = PortRpc<String>()
@@ -228,6 +236,15 @@ class ClintWebView(
                 }
                 "media" -> {
                     webViewClient?.onPageMediaFound(msg)
+                    null
+                }
+                "dt" -> {
+                    val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+                    if (prefs[DevToolsPrefs.ENABLED]) {
+                        val raw = msg.optString("d")
+                        val preserve = prefs[DevToolsPrefs.PRESERVE_LOG]
+                        ClintGecko.main.post { devTools.handlePageMessage(raw, preserve) }
+                    }
                     null
                 }
                 "nonce" -> {
@@ -321,7 +338,8 @@ class ClintWebView(
 
     fun queryVideoSize(callback: (String?) -> Unit) {
         val id = evalRpc.open(5000, callback).toString()
-        dispatchToPage(JSONObject().put("k", "videoSize").put("id", id))
+        val message = JSONObject().put("k", "videoSize").put("id", id)
+        ArrayList(ports).forEach { ignoreErrors { it.postMessage(message) } }
     }
 
     fun queryLinkText(callback: (String?) -> Unit) {
@@ -332,6 +350,16 @@ class ClintWebView(
     fun queryGrabberLinks(callback: (String?) -> Unit) {
         val id = evalRpc.open(5000, callback).toString()
         dispatchToPage(JSONObject().put("k", "grab").put("id", id))
+    }
+
+    fun querySource(callback: (String?) -> Unit) {
+        val id = evalRpc.open(30000, callback).toString()
+        dispatchToPage(JSONObject().put("k", "source").put("id", id))
+    }
+
+    fun queryDevTools(kind: String, request: String, callback: (String?) -> Unit) {
+        val id = evalRpc.open(30000, callback).toString()
+        dispatchToPage(JSONObject().put("k", kind).put("id", id).put("req", request))
     }
 
     fun extractReaderContent(callback: (String?) -> Unit) {
@@ -677,6 +705,8 @@ class ClintWebView(
         dragScrollListener = null
         touchObserver = null
         selectPromptHandler = null
+        dateTimePromptHandler = null
+        colorPromptHandler = null
         clipboardPermissionHandler = null
         clipboardDismissHandler = null
         findRequestHandler = null

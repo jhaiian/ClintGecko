@@ -2,6 +2,7 @@ package com.jhaiian.clint.downloads
 
 import android.content.Context
 import android.net.Uri
+import android.webkit.MimeTypeMap
 import androidx.documentfile.provider.DocumentFile
 import com.jhaiian.clint.R
 import com.jhaiian.clint.downloads.mega.MegaApi
@@ -31,6 +32,7 @@ import java.io.File
 import java.io.IOException
 import java.io.SequenceInputStream
 import java.net.Socket
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
@@ -50,8 +52,13 @@ internal object DownloadWorker {
     private const val SAF_COPY_BUFFER_BYTES = 256 * 1024
     private const val MAX_PARALLEL_RESTARTS = 2
     private const val NON_RESUMABLE_READ_TIMEOUT_SEC = 3600L
-    private const val NON_RESUMABLE_STALL_MS = 120_000L
+    private const val NON_RESUMABLE_STALL_MS = 45_000L
+    private const val RESUMABLE_STALL_MS = 30_000L
+    private const val MAX_NON_RESUMABLE_STALL_MS = 120_000L
     private const val IDLE_SPEED_RESET_MS = 3000L
+    private val ERROR_PAGE_TYPES = setOf("text/html", "text/plain", "application/json")
+
+    private val rangeRetryIds: MutableSet<Int> = ConcurrentHashMap.newKeySet()
 
     private class SafAccessException(message: String) : IOException(message)
 
@@ -63,7 +70,8 @@ internal object DownloadWorker {
     }
 
     private val singleConnectionClient: OkHttpClient by lazy {
-        ClintDownloadManager.httpClient.newBuilder()
+        ClintDownloadManager.transferClient.newBuilder()
+            .protocols(listOf(Protocol.HTTP_1_1))
             .addNetworkInterceptor { chain ->
                 chain.request().tag(SocketHolder::class.java)?.socket = chain.connection()?.socket()
                 chain.proceed(chain.request())
@@ -72,21 +80,13 @@ internal object DownloadWorker {
     }
 
     private val rangeCheckClient: OkHttpClient by lazy {
-        ClintDownloadManager.rangedHttpClient.newBuilder().callTimeout(RANGE_CHECK_TIMEOUT_SEC, TimeUnit.SECONDS).build()
+        ClintDownloadManager.transferClient.newBuilder().callTimeout(RANGE_CHECK_TIMEOUT_SEC, TimeUnit.SECONDS).build()
     }
 
     private suspend fun servesByteRanges(item: DownloadItem, url: String, contentLength: Long?): ContentRangeInfo? {
-        val request = Request.Builder()
-            .url(url)
+        val request = DownloadRequestHeaders.apply(Request.Builder().url(url), item)
             .tag(ClintDownloadManager.CallTag::class.java, ClintDownloadManager.CallTag(item.id))
-            .header("User-Agent", item.userAgent)
-            .header("Accept", "*/*")
-            .header("Accept-Encoding", "identity")
             .header("Range", "bytes=1-1")
-            .apply {
-                if (item.referer.isNotEmpty()) header("Referer", item.referer)
-                if (item.cookies.isNotEmpty()) header("Cookie", item.cookies)
-            }
             .build()
         return try {
             withContext(DownloadDispatchers.network) {
@@ -173,6 +173,12 @@ internal object DownloadWorker {
         )
     }
 
+    private fun looksLikeErrorPage(item: DownloadItem, contentType: String?): Boolean {
+        if (contentType !in ERROR_PAGE_TYPES) return false
+        val extension = item.filename.substringAfterLast('.', "").lowercase()
+        return MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension) != contentType
+    }
+
     private fun contentRangeMatches(header: String?, start: Long, totalBytes: Long): Boolean {
         val range = ContentRangeInfo.parse(header) ?: return true
         if (range.start != start) return false
@@ -216,6 +222,13 @@ internal object DownloadWorker {
             DownloadAutoTuner.plannedParts(context, item, item.url.toHttpUrlOrNull()?.host.orEmpty(), MIN_PART_BYTES)
         } else 1
 
+        if (resumeEffectiveParts > 1 && item.partMap.isBlank() && item.completedPartsMask == 0L && item.partOffsets.isBlank() &&
+            item.bytesDownloaded in 1 until item.totalBytes
+        ) {
+            val prefix = item.bytesDownloaded
+            item = item.copy(partMap = PartMap.encode(listOf(PartRange(0L, prefix - 1, prefix), PartRange(prefix, item.totalBytes - 1, 0L))))
+        }
+
         if (resumeEffectiveParts <= 1 && item.partMap.isNotBlank()) {
             val savedParts = PartMap.decode(item.partMap, item.totalBytes)
             if (savedParts != null) {
@@ -227,6 +240,18 @@ internal object DownloadWorker {
                 DownloadLog.i(item.id, "RESUME") { "Saved ranges cannot be resumed in parallel; continuing from byte $prefix (the contiguous downloaded prefix)" }
                 item = item.copy(bytesDownloaded = prefix, partMap = "", partProgress = emptyList())
             }
+        }
+
+        val retriesRange = !item.resumable && !source.alwaysResumable && item.bytesDownloaded > 0L && targetExists && item.id in rangeRetryIds
+        val restartsWithoutRanges = !item.resumable && !source.alwaysResumable && item.bytesDownloaded > 0L && !retriesRange
+        if (retriesRange) {
+            DownloadLog.i(item.id, "RESUME") {
+                "The server did not offer byte ranges, but the connection dropped after ${DownloadLog.formatBytes(item.bytesDownloaded)}; asking it to continue from there anyway"
+            }
+        }
+        if (restartsWithoutRanges) {
+            DownloadLog.i(item.id, "RESUME") { "The server cannot resume this file; downloading it again from the beginning" }
+            item = item.copy(bytesDownloaded = 0L, partMap = "", partProgress = emptyList(), completedPartsMask = 0L, partOffsets = "")
         }
 
         val isResumingFile = item.bytesDownloaded > 0L && targetExists
@@ -262,6 +287,7 @@ internal object DownloadWorker {
                 runParallelDownload(
                     context, item, checkNotNull(existingTarget), resumeEffectiveParts, item.multithreadingParts, safMode,
                     speedLimiter = speedLimiter,
+                    resolvedUrl = null,
                     resumeFromMask = item.completedPartsMask
                 )
                 return
@@ -273,19 +299,14 @@ internal object DownloadWorker {
             DownloadNotificationHelper.showProgressNotification(context, item)
 
             val socketHolder = SocketHolder()
-            val probesRange = !isResumingFile && source is DownloadSource.Http
-            val request = Request.Builder()
+            val probesRange = !isResumingFile && !restartsWithoutRanges && source is DownloadSource.Http
+            val request = DownloadRequestHeaders.apply(Request.Builder(), item)
                 .tag(ClintDownloadManager.CallTag::class.java, ClintDownloadManager.CallTag(item.id))
                 .tag(SocketHolder::class.java, socketHolder)
-                .header("User-Agent", item.userAgent)
-                .header("Accept", "*/*")
-                .header("Accept-Language", "en-US,en;q=0.9")
-                .header("Accept-Encoding", "identity")
                 .apply {
-                    if (item.referer.isNotEmpty()) header("Referer", item.referer)
-                    if (item.cookies.isNotEmpty()) header("Cookie", item.cookies)
                     if (isResumingFile) {
                         source.applyRange(this, item.url, item.bytesDownloaded, null, item.totalBytes)
+                        source.applyValidator(this, item)
                     } else {
                         url(item.url)
                         if (probesRange) header("Range", "bytes=0-")
@@ -310,14 +331,23 @@ internal object DownloadWorker {
                     runInterruptible { call.execute() }
                 }
             }
+            if (isResumingFile && response.code == 200 && request.header("If-Range") != null && !source.changedOnServer(response, item)) {
+                DownloadLog.w(item.id, "RESUME") { "Server did not accept the resume check; asking again without it" }
+                response.close()
+                call = singleConnectionClient.newCall(request.newBuilder().removeHeader("If-Range").build())
+                response = withContext(DownloadDispatchers.network) {
+                    runInterruptible { call.execute() }
+                }
+            }
             DownloadLog.i(item.id, "HTTP") {
                 buildString {
-                    append("Response ${response.code} ${response.message} \u00B7 ${response.protocol} \u00B7 ${System.currentTimeMillis() - requestStartedAt} ms")
+                    append("Response ${response.code} ${response.message} \u00B7 ${response.protocol.displayName} \u00B7 ${System.currentTimeMillis() - requestStartedAt} ms")
                     if (response.request.url.toString() != item.url) append("\nFinal URL: ${response.request.url}")
                     listOf("Content-Length", "Content-Range", "Content-Type", "Accept-Ranges", "Content-Disposition", "ETag", "Last-Modified", "Server")
                         .forEach { name -> response.header(name)?.let { append("\n$name: $it") } }
                 }
             }
+            if (retriesRange && (response.isSuccessful || response.code == 416)) rangeRetryIds.remove(item.id)
 
             if (ClintDownloadManager.isRemoved(item.id)) {
                 response.close()
@@ -352,7 +382,16 @@ internal object DownloadWorker {
                 return
             }
 
+            item = item.copy(protocol = response.protocol.displayName)
             val serverAcceptedRange = isResumingFile && source.acceptedResume(response, item.bytesDownloaded, item.totalBytes)
+            val changedOnServer = isResumingFile && source.changedOnServer(response, item)
+
+            if (serverAcceptedRange && changedOnServer) {
+                DownloadLog.w(item.id, "RESUME") { "The file changed on the server since the download started; restarting from the beginning" }
+                response.close()
+                restartFromScratch(context, item)
+                return
+            }
 
             if (isResumingFile && serverAcceptedRange &&
                 !contentRangeMatches(response.header("Content-Range"), item.bytesDownloaded, item.totalBytes)
@@ -365,18 +404,24 @@ internal object DownloadWorker {
                 return
             }
 
+            if (retriesRange && serverAcceptedRange) {
+                DownloadLog.i(item.id, "RESUME") { "Server continued from byte ${item.bytesDownloaded}; the download can now be paused and resumed" }
+                item = item.copy(resumable = true)
+            }
+
             val body = response.body
             val rawStream = body.byteStream()
             var peekedBytes: ByteArray? = null
 
             if (isResumingFile && !serverAcceptedRange) {
                 val contentType = response.header("Content-Type")?.substringBefore(";")?.trim()?.lowercase()
-                val looksLikeErrorPage = contentType == "text/html" || contentType == "text/plain" || contentType == "application/json"
                 val head = withContext(DownloadDispatchers.network) {
                     runInterruptible { DownloadFilenameResolver.readHead(rawStream) }
                 }
                 peekedBytes = head
-                if (looksLikeErrorPage || (!source.keepsFilename && DownloadFilenameResolver.looksLikePlaceholder(item.filename, contentType, head))) {
+                if (looksLikeErrorPage(item, contentType) ||
+                    (!source.keepsFilename && DownloadFilenameResolver.looksLikePlaceholder(item.filename, contentType, head))
+                ) {
                     DownloadLog.e(item.id, "RESUME") {
                         "Server ignored the range request and returned ${contentType ?: "an unknown type"} instead of the file; the link has probably expired. The downloaded part is kept"
                     }
@@ -384,7 +429,10 @@ internal object DownloadWorker {
                     DownloadLifecycle.fail(context, item, context.getString(R.string.download_error_link_expired))
                     return
                 }
-                DownloadLog.w(item.id, "RESUME") { "Server ignored the range request (HTTP ${response.code}); restarting from the beginning" }
+                DownloadLog.w(item.id, "RESUME") {
+                    if (changedOnServer) "The file changed on the server since the download started; restarting from the beginning"
+                    else "Server ignored the range request (HTTP ${response.code}); restarting from the beginning"
+                }
                 item = item.copy(bytesDownloaded = 0L, resumable = false, file = null, contentUri = null)
                 withContext(Dispatchers.IO) { existingTarget.delete(context) }
             }
@@ -505,7 +553,11 @@ internal object DownloadWorker {
                         item = item.copy(status = DownloadStatus.DOWNLOADING, activeStartedAt = System.currentTimeMillis())
                         ClintDownloadManager.persistDownload(item)
                         ClintDownloadManager.publish(item)
-                        runParallelDownload(context, item, createdTarget, effectiveParts, item.multithreadingParts, safMode, speedLimiter = speedLimiter)
+                        runParallelDownload(
+                            context, item, createdTarget, effectiveParts, item.multithreadingParts, safMode,
+                            speedLimiter = speedLimiter,
+                            resolvedUrl = response.request.url.toString().takeIf { source.followsResolvedUrl }
+                        )
                         return
                     }
                 }
@@ -524,15 +576,26 @@ internal object DownloadWorker {
             ClintDownloadManager.publish(item)
             DownloadLog.i(item.id, "TRANSFER") {
                 "Single connection transfer from byte $writeStartPos" + when {
-                    !item.resumable -> " \u00B7 server does not support ranges, so a stalled connection gets ${NON_RESUMABLE_STALL_MS / 60_000} min to recover"
+                    !item.resumable -> " \u00B7 server does not advertise ranges, so a stalled connection gets ${NON_RESUMABLE_STALL_MS / 1000} to ${MAX_NON_RESUMABLE_STALL_MS / 1000} s before reconnecting and asking to continue anyway"
                     item.parallelRateLimited -> " \u00B7 parallel mode disabled after rate limiting"
                     item.totalBytes <= 0L -> " \u00B7 size unknown"
                     else -> ""
                 }
             }
 
-            val copyResult = copyToFile(context, item, call, inputStream, outputTarget, writeStartPos, TransferMeter(item.id, speedLimiter), source.cipher()) { transferredBytes = it }
+            val copyResult = copyToFile(
+                context, item, call, inputStream, outputTarget, writeStartPos, TransferMeter(item.id, speedLimiter), source.cipher()
+            ) { transferredBytes = it }
             item = copyResult.item
+
+            if (copyResult.reconnect) {
+                if (!item.resumable) rangeRetryIds.add(item.id)
+                val reconnecting = item.withClockStopped().copy(speedBytesPerSec = 0L).resetRetriesIfProgressed(initialItem.bytesDownloaded)
+                ClintDownloadManager.persistDownload(reconnecting)
+                ClintDownloadManager.publish(reconnecting)
+                ClintDownloadManager.requestNextAttempt(reconnecting)
+                return
+            }
 
             if (!copyResult.completed) {
                 DownloadLifecycle.settleStopped(context, item)
@@ -612,7 +675,7 @@ internal object DownloadWorker {
         }
     }
 
-    private class CopyResult(val item: DownloadItem, val completed: Boolean)
+    private class CopyResult(val item: DownloadItem, val completed: Boolean, val reconnect: Boolean)
 
     private suspend fun copyToFile(
         context: Context,
@@ -630,9 +693,13 @@ internal object DownloadWorker {
         val sampler = SpeedSampler(SPEED_WINDOW_MS, downloaded.get(), item.speedBytesPerSec)
         var reachedEof = false
         var lastPublishAt = 0L
-        val lastDataAt = AtomicLong(System.currentTimeMillis())
+        val transferStartedAt = System.currentTimeMillis()
+        val lastDataAt = AtomicLong(transferStartedAt)
         val stalled = AtomicBoolean(false)
-        val writer = withContext(Dispatchers.IO) { DownloadFileWriter(target.openChannel(context), COPY_BUFFER_BYTES) }
+        val networkChanged = AtomicBoolean(false)
+        val networkEpoch = DownloadNetworkMonitor.networkEpoch
+        var reconnect = false
+        val writer = withContext(Dispatchers.IO) { DownloadFileWriter(target.openChannel(context), COPY_BUFFER_BYTES, context.getString(R.string.download_error_storage_not_responding)) }
 
         fun snapshot(): DownloadItem = item.copy(bytesDownloaded = downloaded.get(), speedBytesPerSec = sampler.speed)
 
@@ -641,6 +708,7 @@ internal object DownloadWorker {
                 val pauseWatcher = launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
                     try {
                         var idlePublished = false
+                        var writerBusyAt = 0L
                         var lastCheckpointAt = System.currentTimeMillis()
                         while (!DownloadLifecycle.isStopping(id)) {
                             delay(MONITOR_TICK_MS)
@@ -653,12 +721,21 @@ internal object DownloadWorker {
                                     ClintDownloadManager.checkpointProgress(id, committed, 0L, "", generation = item.generation)
                                 }
                             }
-                            val idleMs = now - lastDataAt.get()
-                            if (!item.resumable && idleMs >= NON_RESUMABLE_STALL_MS) {
-                                DownloadLog.w(id, "STALL") { "No data received for ${NON_RESUMABLE_STALL_MS / 1000}s; reconnecting" }
+                            if (item.resumable && DownloadNetworkMonitor.networkEpoch != networkEpoch) {
+                                DownloadLog.i(id, "NETWORK") { "The network changed; reconnecting from byte ${downloaded.get()}" }
+                                networkChanged.set(true)
+                                break
+                            }
+                            if (writer.hasPending) writerBusyAt = now
+                            val networkIdleMs = now - maxOf(lastDataAt.get(), writerBusyAt)
+                            val stallLimitMs = if (item.resumable) RESUMABLE_STALL_MS
+                            else (now - transferStartedAt).coerceIn(NON_RESUMABLE_STALL_MS, MAX_NON_RESUMABLE_STALL_MS)
+                            if (networkIdleMs >= stallLimitMs) {
+                                DownloadLog.w(id, "STALL") { "No data received for ${networkIdleMs / 1000}s; reconnecting" }
                                 stalled.set(true)
                                 break
                             }
+                            val idleMs = now - lastDataAt.get()
                             if (idleMs < IDLE_SPEED_RESET_MS) {
                                 idlePublished = false
                             } else if (!idlePublished) {
@@ -700,6 +777,7 @@ internal object DownloadWorker {
                                     lastDataAt.set(System.currentTimeMillis())
                                     meter.record(read)
                                     val now = System.currentTimeMillis()
+                                    lastDataAt.set(now)
                                     sampler.sample(total, now)
                                     if (now - lastPublishAt >= PUBLISH_INTERVAL_MS) {
                                         lastPublishAt = now
@@ -712,8 +790,18 @@ internal object DownloadWorker {
                         }
                     }
                 } catch (e: IOException) {
-                    if (writer.failure == null && stalled.get()) throw ConnectionStalledException(context.getString(R.string.download_error_connection_stalled))
-                    throw e
+                    if (writer.failure != null) throw e
+                    val delivered = downloaded.get() > item.bytesDownloaded
+                    when {
+                        networkChanged.get() -> reconnect = true
+                        stalled.get() && delivered -> reconnect = true
+                        stalled.get() -> throw ConnectionStalledException(context.getString(R.string.download_error_connection_stalled))
+                        !item.resumable && delivered -> {
+                            DownloadLog.w(id, "NETWORK") { "The connection dropped at byte ${downloaded.get()} (${e.javaClass.simpleName}: ${e.message}); reconnecting" }
+                            reconnect = true
+                        }
+                        else -> throw e
+                    }
                 } finally {
                     pauseWatcher.cancel()
                 }
@@ -723,7 +811,7 @@ internal object DownloadWorker {
             onProgress(writeStartPos + writer.writtenBytes)
             if (writeError != null) throw writeError
         }
-        return CopyResult(snapshot(), reachedEof)
+        return CopyResult(snapshot(), reachedEof && !reconnect, reconnect)
     }
 
     internal suspend fun moveTempToSaf(context: Context, initialItem: DownloadItem) {
@@ -858,10 +946,11 @@ internal object DownloadWorker {
         simultaneousParts: Int,
         safMode: Boolean,
         speedLimiter: SpeedLimiter,
+        resolvedUrl: String?,
         resumeFromMask: Long = 0L
     ) {
         val seeded = if (resumeFromMask != 0L && initialItem.completedPartsMask == 0L) initialItem.copy(completedPartsMask = resumeFromMask) else initialItem
-        val outcome = ParallelDownloader.download(context, seeded, target, totalParts, simultaneousParts, speedLimiter)
+        val outcome = ParallelDownloader.download(context, seeded, target, totalParts, simultaneousParts, speedLimiter, resolvedUrl)
         if (ClintDownloadManager.isStale(outcome.item)) {
             DownloadLog.i(initialItem.id, "CANCEL") { "A newer attempt took over; this one stopped" }
             return

@@ -481,6 +481,79 @@
     pendingCaptures.set(d.requestId, headers);
   }, { urls: ["<all_urls>"] }, ["requestHeaders"]);
 
+  var netTypes = {
+    main_frame: "document", sub_frame: "frame", stylesheet: "stylesheet", script: "script", image: "image",
+    imageset: "image", font: "font", media: "media", xmlhttprequest: "xhr", websocket: "websocket",
+    beacon: "beacon", ping: "ping"
+  };
+  var netPending = new Map();
+  var MAX_NET_PENDING = 10000;
+
+  function netWanted(d) {
+    return cfg.devtools && d.tabId >= 0 && (isHttp(d.url) || d.url.indexOf("ws://") === 0 || d.url.indexOf("wss://") === 0);
+  }
+
+  function netPairs(list) {
+    return (list || []).map(function (h) {
+      return [h.name, String(h.value === undefined ? "" : h.value)];
+    });
+  }
+
+  function netLength(headers) {
+    var length = -1;
+    (headers || []).forEach(function (h) {
+      if (h.name.toLowerCase() === "content-length") length = parseInt(h.value, 10);
+    });
+    return isNaN(length) ? -1 : length;
+  }
+
+  function netReport(d, entry, error) {
+    send({
+      k: "net", ph: "done", u: d.url, mt: d.method, t: netTypes[d.type] || "other", tab: d.tabId,
+      st: d.statusCode || entry.st, stx: entry.stx, ms: Math.max(0, Math.round(d.timeStamp - entry.t)),
+      sz: entry.sz, cache: !!d.fromCache, err: error, rq: entry.rq, rs: entry.rs
+    }).catch(function () {});
+  }
+
+  function netFinish(d, error) {
+    var entry = netPending.get(d.requestId);
+    if (!entry) return;
+    netPending.delete(d.requestId);
+    if (error === "NS_BINDING_ABORTED") return;
+    netReport(d, entry, error);
+  }
+
+  browser.webRequest.onBeforeRequest.addListener(function (d) {
+    if (!netWanted(d)) return;
+    if (d.type === "main_frame") send({ k: "net", ph: "nav", tab: d.tabId }).catch(function () {});
+    if (netPending.size >= MAX_NET_PENDING) netPending.delete(netPending.keys().next().value);
+    netPending.set(d.requestId, { t: d.timeStamp, st: 0, stx: "", sz: -1, rq: [], rs: [] });
+  }, { urls: ["<all_urls>"] });
+
+  browser.webRequest.onSendHeaders.addListener(function (d) {
+    var entry = netPending.get(d.requestId);
+    if (entry) entry.rq = netPairs(d.requestHeaders);
+  }, { urls: ["<all_urls>"] }, ["requestHeaders"]);
+
+  browser.webRequest.onHeadersReceived.addListener(function (d) {
+    var entry = netPending.get(d.requestId);
+    if (!entry) return;
+    entry.st = d.statusCode;
+    entry.stx = d.statusLine || "";
+    entry.rs = netPairs(d.responseHeaders);
+    entry.sz = netLength(d.responseHeaders);
+  }, { urls: ["<all_urls>"] }, ["responseHeaders"]);
+
+  browser.webRequest.onBeforeRedirect.addListener(function (d) {
+    var entry = netPending.get(d.requestId);
+    if (!entry) return;
+    netReport(d, entry, "");
+    netPending.set(d.requestId, { t: d.timeStamp, st: 0, stx: "", sz: -1, rq: [], rs: [] });
+  }, { urls: ["<all_urls>"] });
+
+  browser.webRequest.onCompleted.addListener(function (d) { netFinish(d, ""); }, { urls: ["<all_urls>"] });
+  browser.webRequest.onErrorOccurred.addListener(function (d) { netFinish(d, d.error || "error"); }, { urls: ["<all_urls>"] });
+
   browser.webRequest.onHeadersReceived.addListener(settleCapture, { urls: ["<all_urls>"] }, ["responseHeaders"]);
   browser.webRequest.onCompleted.addListener(settleCapture, { urls: ["<all_urls>"] }, ["responseHeaders"]);
   browser.webRequest.onErrorOccurred.addListener(function (d) {

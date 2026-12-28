@@ -21,6 +21,7 @@ import com.jhaiian.clint.util.set
 import com.jhaiian.clint.browser.menu.MenuPrefs
 import com.jhaiian.clint.browser.delegates.PREF_BACK_RETURN_HOME
 import com.jhaiian.clint.customtheme.CustomThemesActivity
+import com.jhaiian.clint.extensions.ExtensionPrefs
 import com.jhaiian.clint.settings.menucustomization.MenuCustomizationActivity
 import com.jhaiian.clint.settings.toolbarcustomization.ToolbarCustomizationActivity
 import com.jhaiian.clint.tabs.TabBarPlacement
@@ -41,6 +42,7 @@ fun LookAndFeelPane(activity: SettingsActivity) {
         scrollHideMode = prefs[ToolbarPrefs.SCROLL_HIDE_MODE]
         addressBarPosition = prefs[ToolbarPrefs.ADDRESS_BAR_POSITION]
         menuStyle = prefs.getString("menu_style", "popup") ?: "popup"
+        extensionPopupStyle = prefs[ExtensionPrefs.POPUP_STYLE]
         menuRememberScroll = prefs[MenuPrefs.REMEMBER_SCROLL]
         hideStatusBar = activity.systemBars.hideStatusBar
         hideSystemNavigation = activity.systemBars.hideSystemNavigation
@@ -215,6 +217,11 @@ fun LookAndFeelPane(activity: SettingsActivity) {
         onMenuStyleSelected = { style ->
             prefs.edit().putString("menu_style", style).apply()
             uiState.menuStyle = style
+            uiState.openDialog = null
+        },
+        onExtensionPopupStyleSelected = { style ->
+            prefs[ExtensionPrefs.POPUP_STYLE] = style
+            uiState.extensionPopupStyle = style
             uiState.openDialog = null
         },
         onScrollHideModeSelected = ::selectScrollHideMode,

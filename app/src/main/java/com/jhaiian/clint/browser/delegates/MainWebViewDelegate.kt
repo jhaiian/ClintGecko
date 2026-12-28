@@ -30,12 +30,12 @@ import com.jhaiian.clint.browser.searchHomeUrlFor
 import com.jhaiian.clint.browser.searchQueryUrlFor
 import com.jhaiian.clint.browser.video.VideoTakeoverBridge
 import com.jhaiian.clint.customtheme.resolveThemeChrome
+import com.jhaiian.clint.devtools.DevToolsPrefs
 import com.jhaiian.clint.media.MediaPlaybackSettings
 import com.jhaiian.clint.privacy.PrivacyPrefs
 import com.jhaiian.clint.settings.sitepermissions.SitePermissionDatabase
 import com.jhaiian.clint.settings.sitepermissions.SitePermissionManager
 import com.jhaiian.clint.util.ignoreErrors
-import java.lang.ref.WeakReference
 import org.json.JSONArray
 import org.json.JSONObject
 import org.mozilla.geckoview.GeckoSession
@@ -66,10 +66,12 @@ internal fun MainActivity.createClintWebView(isIncognito: Boolean, profileId: St
         } else {
             uiState.selectPickerRequest?.onCancel?.invoke()
             uiState.selectPickerRequest = SelectPickerRequest(
-                System.nanoTime().toString(), title, options, multiple, WeakReference(webView), onConfirm, onCancel
+                System.nanoTime().toString(), title, options, multiple, onConfirm, onCancel
             )
         }
     }
+    webView.dateTimePromptHandler = { request -> showDateTimePicker(webView, request) }
+    webView.colorPromptHandler = { request -> showColorPicker(webView, request) }
     webView.downloadListener = ClintDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
         if (tabManager.activeTab?.webView !== webView) return@ClintDownloadListener
         val mimetype = mimeType ?: ""
@@ -155,6 +157,7 @@ internal fun MainActivity.buildRequestConfig(): JSONObject {
     return JSONObject()
         .put("media", prefs[MediaCapturePrefs.ENABLED])
         .put("dnt", isDoNotTrackActive())
+        .put("devtools", prefs[DevToolsPrefs.ENABLED])
         .put("ds", dataSaver)
 }
 
@@ -325,4 +328,5 @@ internal fun MainActivity.syncGlobalScripts() {
     addAutoplayScript()
     addDoNotTrackScript()
     addDataSaverMediaScript()
+    syncDevToolsScript()
 }

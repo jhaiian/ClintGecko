@@ -58,7 +58,7 @@ object HlsPlaylistFetcher {
         StreamRequestHeaders.apply(builder, playlistUrl, referer, cookies, userAgent, extraHeaders)
 
         val text = try {
-            ClintDownloadManager.httpClient.newCall(builder.build()).execute().use { resp ->
+            ClintDownloadManager.transferClient.newCall(builder.build()).execute().use { resp ->
                 if (!resp.isSuccessful) return null
                 resp.body.string()
             }

@@ -37,6 +37,8 @@ import com.jhaiian.clint.setup.AddressBarPreview
 import com.jhaiian.clint.ui.CheckSlot
 import com.jhaiian.clint.ui.DefaultChip
 import com.jhaiian.clint.ui.DrawableImage
+import com.jhaiian.clint.extensions.ExtensionPopupStyle
+import com.jhaiian.clint.setup.ExtensionPopupStylePreview
 import com.jhaiian.clint.setup.MenuStylePreview
 import com.jhaiian.clint.setup.ScrollHidePreview
 import com.jhaiian.clint.ui.SelectableCard
@@ -310,6 +312,39 @@ fun MenuStyleDialog(
                     Text(stringResource(option.descRes), color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
                 }
                 CheckSlot(current == option.key, colors.primary)
+            }
+        }
+    }
+}
+
+@Composable
+fun ExtensionPopupStyleDialog(
+    current: ExtensionPopupStyle,
+    addressBarPosition: String,
+    theme: String,
+    accent: String,
+    onSelect: (ExtensionPopupStyle) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = LocalClintColors.current
+    val (bg, surface) = rememberBgSurface(theme, accent)
+    val scrollState = rememberScrollState()
+
+    ClintDialog(title = stringResource(R.string.pref_ext_popup_style_title), onDismiss = onDismiss, scrollState = scrollState) {
+        ExtensionPopupStyle.entries.forEach { style ->
+            val selected = current == style
+            SelectableCard(
+                selected = selected, onClick = { onSelect(style) },
+                cardBackground = colors.surfaceVariant, primary = colors.primary,
+                contentPadding = OptionContentPadding, bottomSpacing = OptionBottomSpacing,
+                modifier = Modifier.scrollToSelection(scrollState, selected)
+            ) {
+                ExtensionPopupStylePreview(style, addressBarPosition, bg, surface, colors.onSurface, colors.popupBackground)
+                Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
+                    Text(stringResource(style.titleRes), color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                    Text(stringResource(style.descRes), color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
+                }
+                CheckSlot(selected, colors.primary)
             }
         }
     }

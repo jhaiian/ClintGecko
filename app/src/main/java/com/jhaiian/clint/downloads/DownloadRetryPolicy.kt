@@ -40,7 +40,7 @@ internal object DownloadRetryPolicy {
     private const val MAX_RETRY_DELAY_MS = 600_000L
     private const val RATE_LIMIT_BASE_SEC = 5L
     private const val MAX_RATE_LIMIT_WAIT_SEC = 300L
-    private const val DISK_FULL_MESSAGE = "No space left on device"
+    const val DISK_FULL_MESSAGE = "No space left on device"
 
     fun decide(
         kind: FailureKind,

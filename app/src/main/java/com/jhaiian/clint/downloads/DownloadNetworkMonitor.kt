@@ -8,10 +8,15 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicLong
 
 internal object DownloadNetworkMonitor {
 
     private var monitoringStarted = false
+    private val defaultNetworkChanges = AtomicLong()
+    @Volatile private var defaultNetwork: Network? = null
+
+    val networkEpoch: Long get() = defaultNetworkChanges.get()
 
     private sealed class NetworkEvent {
         object Available : NetworkEvent()
@@ -23,6 +28,7 @@ internal object DownloadNetworkMonitor {
         val cm = context.getSystemService(ConnectivityManager::class.java)
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
+                noteDefaultNetwork(network)
                 trySend(NetworkEvent.Available)
             }
 
@@ -42,6 +48,12 @@ internal object DownloadNetworkMonitor {
         }
         cm.registerDefaultNetworkCallback(callback)
         awaitClose { cm.unregisterNetworkCallback(callback) }
+    }
+
+    private fun noteDefaultNetwork(network: Network) {
+        val previous = defaultNetwork
+        defaultNetwork = network
+        if (previous != null && previous != network) defaultNetworkChanges.incrementAndGet()
     }
 
     fun register(context: Context) {

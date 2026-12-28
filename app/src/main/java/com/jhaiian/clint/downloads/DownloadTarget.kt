@@ -5,13 +5,16 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.os.StatFs
 import android.provider.DocumentsContract
+import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
 import androidx.documentfile.provider.DocumentFile
 import com.jhaiian.clint.downloads.mega.MegaPaths
 import com.jhaiian.clint.util.ignoreErrors
 import java.io.File
+import java.io.FileDescriptor
 import java.io.FileNotFoundException
+import java.io.IOException
 import java.io.RandomAccessFile
 import java.nio.channels.FileChannel
 
@@ -35,7 +38,10 @@ internal sealed class DownloadTarget {
         override fun openChannel(context: Context): FileChannel = RandomAccessFile(file, "rw").channel
 
         override fun setLength(context: Context, length: Long) {
-            RandomAccessFile(file, "rw").use { it.setLength(length) }
+            RandomAccessFile(file, "rw").use {
+                it.setLength(length)
+                reserve(it.fd, length)
+            }
         }
 
         override fun delete(context: Context) {
@@ -62,7 +68,10 @@ internal sealed class DownloadTarget {
             ParcelFileDescriptor.AutoCloseOutputStream(open(context, "rw")).channel
 
         override fun setLength(context: Context, length: Long) {
-            open(context, "rw").use { Os.ftruncate(it.fileDescriptor, length) }
+            open(context, "rw").use {
+                Os.ftruncate(it.fileDescriptor, length)
+                reserve(it.fileDescriptor, length)
+            }
         }
 
         override fun delete(context: Context) {
@@ -78,6 +87,15 @@ internal sealed class DownloadTarget {
     }
 
     companion object {
+        private fun reserve(fd: FileDescriptor, length: Long) {
+            if (length <= 0L) return
+            try {
+                Os.posix_fallocate(fd, 0L, length)
+            } catch (e: ErrnoException) {
+                if (e.errno == OsConstants.ENOSPC) throw IOException(DownloadRetryPolicy.DISK_FULL_MESSAGE, e)
+            }
+        }
+
         fun of(item: DownloadItem): DownloadTarget? {
             val file = item.file
             if (file != null) return Local(file)

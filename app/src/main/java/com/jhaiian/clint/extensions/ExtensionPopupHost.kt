@@ -7,12 +7,20 @@ import android.webkit.MimeTypeMap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
+import com.jhaiian.clint.browser.dialogs.ColorPickerRequest
+import com.jhaiian.clint.browser.dialogs.DateTimePickerRequest
 import com.jhaiian.clint.browser.dialogs.JsDialogRequest
 import com.jhaiian.clint.browser.dialogs.JsDialogType
+import com.jhaiian.clint.browser.dialogs.SelectPickerRequest
 import com.jhaiian.clint.browser.webview.ClintGecko
 import com.jhaiian.clint.browser.webview.UploadCache
+import com.jhaiian.clint.browser.webview.choicePromptResult
+import com.jhaiian.clint.browser.webview.colorPromptResult
+import com.jhaiian.clint.browser.webview.dateTimePromptResult
 import com.jhaiian.clint.downloads.ResponseDownloads
+import com.jhaiian.clint.util.get
 import com.jhaiian.clint.util.ignoreErrors
 import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.GeckoResult
@@ -33,7 +41,16 @@ object ExtensionPopupHost {
     var dialog by mutableStateOf<JsDialogRequest?>(null)
         private set
 
-    fun open(extension: WebExtension, fullScreen: Boolean): GeckoResult<GeckoSession> {
+    var selectRequest by mutableStateOf<SelectPickerRequest?>(null)
+        private set
+
+    var dateTimeRequest by mutableStateOf<DateTimePickerRequest?>(null)
+        private set
+
+    var colorRequest by mutableStateOf<ColorPickerRequest?>(null)
+        private set
+
+    fun open(extension: WebExtension, isOptionsPage: Boolean): GeckoResult<GeckoSession> {
         close()
         val session = GeckoSession()
         session.contentDelegate = object : GeckoSession.ContentDelegate {
@@ -67,7 +84,12 @@ object ExtensionPopupHost {
             }
         }
         session.open(ClintGecko.runtime)
-        popup = ExtensionPopup(extension.id, extension.metaData.name ?: extension.id, session, fullScreen)
+        val style = if (isOptionsPage) {
+            ExtensionPopupStyle.FULL_SCREEN
+        } else {
+            PreferenceManager.getDefaultSharedPreferences(ClintExtensions.appContext)[ExtensionPrefs.POPUP_STYLE]
+        }
+        popup = ExtensionPopup(extension.id, extension.metaData.name ?: extension.id, session, style, isOptionsPage)
         return GeckoResult.fromValue(session)
     }
 
@@ -77,6 +99,9 @@ object ExtensionPopupHost {
         finishFilePick(emptyList())
         dialog?.cancel()
         dialog = null
+        selectRequest?.let(::dismissSelect)
+        dateTimeRequest?.let(::dismissDateTime)
+        colorRequest?.let(::dismissColor)
         main.postDelayed({ ignoreErrors { current.session.close() } }, 400)
     }
 
@@ -89,6 +114,21 @@ object ExtensionPopupHost {
     fun dismissDialog(request: JsDialogRequest) {
         request.cancel()
         if (dialog === request) dialog = null
+    }
+
+    fun dismissSelect(request: SelectPickerRequest) {
+        request.onCancel()
+        if (selectRequest === request) selectRequest = null
+    }
+
+    fun dismissDateTime(request: DateTimePickerRequest) {
+        request.finish(null)
+        if (dateTimeRequest === request) dateTimeRequest = null
+    }
+
+    fun dismissColor(request: ColorPickerRequest) {
+        request.finish(null)
+        if (colorRequest === request) colorRequest = null
     }
 
     private fun pickerMimeTypes(raw: Array<String>?): Array<String> {
@@ -156,6 +196,30 @@ object ExtensionPopupHost {
                 { result.complete(prompt.dismiss()) }
             )
             return result
+        }
+
+        override fun onChoicePrompt(session: GeckoSession, prompt: GeckoSession.PromptDelegate.ChoicePrompt): GeckoResult<GeckoSession.PromptDelegate.PromptResponse>? {
+            if (popup?.session !== session) return null
+            return choicePromptResult(prompt) { title, options, multiple, onConfirm, onCancel ->
+                selectRequest?.let { dismissSelect(it) }
+                selectRequest = SelectPickerRequest(System.nanoTime().toString(), title, options, multiple, onConfirm, onCancel)
+            }
+        }
+
+        override fun onDateTimePrompt(session: GeckoSession, prompt: GeckoSession.PromptDelegate.DateTimePrompt): GeckoResult<GeckoSession.PromptDelegate.PromptResponse>? {
+            if (popup?.session !== session) return null
+            return dateTimePromptResult(prompt) { request ->
+                dateTimeRequest?.let { dismissDateTime(it) }
+                dateTimeRequest = request
+            }
+        }
+
+        override fun onColorPrompt(session: GeckoSession, prompt: GeckoSession.PromptDelegate.ColorPrompt): GeckoResult<GeckoSession.PromptDelegate.PromptResponse>? {
+            if (popup?.session !== session) return null
+            return colorPromptResult(prompt) { request ->
+                colorRequest?.let { dismissColor(it) }
+                colorRequest = request
+            }
         }
 
         override fun onFilePrompt(session: GeckoSession, prompt: GeckoSession.PromptDelegate.FilePrompt): GeckoResult<GeckoSession.PromptDelegate.PromptResponse>? {

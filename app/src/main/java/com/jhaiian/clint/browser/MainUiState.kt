@@ -13,6 +13,8 @@ import com.jhaiian.clint.blocker.blockedpage.WebsiteBlockedRequest
 import com.jhaiian.clint.bookmarks.FolderTreeEntry
 import com.jhaiian.clint.browser.dialogs.ColorPickerRequest
 import com.jhaiian.clint.browser.dialogs.CookiesControlExportRequest
+import com.jhaiian.clint.devtools.DevToolsPick
+import com.jhaiian.clint.devtools.DevToolsRequest
 import com.jhaiian.clint.browser.dialogs.CookiesControlImportRequest
 import com.jhaiian.clint.browser.dialogs.CookiesControlRequest
 import com.jhaiian.clint.browser.dialogs.CreateShortcutRequest
@@ -145,6 +147,8 @@ internal class MainUiState(private val desktopMode: DesktopMode) {
     var popupAlertRequest by mutableStateOf<PopupAlertRequest?>(null)
     var refreshLinkDialogRequest by mutableStateOf<RefreshLinkDialogRequest?>(null)
     var cookiesControlRequest by mutableStateOf<CookiesControlRequest?>(null)
+    var devToolsRequest by mutableStateOf<DevToolsRequest?>(null)
+    var devToolsPick by mutableStateOf<DevToolsPick?>(null)
     var siteInfoRequest by mutableStateOf<SiteInfoRequest?>(null)
     var cookiesControlExportRequest by mutableStateOf<CookiesControlExportRequest?>(null)
     var cookiesControlImportRequest by mutableStateOf<CookiesControlImportRequest?>(null)

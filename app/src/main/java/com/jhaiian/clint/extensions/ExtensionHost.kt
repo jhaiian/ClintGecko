@@ -4,30 +4,22 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -36,29 +28,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
+import com.jhaiian.clint.browser.dialogs.ColorPickerDialog
+import com.jhaiian.clint.browser.dialogs.DateTimePickerDialog
 import com.jhaiian.clint.browser.dialogs.JsDialog
+import com.jhaiian.clint.browser.dialogs.SelectPickerDialog
 import com.jhaiian.clint.parental.ParentalGateHost
 import com.jhaiian.clint.ui.ClintDialog
 import com.jhaiian.clint.ui.ClintDialogActionFooter
 import com.jhaiian.clint.ui.ClintSwitch
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import com.jhaiian.clint.util.ignoreErrors
-import org.mozilla.geckoview.GeckoView
 
 @Composable
-fun ExtensionHost() {
+fun ExtensionHost(browserInsets: WindowInsets = WindowInsets(0, 0, 0, 0)) {
     val token = remember { Any() }
     DisposableEffect(token) {
         ClintExtensions.registerHost(token)
@@ -76,10 +66,19 @@ fun ExtensionHost() {
         null -> Unit
     }
     ExtensionPopupHost.popup?.let { popup ->
-        ExtensionPopupDialog(popup)
+        key(popup) { ExtensionPopupWindow(popup, browserInsets) }
     }
     ExtensionPopupHost.dialog?.let { request ->
         JsDialog(request) { ExtensionPopupHost.dismissDialog(request) }
+    }
+    ExtensionPopupHost.selectRequest?.let { request ->
+        SelectPickerDialog(request) { ExtensionPopupHost.dismissSelect(request) }
+    }
+    ExtensionPopupHost.dateTimeRequest?.let { request ->
+        key(request) { DateTimePickerDialog(request) { ExtensionPopupHost.dismissDateTime(request) } }
+    }
+    ExtensionPopupHost.colorRequest?.let { request ->
+        key(request) { ColorPickerDialog(request) { ExtensionPopupHost.dismissColor(request) } }
     }
     ExtensionFilePicker()
 }
@@ -273,75 +272,6 @@ private fun UnsignedInstallDialog(request: UnsignedInstallRequest) {
                 lineHeight = 18.sp,
                 modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
             )
-        }
-    }
-}
-
-@Composable
-private fun ExtensionPopupDialog(popup: ExtensionPopup) {
-    val colors = LocalClintColors.current
-    val close = { ExtensionPopupHost.close() }
-    val noRipple = remember { MutableInteractionSource() }
-    Dialog(
-        onDismissRequest = close,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .then(
-                    if (popup.fullScreen) Modifier
-                    else Modifier.clickable(interactionSource = noRipple, indication = null, onClick = close)
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Surface(
-                shape = RoundedCornerShape(if (popup.fullScreen) 0.dp else 24.dp),
-                color = colors.popupBackground,
-                modifier = if (popup.fullScreen) {
-                    Modifier.fillMaxSize()
-                } else {
-                    Modifier
-                        .padding(16.dp)
-                        .widthIn(max = 420.dp)
-                        .fillMaxWidth()
-                        .fillMaxHeight(0.78f)
-                        .heightIn(max = 620.dp)
-                        .clickable(interactionSource = noRipple, indication = null) { }
-                }
-            ) {
-                Column(Modifier.fillMaxSize()) {
-                    Row(
-                        Modifier.fillMaxWidth().height(52.dp).padding(start = 18.dp, end = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            popup.title,
-                            color = colors.onSurface,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        IconButton(onClick = close) {
-                            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.ext_action_close), tint = colors.iconTint)
-                        }
-                    }
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(colors.divider))
-                    val background = colors.popupBackground.toArgb()
-                    AndroidView(
-                        factory = { ctx ->
-                            GeckoView(ctx).apply {
-                                setBackgroundColor(background)
-                                setSession(popup.session)
-                            }
-                        },
-                        onRelease = { view -> ignoreErrors { view.releaseSession() } },
-                        modifier = Modifier.fillMaxWidth().weight(1f)
-                    )
-                }
-            }
         }
     }
 }

@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.SettingsBackupRestore
 import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material.icons.filled.SupervisorAccount
+import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Update
@@ -60,6 +61,7 @@ enum class SettingsDestination(
     ),
     PERFORMANCE(R.string.perf_boost_title, R.string.perf_boost_settings_summary, Icons.Filled.Bolt, SettingsListGroup.ADVANCED),
     MISC(R.string.pref_misc_title, R.string.pref_misc_summary, Icons.Filled.Tune, SettingsListGroup.ADVANCED),
+    DEVELOPER_TOOLS(R.string.devtools_title, R.string.devtools_summary, Icons.Filled.Terminal, SettingsListGroup.ADVANCED),
     DEBUG(R.string.debug_title, R.string.debug_summary, Icons.Filled.BugReport, SettingsListGroup.ADVANCED),
     SUPPORT_CLINT(R.string.support_clint_title, R.string.support_clint_summary, Icons.Filled.VolunteerActivism),
     ABOUT(R.string.about, R.string.about_summary, Icons.Filled.Info, SettingsListGroup.FOOTER, summaryShowsVersion = true),

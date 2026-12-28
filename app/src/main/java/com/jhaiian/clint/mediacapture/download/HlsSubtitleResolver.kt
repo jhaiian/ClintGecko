@@ -64,7 +64,7 @@ object HlsSubtitleResolver {
         userAgent: String,
         headers: Map<String, String>,
         isCancelled: () -> Boolean,
-        client: OkHttpClient = ClintDownloadManager.httpClient,
+        client: OkHttpClient = ClintDownloadManager.transferClient,
         onProgress: ((completed: Int, total: Int, bytes: Long) -> Unit)? = null
     ): Fetched? {
         val first = download(url, pageUrl, userAgent, headers, null, null, client, MAX_PLAIN_BYTES) ?: return null
@@ -83,7 +83,7 @@ object HlsSubtitleResolver {
         userAgent: String,
         headers: Map<String, String>,
         isCancelled: () -> Boolean,
-        client: OkHttpClient = ClintDownloadManager.httpClient,
+        client: OkHttpClient = ClintDownloadManager.transferClient,
         onProgress: ((completed: Int, total: Int, bytes: Long) -> Unit)? = null
     ): String? {
         val specs = track.segments

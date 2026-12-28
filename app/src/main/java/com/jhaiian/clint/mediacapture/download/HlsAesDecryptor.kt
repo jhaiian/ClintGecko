@@ -22,7 +22,7 @@ object HlsAesDecryptor {
         StreamRequestHeaders.apply(builder, keyUri, referer, cookies, userAgent, extraHeaders)
 
         return try {
-            ClintDownloadManager.httpClient.newCall(builder.build()).execute().use { resp ->
+            ClintDownloadManager.transferClient.newCall(builder.build()).execute().use { resp ->
                 if (!resp.isSuccessful) return null
                 val bytes = resp.body.bytes()
                 if (bytes.size != 16) return null

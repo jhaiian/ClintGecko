@@ -83,7 +83,7 @@ object DashSegmentResolver {
         StreamRequestHeaders.apply(builder, mpdUrl, referer, cookies, userAgent, extraHeaders)
 
         val text = try {
-            ClintDownloadManager.httpClient.newCall(builder.build()).execute().use { resp ->
+            ClintDownloadManager.transferClient.newCall(builder.build()).execute().use { resp ->
                 if (!resp.isSuccessful) return null
                 resp.body.string()
             }
@@ -111,7 +111,7 @@ object DashSegmentResolver {
         val builder = Request.Builder().url(url).header("Range", "bytes=0-0")
         StreamRequestHeaders.apply(builder, url, referer, cookies, userAgent, extraHeaders)
         val totalBytes = try {
-            ClintDownloadManager.httpClient.newCall(builder.build()).execute().use { resp ->
+            ClintDownloadManager.transferClient.newCall(builder.build()).execute().use { resp ->
                 if (resp.code == 206) ContentRangeInfo.parse(resp.header("Content-Range"))?.total else null
             }
         } catch (_: Exception) {

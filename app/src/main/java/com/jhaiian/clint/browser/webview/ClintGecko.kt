@@ -43,6 +43,8 @@ import com.jhaiian.clint.browser.find.FIND_CURRENT_RGB
 import com.jhaiian.clint.browser.find.FIND_MATCH_RGB
 import com.jhaiian.clint.crash.GeckoCrashService
 import com.jhaiian.clint.customtheme.resolveThemeChrome
+import com.jhaiian.clint.devtools.DevToolsPrefs
+import com.jhaiian.clint.devtools.GeckoNetworkCapture
 import com.jhaiian.clint.extensions.ClintExtensions
 import com.jhaiian.clint.privacy.PrivacyGuard
 import com.jhaiian.clint.privacy.PrivacyPrefs
@@ -180,7 +182,7 @@ object ClintGecko {
             .javaScriptEnabled(true)
             .aboutConfigEnabled(aboutConfigEnabled)
             .fissionEnabled(websiteIsolationEnabled)
-            .remoteDebuggingEnabled(false)
+            .remoteDebuggingEnabled(DevToolsPrefs.isRemoteDebuggingEnabled(appContext))
             .extensionsWebAPIEnabled(true)
             .consoleOutput((appContext.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0)
             .crashHandler(GeckoCrashService::class.java)
@@ -312,7 +314,7 @@ object ClintGecko {
         override fun onMessage(nativeApp: String, message: Any, sender: WebExtension.MessageSender): GeckoResult<Any>? {
             val msg = message as? JSONObject ?: return null
             return when (msg.optString("k")) {
-                "obs" -> {
+                "obs", "net" -> {
                     handleObservation(msg)
                     null
                 }
@@ -530,7 +532,24 @@ object ClintGecko {
         }
     }
 
+    private fun deliverNetwork(view: ClintWebView, msg: JSONObject) {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(appContext)
+        if (!prefs[DevToolsPrefs.ENABLED]) return
+        if (msg.optString("ph") == "nav") {
+            val preserve = prefs[DevToolsPrefs.PRESERVE_LOG]
+            main.post { view.devTools.onNavigationStarted(preserve) }
+            return
+        }
+        main.post {
+            GeckoNetworkCapture.parse(msg, view.devTools.nextNetworkId())?.let { view.devTools.addNetwork(it) }
+        }
+    }
+
     private fun deliverObservation(view: ClintWebView, msg: JSONObject) {
+        if (msg.optString("k") == "net") {
+            deliverNetwork(view, msg)
+            return
+        }
         val client = view.webViewClient ?: return
         val headers = LinkedHashMap<String, String>()
         msg.optJSONObject("h")?.let { h -> h.keys().forEach { k -> headers[k] = h.optString(k) } }
@@ -632,7 +651,9 @@ object ClintGecko {
         runtimeJs ?: (
             appContext.assets.open("JavaScript/clint_runtime.js").bufferedReader().use { it.readText() } + "\n" +
                 appContext.assets.open("JavaScript/readability.js").bufferedReader().use { it.readText() } + "\n" +
-                appContext.assets.open("JavaScript/media_scanner.js").bufferedReader().use { it.readText() }
+                appContext.assets.open("JavaScript/media_scanner.js").bufferedReader().use { it.readText() } + "\n" +
+                appContext.assets.open("JavaScript/devtools_storage.js").bufferedReader().use { it.readText() } + "\n" +
+                appContext.assets.open("JavaScript/devtools_dom.js").bufferedReader().use { it.readText() }
             ).also { runtimeJs = it }
 
     private fun buildBundle(): String {
@@ -740,6 +761,10 @@ object ClintGecko {
     }
 
     fun isRuntimeReady(): Boolean = runtimeRef != null
+
+    fun setRemoteDebugging(enabled: Boolean) {
+        runtimeRef?.settings?.remoteDebuggingEnabled = enabled
+    }
 
     fun clearData(flags: Long, onDone: () -> Unit) {
         val started = runCatching {

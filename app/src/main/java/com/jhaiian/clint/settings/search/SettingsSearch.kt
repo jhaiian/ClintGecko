@@ -53,6 +53,7 @@ import com.jhaiian.clint.settings.browser.SuggestionRows
 import com.jhaiian.clint.settings.browser.VideoPlayerRows
 import com.jhaiian.clint.settings.common.SettingsGroupSpec
 import com.jhaiian.clint.settings.datasaver.DataSaverSettings
+import com.jhaiian.clint.settings.devtools.DevToolsSettings
 import com.jhaiian.clint.settings.downloads.DownloadAppearanceSettings
 import com.jhaiian.clint.settings.downloads.DownloadSettings
 import com.jhaiian.clint.settings.find.FindSettings
@@ -144,6 +145,8 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
     page(context, SettingsDestination.FIND_IN_PAGE, FindSettings.groups)
 
     page(context, SettingsDestination.MISC, MiscSettings.groups)
+
+    page(context, SettingsDestination.DEVELOPER_TOOLS, DevToolsSettings.groups)
 
     page(context, SettingsDestination.ABOUT, AboutSettings.groups)
 }

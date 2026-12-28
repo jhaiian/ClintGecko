@@ -157,6 +157,9 @@ fun DownloadPropertiesDialog(
             SettingsSection(colors.dialogSectionBackground) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     PropRow(stringResource(R.string.download_props_label_avg_speed), avgSpeedStr) { copy(avgSpeedStr) }
+                    if (item.protocol.isNotEmpty()) {
+                        PropRow(stringResource(R.string.download_props_label_protocol), item.protocol) { copy(item.protocol) }
+                    }
                     if (showSegments) {
                         PropRow(stringResource(R.string.download_props_label_segments), segmentsStr) { copy(segmentsStr) }
                         PropRow(stringResource(R.string.download_props_label_avg_segment_size), avgSegmentStr) { copy(avgSegmentStr) }

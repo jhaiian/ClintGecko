@@ -78,6 +78,12 @@ internal object DownloadAutoTuner {
     fun rememberSegments(context: Context?, host: String, value: Int) =
         rememberHigher(context, KIND_SEGMENTS, host, value, START_SEGMENTS)
 
+    fun clear(context: Context) {
+        remembered.clear()
+        loaded = true
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().clear().apply()
+    }
+
     fun plannedParts(context: Context?, item: DownloadItem, host: String, manualMinPartBytes: Long): Int {
         if (!isAuto(item.splitParts)) {
             return maxOf(1, minOf(item.splitParts, (item.totalBytes / manualMinPartBytes).toInt()))
@@ -90,7 +96,7 @@ internal object DownloadAutoTuner {
         return maxOf(1, minOf(maxOf(connections, 2, bySpeed), bySize))
     }
 
-    private fun keyFor(kind: String, host: String): String {
+    private fun hostKey(kind: String, host: String): String {
         val digest = MessageDigest.getInstance("SHA-256").digest(host.lowercase().toByteArray(Charsets.UTF_8))
         return kind + ":" + digest.take(8).joinToString("") { "%02x".format(it) }
     }
@@ -109,13 +115,13 @@ internal object DownloadAutoTuner {
     private fun learned(context: Context?, kind: String, host: String): Int? {
         if (context == null || host.isBlank()) return null
         ensureLoaded(context)
-        return remembered[keyFor(kind, host)]
+        return remembered[hostKey(kind, host)]
     }
 
     private fun rememberHigher(context: Context?, kind: String, host: String, value: Int, floor: Int) {
         if (context == null || host.isBlank() || value <= floor) return
         ensureLoaded(context)
-        val key = keyFor(kind, host)
+        val key = hostKey(kind, host)
         if ((remembered[key] ?: 0) >= value) return
         remembered[key] = value
         val editor = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()

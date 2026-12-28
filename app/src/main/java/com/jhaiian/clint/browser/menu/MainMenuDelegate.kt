@@ -19,6 +19,7 @@ import com.jhaiian.clint.browser.delegates.exitClint
 import com.jhaiian.clint.browser.delegates.navToggleBookmark
 import com.jhaiian.clint.browser.delegates.openCookiesControl
 import com.jhaiian.clint.browser.delegates.openCreateFavorite
+import com.jhaiian.clint.browser.delegates.openDevTools
 import com.jhaiian.clint.browser.delegates.openGrabber
 import com.jhaiian.clint.browser.delegates.openNewTab
 import com.jhaiian.clint.browser.delegates.openSiteInfo
@@ -29,6 +30,7 @@ import com.jhaiian.clint.browser.dialogs.CreateShortcutRequest
 import com.jhaiian.clint.browser.find.openFind
 import com.jhaiian.clint.browser.home.isClintHomeUrl
 import com.jhaiian.clint.browser.sheets.ContentPreviewRequest
+import com.jhaiian.clint.devtools.DevToolsPrefs
 import com.jhaiian.clint.downloads.ClintDownloadManager
 import com.jhaiian.clint.downloads.DownloadStatus
 import com.jhaiian.clint.downloads.DownloadsActivity
@@ -82,6 +84,7 @@ internal data class BrowserMenuSnapshot(
     val canUseCookiesControl: Boolean,
     val canTranslatePage: Boolean,
     val isPageTranslated: Boolean,
+    val isDevToolsEnabled: Boolean,
     val layout: BrowserMenuLayout,
     val isIncognito: Boolean = false
 )
@@ -123,6 +126,7 @@ internal class BrowserMenuActions(
     val onWebsiteBlocker: () -> Unit = {},
     val onOpenWebsiteBlockerSettings: () -> Unit = {},
     val onCookiesControl: () -> Unit = {},
+    val onDevTools: () -> Unit = {},
     val onTranslate: () -> Unit = {},
     val onOpenTranslationSettings: () -> Unit = {},
     val onSiteInfo: () -> Unit = {},
@@ -167,6 +171,7 @@ internal fun MainActivity.buildMenuSnapshot(previous: BrowserMenuSnapshot?): Bro
         canUseCookiesControl = tab?.isIncognito == false && isHttp,
         canTranslatePage = isHttp,
         isPageTranslated = wv != null && wv.translator.state.value.isRequested,
+        isDevToolsEnabled = prefs[DevToolsPrefs.ENABLED],
         layout = BrowserMenuCustomizationStore.readLayout(prefs)
     )
 }
@@ -229,6 +234,7 @@ internal fun MainActivity.buildMenuActions(dismiss: () -> Unit): BrowserMenuActi
     onWebsiteBlocker = { dismiss(); toggleWebsiteBlocker() },
     onOpenWebsiteBlockerSettings = { dismiss(); startActivity(Intent(this, WebsiteBlockerActivity::class.java)) },
     onCookiesControl = { dismiss(); openCookiesControl() },
+    onDevTools = { dismiss(); openDevTools() },
     onTranslate = { dismiss(); openTranslatePage() },
     onOpenTranslationSettings = { dismiss(); openTranslationSettings() },
     onSiteInfo = { dismiss(); openSiteInfo() },

@@ -222,6 +222,7 @@ internal fun BrowserMenuPreview(layout: BrowserMenuLayout, popup: Boolean, modif
         canUseCookiesControl = true,
         canTranslatePage = true,
         isPageTranslated = false,
+        isDevToolsEnabled = true,
         layout = layout
     )
     val actions = remember { BrowserMenuActions() }
@@ -361,6 +362,9 @@ private fun menuEntryFor(
             enabled = snapshot.canUseCookiesControl,
             onClick = actions.onCookiesControl
         )
+        CustomizableMenuItem.DEVELOPER_TOOLS -> if (snapshot.isDevToolsEnabled) {
+            MenuEntryUi(item, item.icon(), label, onClick = actions.onDevTools)
+        } else null
         CustomizableMenuItem.DISABLE_DATA_SAVER_FOR_SITE -> MenuEntryUi(
             item, item.icon(), label,
             checked = snapshot.page.isDataSaverExceptionForSite,

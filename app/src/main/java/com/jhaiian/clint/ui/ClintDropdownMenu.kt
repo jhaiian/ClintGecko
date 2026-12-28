@@ -8,10 +8,15 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import com.jhaiian.clint.ui.listscreen.PopupShape
 import com.jhaiian.clint.ui.theme.LocalClintColors
+
+private const val AnimationRedrawNanos = 500_000_000L
 
 @Composable
 fun ClintDropdownMenu(
@@ -29,9 +34,22 @@ fun ClintDropdownMenu(
         scrollState = scrollState,
         shape = PopupShape,
         containerColor = colors.popupBackground,
-        border = BorderStroke(1.dp, colors.popupStroke),
-        content = content
-    )
+        border = BorderStroke(1.dp, colors.popupStroke)
+    ) {
+        RedrawWhileAnimating(expanded)
+        content()
+    }
+}
+
+@Composable
+private fun RedrawWhileAnimating(expanded: Boolean) {
+    val view = LocalView.current
+    LaunchedEffect(view, expanded) {
+        val start = withFrameNanos { it }
+        do {
+            view.invalidate()
+        } while (withFrameNanos { it } - start < AnimationRedrawNanos)
+    }
 }
 
 @Composable

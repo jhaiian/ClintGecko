@@ -52,7 +52,8 @@ class ExtensionPopup(
     val extensionId: String,
     val title: String,
     val session: GeckoSession,
-    val fullScreen: Boolean
+    val style: ExtensionPopupStyle,
+    val isOptionsPage: Boolean
 )
 
 class ExtensionFileRequest(

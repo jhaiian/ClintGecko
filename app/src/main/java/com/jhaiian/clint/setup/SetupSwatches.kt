@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.cos
 import com.jhaiian.clint.R
+import com.jhaiian.clint.extensions.ExtensionPopupStyle
 
 val AccelerateDecelerateEasing = Easing { fraction ->
     (cos((fraction + 1) * PI) / 2.0 + 0.5).toFloat()
@@ -238,6 +240,60 @@ fun MenuStylePreview(
             Box(Modifier.fillMaxWidth().height(BarHeight).align(Alignment.BottomCenter).background(bottomColor))
         }
         if (navDotsVisible) NavDotsRow(onSurface)
+    }
+}
+
+@Composable
+fun ExtensionPopupStylePreview(
+    style: ExtensionPopupStyle,
+    addressBarPosition: String,
+    bg: Color,
+    surface: Color,
+    onSurface: Color,
+    panelBg: Color
+) {
+    Box(Modifier.clip(RoundedCornerShape(8.dp))) {
+        AddressBarPreview(addressBarPosition, bg, surface, onSurface)
+        when (style) {
+            ExtensionPopupStyle.DIALOG ->
+                PopupPreviewPanel(onSurface, panelBg, RoundedCornerShape(6.dp), Modifier.align(Alignment.Center).size(38.dp, 44.dp))
+            ExtensionPopupStyle.BOTTOM_SHEET -> PopupPreviewPanel(
+                onSurface, panelBg, RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp),
+                Modifier.align(Alignment.BottomCenter).size(PreviewWidth, 48.dp)
+            )
+            ExtensionPopupStyle.FULL_SCREEN ->
+                PopupPreviewPanel(onSurface, panelBg, RoundedCornerShape(8.dp), Modifier.size(PreviewWidth, PreviewHeight))
+            ExtensionPopupStyle.COMPACT -> {
+                val atBottom = addressBarPosition == "bottom"
+                PopupPreviewPanel(
+                    onSurface, panelBg, RoundedCornerShape(4.dp),
+                    Modifier
+                        .align(if (atBottom) Alignment.BottomEnd else Alignment.TopEnd)
+                        .padding(end = 2.dp, top = if (atBottom) 0.dp else BarHeight, bottom = if (atBottom) BarHeight else 0.dp)
+                        .size(30.dp, 32.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PopupPreviewPanel(onSurface: Color, panelBg: Color, shape: Shape, modifier: Modifier) {
+    Column(
+        modifier
+            .clip(shape)
+            .background(panelBg)
+            .border(1.dp, onSurface.copy(alpha = 0.15f), shape)
+            .padding(5.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(12.dp).height(3.dp).background(onSurface.copy(alpha = 0.35f)))
+            Box(Modifier.size(3.dp).background(onSurface.copy(alpha = 0.35f), CircleShape))
+        }
+        repeat(2) {
+            Box(Modifier.fillMaxWidth().height(3.dp).background(onSurface.copy(alpha = 0.15f)))
+        }
     }
 }
 

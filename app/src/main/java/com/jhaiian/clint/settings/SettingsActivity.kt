@@ -76,6 +76,7 @@ import com.jhaiian.clint.settings.browser.VideoPlayerSettingsPane
 import com.jhaiian.clint.settings.downloads.DownloadAppearancePane
 import com.jhaiian.clint.settings.find.FindSettingsPane
 import com.jhaiian.clint.settings.parental.ParentalControlsPane
+import com.jhaiian.clint.settings.devtools.DevToolsPane
 import com.jhaiian.clint.settings.performance.PerformanceBoostPane
 import com.jhaiian.clint.settings.translations.TranslationsSettingsPane
 import com.jhaiian.clint.util.get
@@ -382,6 +383,7 @@ private fun SettingsDetailPane(
                     SettingsDestination.HOMEPAGE -> HomepageSettingsPane(activity)
                     SettingsDestination.SUGGESTIONS -> SuggestionsSettingsPane(activity)
                     SettingsDestination.VIDEO_PLAYER -> VideoPlayerSettingsPane(activity)
+                    SettingsDestination.DEVELOPER_TOOLS -> DevToolsPane(activity)
                     SettingsDestination.DEBUG -> DebugPane(activity)
                     SettingsDestination.ABOUT -> AboutPane(activity)
                     SettingsDestination.SUPPORT_CLINT -> Unit

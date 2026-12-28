@@ -166,18 +166,23 @@ internal object DownloadLifecycle {
             return
         }
         val current = source.copy(scheduledStartAtMillis = 0L, wait = DownloadWait.NONE)
-        if (ClintDownloadManager.activeCount() >= ClintDownloadManager.concurrentLimit(context)) {
+        val limit = ClintDownloadManager.concurrentLimit(context)
+        val started = current.copy(status = DownloadStatus.CONNECTING, speedBytesPerSec = 0L)
+        val busy = synchronized(ClintDownloadManager.slotLock) {
+            val active = ClintDownloadManager.activeCount()
+            if (active < limit) record(started)
+            active
+        }
+        if (busy >= limit) {
             val queued = current.copy(status = DownloadStatus.QUEUED)
-            DownloadLog.i(queued.id, "QUEUE") { "Queued · ${ClintDownloadManager.activeCount()} of ${ClintDownloadManager.concurrentLimit(context)} download slots busy" }
+            DownloadLog.i(queued.id, "QUEUE") { "Queued · $busy of $limit download slots busy" }
             record(queued)
             ClintDownloadManager.persistLater(queued)
             DownloadNotificationHelper.showStoppedNotification(context, queued)
             DownloadForegroundService.start(context)
             return
         }
-        val started = current.copy(status = DownloadStatus.CONNECTING, speedBytesPerSec = 0L)
         DownloadLog.i(started.id, "START") { "Starting immediately (${if (started.isStream) "stream" else "direct"} download)" }
-        record(started)
         DownloadNotificationHelper.showProgressNotification(context, started)
         DownloadForegroundService.start(context)
         ClintDownloadManager.launch(context, started)

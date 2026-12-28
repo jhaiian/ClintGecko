@@ -1,6 +1,5 @@
 package com.jhaiian.clint.browser.dialogs
 
-import com.jhaiian.clint.browser.webview.ClintWebView
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
@@ -10,7 +9,6 @@ import com.jhaiian.clint.ui.ClintDateTimeLocalPickerDialog
 import com.jhaiian.clint.ui.ClintMonthPickerDialog
 import com.jhaiian.clint.ui.ClintTimePickerDialog
 import com.jhaiian.clint.ui.ClintWeekPickerDialog
-import java.lang.ref.WeakReference
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -19,26 +17,32 @@ import java.time.ZoneId
 import java.time.temporal.ChronoField
 import java.time.temporal.IsoFields
 import java.util.Locale
-import org.json.JSONObject
+import org.mozilla.geckoview.GeckoSession.PromptDelegate.DateTimePrompt
 
-enum class DateTimePickerType(val inputType: String) {
-    Date("date"),
-    Time("time"),
-    DateTimeLocal("datetime-local"),
-    Month("month"),
-    Week("week");
+enum class DateTimePickerType(val inputType: String, val promptType: Int) {
+    Date("date", DateTimePrompt.Type.DATE),
+    Time("time", DateTimePrompt.Type.TIME),
+    DateTimeLocal("datetime-local", DateTimePrompt.Type.DATETIME_LOCAL),
+    Month("month", DateTimePrompt.Type.MONTH),
+    Week("week", DateTimePrompt.Type.WEEK);
 
     companion object {
         fun fromInputType(inputType: String): DateTimePickerType? = values().firstOrNull { it.inputType == inputType }
+
+        fun fromPromptType(promptType: Int): DateTimePickerType? = values().firstOrNull { it.promptType == promptType }
     }
 }
 
 class DateTimePickerRequest(
-    val id: String,
     val type: DateTimePickerType,
     val value: String,
-    val webView: WeakReference<ClintWebView>
-)
+    private var onResult: ((String?) -> Unit)?
+) {
+    fun finish(picked: String?) {
+        onResult?.invoke(picked)
+        onResult = null
+    }
+}
 
 private fun parseIsoWeek(value: String): LocalDate {
     val match = Regex("""^(\d{4,})-W(\d{2})$""").matchEntire(value) ?: throw IllegalArgumentException()
@@ -78,11 +82,9 @@ private fun formatTime(hour: Int, minute: Int): String =
 internal fun DateTimePickerDialog(request: DateTimePickerRequest, onDismiss: () -> Unit) {
     val initial = remember(request) { parseInitial(request.type, request.value) }
 
-    fun applyValue(value: String) {
-        val webView = request.webView.get() ?: return
-        val safeId = request.id.replace("'", "")
-        val quoted = JSONObject.quote(value)
-        webView.evaluateJavascript("window.__clintApplyDateTime && window.__clintApplyDateTime('$safeId', $quoted)", null)
+    val cancel = {
+        request.finish(null)
+        onDismiss()
     }
 
     when (request.type) {
@@ -93,9 +95,9 @@ internal fun DateTimePickerDialog(request: DateTimePickerRequest, onDismiss: () 
             ClintDatePickerDialog(
                 currentMillis = currentMillis,
                 title = stringResource(R.string.date_time_picker_select_date),
-                onDismiss = onDismiss
+                onDismiss = cancel
             ) { year, month, day ->
-                applyValue(LocalDate.of(year, month + 1, day).toString())
+                request.finish(LocalDate.of(year, month + 1, day).toString())
             }
         }
         DateTimePickerType.Time -> {
@@ -103,33 +105,33 @@ internal fun DateTimePickerDialog(request: DateTimePickerRequest, onDismiss: () 
                 title = stringResource(R.string.date_time_picker_select_time),
                 initialHour = initial.hour,
                 initialMinute = initial.minute,
-                onDismiss = onDismiss
+                onDismiss = cancel
             ) { hour, minute ->
-                applyValue(formatTime(hour, minute))
+                request.finish(formatTime(hour, minute))
             }
         }
         DateTimePickerType.DateTimeLocal -> {
             ClintDateTimeLocalPickerDialog(
                 initial = initial,
-                onDismiss = onDismiss
+                onDismiss = cancel
             ) { picked ->
-                applyValue("${picked.toLocalDate()}T${formatTime(picked.hour, picked.minute)}")
+                request.finish("${picked.toLocalDate()}T${formatTime(picked.hour, picked.minute)}")
             }
         }
         DateTimePickerType.Month -> {
             ClintMonthPickerDialog(
                 initial = YearMonth.from(initial),
-                onDismiss = onDismiss
+                onDismiss = cancel
             ) { picked ->
-                applyValue(formatMonth(picked))
+                request.finish(formatMonth(picked))
             }
         }
         DateTimePickerType.Week -> {
             ClintWeekPickerDialog(
                 initial = initial.toLocalDate(),
-                onDismiss = onDismiss
+                onDismiss = cancel
             ) { monday ->
-                applyValue(formatWeek(monday))
+                request.finish(formatWeek(monday))
             }
         }
     }

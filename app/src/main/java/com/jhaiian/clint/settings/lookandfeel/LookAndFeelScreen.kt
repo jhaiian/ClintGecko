@@ -1,4 +1,5 @@
 package com.jhaiian.clint.settings.lookandfeel
+import com.jhaiian.clint.extensions.ExtensionPopupStyle
 import com.jhaiian.clint.ui.theme.SurfaceIntensity
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background
@@ -53,6 +54,7 @@ fun LookAndFeelScreen(
     onAppIconSelected: (AppIcon) -> Unit,
     onAddressBarPositionSelected: (String) -> Unit,
     onMenuStyleSelected: (String) -> Unit,
+    onExtensionPopupStyleSelected: (ExtensionPopupStyle) -> Unit,
     onScrollHideModeSelected: (String) -> Unit,
     onHideStatusBarRowClicked: () -> Unit,
     onHideSystemNavigationRowClicked: () -> Unit,
@@ -96,6 +98,10 @@ fun LookAndFeelScreen(
                 LookAndFeelDialog.MENU_STYLE -> MenuStyleDialog(
                     current = state.menuStyle, addressBarPosition = state.addressBarPosition, theme = state.theme, accent = state.accent,
                     onSelect = onMenuStyleSelected, onDismiss = { state.openDialog = null }
+                )
+                LookAndFeelDialog.EXTENSION_POPUP_STYLE -> ExtensionPopupStyleDialog(
+                    current = state.extensionPopupStyle, addressBarPosition = state.addressBarPosition, theme = state.theme, accent = state.accent,
+                    onSelect = onExtensionPopupStyleSelected, onDismiss = { state.openDialog = null }
                 )
                 LookAndFeelDialog.SCROLL_HIDE_MODE -> ScrollHideModeDialog(
                     current = state.scrollHideMode, addressBarPosition = state.addressBarPosition, theme = state.theme, accent = state.accent,
@@ -233,6 +239,12 @@ fun LookAndFeelScreen(
                 LookAndFeelSettings.MENU_STYLE,
                 onClick = { state.openDialog = LookAndFeelDialog.MENU_STYLE },
                 summary = stringResource(menuStyleSummaryRes(state.menuStyle))
+            )
+            RowDivider(colors.divider)
+            SettingsRow(
+                LookAndFeelSettings.EXTENSION_POPUP_STYLE,
+                onClick = { state.openDialog = LookAndFeelDialog.EXTENSION_POPUP_STYLE },
+                summary = stringResource(state.extensionPopupStyle.titleRes)
             )
             RowDivider(colors.divider)
             SettingsRow(

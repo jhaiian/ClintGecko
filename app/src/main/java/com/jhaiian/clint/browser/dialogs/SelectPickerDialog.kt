@@ -35,10 +35,6 @@ import com.jhaiian.clint.ui.ClintTitlelessDialog
 import com.jhaiian.clint.ui.ClintDialogCancelFooter
 import com.jhaiian.clint.ui.ClintRadioButton
 import com.jhaiian.clint.ui.theme.LocalClintColors
-import com.jhaiian.clint.browser.webview.ClintWebView
-import java.lang.ref.WeakReference
-import org.json.JSONArray
-import org.json.JSONObject
 
 data class SelectPickerOption(
     val value: String,
@@ -53,9 +49,8 @@ data class SelectPickerRequest(
     val title: String,
     val options: List<SelectPickerOption>,
     val multiple: Boolean,
-    val webView: WeakReference<ClintWebView>,
-    val onApply: ((List<String>) -> Unit)? = null,
-    val onCancel: (() -> Unit)? = null
+    val onApply: (List<String>) -> Unit,
+    val onCancel: () -> Unit
 )
 
 @Composable
@@ -70,18 +65,6 @@ internal fun SelectPickerDialog(request: SelectPickerRequest, onDismiss: () -> U
         selectedRowOffset?.let { offset -> scrollState.scrollTo(offset.coerceIn(0, scrollState.maxValue)) }
     }
 
-    fun applyValues(values: List<String>) {
-        request.onApply?.let {
-            it(values)
-            return
-        }
-        val webView = request.webView.get() ?: return
-        val safeId = request.id.replace("'", "")
-        val json = JSONArray(values).toString()
-        val quotedJson = JSONObject.quote(json)
-        webView.evaluateJavascript("window.__clintApplySelect && window.__clintApplySelect('$safeId', $quotedJson)", null)
-    }
-
     ClintTitlelessDialog(
         onDismiss = onDismiss,
         scrollState = scrollState,
@@ -89,7 +72,7 @@ internal fun SelectPickerDialog(request: SelectPickerRequest, onDismiss: () -> U
             if (request.multiple) {
                 ClintDialogFooter {
                     ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
-                    ClintDialogButton(stringResource(R.string.action_ok)) { applyValues(selectedValues.toList()); onDismiss() }
+                    ClintDialogButton(stringResource(R.string.action_ok)) { request.onApply(selectedValues.toList()); onDismiss() }
                 }
             } else {
                 ClintDialogCancelFooter(onDismiss)
@@ -111,7 +94,7 @@ internal fun SelectPickerDialog(request: SelectPickerRequest, onDismiss: () -> U
                 if (request.multiple) {
                     if (selectedValues.contains(option.value)) selectedValues.remove(option.value) else selectedValues.add(option.value)
                 } else {
-                    applyValues(listOf(option.value))
+                    request.onApply(listOf(option.value))
                     onDismiss()
                 }
             }

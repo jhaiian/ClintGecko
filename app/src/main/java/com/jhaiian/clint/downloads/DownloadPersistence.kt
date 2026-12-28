@@ -137,6 +137,8 @@ internal object DownloadPersistence {
                 val isIncognito = isIncognitoIdx >= 0 && it.getInt(isIncognitoIdx) != 0
                 val profileIdx = it.getColumnIndex(DownloadDatabase.COL_PROFILE_ID)
                 val profileId = if (profileIdx >= 0) it.getString(profileIdx) ?: "default" else "default"
+                val protocolIdx = it.getColumnIndex(DownloadDatabase.COL_PROTOCOL)
+                val protocol = if (protocolIdx >= 0) it.getString(protocolIdx) ?: "" else ""
                 val waitReasonIdx = it.getColumnIndex(DownloadDatabase.COL_WAIT_REASON)
                 val waitReason = if (waitReasonIdx >= 0 && status == DownloadStatus.PAUSED) it.getString(waitReasonIdx) else null
                 val wait = when {
@@ -184,6 +186,7 @@ internal object DownloadPersistence {
                     partMap = partMap,
                     etag = etag,
                     lastModified = lastModified,
+                    protocol = protocol,
                     isIncognito = isIncognito,
                     profileId = profileId
                 )
@@ -259,6 +262,7 @@ internal object DownloadPersistence {
                 put(DownloadDatabase.COL_PART_MAP, item.partMap)
                 if (item.etag != null) put(DownloadDatabase.COL_ETAG, item.etag) else putNull(DownloadDatabase.COL_ETAG)
                 if (item.lastModified != null) put(DownloadDatabase.COL_LAST_MODIFIED, item.lastModified) else putNull(DownloadDatabase.COL_LAST_MODIFIED)
+                put(DownloadDatabase.COL_PROTOCOL, item.protocol)
                 val waitReason = waitReasonFor(item)
                 if (waitReason != null) put(DownloadDatabase.COL_WAIT_REASON, waitReason) else putNull(DownloadDatabase.COL_WAIT_REASON)
                 if (item.isStream) put(DownloadDatabase.COL_STREAM_JSON, encodeStreamState(item))

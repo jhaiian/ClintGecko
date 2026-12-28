@@ -26,6 +26,8 @@ class DownloadTransferJobService : JobService() {
         private const val JOB_ID = 74_210
         private const val PROGRESS_REPORT_MS = 5_000L
         private const val ESTIMATE_STEP_BYTES = 1024L * 1024L
+        private const val IDLE_GRACE_MS = 1500L
+        private const val NETWORK_WAIT_GRACE_MS = 120_000L
 
         @Volatile
         private var running = false
@@ -80,6 +82,9 @@ class DownloadTransferJobService : JobService() {
         val nm = getSystemService(NotificationManager::class.java)
         scope.launch {
             ClintDownloadManager.init(applicationContext).join()
+            if (DownloadNetworkMonitor.isNetworkAvailable(applicationContext)) {
+                DownloadLifecycle.resumeWaiting(applicationContext, DownloadWait.NETWORK)
+            }
             ClintDownloadManager.downloadsFlow
                 .map { list -> list.count { it.status in DownloadStatus.ACTIVELY_WORKING } }
                 .distinctUntilChanged()
@@ -87,7 +92,7 @@ class DownloadTransferJobService : JobService() {
                     if (count > 0) {
                         nm?.notify(DownloadForegroundService.FOREGROUND_ID, DownloadNotificationHelper.buildSummaryNotification(this@DownloadTransferJobService, count))
                     } else {
-                        delay(1500L)
+                        delay(if (DownloadLifecycle.hasWaiting(DownloadWait.NETWORK)) NETWORK_WAIT_GRACE_MS else IDLE_GRACE_MS)
                         running = false
                         jobFinished(params, false)
                     }
@@ -122,8 +127,8 @@ class DownloadTransferJobService : JobService() {
         scope.coroutineContext.cancelChildren()
         val reason = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) params.stopReason else -1
         if (reason == JobParameters.STOP_REASON_CONSTRAINT_CONNECTIVITY) {
-            DownloadLog.w(DownloadLog.GLOBAL_ID, "SYSTEM") { "Data transfer job stopped because the network was lost; downloads will wait for a connection" }
-            return false
+            DownloadLog.w(DownloadLog.GLOBAL_ID, "SYSTEM") { "Data transfer job stopped because the network was lost; it runs again when a connection is back" }
+            return true
         }
         val stoppedByUser = reason == JobParameters.STOP_REASON_USER
         DownloadLog.w(DownloadLog.GLOBAL_ID, "SYSTEM") { "Data transfer job stopped (reason $reason); pausing resumable downloads" }

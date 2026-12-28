@@ -77,7 +77,7 @@ object StreamTrackDownloader {
             val end = seg.byteRangeOffset + seg.byteRangeLength - 1
             builder.header("Range", "bytes=${seg.byteRangeOffset}-$end")
         }
-        val call = ClintDownloadManager.httpClient.newCall(builder.build())
+        val call = ClintDownloadManager.transferClient.newCall(builder.build())
         activeCalls.add(call)
         val requestedRange = seg.byteRangeOffset != null && seg.byteRangeLength != null
         return try {
@@ -339,7 +339,9 @@ object StreamTrackDownloader {
         } finally {
             controller.cancel()
             cancelWatcher.cancel()
-            if (autoSegments) DownloadAutoTuner.rememberSegments(tunerContext, host, ceiling.get())
+            if (autoSegments && ClintDownloadManager.findItem(logId)?.isIncognito != true) {
+                DownloadAutoTuner.rememberSegments(tunerContext, host, ceiling.get())
+            }
         }
     }
 

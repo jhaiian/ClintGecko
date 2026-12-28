@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.browser.webview.ClintGecko
+import com.jhaiian.clint.downloads.DownloadAutoTuner
 import com.jhaiian.clint.history.SearchHistoryManager
 import com.jhaiian.clint.settings.datasaver.DataSaverSiteException
 import com.jhaiian.clint.settings.sitepermissions.SitePermissionManager
@@ -149,6 +150,9 @@ object BrowsingDataCleaner {
                 }
             }
             DataSaverSiteException.invalidate()
+        }
+        if (BrowsingDataType.CACHE in selection) {
+            withContext(Dispatchers.IO) { runCatching { DownloadAutoTuner.clear(app) } }
         }
         if (allTime) clearAllTime(app, selection) else clearInRange(app, since, selection, visitedSites, changedSiteSettings)
         if (BrowsingDataType.TABS in selection) closeTabsSince = since
