@@ -1817,6 +1817,11 @@
     <string name="tab_sort_site">Trang web</string>
     <string name="tab_sort_title">Tiêu đề</string>
     <string name="tab_menu_tabs_sorted">Đã sắp xếp các thẻ</string>
+    <string name="tab_drag_hold_to_group">Giữ để nhóm</string>
+    <string name="tab_drag_release_to_group">Thả để nhóm</string>
+    <string name="tab_moved_message">Đã di chuyển thẻ</string>
+    <string name="tab_moved_to_group_message">Đã chuyển thẻ vào nhóm</string>
+    <string name="tab_group_moved_message">Đã di chuyển nhóm</string>
     <string name="tab_menu_group_by_site">Nhóm theo trang web</string>
     <string name="tab_menu_nothing_to_group">Không có thẻ nào từ cùng một trang web để nhóm</string>
     <plurals name="tab_menu_grouped_by_site">

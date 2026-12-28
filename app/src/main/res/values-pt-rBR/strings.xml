@@ -1870,6 +1870,11 @@
     <string name="tab_sort_site">Site</string>
     <string name="tab_sort_title">Título</string>
     <string name="tab_menu_tabs_sorted">Abas ordenadas</string>
+    <string name="tab_drag_hold_to_group">Segure para agrupar</string>
+    <string name="tab_drag_release_to_group">Solte para agrupar</string>
+    <string name="tab_moved_message">Aba movida</string>
+    <string name="tab_moved_to_group_message">Aba movida para o grupo</string>
+    <string name="tab_group_moved_message">Grupo movido</string>
     <string name="tab_menu_group_by_site">Agrupar por site</string>
     <string name="tab_menu_nothing_to_group">Não há abas do mesmo site para agrupar</string>
     <plurals name="tab_menu_grouped_by_site">

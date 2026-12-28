@@ -1817,6 +1817,11 @@
     <string name="tab_sort_site">网站</string>
     <string name="tab_sort_title">标题</string>
     <string name="tab_menu_tabs_sorted">标签页已排序</string>
+    <string name="tab_drag_hold_to_group">停留即可分组</string>
+    <string name="tab_drag_release_to_group">松手即可分组</string>
+    <string name="tab_moved_message">标签页已移动</string>
+    <string name="tab_moved_to_group_message">标签页已移入分组</string>
+    <string name="tab_group_moved_message">分组已移动</string>
     <string name="tab_menu_group_by_site">按网站分组</string>
     <string name="tab_menu_nothing_to_group">没有可分组的同网站标签页</string>
     <plurals name="tab_menu_grouped_by_site">

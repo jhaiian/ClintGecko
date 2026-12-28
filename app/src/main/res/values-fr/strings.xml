@@ -1843,6 +1843,11 @@
     <string name="tab_sort_site">Site</string>
     <string name="tab_sort_title">Titre</string>
     <string name="tab_menu_tabs_sorted">Onglets triés</string>
+    <string name="tab_drag_hold_to_group">Maintenez pour grouper</string>
+    <string name="tab_drag_release_to_group">Relâchez pour grouper</string>
+    <string name="tab_moved_message">Onglet déplacé</string>
+    <string name="tab_moved_to_group_message">Onglet déplacé dans le groupe</string>
+    <string name="tab_group_moved_message">Groupe déplacé</string>
     <string name="tab_menu_group_by_site">Grouper par site</string>
     <string name="tab_menu_nothing_to_group">Aucun onglet du même site à grouper</string>
     <plurals name="tab_menu_grouped_by_site">

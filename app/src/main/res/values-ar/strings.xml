@@ -1942,6 +1942,11 @@
     <string name="tab_sort_site">الموقع</string>
     <string name="tab_sort_title">العنوان</string>
     <string name="tab_menu_tabs_sorted">تم ترتيب علامات التبويب</string>
+    <string name="tab_drag_hold_to_group">اثبت للتجميع</string>
+    <string name="tab_drag_release_to_group">أفلت للتجميع</string>
+    <string name="tab_moved_message">تم نقل علامة التبويب</string>
+    <string name="tab_moved_to_group_message">تم نقل علامة التبويب إلى المجموعة</string>
+    <string name="tab_group_moved_message">تم نقل المجموعة</string>
     <string name="tab_menu_group_by_site">تجميع حسب الموقع</string>
     <string name="tab_menu_nothing_to_group">لا توجد علامات تبويب من الموقع نفسه لتجميعها</string>
     <plurals name="tab_menu_grouped_by_site">

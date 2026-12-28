@@ -1844,6 +1844,11 @@
     <string name="tab_sort_site">Situs</string>
     <string name="tab_sort_title">Judul</string>
     <string name="tab_menu_tabs_sorted">Tab telah diurutkan</string>
+    <string name="tab_drag_hold_to_group">Tahan untuk mengelompokkan</string>
+    <string name="tab_drag_release_to_group">Lepas untuk mengelompokkan</string>
+    <string name="tab_moved_message">Tab dipindahkan</string>
+    <string name="tab_moved_to_group_message">Tab dipindahkan ke grup</string>
+    <string name="tab_group_moved_message">Grup dipindahkan</string>
     <string name="tab_menu_group_by_site">Kelompokkan menurut situs</string>
     <string name="tab_menu_nothing_to_group">Tidak ada tab dari situs yang sama untuk dikelompokkan</string>
     <plurals name="tab_menu_grouped_by_site">

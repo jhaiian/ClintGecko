@@ -23,7 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -56,6 +56,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -68,6 +69,8 @@ import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -93,6 +96,8 @@ import com.jhaiian.clint.profiles.ProfileRepository
 import com.jhaiian.clint.profiles.ProfilesActivity
 
 private val GridEdgePadding = 7.dp
+private val DragRestSlop = 10.dp
+private const val DraggedCardAlpha = 0.75f
 private val CellPadding = 5.dp
 private val CellMinWidth = 160.dp
 private val ListCellMinWidth = 340.dp
@@ -100,6 +105,13 @@ private const val PREF_TAB_MENU_LIST_VIEW = "tab_menu_list_view"
 private const val PREF_TAB_MENU_BUTTONS_AT_BOTTOM = "tab_menu_buttons_at_bottom"
 private const val PREF_TAB_MENU_TABS_AT_BOTTOM = "tab_menu_tabs_at_bottom"
 private val GroupCorner = 18.dp
+
+private class ArrangementSnapshot(
+    val order: List<String>,
+    val assignments: Map<String, String?>,
+    val groups: List<TabGroup>,
+    val pinnedIds: Set<String>
+)
 
 private sealed class TabGroupEditorRequest {
     data class CreateWithNewTab(val isIncognito: Boolean) : TabGroupEditorRequest()
@@ -206,44 +218,50 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
 
     var showSortDialog by remember { mutableStateOf(false) }
 
-    fun undoArrangement(
-        previousOrder: List<String>,
-        previousAssignments: Map<String, String?>,
-        previousGroups: List<TabGroup>
-    ) {
+    fun snapshotArrangement() = ArrangementSnapshot(
+        order = tabManager.tabs.map { it.id },
+        assignments = tabManager.tabs.associate { it.id to it.groupId },
+        groups = tabManager.groups.toList(),
+        pinnedIds = tabManager.tabs.filter { it.isPinned }.map { it.id }.toSet()
+    )
+
+    fun undoArrangement(previous: ArrangementSnapshot) {
         commitGroups {
-            previousGroups.forEach { restoreGroup(it) }
+            previous.groups.forEach { restoreGroup(it) }
+            this.tabs.filter { it.id in previous.assignments }.forEach { it.isPinned = it.id in previous.pinnedIds }
             val currentIds = this.tabs.map { it.id }
             val currentSet = currentIds.toSet()
-            val previousSet = previousOrder.toSet()
-            applyArrangement(previousOrder.filter { it in currentSet } + currentIds.filter { it !in previousSet }, previousAssignments)
+            val previousSet = previous.order.toSet()
+            applyArrangement(previous.order.filter { it in currentSet } + currentIds.filter { it !in previousSet }, previous.assignments)
         }
     }
 
-    fun sortTabsWithUndo(mode: TabSortMode) {
-        val previousOrder = tabManager.tabs.map { it.id }
-        val previousAssignments = tabManager.tabs.associate { it.id to it.groupId }
-        val previousGroups = tabManager.groups.toList()
-        commitGroups { sortTabs(mode) }
+    fun showUndoSnackbar(message: String, previous: ArrangementSnapshot) {
         activity.showClintSnackbar(
-            message = activity.getString(R.string.tab_menu_tabs_sorted),
+            message = message,
             actionLabel = activity.getString(R.string.action_undo),
             timeoutMs = UNDO_SNACKBAR_TIMEOUT_MS
-        ) { undoArrangement(previousOrder, previousAssignments, previousGroups) }
+        ) { undoArrangement(previous) }
+    }
+
+    fun showMoveUndo(message: Int, previous: ArrangementSnapshot) {
+        val changed = tabManager.tabs.map { it.id } != previous.order ||
+            tabManager.tabs.any { it.groupId != previous.assignments[it.id] }
+        if (changed) showUndoSnackbar(activity.getString(message), previous)
+    }
+
+    fun sortTabsWithUndo(mode: TabSortMode) {
+        val previous = snapshotArrangement()
+        commitGroups { sortTabs(mode) }
+        showUndoSnackbar(activity.getString(R.string.tab_menu_tabs_sorted), previous)
     }
 
     fun groupBySiteWithUndo() {
-        val previousOrder = tabManager.tabs.map { it.id }
-        val previousAssignments = tabManager.tabs.associate { it.id to it.groupId }
-        val previousGroups = tabManager.groups.toList()
+        val previous = snapshotArrangement()
         var created = 0
         commitGroups { created = groupBySite() }
         if (created > 0) {
-            activity.showClintSnackbar(
-                message = activity.resources.getQuantityString(R.plurals.tab_menu_grouped_by_site, created, created),
-                actionLabel = activity.getString(R.string.action_undo),
-                timeoutMs = UNDO_SNACKBAR_TIMEOUT_MS
-            ) { undoArrangement(previousOrder, previousAssignments, previousGroups) }
+            showUndoSnackbar(activity.resources.getQuantityString(R.plurals.tab_menu_grouped_by_site, created, created), previous)
         } else {
             activity.showClintSnackbar(message = activity.getString(R.string.tab_menu_nothing_to_group))
         }
@@ -383,10 +401,20 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
         val dragAllowed = !uiState.selectionMode && !searching
         val draggingPreview = dragState.draggingId?.let { id -> tabs.find { it.id == id } }
         val collapsedGroupIds = groups.filter { it.collapsed }.map { it.id }.toSet()
+        val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        val contentPaddingPx = with(density) { GridEdgePadding.toPx() }
+        val restSlopPx = with(density) { DragRestSlop.toPx() }
         SideEffect {
             dragState.collapsedGroupIds = collapsedGroupIds
             dragState.columns = columns
-            dragState.mergeEnabled = groupsEnabled
+            dragState.isRtl = isRtl
+            dragState.contentPadding = contentPaddingPx
+            dragState.restSlop = restSlopPx
+            dragState.canMergeWith = { targetId ->
+                val dragged = tabs.find { it.id == dragState.draggingId }
+                val target = tabs.find { it.id == targetId }
+                groupsEnabled && dragged != null && target != null && canMergeTabs(dragged, target)
+            }
         }
         val shownGroups = visibleGroups(tabs, groups)
         val groupCounts = tabs.groupingBy { it.groupId ?: "" }.eachCount()
@@ -413,6 +441,8 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
         }
 
         fun commitDrag() {
+            dragState.settleReorder()
+            onDragMoved()
             val draggedId = dragState.draggingId
             val drop = dragState.hoverTarget
             dragState.end()
@@ -421,9 +451,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
             val mergeTarget = (drop as? DropTarget.MergeWith)?.let { merge -> tabs.find { it.id == merge.tabId } }
                 ?.takeIf { groupsEnabled && dragged != null && canMergeTabs(dragged, it) }
             val dropGroupId = (drop as? DropTarget.IntoGroup)?.groupId ?: mergeTarget?.groupId
-            val previousOrder = tabManager.tabs.map { it.id }
-            val previousAssignments = tabManager.tabs.associate { it.id to it.groupId }
-            val previousGroups = tabManager.groups.toList()
+            val previous = snapshotArrangement()
             val orderedIds = tabs.map { it.id }
             val assignments = tabs.associate { it.id to it.groupId }
             var createdGroupId: String? = null
@@ -446,20 +474,16 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                 activity.showClintTwoActionSnackbar(
                     message = activity.getString(R.string.tab_group_created_message),
                     actionLabel = activity.getString(R.string.action_undo),
-                    onAction = {
-                        commitGroups {
-                            previousGroups.forEach { restoreGroup(it) }
-                            val currentIds = this.tabs.map { it.id }
-                            val currentSet = currentIds.toSet()
-                            val previousSet = previousOrder.toSet()
-                            applyArrangement(previousOrder.filter { it in currentSet } + currentIds.filter { it !in previousSet }, previousAssignments)
-                        }
-                    },
+                    onAction = { undoArrangement(previous) },
                     secondaryActionLabel = activity.getString(R.string.action_edit),
                     onSecondaryAction = { tabManager.group(newGroupId)?.let { editorRequest = TabGroupEditorRequest.Edit(it) } }
                 )
-            } else if (dropGroupId != null && tabManager.group(dropGroupId)?.collapsed == true) {
-                scrollToGroupId = dropGroupId
+            } else {
+                if (dropGroupId != null && tabManager.group(dropGroupId)?.collapsed == true) {
+                    scrollToGroupId = dropGroupId
+                }
+                val joinedGroup = dropGroupId != null && previous.assignments[draggedId] != dropGroupId
+                showMoveUndo(if (joinedGroup) R.string.tab_moved_to_group_message else R.string.tab_moved_message, previous)
             }
         }
 
@@ -476,9 +500,11 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
             val groupId = dragState.draggingGroupId
             dragState.end()
             if (groupId == null) return
+            val previous = snapshotArrangement()
             val orderedIds = tabs.map { it.id }
             val assignments = tabs.associate { it.id to it.groupId }
             commitGroups { applyArrangement(orderedIds, assignments) }
+            showMoveUndo(R.string.tab_group_moved_message, previous)
             scrollToGroupId = groupId
         }
 
@@ -499,7 +525,8 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
             while (dragState.active) {
                 withFrameNanos { }
                 val step = dragState.autoScrollStep(autoScrollEdgePx, autoScrollMaxStepPx)
-                if (step != 0f && gridState.scrollBy(step) != 0f) {
+                val scrolled = step != 0f && gridState.scrollBy(step) != 0f
+                if (scrolled || dragState.hoverTarget is DropTarget.Pending) {
                     dragState.drag(Offset.Zero)
                     if (dragState.draggingGroupId != null) onGroupDragMoved() else onDragMoved()
                 }
@@ -508,7 +535,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
 
         LaunchedEffect(dragState.hoverTarget) {
             val target = dragState.hoverTarget ?: return@LaunchedEffect
-            if (dragState.active && target !is DropTarget.BesideTab) {
+            if (dragState.active && target !is DropTarget.BesideTab && target !is DropTarget.Pending) {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             }
         }
@@ -712,11 +739,18 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                             dragHandleModifier = if (searching) null else Modifier
                                                 .onGloballyPositioned { dragState.handleOrigins[groupHeaderKey(group.id)] = it.positionInRoot() }
                                                 .pointerInput(group.id) {
+                                                    var ownsDrag = false
                                                     detectDragGestures(
-                                                        onDragStart = { offset -> dragState.startGroup(group.id, offset) },
-                                                        onDrag = { change, amount -> change.consume(); dragState.drag(amount); onGroupDragMoved() },
-                                                        onDragEnd = { commitGroupDrag() },
-                                                        onDragCancel = { cancelDrag() }
+                                                        onDragStart = { offset -> ownsDrag = dragState.startGroup(group.id, offset) },
+                                                        onDrag = { change, amount ->
+                                                            change.consume()
+                                                            if (ownsDrag) {
+                                                                dragState.drag(amount)
+                                                                onGroupDragMoved()
+                                                            }
+                                                        },
+                                                        onDragEnd = { if (ownsDrag) commitGroupDrag() },
+                                                        onDragCancel = { if (ownsDrag) cancelDrag() }
                                                     )
                                                 },
                                             longPressDragModifier = if (dragAllowed) {
@@ -771,11 +805,18 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                         val handleModifier = Modifier
                                             .onGloballyPositioned { dragState.handleOrigins[preview.id] = it.positionInRoot() }
                                             .pointerInput(preview.id) {
+                                                var ownsDrag = false
                                                 detectDragGestures(
-                                                    onDragStart = { offset -> dragState.start(preview.id, offset) },
-                                                    onDrag = { change, amount -> change.consume(); dragState.drag(amount); onDragMoved() },
-                                                    onDragEnd = { commitDrag() },
-                                                    onDragCancel = { cancelDrag() }
+                                                    onDragStart = { offset -> ownsDrag = dragState.start(preview.id, offset) },
+                                                    onDrag = { change, amount ->
+                                                        change.consume()
+                                                        if (ownsDrag) {
+                                                            dragState.drag(amount)
+                                                            onDragMoved()
+                                                        }
+                                                    },
+                                                    onDragEnd = { if (ownsDrag) commitDrag() },
+                                                    onDragCancel = { if (ownsDrag) cancelDrag() }
                                                 )
                                             }
                                         val cardDragModifier = if (dragAllowed) {
@@ -855,17 +896,18 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
 
                     val draggedPreview = draggingPreview
                     if (draggedPreview != null) {
-                        val offsetX = with(density) { (dragState.originOffset.x + dragState.dragOffset.x).toDp() }
-                        val offsetY = with(density) { (dragState.originOffset.y + dragState.dragOffset.y).toDp() }
+                        val offsetX = with(density) { (dragState.originOffset.x + dragState.dragOffset.x + contentPaddingPx).toDp() }
+                        val offsetY = with(density) { (dragState.originOffset.y + dragState.dragOffset.y + contentPaddingPx).toDp() }
                         val cardWidth = with(density) { dragState.originSize.width.toDp() }
                         val cardHeight = with(density) { dragState.originSize.height.toDp() }
                         val liftScale by animateFloatAsState(1.06f, animationSpec = spring(dampingRatio = 0.5f), label = "dragLiftScale")
                         Box(
                             Modifier
-                                .offset(x = offsetX, y = offsetY)
+                                .align(AbsoluteAlignment.TopLeft)
+                                .absoluteOffset(x = offsetX, y = offsetY)
                                 .size(cardWidth, cardHeight)
                                 .padding(CellPadding)
-                                .graphicsLayer { scaleX = liftScale; scaleY = liftScale }
+                                .graphicsLayer { scaleX = liftScale; scaleY = liftScale; alpha = DraggedCardAlpha }
                                 .zIndex(10f)
                                 .shadow(12.dp, RoundedCornerShape(if (listView) 14.dp else 16.dp))
                         ) {
@@ -901,16 +943,24 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                         }
                     }
 
+                    TabDragHint(
+                        dragState = dragState,
+                        gridState = gridState,
+                        cellPadding = CellPadding,
+                        cornerRadius = if (listView) 14.dp else 16.dp
+                    )
+
                     val draggedGroup = dragState.draggingGroupId?.let { id -> groups.find { it.id == id } }
                     if (draggedGroup != null) {
                         val members = tabs.filter { it.groupId == draggedGroup.id }
-                        val offsetX = with(density) { (dragState.originOffset.x + dragState.dragOffset.x).toDp() }
-                        val offsetY = with(density) { (dragState.originOffset.y + dragState.dragOffset.y).toDp() }
+                        val offsetX = with(density) { (dragState.originOffset.x + dragState.dragOffset.x + contentPaddingPx).toDp() }
+                        val offsetY = with(density) { (dragState.originOffset.y + dragState.dragOffset.y + contentPaddingPx).toDp() }
                         val headerWidth = with(density) { dragState.originSize.width.toDp() }
                         val liftScale by animateFloatAsState(1.03f, animationSpec = spring(dampingRatio = 0.5f), label = "groupDragLiftScale")
                         Box(
                             Modifier
-                                .offset(x = offsetX, y = offsetY)
+                                .align(AbsoluteAlignment.TopLeft)
+                                .absoluteOffset(x = offsetX, y = offsetY)
                                 .width(headerWidth)
                                 .padding(vertical = 6.dp)
                                 .graphicsLayer { scaleX = liftScale; scaleY = liftScale }

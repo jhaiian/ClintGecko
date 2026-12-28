@@ -1876,6 +1876,11 @@
     <string name="tab_sort_site">Site</string>
     <string name="tab_sort_title">Title</string>
     <string name="tab_menu_tabs_sorted">Tabs sorted</string>
+    <string name="tab_drag_hold_to_group">Hold to group</string>
+    <string name="tab_drag_release_to_group">Release to group</string>
+    <string name="tab_moved_message">Tab moved</string>
+    <string name="tab_moved_to_group_message">Tab moved to group</string>
+    <string name="tab_group_moved_message">Group moved</string>
     <string name="tab_menu_group_by_site">Group by site</string>
     <string name="tab_menu_nothing_to_group">No tabs from the same site to group</string>
     <plurals name="tab_menu_grouped_by_site">

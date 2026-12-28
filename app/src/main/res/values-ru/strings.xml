@@ -1919,6 +1919,11 @@
     <string name="tab_sort_site">По сайту</string>
     <string name="tab_sort_title">По названию</string>
     <string name="tab_menu_tabs_sorted">Вкладки отсортированы</string>
+    <string name="tab_drag_hold_to_group">Задержите для группировки</string>
+    <string name="tab_drag_release_to_group">Отпустите для группировки</string>
+    <string name="tab_moved_message">Вкладка перемещена</string>
+    <string name="tab_moved_to_group_message">Вкладка перемещена в группу</string>
+    <string name="tab_group_moved_message">Группа перемещена</string>
     <string name="tab_menu_group_by_site">Группировать по сайту</string>
     <string name="tab_menu_nothing_to_group">Нет вкладок с одного сайта для группировки</string>
     <plurals name="tab_menu_grouped_by_site">

@@ -1879,6 +1879,11 @@
     <string name="tab_sort_site">Sitio web</string>
     <string name="tab_sort_title">Título</string>
     <string name="tab_menu_tabs_sorted">Pestañas ordenadas</string>
+    <string name="tab_drag_hold_to_group">Mantén para agrupar</string>
+    <string name="tab_drag_release_to_group">Suelta para agrupar</string>
+    <string name="tab_moved_message">Pestaña movida</string>
+    <string name="tab_moved_to_group_message">Pestaña movida al grupo</string>
+    <string name="tab_group_moved_message">Grupo movido</string>
     <string name="tab_menu_group_by_site">Agrupar por sitio</string>
     <string name="tab_menu_nothing_to_group">No hay pestañas del mismo sitio para agrupar</string>
     <plurals name="tab_menu_grouped_by_site">

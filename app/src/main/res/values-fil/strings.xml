@@ -1860,6 +1860,11 @@
     <string name="tab_sort_site">Site</string>
     <string name="tab_sort_title">Pamagat</string>
     <string name="tab_menu_tabs_sorted">Naayos na ang mga tab</string>
+    <string name="tab_drag_hold_to_group">Pigilan para igrupo</string>
+    <string name="tab_drag_release_to_group">Bitawan para igrupo</string>
+    <string name="tab_moved_message">Nailipat ang tab</string>
+    <string name="tab_moved_to_group_message">Nailipat ang tab sa grupo</string>
+    <string name="tab_group_moved_message">Nailipat ang grupo</string>
     <string name="tab_menu_group_by_site">I-group ayon sa site</string>
     <string name="tab_menu_nothing_to_group">Walang mga tab mula sa parehong site na maaaring i-group</string>
     <plurals name="tab_menu_grouped_by_site">

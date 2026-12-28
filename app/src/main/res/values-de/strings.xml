@@ -1842,6 +1842,11 @@
     <string name="tab_sort_site">Website</string>
     <string name="tab_sort_title">Titel</string>
     <string name="tab_menu_tabs_sorted">Tabs sortiert</string>
+    <string name="tab_drag_hold_to_group">Halten zum Gruppieren</string>
+    <string name="tab_drag_release_to_group">Loslassen zum Gruppieren</string>
+    <string name="tab_moved_message">Tab verschoben</string>
+    <string name="tab_moved_to_group_message">Tab in Gruppe verschoben</string>
+    <string name="tab_group_moved_message">Gruppe verschoben</string>
     <string name="tab_menu_group_by_site">Nach Website gruppieren</string>
     <string name="tab_menu_nothing_to_group">Keine Tabs derselben Website zum Gruppieren</string>
     <plurals name="tab_menu_grouped_by_site">

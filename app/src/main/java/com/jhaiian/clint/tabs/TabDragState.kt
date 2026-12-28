@@ -1,5 +1,6 @@
 package com.jhaiian.clint.tabs
 
+import android.os.SystemClock
 import androidx.compose.foundation.lazy.grid.LazyGridItemInfo
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Stable
@@ -17,6 +18,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 
+private const val MERGE_REST_MS = 250L
+private const val REORDER_REST_MS = 150L
+private const val MERGE_ZONE_START = 0.25f
+private const val MERGE_ZONE_END = 0.75f
+
 internal fun tabItemKey(tabId: String): String = "tab:$tabId"
 internal fun groupHeaderKey(groupId: String): String = "group:$groupId"
 internal fun tabCardOriginKey(tabId: String): String = "card:$tabId"
@@ -30,6 +36,7 @@ internal sealed interface DropTarget {
     data class BesideTab(val tabId: String, val after: Boolean) : DropTarget
     data class MergeWith(val tabId: String) : DropTarget
     data object End : DropTarget
+    data class Pending(val target: DropTarget) : DropTarget
 
     fun flipped(): DropTarget = when (this) {
         is BesideGroup -> copy(after = !after)
@@ -61,27 +68,37 @@ internal class TabDragState(private val gridState: LazyGridState) {
     val handleOrigins = mutableMapOf<String, Offset>()
     var collapsedGroupIds: Set<String> = emptySet()
     var columns: Int = 1
-    var mergeEnabled: Boolean = true
+    var isRtl: Boolean = false
+    var contentPadding: Float = 0f
+    var restSlop: Float = 0f
+    var canMergeWith: (String) -> Boolean = { false }
     private var pointerStartInRoot: Offset = Offset.Zero
+    private var restTarget: DropTarget? = null
+    private var restStart = 0L
+    private var restAnchor = Offset.Zero
 
-    fun start(tabId: String, touchOffset: Offset, originKey: String = tabId) {
-        if (!begin(tabItemKey(tabId), originKey, touchOffset)) return
+    fun start(tabId: String, touchOffset: Offset, originKey: String = tabId): Boolean {
+        if (!begin(tabItemKey(tabId), originKey, touchOffset)) return false
         draggingId = tabId
+        return true
     }
 
-    fun startGroup(groupId: String, touchOffset: Offset, originKey: String = groupHeaderKey(groupId)) {
-        if (!begin(groupHeaderKey(groupId), originKey, touchOffset)) return
+    fun startGroup(groupId: String, touchOffset: Offset, originKey: String = groupHeaderKey(groupId)): Boolean {
+        if (!begin(groupHeaderKey(groupId), originKey, touchOffset)) return false
         draggingGroupId = groupId
+        return true
     }
 
     private fun begin(itemKey: String, handleKey: String, touchOffset: Offset): Boolean {
+        if (active) return false
         val info = gridState.layoutInfo.visibleItemsInfo.find { it.key == itemKey } ?: return false
         dragOffset = Offset.Zero
         originOffset = Offset(info.offset.x.toFloat(), info.offset.y.toFloat())
         originSize = info.size
         pointerStartInRoot = handleOrigins[handleKey]?.plus(touchOffset)
-            ?: (gridOriginInRoot + originOffset + Offset(originSize.width / 2f, originSize.height / 2f))
+            ?: (gridOriginInRoot + paddingOffset() + originOffset + Offset(originSize.width / 2f, originSize.height / 2f))
         hoverTarget = null
+        restTarget = null
         return true
     }
 
@@ -89,7 +106,7 @@ internal class TabDragState(private val gridState: LazyGridState) {
         if (!active) return
         dragOffset += delta
         val pointer = pointerStartInRoot + dragOffset
-        val inGrid = pointer - gridOriginInRoot
+        val inGrid = pointer - gridOriginInRoot - paddingOffset()
         val item = gridState.layoutInfo.visibleItemsInfo.firstOrNull { candidate ->
             inGrid.x >= candidate.offset.x && inGrid.x <= candidate.offset.x + candidate.size.width &&
                 inGrid.y >= candidate.offset.y && inGrid.y <= candidate.offset.y + candidate.size.height
@@ -98,13 +115,45 @@ internal class TabDragState(private val gridState: LazyGridState) {
             hoverTarget = if (item != null) groupDragTarget(item, inGrid) else endTarget(inGrid)
             return
         }
-        hoverTarget = chipBounds.entries.firstOrNull { it.value.contains(pointer) }?.let { DropTarget.IntoGroup(it.key, viaChip = true) }
+        val target = chipBounds.entries.firstOrNull { it.value.contains(pointer) }?.let { DropTarget.IntoGroup(it.key, viaChip = true) }
             ?: if (item != null) tabDragTarget(item, inGrid) else endTarget(inGrid)
+        hoverTarget = afterRest(target, pointer)
+    }
+
+    fun settleReorder() {
+        val pending = (hoverTarget as? DropTarget.Pending)?.target as? DropTarget.BesideTab ?: return
+        hoverTarget = pending
+    }
+
+    private fun paddingOffset(): Offset = Offset(contentPadding, contentPadding)
+
+    private fun afterRest(target: DropTarget?, pointer: Offset): DropTarget? {
+        val restMs = when {
+            target is DropTarget.MergeWith -> MERGE_REST_MS
+            target is DropTarget.BesideTab && canMergeWith(target.tabId) -> REORDER_REST_MS
+            else -> {
+                restTarget = null
+                return target
+            }
+        }
+        val now = SystemClock.uptimeMillis()
+        if (target == restTarget && now - restStart >= restMs) return target
+        if (target != restTarget || (pointer - restAnchor).getDistance() > restSlop) {
+            restTarget = target
+            restStart = now
+            restAnchor = pointer
+        }
+        return DropTarget.Pending(target)
+    }
+
+    private fun fractionFromStart(item: LazyGridItemInfo, x: Float): Float {
+        val fromLeft = (x - item.offset.x) / item.size.width.coerceAtLeast(1)
+        return if (isRtl) 1f - fromLeft else fromLeft
     }
 
     private fun groupDragTarget(item: LazyGridItemInfo, inGrid: Offset): DropTarget? {
         val key = item.key as? String ?: return null
-        val xFraction = (inGrid.x - item.offset.x) / item.size.width.coerceAtLeast(1)
+        val xFraction = fractionFromStart(item, inGrid.x)
         val yFraction = (inGrid.y - item.offset.y) / item.size.height.coerceAtLeast(1)
         return when {
             key.startsWith("group:") -> {
@@ -136,16 +185,14 @@ internal class TabDragState(private val gridState: LazyGridState) {
             key.startsWith("tab:") -> {
                 val tabId = key.removePrefix("tab:")
                 if (tabId == draggingId) return null
-                val fraction = if (columns > 1) {
-                    (inGrid.x - item.offset.x) / item.size.width.coerceAtLeast(1)
+                val xFraction = fractionFromStart(item, inGrid.x)
+                val yFraction = (inGrid.y - item.offset.y) / item.size.height.coerceAtLeast(1)
+                val fraction = if (columns > 1) xFraction else yFraction
+                val zone = MERGE_ZONE_START..MERGE_ZONE_END
+                if (canMergeWith(tabId) && yFraction in zone && (columns <= 1 || xFraction in zone)) {
+                    DropTarget.MergeWith(tabId)
                 } else {
-                    (inGrid.y - item.offset.y) / item.size.height.coerceAtLeast(1)
-                }
-                when {
-                    !mergeEnabled -> DropTarget.BesideTab(tabId, after = fraction >= 0.5f)
-                    fraction < 0.3f -> DropTarget.BesideTab(tabId, after = false)
-                    fraction > 0.7f -> DropTarget.BesideTab(tabId, after = true)
-                    else -> DropTarget.MergeWith(tabId)
+                    DropTarget.BesideTab(tabId, after = fraction >= 0.5f)
                 }
             }
             else -> null
@@ -157,7 +204,8 @@ internal class TabDragState(private val gridState: LazyGridState) {
         val last = info.visibleItemsInfo.lastOrNull() ?: return null
         if (last.index != info.totalItemsCount - 1) return null
         val belowContent = inGrid.y > last.offset.y + last.size.height
-        val besideLastItem = inGrid.y >= last.offset.y && inGrid.x > last.offset.x + last.size.width
+        val pastLastItem = if (isRtl) inGrid.x < last.offset.x else inGrid.x > last.offset.x + last.size.width
+        val besideLastItem = inGrid.y >= last.offset.y && pastLastItem
         return if (belowContent || besideLastItem) DropTarget.End else null
     }
 
@@ -223,7 +271,9 @@ internal fun Modifier.longPressDrag(
                     }
                 }
             },
-            onDragEnd = { if (isLifted()) onDrop() else onLongPress() },
+            onDragEnd = {
+                if (isLifted()) onDrop() else if (!dragState.active) onLongPress()
+            },
             onDragCancel = { if (isLifted()) onCancel() }
         )
     }
