@@ -78,7 +78,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
 import com.jhaiian.clint.blocker.blockedpage.WebsiteBlockedOverlay
-import com.jhaiian.clint.bookmarks.MoveToFolderDialog
+import com.jhaiian.clint.bookmarks.SaveToFolderDialog
 import com.jhaiian.clint.browser.dialogs.ColorPickerDialog
 import com.jhaiian.clint.browser.dialogs.CookiesControlDialog
 import com.jhaiian.clint.browser.dialogs.CookiesControlExportDialog
@@ -466,12 +466,11 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
         }
         ParentalGateHost(state.parentalGate) { state.parentalGate = null }
         if (state.bookmarkFolderDialogOpen) {
-            MoveToFolderDialog(
+            SaveToFolderDialog(
                 tree = state.bookmarkFolderTree,
                 onDismiss = { activity.dismissBookmarkFolderDialog() },
                 onSelect = { folderId -> activity.confirmPendingBookmark(folderId) },
-                onCreateFolder = { activity.createPendingBookmarkFolder(it) },
-                title = stringResource(R.string.bookmarks_save_to_title)
+                onCreateFolder = { activity.createPendingBookmarkFolder(it) }
             )
         }
         state.websiteBlockedRequest?.let { req ->
@@ -803,8 +802,6 @@ private fun BottomNavBar(
     }
 }
 
-// Split mode draws behind the system bar. In bottom mode the parent already
-// reserves that inset, so it passes zero here.
 internal fun bottomNavHeight(compact: Boolean, labelHeight: Dp, bottomInset: Dp): Dp {
     val buttonHeight = if (compact) 48.dp else 52.dp
     return buttonHeight + labelHeight + bottomInset

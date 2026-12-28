@@ -72,8 +72,6 @@ object BookmarksHtmlFormat {
         createFolder: (String, Long?) -> Long,
         addBookmark: (Bookmark) -> Unit
     ): Int {
-        // Earlier imports may have created duplicate siblings. Pick a stable
-        // destination without moving or deleting anything in the other copies.
         val folderIds = mutableMapOf<Pair<Long?, String>, Long>()
         for (folder in folders) {
             val key = folder.parentId to folder.name

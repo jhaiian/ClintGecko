@@ -34,8 +34,6 @@ object WebsiteBlockerDownloader {
             if (!lastModified.isNullOrBlank()) requestBuilder.header("If-Modified-Since", lastModified)
 
             val call = client.newCall(requestBuilder.build())
-            // Job cancellation alone cannot interrupt a blocking socket read.
-            // Keep the handler installed until the response body is closed.
             suspendCancellableCoroutine { continuation ->
                 continuation.invokeOnCancellation { call.cancel() }
                 val result = call.execute().use { response ->
@@ -62,7 +60,7 @@ object WebsiteBlockerDownloader {
 
         val body = response.body
         val contentLength = body.contentLength()
-        val tempFile = File.createTempFile("blocker-", ".tmp", destination.absoluteFile.parentFile)
+        val tempFile = File(destination.parentFile, "${destination.name}.tmp")
         try {
             var bytesRead = 0L
             body.byteStream().use { input ->
@@ -79,8 +77,6 @@ object WebsiteBlockerDownloader {
                 }
             }
 
-            // Rename within the same directory so a failed replacement leaves
-            // the previously installed list intact.
             context.ensureActive()
             if (!tempFile.renameTo(destination)) return Result.Failure("Failed to save file")
             return Result.Success(

@@ -57,7 +57,11 @@ fun CreateBookmarkFolderDialog(
         }
     ) {
         if (failed) {
-            Text(stringResource(R.string.bookmarks_create_folder_failed), modifier = Modifier.padding(horizontal = 16.dp))
+            Text(
+                stringResource(R.string.bookmarks_create_folder_failed),
+                color = LocalClintColors.current.colorError,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
         }
         ClintOutlinedTextField(
             enabled = !busy,
@@ -137,19 +141,18 @@ fun RenameBookmarkFolderDialog(
 }
 
 @Composable
-fun MoveToFolderDialog(
+fun SaveToFolderDialog(
     tree: List<FolderTreeEntry>,
     onDismiss: () -> Unit,
     onSelect: (Long?) -> Unit,
-    title: String = stringResource(R.string.bookmarks_move_to_title),
-    onCreateFolder: (suspend (String) -> Long?)? = null
+    onCreateFolder: suspend (String) -> Long?
 ) {
     var creating by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
-    var highlighted by remember { mutableStateOf<Long?>(null) }
+    var createdId by remember { mutableStateOf<Long?>(null) }
     val scope = rememberCoroutineScope()
-    if (creating && onCreateFolder != null) {
+    if (creating) {
         CreateBookmarkFolderDialog(
             busy = busy,
             failed = failed,
@@ -158,38 +161,61 @@ fun MoveToFolderDialog(
                 if (!busy) {
                     busy = true
                     scope.launch {
-                        highlighted = onCreateFolder(name)
-                        failed = highlighted == null
+                        val id = onCreateFolder(name)
+                        if (id != null) {
+                            createdId = id
+                            creating = false
+                        }
+                        failed = id == null
                         busy = false
-                        if (!failed) creating = false
                     }
                 }
             }
         )
-        return
+    } else {
+        MoveToFolderDialog(
+            tree = tree,
+            onDismiss = onDismiss,
+            onSelect = onSelect,
+            title = stringResource(R.string.bookmarks_save_to_title),
+            highlightedId = createdId,
+            onNewFolder = {
+                failed = false
+                creating = true
+            }
+        )
     }
+}
+
+@Composable
+fun MoveToFolderDialog(
+    tree: List<FolderTreeEntry>,
+    onDismiss: () -> Unit,
+    onSelect: (Long?) -> Unit,
+    title: String = stringResource(R.string.bookmarks_move_to_title),
+    highlightedId: Long? = null,
+    onNewFolder: (() -> Unit)? = null
+) {
     ClintDialog(
         title = title,
         onDismiss = onDismiss,
         footer = { ClintDialogCancelFooter(onDismiss) }
     ) {
         Column(Modifier.fillMaxWidth()) {
-            if (onCreateFolder != null) {
+            if (onNewFolder != null) {
                 MoveToFolderRow(
                     name = stringResource(R.string.bookmarks_new_folder_desc),
                     depth = 0,
-                    icon = Icons.Filled.CreateNewFolder
-                ) {
-                    failed = false
-                    creating = true
-                }
+                    icon = Icons.Filled.CreateNewFolder,
+                    onClick = onNewFolder
+                )
             }
             MoveToFolderRow(name = stringResource(R.string.bookmarks_title), depth = 0) { onSelect(null) }
             tree.forEach { entry ->
                 MoveToFolderRow(
                     name = entry.folder.name,
                     depth = entry.depth + 1,
-                    highlighted = entry.folder.id == highlighted
+                    highlighted = entry.folder.id == highlightedId
                 ) { onSelect(entry.folder.id) }
             }
         }
