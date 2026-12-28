@@ -33,6 +33,10 @@ internal class ClintMediaSessionDelegate(private val view: ClintWebView) : Media
         MediaPlaybackController.onPause(view, mediaSession)
     }
 
+    override fun onFullscreen(session: GeckoSession, mediaSession: MediaSession, enabled: Boolean, meta: MediaSession.ElementMetadata?) {
+        view.onFullscreenVideo(if (enabled) meta else null)
+    }
+
     override fun onPositionState(session: GeckoSession, mediaSession: MediaSession, state: MediaSession.PositionState) {
         MediaPlaybackController.onPositionState(view, mediaSession, state.duration, state.position, state.playbackRate)
     }

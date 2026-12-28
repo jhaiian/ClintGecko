@@ -404,6 +404,7 @@ private fun MainActivity.bindTab(tab: BrowserTab, onCloseWindow: () -> Unit = {}
         onUrlChanged = { url -> if (isActive()) updateAddressBar(url) },
         onFullscreenShow = { view, cb -> onShowCustomView(view, cb) },
         onFullscreenHide = { onPageFullscreenHidden() },
+        onFullscreenVideoChanged = { webView -> applyMetadataOrientation(webView) },
         onFileChooser = { callback, params -> onShowFileChooser(callback, params) },
         onWebPermissionRequest = { request -> onWebPermissionRequest(request, tab.isIncognito) },
         onGeolocationRequest = { origin, callback -> onWebGeolocationRequest(origin, tab.isIncognito, callback) },

@@ -13,6 +13,7 @@ class ClintWebChromeClient(
     private val onUrlChanged: (String) -> Unit = {},
     private val onFullscreenShow: (View, CustomViewCallback) -> Unit = { _, _ -> },
     private val onFullscreenHide: () -> Unit = {},
+    private val onFullscreenVideoChanged: (ClintWebView) -> Unit = {},
     private val onFileChooser: (ValueCallback<Array<Uri>>, FileChooserParams) -> Boolean = { _, _ -> false },
     private val onNewWindowRequest: (String) -> Unit = {},
     private val onPopupWindowRequest: ((ClintPopupWindow) -> Unit)? = null,
@@ -38,6 +39,10 @@ class ClintWebChromeClient(
     fun onHideCustomView() {
         fullscreenExitedAtMs = SystemClock.elapsedRealtime()
         onFullscreenHide()
+    }
+
+    fun onFullscreenVideo(view: ClintWebView) {
+        onFullscreenVideoChanged(view)
     }
 
     fun onShowFileChooser(filePathCallback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean =

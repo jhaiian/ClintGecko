@@ -24,28 +24,40 @@ internal fun MainActivity.onShowCustomView(view: View, callback: CustomViewCallb
     ctrl.hide(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars())
     ctrl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     ClintGecko.runtime.orientationController.delegate = pageOrientationDelegate()
-    applyFullscreenOrientation(view, retry = true)
+    (view as? ClintWebView)?.let { applyMetadataOrientation(it) }
+    queryFullscreenOrientation(view, attempt = 0)
 }
 
-private fun MainActivity.applyFullscreenOrientation(view: View, retry: Boolean) {
+private fun MainActivity.queryFullscreenOrientation(view: View, attempt: Int) {
     val webView = tabManager.activeTab?.webView ?: return
     webView.queryVideoSize { result ->
-        if (result == null || fullscreenView !== view || requestedOrientation != shortcutOrientation()) return@queryVideoSize
-        val size = result.trim('"')
-        val parts = size.split(",")
-        val vw = parts.getOrNull(0)?.toIntOrNull() ?: 0
-        val vh = parts.getOrNull(1)?.toIntOrNull() ?: 0
-        if ((vw <= 0 || vh <= 0) && retry) {
-            view.postDelayed({ if (fullscreenView === view) applyFullscreenOrientation(view, retry = false) }, 400)
-            return@queryVideoSize
-        }
-        if (size == "none") return@queryVideoSize
-        requestedOrientation = when {
-            vw > 0 && vh > 0 && vh > vw -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-            else -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        if (fullscreenView !== view || requestedOrientation != shortcutOrientation()) return@queryVideoSize
+        val parts = result?.trim('"')?.split(",")
+        val width = parts?.getOrNull(0)?.toIntOrNull() ?: 0
+        val height = parts?.getOrNull(1)?.toIntOrNull() ?: 0
+        if (width > 0 && height > 0) {
+            applyVideoOrientation(width, height)
+        } else if (attempt < ORIENTATION_QUERY_RETRIES) {
+            view.postDelayed({ if (fullscreenView === view) queryFullscreenOrientation(view, attempt + 1) }, 400)
         }
     }
 }
+
+internal fun MainActivity.applyMetadataOrientation(webView: ClintWebView) {
+    val video = webView.fullscreenVideo ?: return
+    if (fullscreenView === webView) applyVideoOrientation(video.width.toInt(), video.height.toInt())
+}
+
+internal fun MainActivity.applyVideoOrientation(width: Int, height: Int) {
+    if (width <= 0 || height <= 0 || uiState.video.inPip || requestedOrientation != shortcutOrientation()) return
+    requestedOrientation = if (height > width) {
+        ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+    } else {
+        ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+    }
+}
+
+private const val ORIENTATION_QUERY_RETRIES = 4
 
 private fun MainActivity.pageOrientationDelegate() = object : OrientationController.OrientationDelegate {
     override fun onOrientationLock(aOrientation: Int): GeckoResult<AllowOrDeny> {

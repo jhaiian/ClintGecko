@@ -105,8 +105,11 @@ internal fun MainActivity.onVideoState(webView: ClintWebView, json: String?) {
     video.durationMs = if (duration > 0) (duration * 1000).toLong() else -1L
     video.bufferedMs = (o.optDouble("b", 0.0) * 1000).toLong()
     video.rate = o.optDouble("r", 1.0).toFloat()
-    video.videoWidth = o.optInt("w")
-    video.videoHeight = o.optInt("h")
+    val width = o.optInt("w")
+    val height = o.optInt("h")
+    if (width != video.videoWidth || height != video.videoHeight) applyVideoOrientation(width, height)
+    video.videoWidth = width
+    video.videoHeight = height
     video.active = true
     video.subtitles = subtitleOptions(o.optJSONArray("tt"), o.optString("cs"))
     updateCaptureTrackOptions()

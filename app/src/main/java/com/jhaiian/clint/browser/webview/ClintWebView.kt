@@ -28,6 +28,7 @@ import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.GeckoView
+import org.mozilla.geckoview.MediaSession
 import org.mozilla.geckoview.PanZoomController
 import org.mozilla.geckoview.WebExtension
 import org.mozilla.geckoview.WebRequestError
@@ -337,7 +338,7 @@ class ClintWebView(
     }
 
     fun queryVideoSize(callback: (String?) -> Unit) {
-        val id = evalRpc.open(5000, callback).toString()
+        val id = evalRpc.open(1000, callback).toString()
         val message = JSONObject().put("k", "videoSize").put("id", id)
         ArrayList(ports).forEach { ignoreErrors { it.postMessage(message) } }
     }
@@ -823,6 +824,14 @@ class ClintWebView(
 
     private var contentFullScreen = false
 
+    internal var fullscreenVideo: MediaSession.ElementMetadata? = null
+        private set
+
+    internal fun onFullscreenVideo(metadata: MediaSession.ElementMetadata?) {
+        fullscreenVideo = metadata
+        webChromeClient?.onFullscreenVideo(this)
+    }
+
     val hasTrackingProtectionException: Boolean
         get() = trackingPermission?.value == GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW
 
@@ -992,6 +1001,7 @@ class ClintWebView(
             if (fullScreen) {
                 webChromeClient?.onShowCustomView(this@ClintWebView, CustomViewCallback { session.exitFullScreen() })
             } else {
+                fullscreenVideo = null
                 webChromeClient?.onHideCustomView()
             }
         }
