@@ -1,7 +1,7 @@
 package com.jhaiian.clint.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -44,8 +44,6 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 val ClintDialogContentMaxHeight = 440.dp
-
-private val ClintDialogChromeHeight = 140.dp
 
 @Composable
 internal fun ClintDialogStatusBarEffect() {
@@ -145,9 +143,7 @@ fun ClintDialog(
         )
     ) {
         ClintDialogStatusBarEffect()
-        BoxWithConstraints {
-            val maxContentHeight = (maxHeight - ClintDialogChromeHeight)
-                .coerceIn(0.dp, ClintDialogContentMaxHeight)
+        Box {
             Surface(shape = RoundedCornerShape(if (compact) 20.dp else 24.dp), color = colors.popupBackground) {
                 Column {
                     Text(
@@ -163,7 +159,8 @@ fun ClintDialog(
                     )
                     Column(
                         Modifier
-                            .heightIn(max = maxContentHeight)
+                            .weight(1f, fill = false)
+                            .heightIn(max = ClintDialogContentMaxHeight)
                             .verticalScroll(scrollState)
                             .padding(horizontal = 8.dp)
                     ) { content() }
@@ -192,14 +189,13 @@ fun ClintTitlelessDialog(
         )
     ) {
         ClintDialogStatusBarEffect()
-        BoxWithConstraints {
-            val maxContentHeight = (maxHeight - ClintDialogChromeHeight)
-                .coerceIn(0.dp, ClintDialogContentMaxHeight)
+        Box {
             Surface(shape = RoundedCornerShape(24.dp), color = colors.popupBackground) {
                 Column {
                     Column(
                         Modifier
-                            .heightIn(max = maxContentHeight)
+                            .weight(1f, fill = false)
+                            .heightIn(max = ClintDialogContentMaxHeight)
                             .verticalScroll(scrollState)
                             .padding(horizontal = 8.dp, vertical = 8.dp)
                     ) { content() }

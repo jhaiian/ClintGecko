@@ -6,7 +6,6 @@ import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -210,8 +209,7 @@ internal fun MegaDownloadDialog(
         properties = DialogProperties(usePlatformDefaultWidth = true)
     ) {
         ClintDialogStatusBarEffect()
-        BoxWithConstraints {
-            val maxContentHeight = (maxHeight - 140.dp).coerceIn(120.dp, 560.dp)
+        Box {
             Surface(shape = RoundedCornerShape(24.dp), color = colors.popupBackground) {
                 Column {
                     Text(
@@ -235,7 +233,7 @@ internal fun MegaDownloadDialog(
                             modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp)
                         )
                         is MegaDialogState.Ready -> LazyColumn(
-                            Modifier.heightIn(max = maxContentHeight).padding(horizontal = 8.dp)
+                            Modifier.weight(1f, fill = false).heightIn(max = 560.dp).padding(horizontal = 8.dp)
                         ) {
                             item(key = "summary") {
                                 val selectedFiles = allFiles.filter { it.handle in selected }
