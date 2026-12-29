@@ -63,6 +63,11 @@ object ExtensionPopupHost {
             }
         }
         session.promptDelegate = promptDelegate
+        session.progressDelegate = object : GeckoSession.ProgressDelegate {
+            override fun onPageStop(session: GeckoSession, success: Boolean) {
+                popup?.takeIf { it.session === session }?.loaded = true
+            }
+        }
         session.navigationDelegate = object : GeckoSession.NavigationDelegate {
             override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession>? {
                 ClintExtensions.openInTab(uri)
@@ -84,6 +89,8 @@ object ExtensionPopupHost {
             }
         }
         session.open(ClintGecko.runtime)
+        session.setActive(true)
+        session.setFocused(true)
         val style = if (isOptionsPage) {
             ExtensionPopupStyle.FULL_SCREEN
         } else {

@@ -33,8 +33,12 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
@@ -64,9 +68,13 @@ import com.jhaiian.clint.ui.rememberClintSheetState
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import com.jhaiian.clint.util.get
 import com.jhaiian.clint.util.ignoreErrors
+import kotlinx.coroutines.delay
 import org.mozilla.geckoview.GeckoView
 
 private val ShortWindowHeight = 480.dp
+private val PopupGrowthStep = 4.dp
+private const val PopupGrowthSteps = 3
+private const val PopupGrowthDelayMillis = 400L
 
 @Composable
 internal fun ExtensionPopupWindow(popup: ExtensionPopup, browserInsets: WindowInsets) {
@@ -210,6 +218,13 @@ private fun ColumnScope.PopupContent(popup: ExtensionPopup, useTextureView: Bool
     }
     Box(Modifier.fillMaxWidth().height(1.dp).background(colors.divider))
     val background = colors.popupBackground.toArgb()
+    var growthGap by remember(popup) { mutableStateOf(PopupGrowthStep * PopupGrowthSteps) }
+    LaunchedEffect(popup, popup.loaded) {
+        while (popup.loaded && growthGap > 0.dp) {
+            delay(PopupGrowthDelayMillis)
+            growthGap -= PopupGrowthStep
+        }
+    }
     AndroidView(
         factory = { ctx ->
             GeckoView(ctx).apply {
@@ -223,6 +238,6 @@ private fun ColumnScope.PopupContent(popup: ExtensionPopup, useTextureView: Bool
             }
         },
         onRelease = { view -> ignoreErrors { view.releaseSession() } },
-        modifier = Modifier.fillMaxWidth().weight(1f)
+        modifier = Modifier.fillMaxWidth().weight(1f).padding(bottom = growthGap)
     )
 }

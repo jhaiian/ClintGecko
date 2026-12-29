@@ -5,6 +5,9 @@ import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.WebExtension
 import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.jhaiian.clint.parental.ParentalGateRequest
 
 sealed class ExtensionPrompt(
@@ -54,7 +57,9 @@ class ExtensionPopup(
     val session: GeckoSession,
     val style: ExtensionPopupStyle,
     val isOptionsPage: Boolean
-)
+) {
+    var loaded by mutableStateOf(false)
+}
 
 class ExtensionFileRequest(
     val mimeTypes: Array<String>,
