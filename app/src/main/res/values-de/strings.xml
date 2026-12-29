@@ -491,6 +491,8 @@
     <string name="menu_customization_grid_labels_desc">Namen im Raster der Schnellaktionen anzeigen</string>
     <string name="menu_customization_actions_bottom">Aktionen unten</string>
     <string name="menu_customization_actions_bottom_desc">Navigationsleiste und Schnellaktionen unten im Menü anzeigen</string>
+    <string name="menu_customization_reverse_order">Menü umgekehrt anordnen</string>
+    <string name="menu_customization_reverse_order_desc">Einstellungen nach oben setzen und die Reihenfolge der Menüeinträge umdrehen</string>
     <string name="menu_customization_nav_bar">Navigationsleiste</string>
     <string name="menu_customization_nav_bar_desc">Tippe auf eine Schaltfläche, um sie durch eine andere zu ersetzen</string>
     <string name="menu_customization_show_nav_bar">Navigationsleiste anzeigen</string>

@@ -139,7 +139,8 @@ data class BrowserMenuLayout(
     val gridLabels: Boolean,
     val navSlots: List<MenuNavSlot>,
     val showNavBar: Boolean = true,
-    val actionsAtBottom: Boolean = false
+    val actionsAtBottom: Boolean = false,
+    val reverseOrder: Boolean = false
 ) {
     fun itemsIn(section: MenuSection): List<CustomizableMenuItem> =
         order.filter { (sections[it] ?: it.defaultSection) == section }
@@ -210,6 +211,7 @@ object BrowserMenuCustomizationStore {
     private const val PREF_NAV_SLOTS = "browser_menu_nav_slots"
     private const val PREF_SHOW_NAV_BAR = "browser_menu_show_nav_bar"
     private const val PREF_ACTIONS_AT_BOTTOM = "browser_menu_actions_at_bottom"
+    private const val PREF_REVERSE_ORDER = "browser_menu_reverse_order"
 
     val GRID_COLUMN_OPTIONS = listOf(3, 4, 5)
     const val NAV_SLOT_COUNT = 5
@@ -249,7 +251,8 @@ object BrowserMenuCustomizationStore {
         gridLabels = prefs.getBoolean(PREF_GRID_LABELS, true),
         navSlots = readNavSlots(prefs),
         showNavBar = prefs.getBoolean(PREF_SHOW_NAV_BAR, true),
-        actionsAtBottom = prefs.getBoolean(PREF_ACTIONS_AT_BOTTOM, false)
+        actionsAtBottom = prefs.getBoolean(PREF_ACTIONS_AT_BOTTOM, false),
+        reverseOrder = prefs.getBoolean(PREF_REVERSE_ORDER, false)
     )
 
     fun writeArrangement(prefs: SharedPreferences, order: List<CustomizableMenuItem>, sections: Map<CustomizableMenuItem, MenuSection>) {
@@ -284,6 +287,10 @@ object BrowserMenuCustomizationStore {
         prefs.edit().putBoolean(PREF_ACTIONS_AT_BOTTOM, atBottom).apply()
     }
 
+    fun writeReverseOrder(prefs: SharedPreferences, reverse: Boolean) {
+        prefs.edit().putBoolean(PREF_REVERSE_ORDER, reverse).apply()
+    }
+
     fun writeNavSlots(prefs: SharedPreferences, slots: List<MenuNavSlot>) {
         prefs.edit().putString(PREF_NAV_SLOTS, slots.joinToString(",") { it.id }).apply()
     }
@@ -300,6 +307,7 @@ object BrowserMenuCustomizationStore {
             .remove(PREF_NAV_SLOTS)
             .remove(PREF_SHOW_NAV_BAR)
             .remove(PREF_ACTIONS_AT_BOTTOM)
+            .remove(PREF_REVERSE_ORDER)
             .apply()
     }
 }

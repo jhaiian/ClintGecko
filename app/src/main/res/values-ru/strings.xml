@@ -505,6 +505,8 @@
     <string name="menu_customization_grid_labels_desc">Показывать названия в сетке быстрых действий</string>
     <string name="menu_customization_actions_bottom">Действия внизу</string>
     <string name="menu_customization_actions_bottom_desc">Показывать панель навигации и быстрые действия внизу меню</string>
+    <string name="menu_customization_reverse_order">Обратный порядок меню</string>
+    <string name="menu_customization_reverse_order_desc">Переместить «Настройки» наверх и расположить пункты меню в обратном порядке</string>
     <string name="menu_customization_nav_bar">Панель навигации</string>
     <string name="menu_customization_nav_bar_desc">Нажмите на кнопку, чтобы заменить её другой</string>
     <string name="menu_customization_show_nav_bar">Показывать панель навигации</string>

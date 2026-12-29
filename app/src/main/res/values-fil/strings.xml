@@ -491,6 +491,8 @@
     <string name="menu_customization_grid_labels_desc">Ipakita ang mga pangalan sa grid ng quick actions</string>
     <string name="menu_customization_actions_bottom">Mga aksyon sa ibaba</string>
     <string name="menu_customization_actions_bottom_desc">Ipakita ang navigation bar at quick actions sa ibaba ng menu</string>
+    <string name="menu_customization_reverse_order">Baligtarin ang ayos ng menu</string>
+    <string name="menu_customization_reverse_order_desc">Ilagay ang Mga Setting sa itaas at baligtarin ang pagkakasunod-sunod ng mga item sa menu</string>
     <string name="menu_customization_nav_bar">Navigation bar</string>
     <string name="menu_customization_nav_bar_desc">I-tap ang isang button para palitan ito ng iba</string>
     <string name="menu_customization_show_nav_bar">Ipakita ang navigation bar</string>

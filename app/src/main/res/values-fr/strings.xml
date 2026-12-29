@@ -492,6 +492,8 @@
     <string name="menu_customization_grid_labels_desc">Afficher les noms dans la grille d\'actions rapides</string>
     <string name="menu_customization_actions_bottom">Actions en bas</string>
     <string name="menu_customization_actions_bottom_desc">Afficher la barre de navigation et les actions rapides en bas du menu</string>
+    <string name="menu_customization_reverse_order">Inverser l\'ordre du menu</string>
+    <string name="menu_customization_reverse_order_desc">Placer les Paramètres en haut et inverser l\'ordre des éléments du menu</string>
     <string name="menu_customization_nav_bar">Barre de navigation</string>
     <string name="menu_customization_nav_bar_desc">Appuyez sur un bouton pour le remplacer par un autre</string>
     <string name="menu_customization_show_nav_bar">Afficher la barre de navigation</string>

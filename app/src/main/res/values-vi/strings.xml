@@ -484,6 +484,8 @@
     <string name="menu_customization_grid_labels_desc">Hiện tên trong lưới thao tác nhanh</string>
     <string name="menu_customization_actions_bottom">Thao tác ở cuối</string>
     <string name="menu_customization_actions_bottom_desc">Hiện thanh điều hướng và thao tác nhanh ở cuối menu</string>
+    <string name="menu_customization_reverse_order">Đảo ngược thứ tự menu</string>
+    <string name="menu_customization_reverse_order_desc">Đưa Cài đặt lên đầu và đảo ngược thứ tự các mục trong menu</string>
     <string name="menu_customization_nav_bar">Thanh điều hướng</string>
     <string name="menu_customization_nav_bar_desc">Chạm vào một nút để đổi sang nút khác</string>
     <string name="menu_customization_show_nav_bar">Hiện thanh điều hướng</string>

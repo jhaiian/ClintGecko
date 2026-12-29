@@ -433,6 +433,12 @@ private fun MenuLayoutCard(state: MenuCustomizationUiState, onChanged: () -> Uni
                 checked = state.actionsAtBottom,
                 onToggle = { state.actionsAtBottom = !state.actionsAtBottom; onChanged() }
             )
+            MenuSwitchRow(
+                title = stringResource(R.string.menu_customization_reverse_order),
+                summary = stringResource(R.string.menu_customization_reverse_order_desc),
+                checked = state.reverseOrder,
+                onToggle = { state.reverseOrder = !state.reverseOrder; onChanged() }
+            )
         }
     }
 }

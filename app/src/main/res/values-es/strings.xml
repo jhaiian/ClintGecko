@@ -496,6 +496,8 @@
     <string name="menu_customization_grid_labels_desc">Muestra los nombres en la cuadrícula de acciones rápidas</string>
     <string name="menu_customization_actions_bottom">Acciones abajo</string>
     <string name="menu_customization_actions_bottom_desc">Muestra la barra de navegación y las acciones rápidas en la parte inferior del menú</string>
+    <string name="menu_customization_reverse_order">Invertir el orden del menú</string>
+    <string name="menu_customization_reverse_order_desc">Pone Configuración arriba e invierte el orden de los elementos del menú</string>
     <string name="menu_customization_nav_bar">Barra de navegación</string>
     <string name="menu_customization_nav_bar_desc">Toca un botón para cambiarlo por otro</string>
     <string name="menu_customization_show_nav_bar">Mostrar barra de navegación</string>

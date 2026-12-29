@@ -31,6 +31,7 @@ class MenuCustomizationUiState(layout: BrowserMenuLayout, menuStyle: String) {
     var gridLabels by mutableStateOf(layout.gridLabels)
     var showNavBar by mutableStateOf(layout.showNavBar)
     var actionsAtBottom by mutableStateOf(layout.actionsAtBottom)
+    var reverseOrder by mutableStateOf(layout.reverseOrder)
     var menuStyle by mutableStateOf(menuStyle)
 
     init {
@@ -51,6 +52,7 @@ class MenuCustomizationUiState(layout: BrowserMenuLayout, menuStyle: String) {
         gridLabels = layout.gridLabels
         showNavBar = layout.showNavBar
         actionsAtBottom = layout.actionsAtBottom
+        reverseOrder = layout.reverseOrder
     }
 
     fun rowSections(): List<MenuSection> {
@@ -76,7 +78,7 @@ class MenuCustomizationUiState(layout: BrowserMenuLayout, menuStyle: String) {
 
     fun toLayout(): BrowserMenuLayout {
         val (order, sections) = arrangement()
-        return BrowserMenuLayout(order, sections, gridColumns, compact, showHeader, gridLabels, navSlots.toList(), showNavBar, actionsAtBottom)
+        return BrowserMenuLayout(order, sections, gridColumns, compact, showHeader, gridLabels, navSlots.toList(), showNavBar, actionsAtBottom, reverseOrder)
     }
 
     fun moveToSection(item: CustomizableMenuItem, section: MenuSection) {

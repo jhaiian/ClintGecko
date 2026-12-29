@@ -484,6 +484,8 @@
     <string name="menu_customization_grid_labels_desc">在快捷操作网格中显示名称</string>
     <string name="menu_customization_actions_bottom">操作区置底</string>
     <string name="menu_customization_actions_bottom_desc">在菜单底部显示导航栏和快捷操作</string>
+    <string name="menu_customization_reverse_order">菜单倒序排列</string>
+    <string name="menu_customization_reverse_order_desc">将“设置”移到顶部，并颠倒菜单项的顺序</string>
     <string name="menu_customization_nav_bar">导航栏</string>
     <string name="menu_customization_nav_bar_desc">点按按钮即可更换为其他按钮</string>
     <string name="menu_customization_show_nav_bar">显示导航栏</string>

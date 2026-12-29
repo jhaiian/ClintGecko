@@ -484,6 +484,8 @@
     <string name="menu_customization_grid_labels_desc">Tampilkan nama di petak aksi cepat</string>
     <string name="menu_customization_actions_bottom">Aksi di bagian bawah</string>
     <string name="menu_customization_actions_bottom_desc">Tampilkan bilah navigasi dan aksi cepat di bagian bawah menu</string>
+    <string name="menu_customization_reverse_order">Balik urutan menu</string>
+    <string name="menu_customization_reverse_order_desc">Taruh Setelan di bagian atas dan balik urutan item menu</string>
     <string name="menu_customization_nav_bar">Bilah navigasi</string>
     <string name="menu_customization_nav_bar_desc">Ketuk tombol untuk menggantinya dengan tombol lain</string>
     <string name="menu_customization_show_nav_bar">Tampilkan bilah navigasi</string>

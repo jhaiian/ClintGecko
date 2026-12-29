@@ -492,6 +492,8 @@
     <string name="menu_customization_grid_labels_desc">Show names in the quick actions grid</string>
     <string name="menu_customization_actions_bottom">Actions at the bottom</string>
     <string name="menu_customization_actions_bottom_desc">Show the navigation bar and quick actions at the bottom of the menu</string>
+    <string name="menu_customization_reverse_order">Reverse menu order</string>
+    <string name="menu_customization_reverse_order_desc">Put Settings at the top and flip the order of the menu items</string>
     <string name="menu_customization_nav_bar">Navigation bar</string>
     <string name="menu_customization_nav_bar_desc">Tap a button to swap it for another one</string>
     <string name="menu_customization_show_nav_bar">Show navigation bar</string>

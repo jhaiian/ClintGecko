@@ -491,6 +491,8 @@
     <string name="menu_customization_grid_labels_desc">क्विक ऐक्शन ग्रिड में नाम दिखाएं</string>
     <string name="menu_customization_actions_bottom">ऐक्शन सबसे नीचे</string>
     <string name="menu_customization_actions_bottom_desc">नेविगेशन बार और क्विक ऐक्शन को मेन्यू में सबसे नीचे दिखाएं</string>
+    <string name="menu_customization_reverse_order">मेन्यू का क्रम उलटें</string>
+    <string name="menu_customization_reverse_order_desc">सेटिंग को सबसे ऊपर रखें और मेन्यू आइटम का क्रम उलट दें</string>
     <string name="menu_customization_nav_bar">नेविगेशन बार</string>
     <string name="menu_customization_nav_bar_desc">किसी बटन को दूसरे बटन से बदलने के लिए उस पर टैप करें</string>
     <string name="menu_customization_show_nav_bar">नेविगेशन बार दिखाएं</string>
