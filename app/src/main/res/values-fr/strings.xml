@@ -3310,4 +3310,14 @@
     <string name="devtools_pick_element">Sélectionner un élément</string>
     <string name="devtools_pick_hint">Touchez un élément de la page pour l\'inspecter</string>
     <string name="devtools_body_view">Voir le corps complet</string>
+    <string name="hold_menu_title">Personnaliser le menu contextuel</string>
+    <string name="hold_menu_settings_summary">Centrez le menu de l\'appui long ou changez l\'ordre de ses actions</string>
+    <string name="hold_menu_position">Position</string>
+    <string name="hold_menu_position_bottom">En bas</string>
+    <string name="hold_menu_position_center">Au centre</string>
+    <string name="hold_menu_description">Faites glisser pour réorganiser. Désactivez les actions que vous n\'utilisez pas.</string>
+    <string name="hold_menu_links">Liens</string>
+    <string name="hold_menu_images">Images</string>
+    <string name="hold_menu_reset_title">Réinitialiser le menu contextuel\u00A0?</string>
+    <string name="hold_menu_reset_message">Cela rétablit la position, l\'ordre et les actions par défaut.</string>
 </resources>

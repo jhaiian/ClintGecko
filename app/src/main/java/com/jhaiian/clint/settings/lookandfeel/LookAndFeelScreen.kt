@@ -67,6 +67,7 @@ fun LookAndFeelScreen(
     onTabGroupBarPositionSelected: (String) -> Unit,
     onMenuRememberScrollRowClicked: () -> Unit,
     onCustomizeMenuRowClicked: () -> Unit,
+    onHoldMenuRowClicked: () -> Unit,
     onCustomizeToolbarRowClicked: () -> Unit,
     onExitConfirmationConfirmed: (String) -> Unit,
     onBackCloseTabSelected: (String) -> Unit,
@@ -254,6 +255,8 @@ fun LookAndFeelScreen(
             )
             RowDivider(colors.divider)
             SettingsRow(LookAndFeelSettings.MENU_CUSTOMIZATION, onClick = onCustomizeMenuRowClicked)
+            RowDivider(colors.divider)
+            SettingsRow(LookAndFeelSettings.HOLD_MENU, onClick = onHoldMenuRowClicked)
         }
 
         SettingsGroup(LookAndFeelSettings.FULLSCREEN) {

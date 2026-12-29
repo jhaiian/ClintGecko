@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -177,6 +178,7 @@ fun ClintTitlelessDialog(
     cancelable: Boolean = true,
     footer: @Composable () -> Unit = { ClintDialogCancelFooter(onDismiss) },
     scrollState: ScrollState = rememberScrollState(),
+    maxContentHeight: Dp = ClintDialogContentMaxHeight,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = LocalClintColors.current
@@ -195,7 +197,7 @@ fun ClintTitlelessDialog(
                     Column(
                         Modifier
                             .weight(1f, fill = false)
-                            .heightIn(max = ClintDialogContentMaxHeight)
+                            .heightIn(max = maxContentHeight)
                             .verticalScroll(scrollState)
                             .padding(horizontal = 8.dp, vertical = 8.dp)
                     ) { content() }

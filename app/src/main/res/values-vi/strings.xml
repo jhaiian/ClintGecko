@@ -3278,4 +3278,14 @@
     <string name="devtools_pick_element">Chọn một phần tử</string>
     <string name="devtools_pick_hint">Chạm vào một phần tử trên trang để kiểm tra</string>
     <string name="devtools_body_view">Xem toàn bộ nội dung</string>
+    <string name="hold_menu_title">Tùy chỉnh menu nhấn giữ</string>
+    <string name="hold_menu_settings_summary">Đưa menu nhấn giữ ra giữa màn hình hoặc đổi thứ tự các mục</string>
+    <string name="hold_menu_position">Vị trí</string>
+    <string name="hold_menu_position_bottom">Dưới cùng</string>
+    <string name="hold_menu_position_center">Ở giữa</string>
+    <string name="hold_menu_description">Kéo để sắp xếp lại. Tắt những thao tác bạn không dùng.</string>
+    <string name="hold_menu_links">Liên kết</string>
+    <string name="hold_menu_images">Hình ảnh</string>
+    <string name="hold_menu_reset_title">Đặt lại menu nhấn giữ?</string>
+    <string name="hold_menu_reset_message">Thao tác này khôi phục vị trí, thứ tự và các thao tác mặc định.</string>
 </resources>

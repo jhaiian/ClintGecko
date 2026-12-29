@@ -3372,4 +3372,14 @@
     <string name="devtools_pick_element">एलिमेंट चुनें</string>
     <string name="devtools_pick_hint">जाँचने के लिए पेज पर किसी एलिमेंट को टैप करें</string>
     <string name="devtools_body_view">पूरी बॉडी देखें</string>
+    <string name="hold_menu_title">होल्ड मेन्यू कस्टमाइज़ करें</string>
+    <string name="hold_menu_settings_summary">दबाकर रखने पर खुलने वाले मेन्यू को बीच में लाएं या उसका क्रम बदलें</string>
+    <string name="hold_menu_position">जगह</string>
+    <string name="hold_menu_position_bottom">नीचे</string>
+    <string name="hold_menu_position_center">बीच में</string>
+    <string name="hold_menu_description">क्रम बदलने के लिए खींचें. जिन विकल्पों का इस्तेमाल नहीं करते, उन्हें बंद करें.</string>
+    <string name="hold_menu_links">लिंक</string>
+    <string name="hold_menu_images">इमेज</string>
+    <string name="hold_menu_reset_title">होल्ड मेन्यू रीसेट करना है?</string>
+    <string name="hold_menu_reset_message">इससे डिफ़ॉल्ट जगह, क्रम और विकल्प वापस आ जाएंगे.</string>
 </resources>

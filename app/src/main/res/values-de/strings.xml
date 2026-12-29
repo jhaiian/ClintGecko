@@ -3309,4 +3309,14 @@
     <string name="devtools_pick_element">Element auswählen</string>
     <string name="devtools_pick_hint">Tippe auf ein Element der Seite, um es zu untersuchen</string>
     <string name="devtools_body_view">Ganzen Inhalt ansehen</string>
+    <string name="hold_menu_title">Kontextmenü anpassen</string>
+    <string name="hold_menu_settings_summary">Menü bei langem Drücken in die Mitte setzen oder neu ordnen</string>
+    <string name="hold_menu_position">Position</string>
+    <string name="hold_menu_position_bottom">Unten</string>
+    <string name="hold_menu_position_center">Mitte</string>
+    <string name="hold_menu_description">Zum Sortieren ziehen. Nicht benötigte Aktionen kannst du ausschalten.</string>
+    <string name="hold_menu_links">Links</string>
+    <string name="hold_menu_images">Bilder</string>
+    <string name="hold_menu_reset_title">Kontextmenü zurücksetzen?</string>
+    <string name="hold_menu_reset_message">Damit werden die Standardposition, die Reihenfolge und die Aktionen wiederhergestellt.</string>
 </resources>

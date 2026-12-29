@@ -22,6 +22,7 @@ import com.jhaiian.clint.browser.menu.MenuPrefs
 import com.jhaiian.clint.browser.delegates.PREF_BACK_RETURN_HOME
 import com.jhaiian.clint.customtheme.CustomThemesActivity
 import com.jhaiian.clint.extensions.ExtensionPrefs
+import com.jhaiian.clint.settings.holdmenu.HoldMenuActivity
 import com.jhaiian.clint.settings.menucustomization.MenuCustomizationActivity
 import com.jhaiian.clint.settings.toolbarcustomization.ToolbarCustomizationActivity
 import com.jhaiian.clint.tabs.TabBarPlacement
@@ -244,6 +245,9 @@ fun LookAndFeelPane(activity: SettingsActivity) {
         },
         onCustomizeMenuRowClicked = {
             activity.startActivity(Intent(activity, MenuCustomizationActivity::class.java))
+        },
+        onHoldMenuRowClicked = {
+            activity.startActivity(Intent(activity, HoldMenuActivity::class.java))
         },
         onCustomizeToolbarRowClicked = {
             activity.startActivity(Intent(activity, ToolbarCustomizationActivity::class.java))

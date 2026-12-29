@@ -125,7 +125,7 @@ fun MenuCustomizationScreen(
 
     Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            MenuCustomizationToolbar(onBack = onExit, onResetClick = onResetClick)
+            MenuCustomizationToolbar(stringResource(R.string.menu_customization_title), onBack = onExit, onResetClick = onResetClick)
             HorizontalDivider(color = colors.divider, thickness = 1.dp)
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 AdaptiveWidthContainer(maxContentWidth) {
@@ -235,7 +235,7 @@ fun MenuCustomizationScreen(
 }
 
 @Composable
-private fun MenuCustomizationToolbar(onBack: () -> Unit, onResetClick: () -> Unit) {
+internal fun MenuCustomizationToolbar(title: String, onBack: () -> Unit, onResetClick: () -> Unit) {
     val colors = LocalClintColors.current
     Surface(color = colors.background, modifier = Modifier.statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -243,7 +243,7 @@ private fun MenuCustomizationToolbar(onBack: () -> Unit, onResetClick: () -> Uni
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = colors.onSurface)
             }
             Text(
-                stringResource(R.string.menu_customization_title),
+                title,
                 color = colors.onSurface,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -259,7 +259,7 @@ private fun MenuCustomizationToolbar(onBack: () -> Unit, onResetClick: () -> Uni
 }
 
 @Composable
-private fun MenuCardLabel(text: String) {
+internal fun MenuCardLabel(text: String) {
     Text(
         text,
         color = LocalClintColors.current.secondaryText,
@@ -452,7 +452,7 @@ private fun MenuOptionGroup(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun <T> MenuSegmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+internal fun <T> MenuSegmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     val colors = LocalClintColors.current
     val shape = RoundedCornerShape(50)
     Row(

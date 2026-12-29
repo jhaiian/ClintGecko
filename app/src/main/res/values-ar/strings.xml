@@ -3433,4 +3433,14 @@
     <string name="devtools_pick_element">اختيار عنصر</string>
     <string name="devtools_pick_hint">المس عنصرًا في الصفحة لفحصه</string>
     <string name="devtools_body_view">عرض المحتوى كاملًا</string>
+    <string name="hold_menu_title">تخصيص قائمة الضغط المطوّل</string>
+    <string name="hold_menu_settings_summary">انقل قائمة الضغط المطوّل إلى المنتصف أو غيّر ترتيبها</string>
+    <string name="hold_menu_position">الموضع</string>
+    <string name="hold_menu_position_bottom">الأسفل</string>
+    <string name="hold_menu_position_center">المنتصف</string>
+    <string name="hold_menu_description">اسحب لإعادة الترتيب، وأوقف الإجراءات التي لا تستخدمها.</string>
+    <string name="hold_menu_links">الروابط</string>
+    <string name="hold_menu_images">الصور</string>
+    <string name="hold_menu_reset_title">إعادة ضبط قائمة الضغط المطوّل؟</string>
+    <string name="hold_menu_reset_message">سيؤدي هذا إلى استعادة الموضع والترتيب والإجراءات الافتراضية.</string>
 </resources>

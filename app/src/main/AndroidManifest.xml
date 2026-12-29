@@ -599,6 +599,12 @@
             android:parentActivityName=".blocker.WebsiteBlockerActivity" />
 
         <activity
+            android:name=".settings.holdmenu.HoldMenuActivity"
+            android:exported="false"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:parentActivityName=".settings.SettingsActivity" />
+
+        <activity
             android:name=".settings.menucustomization.MenuCustomizationActivity"
             android:exported="false"
             android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"

@@ -3376,4 +3376,14 @@
     <string name="devtools_pick_element">Selecionar um elemento</string>
     <string name="devtools_pick_hint">Toque em um elemento da página para inspecioná-lo</string>
     <string name="devtools_body_view">Ver corpo completo</string>
+    <string name="hold_menu_title">Personalizar menu de contexto</string>
+    <string name="hold_menu_settings_summary">Centralize o menu do toque longo ou mude a ordem das ações</string>
+    <string name="hold_menu_position">Posição</string>
+    <string name="hold_menu_position_bottom">Embaixo</string>
+    <string name="hold_menu_position_center">No centro</string>
+    <string name="hold_menu_description">Arraste para reordenar. Desative as ações que você não usa.</string>
+    <string name="hold_menu_links">Links</string>
+    <string name="hold_menu_images">Imagens</string>
+    <string name="hold_menu_reset_title">Redefinir menu de contexto?</string>
+    <string name="hold_menu_reset_message">Isso restaura a posição, a ordem e as ações padrão.</string>
 </resources>

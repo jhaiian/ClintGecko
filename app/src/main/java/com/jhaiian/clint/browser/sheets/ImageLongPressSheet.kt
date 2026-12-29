@@ -1,13 +1,6 @@
 package com.jhaiian.clint.browser.sheets
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Public
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Tab
 import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.ui.graphics.asAndroidBitmap
 
 import android.graphics.Bitmap
@@ -20,19 +13,10 @@ import android.os.Build
 import android.widget.ImageView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,11 +24,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -55,9 +36,7 @@ import androidx.preference.PreferenceManager
 import com.caverock.androidsvg.SVG
 import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.MainActivity
-import com.jhaiian.clint.ui.ClintSheetWindowInsets
-import com.jhaiian.clint.ui.rememberClintSheetState
-import com.jhaiian.clint.ui.rememberSheetFlingConnection
+import com.jhaiian.clint.lucky.luckyIcon
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import com.jhaiian.clint.util.DataUri
 import com.jhaiian.clint.util.ignoreErrors
@@ -70,7 +49,6 @@ import java.nio.ByteBuffer
 import java.util.concurrent.TimeUnit
 import android.content.Context
 import android.content.res.ColorStateList
-import android.content.res.Configuration
 import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import androidx.annotation.RequiresApi
@@ -83,7 +61,6 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
 import com.jhaiian.clint.browser.webview.ClintGecko
-import com.jhaiian.clint.ui.ClintDialogStatusBarEffect
 
 data class ImageLongPressRequest(
     val imageUrl: String,
@@ -93,12 +70,11 @@ data class ImageLongPressRequest(
     val isPreviewContext: Boolean = false
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ImageLongPressSheet(request: ImageLongPressRequest, activity: MainActivity, onDismiss: () -> Unit) {
     val colors = LocalClintColors.current
-    val sheetState = rememberClintSheetState()
-    val flingBoundaryConnection = rememberSheetFlingConnection(sheetState, consumeFling = false)
+    val context = LocalContext.current
+    val layout = remember { HoldMenuStore.read(PreferenceManager.getDefaultSharedPreferences(context)) }
 
     fun dismissAnd(action: () -> Unit) {
         onDismiss()
@@ -125,77 +101,41 @@ internal fun ImageLongPressSheet(request: ImageLongPressRequest, activity: MainA
     }
 
     val showTabActions = !request.isStandalone || request.isPreviewContext
-    val listState = rememberLazyListState()
-    val configuration = LocalConfiguration.current
+    val incognito = remember { activity.isIncognitoActive() }
+    val actions = layout.arrange(
+        HoldAction(HoldMenuItem.IMAGE_NEW_TAB) { activity.onImageOpenInNewTab(request.imageUrl) }.takeIf { showTabActions },
+        when {
+            !showTabActions -> null
+            incognito -> HoldAction(HoldMenuItem.IMAGE_PRIVATE, R.string.image_open_in_normal_tab, Icons.Filled.Visibility) {
+                activity.onImageOpenInNormalTab(request.imageUrl)
+            }
+            else -> HoldAction(HoldMenuItem.IMAGE_PRIVATE) { activity.onImageOpenIncognito(request.imageUrl) }
+        },
+        HoldAction(HoldMenuItem.IMAGE_DOWNLOAD) { activity.onImageDownload(request.imageUrl, request.pageTitle) },
+        HoldAction(HoldMenuItem.IMAGE_CURRENT_TAB) { activity.onImageOpenInCurrentTab(request.imageUrl) }
+            .takeIf { request.isPreviewContext },
+        HoldAction(HoldMenuItem.IMAGE_PREVIEW) { activity.onImagePreview(request.imageUrl) }
+            .takeIf { showTabActions && !request.isPreviewContext },
+        HoldAction(HoldMenuItem.IMAGE_COPY) { activity.onImageCopy(request.imageUrl) },
+        HoldAction(HoldMenuItem.IMAGE_SHARE) { activity.onImageShare(request.imageUrl) }
+    )
 
-    val isPortrait = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
-    val maxSheetHeight = if (isPortrait) {
-        (configuration.screenHeightDp.dp * 0.8f).coerceAtLeast(320.dp)
-    } else {
-        (configuration.screenHeightDp.dp - 96.dp).coerceAtLeast(320.dp)
-    }
+    HoldMenuContainer(centered = layout.centered, onDismiss = onDismiss) {
+        ImageThumbnail(request.imageUrl, request.referer)
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        contentWindowInsets = { ClintSheetWindowInsets },
-        containerColor = colors.popupBackground,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.divider) }
-    ) {
-        ClintDialogStatusBarEffect()
-        LazyColumn(Modifier.fillMaxWidth().heightIn(max = maxSheetHeight).nestedScroll(flingBoundaryConnection), state = listState) {
-        item {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.fillMaxWidth().widthIn(max = LongPressContentMaxWidth).padding(bottom = 8.dp)) {
-            ImageThumbnail(request.imageUrl, request.referer)
+        Text(
+            displayTitle,
+            color = colors.secondaryText,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 2,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
+        )
 
-            Text(
-                displayTitle,
-                color = colors.secondaryText,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 2,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
-            )
+        LongPressSheetDivider()
 
-            LongPressSheetDivider()
-
-            if (showTabActions) {
-                LongPressActionRow(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.image_open_in_new_tab)) {
-                    dismissAnd { activity.onImageOpenInNewTab(request.imageUrl) }
-                }
-                if (activity.isIncognitoActive()) {
-                    LongPressActionRow(Icons.Filled.Visibility, stringResource(R.string.image_open_in_normal_tab)) {
-                        dismissAnd { activity.onImageOpenInNormalTab(request.imageUrl) }
-                    }
-                } else {
-                    LongPressActionRow(Icons.Filled.VisibilityOff, stringResource(R.string.image_open_incognito)) {
-                        dismissAnd { activity.onImageOpenIncognito(request.imageUrl) }
-                    }
-                }
-            }
-            LongPressActionRow(Icons.Filled.Download, stringResource(R.string.image_download)) {
-                dismissAnd { activity.onImageDownload(request.imageUrl, request.pageTitle) }
-            }
-            if (request.isPreviewContext) {
-                LongPressActionRow(Icons.Filled.Tab, stringResource(R.string.image_open_in_current_tab)) {
-                    dismissAnd { activity.onImageOpenInCurrentTab(request.imageUrl) }
-                }
-            }
-            if (showTabActions && !request.isPreviewContext) {
-                LongPressActionRow(Icons.Filled.ZoomIn, stringResource(R.string.image_preview)) {
-                    dismissAnd { activity.onImagePreview(request.imageUrl) }
-                }
-            }
-            LongPressActionRow(Icons.Filled.ContentCopy, stringResource(R.string.image_copy)) {
-                dismissAnd { activity.onImageCopy(request.imageUrl) }
-            }
-            LongPressActionRow(Icons.Filled.Share, stringResource(R.string.image_share)) {
-                dismissAnd { activity.onImageShare(request.imageUrl) }
-            }
-        }
-        }
-        }
+        actions.forEach { action ->
+            LongPressActionRow(action.icon ?: luckyIcon(), stringResource(action.titleRes)) { dismissAnd(action.onClick) }
         }
     }
 }

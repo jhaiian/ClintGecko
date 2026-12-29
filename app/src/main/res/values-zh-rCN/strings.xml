@@ -3278,4 +3278,14 @@
     <string name="devtools_pick_element">选取元素</string>
     <string name="devtools_pick_hint">点按页面上的元素即可检查</string>
     <string name="devtools_body_view">查看完整正文</string>
+    <string name="hold_menu_title">自定义长按菜单</string>
+    <string name="hold_menu_settings_summary">将长按菜单移到屏幕中间，或调整菜单项顺序</string>
+    <string name="hold_menu_position">位置</string>
+    <string name="hold_menu_position_bottom">底部</string>
+    <string name="hold_menu_position_center">居中</string>
+    <string name="hold_menu_description">拖动可调整顺序，不常用的操作可以关闭。</string>
+    <string name="hold_menu_links">链接</string>
+    <string name="hold_menu_images">图片</string>
+    <string name="hold_menu_reset_title">重置长按菜单？</string>
+    <string name="hold_menu_reset_message">这将恢复默认的位置、顺序和操作。</string>
 </resources>

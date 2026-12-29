@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PanTool
 import androidx.compose.material.icons.filled.Reorder
+import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Tab
 import androidx.compose.material.icons.filled.Translate
@@ -92,6 +93,13 @@ object LookAndFeelSettings {
             R.string.menu_section_hidden
         )
     )
+    val HOLD_MENU = SettingSpec(
+        R.string.hold_menu_title, Icons.Filled.TouchApp, R.string.hold_menu_settings_summary,
+        listOf(
+            R.string.hold_menu_position_center, R.string.hold_menu_position_bottom,
+            R.string.hold_menu_links, R.string.hold_menu_images
+        )
+    )
     val HIDE_STATUS_BAR = SettingSpec(R.string.hide_status_bar, Icons.Filled.Fullscreen, R.string.hide_status_bar_summary)
     val HIDE_SYSTEM_NAVIGATION = SettingSpec(R.string.hide_system_navigation, Icons.Filled.Fullscreen, R.string.hide_system_navigation_summary)
     val EXIT_CONFIRMATION = SettingSpec(
@@ -116,7 +124,7 @@ object LookAndFeelSettings {
         ADDRESS_BAR_POSITION, SCROLL_HIDE_MODE, SHOW_HOME_BUTTON, HOME_BUTTON_RIGHT, STRIP_URL_SCHEME, TOOLBAR_CUSTOMIZATION
     )
     val TABS = SettingsGroupSpec(R.string.pref_category_tabs, TAB_STRIP, TAB_STRIP_POSITION, TAB_GROUPS, TAB_GROUP_BAR_POSITION)
-    val MENU = SettingsGroupSpec(R.string.menu, MENU_STYLE, EXTENSION_POPUP_STYLE, MENU_REMEMBER_SCROLL, MENU_CUSTOMIZATION)
+    val MENU = SettingsGroupSpec(R.string.menu, MENU_STYLE, EXTENSION_POPUP_STYLE, MENU_REMEMBER_SCROLL, MENU_CUSTOMIZATION, HOLD_MENU)
     val FULLSCREEN = SettingsGroupSpec(R.string.pref_category_fullscreen, HIDE_STATUS_BAR, HIDE_SYSTEM_NAVIGATION)
     val NAVIGATION = SettingsGroupSpec(
         R.string.pref_category_navigation,

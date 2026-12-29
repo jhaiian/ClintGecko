@@ -3415,4 +3415,14 @@
     <string name="devtools_pick_element">Pick an element</string>
     <string name="devtools_pick_hint">Tap an element on the page to inspect it</string>
     <string name="devtools_body_view">View full body</string>
+    <string name="hold_menu_title">Customize Hold Menu</string>
+    <string name="hold_menu_settings_summary">Move the long-press menu to the center, or change its order</string>
+    <string name="hold_menu_position">Position</string>
+    <string name="hold_menu_position_bottom">Bottom</string>
+    <string name="hold_menu_position_center">Center</string>
+    <string name="hold_menu_description">Drag to reorder. Switch off the actions you don\'t use.</string>
+    <string name="hold_menu_links">Links</string>
+    <string name="hold_menu_images">Images</string>
+    <string name="hold_menu_reset_title">Reset hold menu?</string>
+    <string name="hold_menu_reset_message">This restores the default position, order, and actions.</string>
 </resources>

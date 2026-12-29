@@ -3381,4 +3381,14 @@
     <string name="devtools_pick_element">Pumili ng element</string>
     <string name="devtools_pick_hint">I-tap ang isang element sa pahina para siyasatin ito</string>
     <string name="devtools_body_view">Tingnan ang buong body</string>
+    <string name="hold_menu_title">I-customize ang Long-press Menu</string>
+    <string name="hold_menu_settings_summary">Ilagay sa gitna ang long-press menu o baguhin ang ayos nito</string>
+    <string name="hold_menu_position">Posisyon</string>
+    <string name="hold_menu_position_bottom">Ibaba</string>
+    <string name="hold_menu_position_center">Gitna</string>
+    <string name="hold_menu_description">I-drag para ayusin. I-off ang mga action na hindi mo ginagamit.</string>
+    <string name="hold_menu_links">Mga link</string>
+    <string name="hold_menu_images">Mga larawan</string>
+    <string name="hold_menu_reset_title">I-reset ang long-press menu?</string>
+    <string name="hold_menu_reset_message">Ibabalik nito ang default na posisyon, ayos, at mga action.</string>
 </resources>

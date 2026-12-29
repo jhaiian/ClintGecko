@@ -3452,4 +3452,14 @@
     <string name="devtools_pick_element">Выбрать элемент</string>
     <string name="devtools_pick_hint">Нажмите на элемент страницы, чтобы изучить его</string>
     <string name="devtools_body_view">Открыть тело целиком</string>
+    <string name="hold_menu_title">Настроить меню удержания</string>
+    <string name="hold_menu_settings_summary">Переместите меню долгого нажатия в центр или измените порядок пунктов</string>
+    <string name="hold_menu_position">Расположение</string>
+    <string name="hold_menu_position_bottom">Снизу</string>
+    <string name="hold_menu_position_center">По центру</string>
+    <string name="hold_menu_description">Перетаскивайте, чтобы изменить порядок. Отключите ненужные действия.</string>
+    <string name="hold_menu_links">Ссылки</string>
+    <string name="hold_menu_images">Изображения</string>
+    <string name="hold_menu_reset_title">Сбросить меню удержания?</string>
+    <string name="hold_menu_reset_message">Расположение, порядок и действия вернутся к значениям по умолчанию.</string>
 </resources>

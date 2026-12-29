@@ -3341,4 +3341,14 @@
     <string name="devtools_pick_element">Pilih elemen</string>
     <string name="devtools_pick_hint">Ketuk elemen di halaman untuk memeriksanya</string>
     <string name="devtools_body_view">Lihat isi lengkap</string>
+    <string name="hold_menu_title">Sesuaikan Menu Tekan Lama</string>
+    <string name="hold_menu_settings_summary">Pindahkan menu tekan lama ke tengah, atau ubah urutannya</string>
+    <string name="hold_menu_position">Posisi</string>
+    <string name="hold_menu_position_bottom">Bawah</string>
+    <string name="hold_menu_position_center">Tengah</string>
+    <string name="hold_menu_description">Seret untuk mengurutkan. Matikan tindakan yang tidak Anda pakai.</string>
+    <string name="hold_menu_links">Link</string>
+    <string name="hold_menu_images">Gambar</string>
+    <string name="hold_menu_reset_title">Reset menu tekan lama?</string>
+    <string name="hold_menu_reset_message">Tindakan ini akan mengembalikan posisi, urutan, dan tindakan ke setelan default.</string>
 </resources>
