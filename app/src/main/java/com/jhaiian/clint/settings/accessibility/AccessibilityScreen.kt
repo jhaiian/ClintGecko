@@ -35,6 +35,7 @@ import com.jhaiian.clint.settings.common.SettingsScreenScaffold
 import com.jhaiian.clint.settings.common.settingsSearchHighlight
 import com.jhaiian.clint.ui.ClintSlider
 import com.jhaiian.clint.ui.ClintSwitch
+import com.jhaiian.clint.ui.glass.insideGlass
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import java.text.NumberFormat
 import java.util.Locale
@@ -167,7 +168,7 @@ private fun FontSizeBlock(
                 .fillMaxWidth()
                 .padding(top = 12.dp)
                 .clip(RoundedCornerShape(24.dp))
-                .background(lerp(colors.cardBackground, colors.primary, 0.16f))
+                .background(insideGlass(lerp(colors.cardBackground, colors.primary, 0.16f)))
                 .alpha(if (enabled) 1f else 0.6f)
                 .padding(horizontal = 20.dp, vertical = 18.dp)
         )

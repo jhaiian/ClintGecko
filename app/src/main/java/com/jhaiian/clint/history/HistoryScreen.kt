@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -43,7 +42,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -64,6 +62,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.ui.AdaptiveWidthContainer
+import com.jhaiian.clint.ui.glass.GlassPage
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.GlassTopBar
+import com.jhaiian.clint.ui.glass.GlassTopBarScaffold
+import com.jhaiian.clint.ui.glass.glassCard
 import com.jhaiian.clint.ui.rememberClintFavicon
 import com.jhaiian.clint.ui.listscreen.ClintSearchField
 import com.jhaiian.clint.ui.listscreen.ListFastScroller
@@ -132,30 +135,32 @@ fun HistoryScreen(
         }
     }
 
-    Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            HistoryToolbar(
-                state = state,
-                onBack = ::handleBack,
-                onSelectAll = { state.selectAll(displayed.map { it.query }) },
-                onInvertSelection = { state.invertSelection(displayed.map { it.query }) },
-                onClearAllClick = onClearAllClick,
-                onDeleteBrowsingDataClick = onDeleteBrowsingDataClick
-            )
-
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+    GlassPage {
+        GlassTopBarScaffold(
+            topBar = {
+                HistoryToolbar(
+                    state = state,
+                    onBack = ::handleBack,
+                    onSelectAll = { state.selectAll(displayed.map { it.query }) },
+                    onInvertSelection = { state.invertSelection(displayed.map { it.query }) },
+                    onClearAllClick = onClearAllClick,
+                    onDeleteBrowsingDataClick = onDeleteBrowsingDataClick
+                )
+            }
+        ) { topInset ->
+            Box(Modifier.fillMaxSize()) {
                 when {
                     state.isLoading -> Unit
                     displayed.isEmpty() -> HistoryEmptyState(
                         query = state.searchQuery.trim(),
-                        modifier = Modifier.align(Alignment.Center)
+                        modifier = Modifier.align(Alignment.Center).padding(top = topInset)
                     )
                     else -> {
                         AdaptiveWidthContainer(maxContentWidth) {
                             LazyColumn(
                                 state = listState,
                                 modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 96.dp)
+                                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = topInset + 4.dp, bottom = 96.dp)
                             ) {
                                 items(entries, key = { it.key }, contentType = { it::class }) { entry ->
                                     when (entry) {
@@ -186,7 +191,7 @@ fun HistoryScreen(
                                 itemCount = entries.size,
                                 isInteractive = fastScrollerInteractive,
                                 sectionLetterAt = { index -> entries.getOrNull(index)?.sectionLetter ?: "#" },
-                                modifier = Modifier.fillMaxSize()
+                                modifier = Modifier.fillMaxSize().padding(top = topInset)
                             )
                         }
                     }
@@ -228,7 +233,7 @@ private fun HistoryToolbar(
         label = "historyToolbarColor"
     )
 
-    Surface(color = toolbarColor, modifier = Modifier.statusBarsPadding()) {
+    GlassTopBar(toolbarColor) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
                 Icon(
@@ -376,8 +381,7 @@ private fun HistoryRow(
         modifier
             .fillMaxWidth()
             .padding(vertical = 1.dp)
-            .clip(shape)
-            .background(cardColor)
+            .glassCard(GlassSurface.LIST_CARDS, shape, cardColor)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .heightIn(min = 64.dp)
             .padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),

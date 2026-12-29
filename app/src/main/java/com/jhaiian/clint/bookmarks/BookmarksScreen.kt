@@ -37,7 +37,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -48,7 +47,6 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -66,6 +64,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.ui.AdaptiveWidthContainer
+import com.jhaiian.clint.ui.glass.GlassPage
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.GlassTopBar
+import com.jhaiian.clint.ui.glass.GlassTopBarGroup
+import com.jhaiian.clint.ui.glass.GlassTopBarScaffold
+import com.jhaiian.clint.ui.glass.glassCard
 import com.jhaiian.clint.ui.listscreen.ListFastScroller
 import com.jhaiian.clint.ui.listscreen.ListSortOrder
 import com.jhaiian.clint.ui.rememberClintFavicon
@@ -205,31 +209,35 @@ fun BookmarksScreen(
         )
     }
 
-    Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            BookmarksToolbar(
-                state = state,
-                onBack = ::handleBack,
-                onSelectAll = { state.selectAll(selectableKeys) },
-                onInvertSelection = { state.invertSelection(selectableKeys) },
-                onMoveToClick = { openMoveDialog(state.selectedKeys) },
-                showRename = singleSelectedFolder != null,
-                onRenameClick = { state.renameFolderTarget = singleSelectedFolder },
-                onImportClick = { state.importExportMode = BookmarksImportExportMode.IMPORT },
-                onExportClick = { state.importExportMode = BookmarksImportExportMode.EXPORT }
-            )
-            HorizontalDivider(color = colors.divider, thickness = 1.dp)
+    GlassPage {
+        GlassTopBarScaffold(
+            topBar = {
+                GlassTopBarGroup(colors.surface) {
+                    BookmarksToolbar(
+                        state = state,
+                        onBack = ::handleBack,
+                        onSelectAll = { state.selectAll(selectableKeys) },
+                        onInvertSelection = { state.invertSelection(selectableKeys) },
+                        onMoveToClick = { openMoveDialog(state.selectedKeys) },
+                        showRename = singleSelectedFolder != null,
+                        onRenameClick = { state.renameFolderTarget = singleSelectedFolder },
+                        onImportClick = { state.importExportMode = BookmarksImportExportMode.IMPORT },
+                        onExportClick = { state.importExportMode = BookmarksImportExportMode.EXPORT }
+                    )
+                    HorizontalDivider(color = colors.divider, thickness = 1.dp)
 
-            if (!state.isSearchMode && breadcrumbPath.isNotEmpty()) {
-                BookmarksBreadcrumb(
-                    path = breadcrumbPath,
-                    onRootClick = { state.currentFolderId = null },
-                    onFolderClick = { id -> state.currentFolderId = id }
-                )
-                HorizontalDivider(color = colors.divider, thickness = 1.dp)
+                    if (!state.isSearchMode && breadcrumbPath.isNotEmpty()) {
+                        BookmarksBreadcrumb(
+                            path = breadcrumbPath,
+                            onRootClick = { state.currentFolderId = null },
+                            onFolderClick = { id -> state.currentFolderId = id }
+                        )
+                        HorizontalDivider(color = colors.divider, thickness = 1.dp)
+                    }
+                }
             }
-
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+        ) { topInset ->
+            Box(Modifier.fillMaxSize()) {
                 when {
                     state.isLoading -> Unit
                     displayedEntries.isEmpty() -> Text(
@@ -238,7 +246,7 @@ fun BookmarksScreen(
                             else R.string.bookmarks_empty
                         ),
                         color = colors.secondaryText, fontSize = 15.sp,
-                        modifier = Modifier.align(Alignment.Center).padding(horizontal = 32.dp)
+                        modifier = Modifier.align(Alignment.Center).padding(top = topInset).padding(horizontal = 32.dp)
                     )
                     else -> {
                         AdaptiveWidthContainer(maxContentWidth) {
@@ -246,7 +254,7 @@ fun BookmarksScreen(
                                 state = listState,
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(
-                                    top = 6.dp,
+                                    top = topInset + 6.dp,
                                     bottom = 96.dp,
                                     end = if (fastScrollerInteractive) 20.dp else 0.dp
                                 )
@@ -300,7 +308,7 @@ fun BookmarksScreen(
                                 itemCount = displayedEntries.size,
                                 isInteractive = fastScrollerInteractive,
                                 sectionLetterAt = { index -> sectionLetterForEntry(displayedEntries[index]) },
-                                modifier = Modifier.fillMaxSize()
+                                modifier = Modifier.fillMaxSize().padding(top = topInset)
                             )
                         }
                     }
@@ -422,7 +430,7 @@ private fun BookmarksToolbar(
     val colors = LocalClintColors.current
     val showToolbarIcons = !state.isInSelectionMode && !state.isSearchMode
 
-    Surface(color = colors.surface, shadowElevation = 4.dp, modifier = Modifier.statusBarsPadding()) {
+    GlassTopBar(colors.surface, elevation = 4.dp) {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
                 Icon(
@@ -525,8 +533,7 @@ private fun FolderRow(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 10.dp, vertical = 3.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(cardColor)
+            .glassCard(GlassSurface.LIST_CARDS, RoundedCornerShape(14.dp), cardColor)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .heightIn(min = 60.dp)
             .padding(start = 14.dp, end = if (actions == null) 14.dp else 2.dp, top = 6.dp, bottom = 6.dp),
@@ -567,8 +574,7 @@ private fun BookmarkRow(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 10.dp, vertical = 3.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(cardColor)
+            .glassCard(GlassSurface.LIST_CARDS, RoundedCornerShape(14.dp), cardColor)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .heightIn(min = 60.dp)
             .padding(start = 14.dp, end = if (actions == null) 14.dp else 2.dp, top = 6.dp, bottom = 6.dp),

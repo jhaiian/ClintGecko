@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,6 +41,8 @@ import com.jhaiian.clint.ui.SectionLabel
 import com.jhaiian.clint.settings.common.SettingsSectionLabel
 import com.jhaiian.clint.ui.ClintPrimaryButton
 import com.jhaiian.clint.ui.ClintDialog
+import com.jhaiian.clint.ui.glass.GlassCard
+import com.jhaiian.clint.ui.glass.GlassSurface
 import com.jhaiian.clint.ui.theme.ClintColors
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import android.graphics.Typeface
@@ -55,7 +56,7 @@ private fun CrashReportCard(
     onCopy: () -> Unit,
     onDelete: () -> Unit
 ) {
-    Surface(color = colors.cardBackground, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+    GlassCard(GlassSurface.SETTINGS_CARDS, RoundedCornerShape(12.dp), colors.cardBackground, Modifier.fillMaxWidth()) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -237,7 +238,7 @@ fun CrashReportScreen(
             modifier = Modifier.padding(bottom = 12.dp)
         )
 
-        Surface(color = colors.cardBackground, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+        GlassCard(GlassSurface.SETTINGS_CARDS, RoundedCornerShape(12.dp), colors.cardBackground, Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
             Column(Modifier.padding(16.dp)) {
                 Text(
                     stringResource(R.string.crash_steps_title),
@@ -259,7 +260,7 @@ fun CrashReportScreen(
             }
         }
 
-        Surface(color = colors.cardBackground, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+        GlassCard(GlassSurface.SETTINGS_CARDS, RoundedCornerShape(12.dp), colors.cardBackground, Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
             Column(Modifier.padding(16.dp)) {
                 Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(

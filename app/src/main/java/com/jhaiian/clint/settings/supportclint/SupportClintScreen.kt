@@ -4,21 +4,18 @@ import android.text.method.LinkMovementMethod
 import android.util.TypedValue
 import android.widget.TextView
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,9 +28,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.jhaiian.clint.R
+import com.jhaiian.clint.settings.common.LocalSettingsTopInset
 import com.jhaiian.clint.settings.common.SettingsRow
 import com.jhaiian.clint.settings.common.SettingsScreenScaffold
 import com.jhaiian.clint.settings.common.SettingsSection
+import com.jhaiian.clint.ui.glass.GlassPage
+import com.jhaiian.clint.ui.glass.GlassTopBar
+import com.jhaiian.clint.ui.glass.GlassTopBarScaffold
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import io.noties.markwon.Markwon
 import io.noties.markwon.image.ImagesPlugin
@@ -44,23 +45,24 @@ fun SupportClintScreen(
     onViewSupportersClick: () -> Unit
 ) {
     val colors = LocalClintColors.current
-    Column(Modifier.fillMaxSize()) {
-        SupportClintToolbar(onBack = onBack)
-        Box(Modifier.weight(1f)) {
-            SettingsScreenScaffold {
-                SettingsSection(colors.cardBackground) {
-                    Box(Modifier.padding(16.dp)) {
-                        SupportClintDonationContent()
+    GlassPage {
+        GlassTopBarScaffold(topBar = { SupportClintToolbar(onBack = onBack) }) { topInset ->
+            CompositionLocalProvider(LocalSettingsTopInset provides topInset) {
+                SettingsScreenScaffold {
+                    SettingsSection(colors.cardBackground) {
+                        Box(Modifier.padding(16.dp)) {
+                            SupportClintDonationContent()
+                        }
                     }
-                }
-                SettingsSection(colors.cardBackground) {
-                    SettingsRow(
-                        icon = Icons.Filled.Groups,
-                        title = stringResource(R.string.support_clint_view_supporters_title),
-                        summary = stringResource(R.string.support_clint_view_supporters_summary),
-                        colors = colors,
-                        onClick = onViewSupportersClick
-                    )
+                    SettingsSection(colors.cardBackground) {
+                        SettingsRow(
+                            icon = Icons.Filled.Groups,
+                            title = stringResource(R.string.support_clint_view_supporters_title),
+                            summary = stringResource(R.string.support_clint_view_supporters_summary),
+                            colors = colors,
+                            onClick = onViewSupportersClick
+                        )
+                    }
                 }
             }
         }
@@ -70,7 +72,7 @@ fun SupportClintScreen(
 @Composable
 private fun SupportClintToolbar(onBack: () -> Unit) {
     val colors = LocalClintColors.current
-    Surface(color = colors.background, modifier = Modifier.statusBarsPadding()) {
+    GlassTopBar(colors.background) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = colors.onSurface)

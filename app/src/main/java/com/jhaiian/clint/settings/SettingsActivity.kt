@@ -15,10 +15,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -37,6 +35,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import com.jhaiian.clint.settings.common.LocalSettingsTopInset
 import com.jhaiian.clint.ui.SystemBars
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,6 +63,9 @@ import com.jhaiian.clint.settings.search.SettingsSearchToolbar
 import com.jhaiian.clint.settings.supportclint.SupportClintActivity
 import com.jhaiian.clint.ui.DocumentViewer
 import com.jhaiian.clint.ui.OverlayHostActivity
+import com.jhaiian.clint.ui.glass.GlassPage
+import com.jhaiian.clint.ui.glass.GlassTopBar
+import com.jhaiian.clint.ui.glass.GlassTopBarScaffold
 import com.jhaiian.clint.ui.theme.ClintComposeTheme
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import android.os.Process
@@ -125,7 +127,7 @@ class SettingsActivity : ClintActivity(), OverlayHostActivity {
 
         setContent {
             ClintComposeTheme {
-                SettingsNavHost(activity = this, initialDestination = initialDestination)
+                GlassPage { SettingsNavHost(activity = this, initialDestination = initialDestination) }
                 overlayContent?.invoke()
             }
         }
@@ -307,32 +309,37 @@ private fun SettingsListPane(
         activity.packageManager.getPackageInfo(activity.packageName, 0).versionName ?: ""
     }
     BackHandler(enabled = searchActive) { onSearchActiveChange(false) }
-    Column(Modifier.fillMaxSize()) {
-        if (searchActive) {
-            SettingsSearchToolbar(
-                query = searchQuery,
-                onQueryChange = onSearchQueryChange,
-                onClose = { onSearchActiveChange(false) }
-            )
-            Box(Modifier.weight(1f)) {
+    GlassTopBarScaffold(
+        topBar = {
+            if (searchActive) {
+                SettingsSearchToolbar(
+                    query = searchQuery,
+                    onQueryChange = onSearchQueryChange,
+                    onClose = { onSearchActiveChange(false) }
+                )
+            } else {
+                SettingsToolbar(
+                    title = stringResource(R.string.settings),
+                    onBack = { activity.finish() }
+                )
+            }
+        }
+    ) { topInset ->
+        CompositionLocalProvider(
+            LocalSettingsTopInset provides topInset,
+            LocalSettingsScrollKey provides MAIN_SCROLL_KEY
+        ) {
+            if (searchActive) {
                 SettingsSearchResults(query = searchQuery) { result ->
                     onNavigate(result.destination, result.highlightTitle)
                 }
-            }
-        } else {
-            SettingsToolbar(
-                title = stringResource(R.string.settings),
-                onBack = { activity.finish() }
-            )
-            Box(Modifier.weight(1f)) {
-                CompositionLocalProvider(LocalSettingsScrollKey provides MAIN_SCROLL_KEY) {
-                    MainSettingsScreen(
-                        versionName = versionName,
-                        selected = selectedDestination?.root,
-                        onSearchClick = { onSearchActiveChange(true) },
-                        onDestinationClick = { onNavigate(it, null) }
-                    )
-                }
+            } else {
+                MainSettingsScreen(
+                    versionName = versionName,
+                    selected = selectedDestination?.root,
+                    onSearchClick = { onSearchActiveChange(true) },
+                    onDestinationClick = { onNavigate(it, null) }
+                )
             }
         }
     }
@@ -350,44 +357,44 @@ private fun SettingsDetailPane(
         SettingsEmptyDetailPane()
         return
     }
-    Column(Modifier.fillMaxSize()) {
-        SettingsToolbar(title = stringResource(destination.title), onBack = onBack)
-        Box(Modifier.weight(1f)) {
-            CompositionLocalProvider(
-                LocalSettingsSearchTarget provides searchTarget,
-                LocalSettingsScrollKey provides destination.name
-            ) {
-                when (destination) {
-                    SettingsDestination.LOOK_AND_FEEL -> LookAndFeelPane(activity)
-                    SettingsDestination.ACCESSIBILITY -> AccessibilityPane(activity)
-                    SettingsDestination.BROWSER -> BrowserSettingsPane(
-                        activity,
-                        onTranslationsClick = { onNavigate(SettingsDestination.TRANSLATIONS) },
-                        onFindInPageClick = { onNavigate(SettingsDestination.FIND_IN_PAGE) },
-                        onHomepageClick = { onNavigate(SettingsDestination.HOMEPAGE) },
-                        onSuggestionsClick = { onNavigate(SettingsDestination.SUGGESTIONS) },
-                        onVideoPlayerClick = { onNavigate(SettingsDestination.VIDEO_PLAYER) }
-                    )
-                    SettingsDestination.PRIVACY -> PrivacySettingsPane(activity)
-                    SettingsDestination.SITE_SETTINGS -> SiteSettingsPane(activity)
-                    SettingsDestination.PARENTAL_CONTROLS -> ParentalControlsPane(activity)
-                    SettingsDestination.DATA_SAVER -> DataSaverPane(activity)
-                    SettingsDestination.DOWNLOADS -> DownloadSettingsPane(activity, onCustomizeClick = { onNavigate(SettingsDestination.DOWNLOAD_APPEARANCE) })
-                    SettingsDestination.DOWNLOAD_APPEARANCE -> DownloadAppearancePane(activity)
-                    SettingsDestination.BACKUP_RESTORE -> BackupRestorePane(activity)
-                    SettingsDestination.UPDATES -> UpdateSettingsPane(activity)
-                    SettingsDestination.PERFORMANCE -> PerformanceBoostPane(activity)
-                    SettingsDestination.MISC -> MiscPane(activity)
-                    SettingsDestination.TRANSLATIONS -> TranslationsSettingsPane(activity)
-                    SettingsDestination.FIND_IN_PAGE -> FindSettingsPane(activity)
-                    SettingsDestination.HOMEPAGE -> HomepageSettingsPane(activity)
-                    SettingsDestination.SUGGESTIONS -> SuggestionsSettingsPane(activity)
-                    SettingsDestination.VIDEO_PLAYER -> VideoPlayerSettingsPane(activity)
-                    SettingsDestination.DEVELOPER_TOOLS -> DevToolsPane(activity)
-                    SettingsDestination.DEBUG -> DebugPane(activity)
-                    SettingsDestination.ABOUT -> AboutPane(activity)
-                    SettingsDestination.SUPPORT_CLINT -> Unit
-                }
+    GlassTopBarScaffold(
+        topBar = { SettingsToolbar(title = stringResource(destination.title), onBack = onBack) }
+    ) { topInset ->
+        CompositionLocalProvider(
+            LocalSettingsTopInset provides topInset,
+            LocalSettingsSearchTarget provides searchTarget,
+            LocalSettingsScrollKey provides destination.name
+        ) {
+            when (destination) {
+                SettingsDestination.LOOK_AND_FEEL -> LookAndFeelPane(activity)
+                SettingsDestination.ACCESSIBILITY -> AccessibilityPane(activity)
+                SettingsDestination.BROWSER -> BrowserSettingsPane(
+                    activity,
+                    onTranslationsClick = { onNavigate(SettingsDestination.TRANSLATIONS) },
+                    onFindInPageClick = { onNavigate(SettingsDestination.FIND_IN_PAGE) },
+                    onHomepageClick = { onNavigate(SettingsDestination.HOMEPAGE) },
+                    onSuggestionsClick = { onNavigate(SettingsDestination.SUGGESTIONS) },
+                    onVideoPlayerClick = { onNavigate(SettingsDestination.VIDEO_PLAYER) }
+                )
+                SettingsDestination.PRIVACY -> PrivacySettingsPane(activity)
+                SettingsDestination.SITE_SETTINGS -> SiteSettingsPane(activity)
+                SettingsDestination.PARENTAL_CONTROLS -> ParentalControlsPane(activity)
+                SettingsDestination.DATA_SAVER -> DataSaverPane(activity)
+                SettingsDestination.DOWNLOADS -> DownloadSettingsPane(activity, onCustomizeClick = { onNavigate(SettingsDestination.DOWNLOAD_APPEARANCE) })
+                SettingsDestination.DOWNLOAD_APPEARANCE -> DownloadAppearancePane(activity)
+                SettingsDestination.BACKUP_RESTORE -> BackupRestorePane(activity)
+                SettingsDestination.UPDATES -> UpdateSettingsPane(activity)
+                SettingsDestination.PERFORMANCE -> PerformanceBoostPane(activity)
+                SettingsDestination.MISC -> MiscPane(activity)
+                SettingsDestination.TRANSLATIONS -> TranslationsSettingsPane(activity)
+                SettingsDestination.FIND_IN_PAGE -> FindSettingsPane(activity)
+                SettingsDestination.HOMEPAGE -> HomepageSettingsPane(activity)
+                SettingsDestination.SUGGESTIONS -> SuggestionsSettingsPane(activity)
+                SettingsDestination.VIDEO_PLAYER -> VideoPlayerSettingsPane(activity)
+                SettingsDestination.DEVELOPER_TOOLS -> DevToolsPane(activity)
+                SettingsDestination.DEBUG -> DebugPane(activity)
+                SettingsDestination.ABOUT -> AboutPane(activity)
+                SettingsDestination.SUPPORT_CLINT -> Unit
             }
         }
     }
@@ -396,7 +403,7 @@ private fun SettingsDetailPane(
 @Composable
 private fun SettingsToolbar(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
     val colors = LocalClintColors.current
-    Surface(color = colors.background, modifier = Modifier.statusBarsPadding()) {
+    GlassTopBar(colors.background) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = colors.onSurface)
@@ -418,7 +425,7 @@ private fun SettingsToolbar(title: String, onBack: () -> Unit, actions: @Composa
 @Composable
 private fun SettingsEmptyDetailPane() {
     val colors = LocalClintColors.current
-    Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
+    GlassPage {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 32.dp)) {
                 Box(

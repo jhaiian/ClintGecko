@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -25,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
 import com.jhaiian.clint.settings.common.SettingsScreenScaffold
+import com.jhaiian.clint.ui.glass.GlassCard
+import com.jhaiian.clint.ui.glass.GlassSurface
 import com.jhaiian.clint.ui.theme.ClintColors
 import com.jhaiian.clint.ui.theme.LocalClintColors
 
@@ -65,9 +66,10 @@ private val MoreApps = listOf(
 
 @Composable
 private fun AboutCard(label: String, colors: ClintColors, content: @Composable () -> Unit) {
-    Surface(
-        color = colors.cardBackground,
+    GlassCard(
+        surface = GlassSurface.SETTINGS_CARDS,
         shape = RoundedCornerShape(14.dp),
+        color = colors.cardBackground,
         modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
     ) {
         Column(Modifier.padding(16.dp)) {

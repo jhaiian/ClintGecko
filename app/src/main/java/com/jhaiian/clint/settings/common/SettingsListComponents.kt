@@ -23,34 +23,42 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jhaiian.clint.ui.glass.GlassCard
+import com.jhaiian.clint.ui.glass.GlassPage
+import com.jhaiian.clint.ui.glass.GlassSurface
 import com.jhaiian.clint.ui.rememberMaxContentWidth
 import kotlinx.coroutines.delay
 import com.jhaiian.clint.ui.theme.ClintColors
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.toSize
 
 @Composable
 fun SettingsScreenScaffold(
@@ -58,9 +66,9 @@ fun SettingsScreenScaffold(
     header: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val colors = LocalClintColors.current
     val scrollState = rememberSettingsScrollState()
-    Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
+    val topInset = LocalSettingsTopInset.current
+    GlassPage {
         val maxContentWidth = rememberMaxContentWidth(LocalContext.current)
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             CompositionLocalProvider(LocalSettingsDividerInset provides SettingsRowDividerInset) {
@@ -70,7 +78,7 @@ fun SettingsScreenScaffold(
                             .then(if (maxContentWidth != null) Modifier.widthIn(max = maxContentWidth) else Modifier.fillMaxWidth())
                             .verticalScroll(scrollState)
                             .navigationBarsPadding()
-                            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                            .padding(start = 16.dp, end = 16.dp, top = topInset + 8.dp, bottom = 24.dp),
                         content = content
                     )
                 } else {
@@ -80,7 +88,7 @@ fun SettingsScreenScaffold(
                             .fillMaxHeight()
                             .navigationBarsPadding()
                     ) {
-                        Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp)) { header() }
+                        Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = topInset + 8.dp)) { header() }
                         Column(
                             Modifier
                                 .fillMaxWidth()
@@ -93,7 +101,7 @@ fun SettingsScreenScaffold(
                 }
             }
         }
-        overlay()
+        Box(Modifier.padding(top = topInset)) { overlay() }
     }
 }
 
@@ -103,6 +111,8 @@ val ClintColors.dialogSectionBackground: Color
 val SettingsRowDividerInset = 72.dp
 
 val LocalSettingsDividerInset = compositionLocalOf { 0.dp }
+
+val LocalSettingsTopInset = compositionLocalOf { 0.dp }
 
 @Composable
 fun SettingsSectionLabel(text: String, modifier: Modifier = Modifier) {
@@ -131,14 +141,14 @@ fun SettingsIconTile(icon: ImageVector, colors: ClintColors, modifier: Modifier 
 
 @Composable
 fun SettingsSection(background: Color, modifier: Modifier = Modifier, elevation: Dp = 0.dp, bottomSpacing: Dp = 20.dp, content: @Composable ColumnScope.() -> Unit) {
-    Card(
-        modifier.fillMaxWidth().padding(bottom = bottomSpacing),
+    GlassCard(
+        surface = GlassSurface.SETTINGS_CARDS,
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = background),
-        elevation = CardDefaults.cardElevation(defaultElevation = elevation)
-    ) {
-        Column(content = content)
-    }
+        color = background,
+        modifier = modifier.fillMaxWidth().padding(bottom = bottomSpacing),
+        elevation = elevation,
+        content = content
+    )
 }
 
 @Composable
@@ -163,17 +173,20 @@ fun Modifier.settingsSearchHighlight(title: String, highlightColor: Color): Modi
     val target = LocalSettingsSearchTarget.current
     val requester = remember { BringIntoViewRequester() }
     val flash = remember { Animatable(0f) }
+    val topInset = with(LocalDensity.current) { LocalSettingsTopInset.current.toPx() }
+    var rowSize by remember { mutableStateOf(Size.Zero) }
     LaunchedEffect(target) {
         if (target != null && !target.consumed && target.title == title) {
             target.consumed = true
             delay(350)
-            requester.bringIntoView()
+            requester.bringIntoView(Rect(0f, -topInset, rowSize.width, rowSize.height))
             flash.snapTo(1f)
             flash.animateTo(0f, tween(durationMillis = 1600))
         }
     }
     return this
         .bringIntoViewRequester(requester)
+        .onSizeChanged { rowSize = it.toSize() }
         .drawBehind { drawRect(highlightColor.copy(alpha = 0.22f * flash.value)) }
 }
 

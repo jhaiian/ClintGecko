@@ -18,7 +18,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
@@ -121,6 +120,8 @@ import com.jhaiian.clint.settings.common.SettingsRow
 import com.jhaiian.clint.settings.common.SettingsScreenScaffold
 import com.jhaiian.clint.ui.ClintColorPickerDialog
 import com.jhaiian.clint.ui.ClintSwitch
+import com.jhaiian.clint.ui.glass.GlassCard
+import com.jhaiian.clint.ui.glass.GlassSurface
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -172,9 +173,10 @@ private fun HomepageValueRow(
 @Composable
 private fun HomepagePreviewCard(layout: HomepageLayout, profileId: String?, enabled: Boolean, onExpand: () -> Unit) {
     val colors = LocalClintColors.current
-    Surface(
-        color = colors.cardBackground,
+    GlassCard(
+        surface = GlassSurface.SETTINGS_CARDS,
         shape = RoundedCornerShape(24.dp),
+        color = colors.cardBackground,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(

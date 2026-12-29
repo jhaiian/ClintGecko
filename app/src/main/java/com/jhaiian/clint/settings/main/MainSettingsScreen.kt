@@ -32,6 +32,8 @@ import com.jhaiian.clint.settings.common.SettingsScreenScaffold
 import com.jhaiian.clint.settings.common.SettingsSection
 import com.jhaiian.clint.settings.common.SettingsSectionLabel
 import com.jhaiian.clint.settings.common.settingsSearchHighlight
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.glassCard
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import androidx.compose.material.icons.Icons
 
@@ -90,8 +92,7 @@ private fun SupportClintCard(onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 20.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(lerp(colors.cardBackground, colors.primary, 0.16f))
+            .glassCard(GlassSurface.SETTINGS_CARDS, RoundedCornerShape(24.dp), lerp(colors.cardBackground, colors.primary, 0.16f))
             .settingsSearchHighlight(stringResource(SettingsDestination.SUPPORT_CLINT.title), colors.primary)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 16.dp)
@@ -140,8 +141,7 @@ private fun SettingsSearchPill(onClick: () -> Unit) {
             .fillMaxWidth()
             .padding(bottom = 20.dp)
             .height(56.dp)
-            .clip(RoundedCornerShape(28.dp))
-            .background(colors.cardBackground)
+            .glassCard(GlassSurface.SETTINGS_CARDS, RoundedCornerShape(28.dp), colors.cardBackground)
             .clickable(onClick = onClick)
             .padding(horizontal = 20.dp)
     ) {
