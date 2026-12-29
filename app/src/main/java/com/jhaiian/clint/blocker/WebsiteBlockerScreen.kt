@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -53,7 +52,6 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -81,6 +79,12 @@ import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
 import com.jhaiian.clint.ui.AdaptiveWidthContainer
 import com.jhaiian.clint.ui.ClintSwitch
+import com.jhaiian.clint.ui.glass.GlassPage
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.GlassTopBar
+import com.jhaiian.clint.ui.glass.GlassTopBarScaffold
+import com.jhaiian.clint.ui.glass.glassCard
+import com.jhaiian.clint.ui.glass.glassSelection
 import com.jhaiian.clint.ui.listscreen.ClintSearchField
 import com.jhaiian.clint.ui.listscreen.ListSortKey
 import com.jhaiian.clint.ui.listscreen.ListSortOrder
@@ -171,34 +175,36 @@ fun WebsiteBlockerScreen(
         }
     }
 
-    Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            WebsiteBlockerToolbar(
-                state = state,
-                onBack = ::handleBack,
-                onSelectAll = { state.selectAll(displayed.map { it.id }) },
-                onInvertSelection = { state.invertSelection(displayed.map { it.id }) },
-                onRefreshClick = onRefreshClick,
-                onCheckUpdateActive = onCheckUpdateActive,
-                onCheckUpdateAll = onCheckUpdateAll,
-                onForceUpdateActive = onForceUpdateActive,
-                onForceUpdateAll = onForceUpdateAll,
-                onRecompile = onRecompile,
-                onSelectionCheckUpdate = onSelectionCheckUpdate,
-                onSelectionForceUpdate = onSelectionForceUpdate,
-                onSelectionRemove = onSelectionRemove,
-                onSelectionCopyName = onSelectionCopyName,
-                onSelectionCopyLink = onSelectionCopyLink,
-                onSelectionShareLink = onSelectionShareLink
-            )
-            HorizontalDivider(color = colors.divider, thickness = 1.dp)
-
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+    GlassPage {
+        GlassTopBarScaffold(
+            topBar = {
+                WebsiteBlockerToolbar(
+                    state = state,
+                    onBack = ::handleBack,
+                    onSelectAll = { state.selectAll(displayed.map { it.id }) },
+                    onInvertSelection = { state.invertSelection(displayed.map { it.id }) },
+                    onRefreshClick = onRefreshClick,
+                    onCheckUpdateActive = onCheckUpdateActive,
+                    onCheckUpdateAll = onCheckUpdateAll,
+                    onForceUpdateActive = onForceUpdateActive,
+                    onForceUpdateAll = onForceUpdateAll,
+                    onRecompile = onRecompile,
+                    onSelectionCheckUpdate = onSelectionCheckUpdate,
+                    onSelectionForceUpdate = onSelectionForceUpdate,
+                    onSelectionRemove = onSelectionRemove,
+                    onSelectionCopyName = onSelectionCopyName,
+                    onSelectionCopyLink = onSelectionCopyLink,
+                    onSelectionShareLink = onSelectionShareLink
+                )
+                HorizontalDivider(color = colors.divider, thickness = 1.dp)
+            }
+        ) { topInset ->
+            Box(Modifier.fillMaxSize()) {
                 AdaptiveWidthContainer(maxContentWidth) {
                     LazyVerticalGrid(
                         columns = GridCells.Adaptive(minSize = 320.dp),
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp),
+                        contentPadding = PaddingValues(start = 16.dp, top = 16.dp + topInset, end = 16.dp, bottom = 96.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
@@ -397,8 +403,7 @@ private fun PendingChangesCard(onApply: () -> Unit, modifier: Modifier = Modifie
     Row(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(lerp(colors.cardBackground, colors.primary, 0.16f))
+            .glassCard(GlassSurface.SETTINGS_CARDS, RoundedCornerShape(20.dp), lerp(colors.cardBackground, colors.primary, 0.16f))
             .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -456,8 +461,7 @@ private fun AdditionalWebsitesCard(
         Modifier
             .fillMaxWidth()
             .alpha(if (masterEnabled) 1f else 0.38f)
-            .clip(RoundedCornerShape(20.dp))
-            .background(colors.cardBackground)
+            .glassCard(GlassSurface.SETTINGS_CARDS, RoundedCornerShape(20.dp), colors.cardBackground)
             .clickable(enabled = masterEnabled && !interactionLocked, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -507,8 +511,7 @@ private fun FilterPill(label: String, count: Int, selected: Boolean, onClick: ()
     val colors = LocalClintColors.current
     Row(
         Modifier
-            .clip(CircleShape)
-            .background(if (selected) colors.primary else colors.cardBackground)
+            .then(if (selected) Modifier.clip(CircleShape).background(colors.primary) else Modifier.glassCard(GlassSurface.SETTINGS_CARDS, CircleShape, colors.cardBackground))
             .clickable(role = Role.Tab, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -560,7 +563,7 @@ private fun WebsiteBlockerToolbar(
     val showToolbarIcons = !state.isInSelectionMode && !state.isSearchMode
     var selectionItemOptionsMenuOpen by remember { mutableStateOf(false) }
 
-    Surface(color = colors.surface, shadowElevation = 4.dp, modifier = Modifier.statusBarsPadding()) {
+    GlassTopBar(colors.surface, elevation = 4.dp) {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
                 Icon(
@@ -700,8 +703,8 @@ private fun WebsiteBlockerCategoryCard(
         modifier
             .fillMaxWidth()
             .alpha(cardAlpha)
-            .clip(RoundedCornerShape(20.dp))
-            .background(cardColor)
+            .glassCard(GlassSurface.SETTINGS_CARDS, RoundedCornerShape(20.dp), cardColor)
+            .glassSelection(GlassSurface.SETTINGS_CARDS, isSelected)
             .combinedClickable(enabled = masterEnabled && !interactionLocked, onClick = onClick, onLongClick = onLongClick)
             .padding(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically

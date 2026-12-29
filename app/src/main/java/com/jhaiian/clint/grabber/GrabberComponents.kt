@@ -43,7 +43,6 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -70,6 +69,11 @@ import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
 import com.jhaiian.clint.ui.ClintCheckbox
 import com.jhaiian.clint.ui.ClintDropdownMenu
+import com.jhaiian.clint.ui.glass.GlassCard
+import com.jhaiian.clint.ui.glass.GlassPanel
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.insideGlass
+import com.jhaiian.clint.ui.glass.pageFill
 import com.jhaiian.clint.ui.listscreen.ListMenuItem
 import com.jhaiian.clint.ui.rememberClintFavicon
 import com.jhaiian.clint.ui.theme.LocalClintColors
@@ -88,7 +92,7 @@ internal fun GrabberSourceCard(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalClintColors.current
-    Surface(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = colors.cardBackground) {
+    GlassCard(GlassSurface.LIST_CARDS, RoundedCornerShape(20.dp), colors.cardBackground, modifier.fillMaxWidth()) {
         if (stacked) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SourceIdentity(url, title, isIncognito, onEditUrl, Modifier.fillMaxWidth())
@@ -143,7 +147,7 @@ private fun SourceIdentity(
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Box(
-            Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(colors.surfaceVariant),
+            Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(insideGlass(colors.surfaceVariant)),
             contentAlignment = Alignment.Center
         ) {
             if (favicon != null) {
@@ -179,7 +183,7 @@ private fun DepthSelector(depth: Int, onChange: (Int) -> Unit, modifier: Modifie
     Row(
         modifier
             .clip(RoundedCornerShape(22.dp))
-            .background(colors.surfaceVariant)
+            .background(insideGlass(colors.surfaceVariant))
             .padding(3.dp)
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(2.dp)
@@ -289,7 +293,7 @@ internal fun GrabberGroupHeader(
     Row(
         modifier
             .fillMaxWidth()
-            .background(colors.background)
+            .background(pageFill(colors.background))
             .clickable(onClickLabel = collapseLabel, role = Role.Button, onClick = onToggleCollapsed)
             .height(GrabberHeaderHeight)
             .padding(start = startInset, end = endInset),
@@ -332,11 +336,12 @@ internal fun GrabberSelectionBar(
         enter = slideInVertically { it / 2 } + fadeIn(),
         exit = slideOutVertically { it / 2 } + fadeOut()
     ) {
-        Surface(
-            modifier = Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp).widthIn(max = 560.dp).fillMaxWidth(),
+        GlassPanel(
+            surface = GlassSurface.FLOATING_BARS,
             shape = RoundedCornerShape(28.dp),
             color = colors.cardBackground,
-            shadowElevation = 8.dp
+            modifier = Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp).widthIn(max = 560.dp).fillMaxWidth(),
+            elevation = 8.dp
         ) {
             Row(
                 Modifier.padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),

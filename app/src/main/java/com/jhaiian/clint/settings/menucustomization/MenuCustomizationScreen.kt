@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
@@ -52,7 +51,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -64,7 +62,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -91,6 +88,14 @@ import com.jhaiian.clint.browser.menu.icon
 import com.jhaiian.clint.browser.menu.titleRes
 import com.jhaiian.clint.ui.AdaptiveWidthContainer
 import com.jhaiian.clint.ui.ClintSwitch
+import com.jhaiian.clint.ui.glass.GlassCard
+import com.jhaiian.clint.ui.glass.GlassPage
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.GlassTopBar
+import com.jhaiian.clint.ui.glass.GlassTopBarScaffold
+import com.jhaiian.clint.ui.glass.glassCard
+import com.jhaiian.clint.ui.glass.insideGlass
+import com.jhaiian.clint.ui.glass.liftedCard
 import com.jhaiian.clint.ui.theme.LocalClintColors
 
 @Composable
@@ -123,17 +128,20 @@ fun MenuCustomizationScreen(
         if (draggedId != null) onChanged()
     }
 
-    Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            MenuCustomizationToolbar(stringResource(R.string.menu_customization_title), onBack = onExit, onResetClick = onResetClick)
-            HorizontalDivider(color = colors.divider, thickness = 1.dp)
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+    GlassPage {
+        GlassTopBarScaffold(
+            topBar = {
+                MenuCustomizationToolbar(stringResource(R.string.menu_customization_title), onBack = onExit, onResetClick = onResetClick)
+                HorizontalDivider(color = colors.divider, thickness = 1.dp)
+            }
+        ) { topInset ->
+            Box(Modifier.fillMaxSize()) {
                 AdaptiveWidthContainer(maxContentWidth) {
                     Box(Modifier.fillMaxSize()) {
                         LazyColumn(
                             state = listState,
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 24.dp)
+                            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp + topInset, bottom = 24.dp)
                         ) {
                             item(key = "preview") { MenuPreviewCard(state) { previewExpanded = true } }
                             item(key = "layout") {
@@ -205,7 +213,7 @@ fun MenuCustomizationScreen(
                                 val liftScale by animateFloatAsState(1.03f, animationSpec = spring(dampingRatio = 0.5f), label = "menuItemDragLiftScale")
                                 Box(
                                     Modifier
-                                        .padding(horizontal = 12.dp)
+                                        .padding(start = 12.dp, end = 12.dp, top = topInset)
                                         .fillMaxWidth()
                                         .height(rowHeight)
                                         .graphicsLayer {
@@ -214,7 +222,7 @@ fun MenuCustomizationScreen(
                                             scaleY = liftScale
                                         }
                                         .zIndex(10f)
-                                        .shadow(10.dp, RoundedCornerShape(16.dp))
+                                        .liftedCard(GlassSurface.SETTINGS_CARDS, RoundedCornerShape(16.dp), elevation = 10.dp)
                                 ) {
                                     MenuCustomizeItemRow(
                                         item = draggedRow.item,
@@ -237,7 +245,7 @@ fun MenuCustomizationScreen(
 @Composable
 internal fun MenuCustomizationToolbar(title: String, onBack: () -> Unit, onResetClick: () -> Unit) {
     val colors = LocalClintColors.current
-    Surface(color = colors.background, modifier = Modifier.statusBarsPadding()) {
+    GlassTopBar(colors.background) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = colors.onSurface)
@@ -302,8 +310,7 @@ private fun MenuPreviewFrame(state: MenuCustomizationUiState, width: Dp, scrolla
                     Column(
                         scroll
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                            .background(colors.popupBackground)
+                            .glassCard(GlassSurface.DIALOGS, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), colors.popupBackground)
                             .padding(top = 10.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
@@ -326,9 +333,10 @@ private fun MenuPreviewFrame(state: MenuCustomizationUiState, width: Dp, scrolla
 @Composable
 private fun MenuPreviewCard(state: MenuCustomizationUiState, onExpand: () -> Unit) {
     val colors = LocalClintColors.current
-    Surface(
-        color = colors.cardBackground,
+    GlassCard(
+        surface = GlassSurface.SETTINGS_CARDS,
         shape = RoundedCornerShape(24.dp),
+        color = colors.cardBackground,
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
     ) {
         Row(
@@ -380,65 +388,60 @@ private fun MenuLayoutCard(state: MenuCustomizationUiState, onChanged: () -> Uni
     val colors = LocalClintColors.current
     Column {
         MenuCardLabel(stringResource(R.string.menu_customization_layout))
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(colors.cardBackground)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            MenuOptionGroup(stringResource(R.string.pref_menu_style_title)) {
-                MenuSegmented(
-                    options = listOf(
-                        "bottom_sheet" to stringResource(R.string.menu_style_bottom_sheet),
-                        "popup" to stringResource(R.string.menu_style_popup)
-                    ),
-                    selected = if (state.menuStyle == "bottom_sheet") "bottom_sheet" else "popup",
-                    onSelect = { state.menuStyle = it; onChanged() }
+        GlassCard(GlassSurface.SETTINGS_CARDS, RoundedCornerShape(20.dp), colors.cardBackground, Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                MenuOptionGroup(stringResource(R.string.pref_menu_style_title)) {
+                    MenuSegmented(
+                        options = listOf(
+                            "bottom_sheet" to stringResource(R.string.menu_style_bottom_sheet),
+                            "popup" to stringResource(R.string.menu_style_popup)
+                        ),
+                        selected = if (state.menuStyle == "bottom_sheet") "bottom_sheet" else "popup",
+                        onSelect = { state.menuStyle = it; onChanged() }
+                    )
+                }
+                MenuOptionGroup(stringResource(R.string.menu_customization_grid_columns)) {
+                    MenuSegmented(
+                        options = BrowserMenuCustomizationStore.GRID_COLUMN_OPTIONS.map { it to it.toString() },
+                        selected = state.gridColumns,
+                        onSelect = { state.gridColumns = it; onChanged() }
+                    )
+                }
+                MenuOptionGroup(stringResource(R.string.menu_customization_density)) {
+                    MenuSegmented(
+                        options = listOf(
+                            false to stringResource(R.string.menu_customization_density_comfortable),
+                            true to stringResource(R.string.menu_customization_density_compact)
+                        ),
+                        selected = state.compact,
+                        onSelect = { state.compact = it; onChanged() }
+                    )
+                }
+                MenuSwitchRow(
+                    title = stringResource(R.string.menu_customization_show_header),
+                    summary = stringResource(R.string.menu_customization_show_header_desc),
+                    checked = state.showHeader,
+                    onToggle = { state.showHeader = !state.showHeader; onChanged() }
+                )
+                MenuSwitchRow(
+                    title = stringResource(R.string.menu_customization_grid_labels),
+                    summary = stringResource(R.string.menu_customization_grid_labels_desc),
+                    checked = state.gridLabels,
+                    onToggle = { state.gridLabels = !state.gridLabels; onChanged() }
+                )
+                MenuSwitchRow(
+                    title = stringResource(R.string.menu_customization_actions_bottom),
+                    summary = stringResource(R.string.menu_customization_actions_bottom_desc),
+                    checked = state.actionsAtBottom,
+                    onToggle = { state.actionsAtBottom = !state.actionsAtBottom; onChanged() }
+                )
+                MenuSwitchRow(
+                    title = stringResource(R.string.menu_customization_reverse_order),
+                    summary = stringResource(R.string.menu_customization_reverse_order_desc),
+                    checked = state.reverseOrder,
+                    onToggle = { state.reverseOrder = !state.reverseOrder; onChanged() }
                 )
             }
-            MenuOptionGroup(stringResource(R.string.menu_customization_grid_columns)) {
-                MenuSegmented(
-                    options = BrowserMenuCustomizationStore.GRID_COLUMN_OPTIONS.map { it to it.toString() },
-                    selected = state.gridColumns,
-                    onSelect = { state.gridColumns = it; onChanged() }
-                )
-            }
-            MenuOptionGroup(stringResource(R.string.menu_customization_density)) {
-                MenuSegmented(
-                    options = listOf(
-                        false to stringResource(R.string.menu_customization_density_comfortable),
-                        true to stringResource(R.string.menu_customization_density_compact)
-                    ),
-                    selected = state.compact,
-                    onSelect = { state.compact = it; onChanged() }
-                )
-            }
-            MenuSwitchRow(
-                title = stringResource(R.string.menu_customization_show_header),
-                summary = stringResource(R.string.menu_customization_show_header_desc),
-                checked = state.showHeader,
-                onToggle = { state.showHeader = !state.showHeader; onChanged() }
-            )
-            MenuSwitchRow(
-                title = stringResource(R.string.menu_customization_grid_labels),
-                summary = stringResource(R.string.menu_customization_grid_labels_desc),
-                checked = state.gridLabels,
-                onToggle = { state.gridLabels = !state.gridLabels; onChanged() }
-            )
-            MenuSwitchRow(
-                title = stringResource(R.string.menu_customization_actions_bottom),
-                summary = stringResource(R.string.menu_customization_actions_bottom_desc),
-                checked = state.actionsAtBottom,
-                onToggle = { state.actionsAtBottom = !state.actionsAtBottom; onChanged() }
-            )
-            MenuSwitchRow(
-                title = stringResource(R.string.menu_customization_reverse_order),
-                summary = stringResource(R.string.menu_customization_reverse_order_desc),
-                checked = state.reverseOrder,
-                onToggle = { state.reverseOrder = !state.reverseOrder; onChanged() }
-            )
         }
     }
 }
@@ -459,7 +462,7 @@ internal fun <T> MenuSegmented(options: List<Pair<T, String>>, selected: T, onSe
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(colors.surfaceVariant)
+            .background(insideGlass(colors.surfaceVariant))
             .padding(4.dp)
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -513,43 +516,38 @@ private fun MenuNavSlotsCard(state: MenuCustomizationUiState, onChanged: () -> U
     val colors = LocalClintColors.current
     Column {
         MenuCardLabel(stringResource(R.string.menu_customization_nav_bar))
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(colors.cardBackground)
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Box(Modifier.padding(horizontal = 4.dp)) {
-                MenuSwitchRow(
-                    title = stringResource(R.string.menu_customization_show_nav_bar),
-                    summary = stringResource(R.string.menu_customization_show_nav_bar_desc),
-                    checked = state.showNavBar,
-                    onToggle = { state.showNavBar = !state.showNavBar; onChanged() }
-                )
-            }
-            if (state.showNavBar) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    state.navSlots.forEachIndexed { index, slot ->
-                        MenuNavSlotButton(
-                            slot = slot,
-                            current = state.navSlots,
-                            modifier = Modifier.weight(1f),
-                            onPick = { picked ->
-                                state.setNavSlot(index, picked)
-                                onChanged()
-                            }
-                        )
-                    }
+        GlassCard(GlassSurface.SETTINGS_CARDS, RoundedCornerShape(20.dp), colors.cardBackground, Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.padding(horizontal = 4.dp)) {
+                    MenuSwitchRow(
+                        title = stringResource(R.string.menu_customization_show_nav_bar),
+                        summary = stringResource(R.string.menu_customization_show_nav_bar_desc),
+                        checked = state.showNavBar,
+                        onToggle = { state.showNavBar = !state.showNavBar; onChanged() }
+                    )
                 }
-                Text(
-                    stringResource(R.string.menu_customization_nav_bar_desc),
-                    color = colors.secondaryText,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                )
+                if (state.showNavBar) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        state.navSlots.forEachIndexed { index, slot ->
+                            MenuNavSlotButton(
+                                slot = slot,
+                                current = state.navSlots,
+                                modifier = Modifier.weight(1f),
+                                onPick = { picked ->
+                                    state.setNavSlot(index, picked)
+                                    onChanged()
+                                }
+                            )
+                        }
+                    }
+                    Text(
+                        stringResource(R.string.menu_customization_nav_bar_desc),
+                        color = colors.secondaryText,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
+                }
             }
         }
     }
@@ -566,7 +564,7 @@ private fun MenuNavSlotButton(slot: MenuNavSlot, current: List<MenuNavSlot>, mod
                 .fillMaxWidth()
                 .height(68.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(colors.surfaceVariant)
+                .background(insideGlass(colors.surfaceVariant))
                 .clickable(role = Role.Button, onClickLabel = stringResource(R.string.menu_customization_nav_bar_change)) { open = true }
                 .padding(horizontal = 2.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -686,8 +684,7 @@ private fun MenuCustomizeItemRow(
         modifier
             .fillMaxWidth()
             .padding(vertical = 3.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(colors.cardBackground)
+            .glassCard(GlassSurface.SETTINGS_CARDS, RoundedCornerShape(14.dp), colors.cardBackground)
             .padding(start = 4.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -771,8 +768,7 @@ private fun PinnedSettingsNote() {
             .fillMaxWidth()
             .padding(top = 16.dp, start = 4.dp, end = 4.dp)
             .navigationBarsPadding()
-            .clip(RoundedCornerShape(14.dp))
-            .background(colors.surfaceVariant)
+            .glassCard(GlassSurface.SETTINGS_CARDS, RoundedCornerShape(14.dp), colors.surfaceVariant)
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

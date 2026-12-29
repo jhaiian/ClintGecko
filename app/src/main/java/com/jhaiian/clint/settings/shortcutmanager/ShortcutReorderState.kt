@@ -50,16 +50,17 @@ internal class ShortcutReorderState(private val listState: LazyListState, privat
         order = current.toMutableList().apply { add(to, removeAt(from)) }
     }
 
-    fun edgeScrollStep(): Float {
+    fun edgeScrollStep(topInsetPx: Float): Float {
         val id = draggingId ?: return 0f
         val dragged = itemInfo(id) ?: return 0f
         val layout = listState.layoutInfo
+        val start = layout.viewportStartOffset + topInsetPx
         val top = initialOffset + distance
         val bottom = top + dragged.size
         val maxStep = edgePx / 4f
         return when {
-            top < layout.viewportStartOffset + edgePx && listState.canScrollBackward ->
-                ((top - layout.viewportStartOffset - edgePx) / 4f).coerceAtLeast(-maxStep)
+            top < start + edgePx && listState.canScrollBackward ->
+                ((top - start - edgePx) / 4f).coerceAtLeast(-maxStep)
             bottom > layout.viewportEndOffset - edgePx && listState.canScrollForward ->
                 ((bottom - layout.viewportEndOffset + edgePx) / 4f).coerceAtMost(maxStep)
             else -> 0f

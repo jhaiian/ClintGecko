@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,7 +29,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -51,6 +49,9 @@ import com.jhaiian.clint.settings.common.SettingsSection
 import com.jhaiian.clint.setup.AccentSwatch
 import com.jhaiian.clint.ui.SelectableCard
 import com.jhaiian.clint.ui.AdaptiveWidthContainer
+import com.jhaiian.clint.ui.glass.GlassPage
+import com.jhaiian.clint.ui.glass.GlassTopBar
+import com.jhaiian.clint.ui.glass.GlassTopBarScaffold
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogHost
 import com.jhaiian.clint.ui.listscreen.ListMenuItem
@@ -63,11 +64,7 @@ internal fun ThemeTopBar(
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val colors = LocalClintColors.current
-    Surface(
-        color = colors.surface,
-        shadowElevation = 4.dp,
-        modifier = Modifier.statusBarsPadding()
-    ) {
+    GlassTopBar(colors.surface, elevation = 4.dp) {
         Row(
             Modifier.fillMaxWidth().height(56.dp).padding(start = 4.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -114,15 +111,19 @@ fun CustomThemesScreen(
         )
     }
 
-    Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            ThemeTopBar(title = stringResource(R.string.custom_themes_title), onBack = onExit)
+    GlassPage {
+        GlassTopBarScaffold(
+            topBar = {
+                ThemeTopBar(title = stringResource(R.string.custom_themes_title), onBack = onExit)
+            }
+        ) { topInset ->
             AdaptiveWidthContainer(maxContentWidth) {
                 Column(
                     Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                         .navigationBarsPadding()
+                        .padding(top = topInset)
                         .padding(16.dp)
                 ) {
                     SettingsSection(colors.cardBackground) {

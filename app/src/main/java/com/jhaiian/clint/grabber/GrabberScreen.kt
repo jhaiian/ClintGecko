@@ -17,6 +17,9 @@ import androidx.compose.ui.semantics.Role
 import com.jhaiian.clint.downloads.LibraryViewMode
 import com.jhaiian.clint.downloads.LibraryViewModeDialog
 import com.jhaiian.clint.ui.ClintRadioButton
+import com.jhaiian.clint.ui.glass.GlassPage
+import com.jhaiian.clint.ui.glass.GlassTopBar
+import com.jhaiian.clint.ui.glass.GlassTopBarScaffold
 import com.jhaiian.clint.util.formatFileSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,7 +35,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -59,7 +61,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -124,18 +125,32 @@ internal fun GrabberScreen(
     onAddPaused: () -> Unit,
     actions: GrabberItemActions
 ) {
-    val colors = LocalClintColors.current
     BackHandler(enabled = state.isSearchMode) { state.closeSearch() }
 
     val onTypeClick: (GrabberFileType) -> Unit = { type ->
         if (type == GrabberFileType.CUSTOM) state.customDialogOpen = true else onTypeToggle(type)
     }
 
-    Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            GrabberToolbar(state, actions, onExit, onRescan, onFullNamesChange, onGroupByTypeChange, onHideDownloadedChange)
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                val wide = maxWidth >= WideLayoutMinWidth
+    GlassPage {
+        BoxWithConstraints {
+            val wide = maxWidth >= WideLayoutMinWidth
+            GlassTopBarScaffold(
+                topBar = {
+                    GrabberToolbar(state, actions, onExit, onRescan, onFullNamesChange, onGroupByTypeChange, onHideDownloadedChange)
+                },
+                floating = {
+                    AdaptiveWidthContainer(maxContentWidth) {
+                        GrabberSelectionBar(
+                            visible = state.selectedLinks.isNotEmpty(),
+                            count = state.selectedLinks.size,
+                            bytes = state.selectedBytes,
+                            onDownload = onDownload,
+                            onAddPaused = onAddPaused,
+                            modifier = Modifier.align(Alignment.BottomCenter).padding(start = if (wide) SidePanelWidth else 0.dp)
+                        )
+                    }
+                }
+            ) { topInset ->
                 AdaptiveWidthContainer(maxContentWidth) {
                     if (wide) {
                         Row(Modifier.fillMaxSize()) {
@@ -144,7 +159,7 @@ internal fun GrabberScreen(
                                     .width(SidePanelWidth)
                                     .fillMaxHeight()
                                     .verticalScroll(rememberScrollState())
-                                    .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 16.dp),
+                                    .padding(start = 16.dp, end = 8.dp, top = 8.dp + topInset, bottom = 16.dp),
                                 verticalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
                                 GrabberSourceCard(
@@ -159,12 +174,12 @@ internal fun GrabberScreen(
                                 GrabberTypeChips(state.enabledTypes, state.counts, wrap = true, onTypeClick = onTypeClick)
                             }
                             GrabberResults(
-                                state, session, onViewModeChange, onRescan, onCancelScan, onDownload, onAddPaused,
-                                Modifier.weight(1f).fillMaxHeight()
+                                state, session, onViewModeChange, onRescan, onCancelScan,
+                                Modifier.weight(1f).fillMaxHeight().padding(top = topInset)
                             )
                         }
                     } else {
-                        Column(Modifier.fillMaxSize()) {
+                        Column(Modifier.fillMaxSize().padding(top = topInset)) {
                             GrabberSourceCard(
                                 url = state.url,
                                 title = state.title,
@@ -180,7 +195,7 @@ internal fun GrabberScreen(
                                 modifier = Modifier.padding(vertical = 8.dp)
                             )
                             GrabberResults(
-                                state, session, onViewModeChange, onRescan, onCancelScan, onDownload, onAddPaused,
+                                state, session, onViewModeChange, onRescan, onCancelScan,
                                 Modifier.weight(1f).fillMaxWidth()
                             )
                         }
@@ -279,7 +294,7 @@ private fun GrabberToolbar(
     onHideDownloadedChange: (Boolean) -> Unit
 ) {
     val colors = LocalClintColors.current
-    Surface(color = colors.background, modifier = Modifier.statusBarsPadding()) {
+    GlassTopBar(colors.background) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { if (state.isSearchMode) state.closeSearch() else onExit() }) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = colors.onSurface)
@@ -458,76 +473,64 @@ private fun GrabberResults(
     onViewModeChange: (LibraryViewMode) -> Unit,
     onRescan: () -> Unit,
     onCancelScan: () -> Unit,
-    onDownload: () -> Unit,
-    onAddPaused: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalClintColors.current
     val navigationBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    Box(modifier) {
-        Column(Modifier.fillMaxSize()) {
-            if (state.scanning) GrabberScanStatus(state, onCancelScan)
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                when {
-                    state.url.isBlank() -> GrabberMessage(
-                        icon = Icons.Filled.TravelExplore,
-                        title = stringResource(R.string.grabber_start_title),
-                        hint = stringResource(R.string.grabber_start_hint),
-                        modifier = Modifier.align(Alignment.Center)
-                    ) {
-                        ClintPrimaryButton(
-                            text = stringResource(R.string.grabber_start_action),
-                            onClick = { state.urlDialogOpen = true },
-                            backgroundColor = colors.primary,
-                            textColor = colors.onPrimary,
-                            modifier = Modifier.widthIn(max = 280.dp)
-                        )
-                    }
-                    state.groups.isNotEmpty() -> GrabberLibrary(
-                        state = state,
-                        session = session,
-                        bottomPadding = navigationBottom + ResultsBottomPadding,
-                        onViewModeChange = onViewModeChange,
-                        onItemMenu = { state.itemSheetLink = it }
-                    )
-                    state.scanning -> Unit
-                    state.failed -> GrabberMessage(
-                        icon = Icons.Filled.CloudOff,
-                        title = stringResource(R.string.grabber_error_title),
-                        hint = stringResource(R.string.grabber_error_hint),
-                        modifier = Modifier.align(Alignment.Center)
-                    ) {
-                        ClintPrimaryButton(
-                            text = stringResource(R.string.grabber_menu_rescan),
-                            onClick = onRescan,
-                            backgroundColor = colors.primary,
-                            textColor = colors.onPrimary,
-                            modifier = Modifier.widthIn(max = 280.dp)
-                        )
-                    }
-                    state.links.isNotEmpty() -> GrabberMessage(
-                        icon = Icons.Filled.FilterListOff,
-                        title = stringResource(R.string.grabber_no_match_title),
-                        hint = stringResource(if (state.hasActiveFilters) R.string.grabber_no_match_filters_hint else R.string.grabber_no_match_hint),
-                        modifier = Modifier.align(Alignment.Center)
-                    )
-                    else -> GrabberMessage(
-                        icon = Icons.Filled.SearchOff,
-                        title = stringResource(R.string.grabber_empty_title),
-                        hint = stringResource(R.string.grabber_empty_hint),
-                        modifier = Modifier.align(Alignment.Center)
+    Column(modifier) {
+        if (state.scanning) GrabberScanStatus(state, onCancelScan)
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when {
+                state.url.isBlank() -> GrabberMessage(
+                    icon = Icons.Filled.TravelExplore,
+                    title = stringResource(R.string.grabber_start_title),
+                    hint = stringResource(R.string.grabber_start_hint),
+                    modifier = Modifier.align(Alignment.Center)
+                ) {
+                    ClintPrimaryButton(
+                        text = stringResource(R.string.grabber_start_action),
+                        onClick = { state.urlDialogOpen = true },
+                        backgroundColor = colors.primary,
+                        textColor = colors.onPrimary,
+                        modifier = Modifier.widthIn(max = 280.dp)
                     )
                 }
+                state.groups.isNotEmpty() -> GrabberLibrary(
+                    state = state,
+                    session = session,
+                    bottomPadding = navigationBottom + ResultsBottomPadding,
+                    onViewModeChange = onViewModeChange,
+                    onItemMenu = { state.itemSheetLink = it }
+                )
+                state.scanning -> Unit
+                state.failed -> GrabberMessage(
+                    icon = Icons.Filled.CloudOff,
+                    title = stringResource(R.string.grabber_error_title),
+                    hint = stringResource(R.string.grabber_error_hint),
+                    modifier = Modifier.align(Alignment.Center)
+                ) {
+                    ClintPrimaryButton(
+                        text = stringResource(R.string.grabber_menu_rescan),
+                        onClick = onRescan,
+                        backgroundColor = colors.primary,
+                        textColor = colors.onPrimary,
+                        modifier = Modifier.widthIn(max = 280.dp)
+                    )
+                }
+                state.links.isNotEmpty() -> GrabberMessage(
+                    icon = Icons.Filled.FilterListOff,
+                    title = stringResource(R.string.grabber_no_match_title),
+                    hint = stringResource(if (state.hasActiveFilters) R.string.grabber_no_match_filters_hint else R.string.grabber_no_match_hint),
+                    modifier = Modifier.align(Alignment.Center)
+                )
+                else -> GrabberMessage(
+                    icon = Icons.Filled.SearchOff,
+                    title = stringResource(R.string.grabber_empty_title),
+                    hint = stringResource(R.string.grabber_empty_hint),
+                    modifier = Modifier.align(Alignment.Center)
+                )
             }
         }
-        GrabberSelectionBar(
-            visible = state.selectedLinks.isNotEmpty(),
-            count = state.selectedLinks.size,
-            bytes = state.selectedBytes,
-            onDownload = onDownload,
-            onAddPaused = onAddPaused,
-            modifier = Modifier.align(Alignment.BottomCenter)
-        )
     }
 }
 

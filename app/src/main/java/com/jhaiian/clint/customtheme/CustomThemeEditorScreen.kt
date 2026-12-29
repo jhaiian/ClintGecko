@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -56,6 +55,8 @@ import com.jhaiian.clint.settings.common.SettingsSection
 import com.jhaiian.clint.ui.AdaptiveWidthContainer
 import com.jhaiian.clint.ui.ClintColorPickerDialog
 import com.jhaiian.clint.ui.ClintOutlinedTextField
+import com.jhaiian.clint.ui.glass.GlassPage
+import com.jhaiian.clint.ui.glass.GlassTopBarScaffold
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogHost
 import com.jhaiian.clint.ui.theme.LocalClintColors
@@ -164,42 +165,44 @@ fun CustomThemeEditorScreen(
         )
     }
 
-    Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            ThemeTopBar(
-                title = stringResource(
-                    if (isNew) R.string.custom_theme_editor_new_title else R.string.custom_theme_editor_edit_title
-                ),
-                onBack = { if (dirty) confirmDiscard = true else onExit() },
-                actions = {
-                    IconButton(
-                        enabled = modeDirty,
-                        onClick = {
-                            if (editingLight) light = initial.light else dark = initial.dark
+    GlassPage {
+        GlassTopBarScaffold(
+            topBar = {
+                ThemeTopBar(
+                    title = stringResource(
+                        if (isNew) R.string.custom_theme_editor_new_title else R.string.custom_theme_editor_edit_title
+                    ),
+                    onBack = { if (dirty) confirmDiscard = true else onExit() },
+                    actions = {
+                        IconButton(
+                            enabled = modeDirty,
+                            onClick = {
+                                if (editingLight) light = initial.light else dark = initial.dark
+                            }
+                        ) {
+                            Icon(
+                                Icons.Filled.Restore,
+                                contentDescription = stringResource(R.string.custom_theme_reset),
+                                tint = if (modeDirty) colors.iconTint else colors.iconTint.copy(alpha = 0.38f)
+                            )
                         }
-                    ) {
-                        Icon(
-                            Icons.Filled.Restore,
-                            contentDescription = stringResource(R.string.custom_theme_reset),
-                            tint = if (modeDirty) colors.iconTint else colors.iconTint.copy(alpha = 0.38f)
-                        )
+                        TextButton(
+                            enabled = canSave,
+                            onClick = { onSave(CustomTheme(initial.id, name.trim(), light, dark, description.trim())) }
+                        ) {
+                            Text(
+                                stringResource(R.string.action_save),
+                                color = if (canSave) colors.primary else colors.secondaryText.copy(alpha = 0.5f),
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
                     }
-                    TextButton(
-                        enabled = canSave,
-                        onClick = { onSave(CustomTheme(initial.id, name.trim(), light, dark, description.trim())) }
-                    ) {
-                        Text(
-                            stringResource(R.string.action_save),
-                            color = if (canSave) colors.primary else colors.secondaryText.copy(alpha = 0.5f),
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
-            )
+                )
+            }
+        ) { topInset ->
             BoxWithConstraints(
                 Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
+                    .fillMaxSize()
                     .navigationBarsPadding()
                     .imePadding()
             ) {
@@ -210,6 +213,7 @@ fun CustomThemeEditorScreen(
                                 .weight(1f)
                                 .fillMaxHeight()
                                 .verticalScroll(rememberScrollState())
+                                .padding(top = topInset)
                                 .padding(16.dp)
                         ) {
                             header()
@@ -222,6 +226,7 @@ fun CustomThemeEditorScreen(
                                 .weight(1.2f)
                                 .fillMaxHeight()
                                 .verticalScroll(rememberScrollState())
+                                .padding(top = topInset)
                                 .padding(16.dp)
                         ) {
                             ThemePreviewPage(palette, editingLight)
@@ -229,7 +234,7 @@ fun CustomThemeEditorScreen(
                     }
                 } else {
                     AdaptiveWidthContainer(maxContentWidth) {
-                        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+                        Column(Modifier.fillMaxSize().padding(top = topInset).padding(horizontal = 16.dp)) {
                             Spacer(Modifier.height(14.dp))
                             header()
                             Spacer(Modifier.height(14.dp))

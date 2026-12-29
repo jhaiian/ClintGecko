@@ -67,6 +67,7 @@ import com.jhaiian.clint.ui.glass.GlassSurface
 import com.jhaiian.clint.ui.glass.GlassTopBar
 import com.jhaiian.clint.ui.glass.GlassTopBarScaffold
 import com.jhaiian.clint.ui.glass.glassCard
+import com.jhaiian.clint.ui.glass.glassSelection
 import com.jhaiian.clint.ui.rememberClintFavicon
 import com.jhaiian.clint.ui.listscreen.ClintSearchField
 import com.jhaiian.clint.ui.listscreen.ListFastScroller
@@ -382,6 +383,7 @@ private fun HistoryRow(
             .fillMaxWidth()
             .padding(vertical = 1.dp)
             .glassCard(GlassSurface.LIST_CARDS, shape, cardColor)
+            .glassSelection(GlassSurface.LIST_CARDS, isSelected)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .heightIn(min = 64.dp)
             .padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),

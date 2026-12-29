@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -33,7 +32,6 @@ import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -64,6 +62,10 @@ import com.jhaiian.clint.shortcuts.ShortcutIconStore
 import com.jhaiian.clint.ui.AdaptiveWidthContainer
 import com.jhaiian.clint.ui.ClintOutlinedTextField
 import com.jhaiian.clint.ui.ClintSwitch
+import com.jhaiian.clint.ui.glass.GlassPage
+import com.jhaiian.clint.ui.glass.GlassTopBar
+import com.jhaiian.clint.ui.glass.GlassTopBarScaffold
+import com.jhaiian.clint.ui.glass.insideGlass
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -84,43 +86,46 @@ fun ShortcutSettingsScreen(
     val displayedIcon = rememberShortcutIcon(state, storedIcon)
     var iconEditorOpen by rememberSaveable { mutableStateOf(false) }
 
-    Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            Surface(color = colors.background, modifier = Modifier.statusBarsPadding()) {
-                Row(
-                    Modifier.fillMaxWidth().height(64.dp).padding(start = 4.dp, end = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onExit) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = colors.onSurface)
-                    }
-                    Text(
-                        text = stringResource(R.string.shortcut_manager_settings_title),
-                        color = colors.onSurface,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).padding(start = 4.dp)
-                    )
-                    TextButton(onClick = onSave, enabled = state.canSave) {
+    GlassPage {
+        GlassTopBarScaffold(
+            topBar = {
+                GlassTopBar(colors.background) {
+                    Row(
+                        Modifier.fillMaxWidth().height(64.dp).padding(start = 4.dp, end = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = onExit) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = colors.onSurface)
+                        }
                         Text(
-                            text = stringResource(R.string.action_save),
-                            color = if (state.canSave) colors.primary else colors.secondaryText,
-                            fontWeight = FontWeight.Medium
+                            text = stringResource(R.string.shortcut_manager_settings_title),
+                            color = colors.onSurface,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f).padding(start = 4.dp)
                         )
+                        TextButton(onClick = onSave, enabled = state.canSave) {
+                            Text(
+                                text = stringResource(R.string.action_save),
+                                color = if (state.canSave) colors.primary else colors.secondaryText,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
                     }
                 }
+                HorizontalDivider(color = colors.divider, thickness = 1.dp)
             }
-            HorizontalDivider(color = colors.divider, thickness = 1.dp)
-
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+        ) { topInset ->
+            Box(Modifier.fillMaxSize()) {
                 AdaptiveWidthContainer(maxContentWidth) {
                     Column(
                         Modifier
                             .fillMaxSize()
                             .imePadding()
                             .verticalScroll(rememberScrollState())
+                            .padding(top = topInset)
                             .padding(16.dp)
                     ) {
                         SettingsSection(colors.cardBackground, bottomSpacing = 12.dp) {
@@ -139,7 +144,7 @@ fun ShortcutSettingsScreen(
                                         ShortcutIconImage(displayedIcon, 64.dp)
                                     } else {
                                         Box(
-                                            Modifier.size(64.dp).clip(CircleShape).background(colors.surfaceVariant),
+                                            Modifier.size(64.dp).clip(CircleShape).background(insideGlass(colors.surfaceVariant)),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(Icons.Filled.Public, contentDescription = null, tint = colors.iconTint)

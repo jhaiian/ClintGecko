@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,7 +36,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -60,6 +58,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
 import com.jhaiian.clint.ui.ClintCheckbox
+import com.jhaiian.clint.ui.glass.GlassPage
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.GlassTopBar
+import com.jhaiian.clint.ui.glass.GlassTopBarScaffold
+import com.jhaiian.clint.ui.glass.glassCard
 import com.jhaiian.clint.ui.listscreen.ListMenuItem
 import com.jhaiian.clint.ui.theme.LocalClintColors
 
@@ -83,100 +86,105 @@ fun DeleteBrowsingDataScreen(
     val effectiveSelection = if (tabsAvailable) selection else selection - BrowsingDataType.TABS
     val types = BrowsingDataType.entries
 
-    Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            Surface(color = colors.background, modifier = Modifier.statusBarsPadding()) {
-                Row(
-                    Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = colors.onSurface)
+    GlassPage {
+        GlassTopBarScaffold(
+            topBar = {
+                GlassTopBar(colors.background) {
+                    Row(
+                        Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = colors.onSurface)
+                        }
+                        Text(
+                            stringResource(R.string.delete_data_title),
+                            color = colors.onSurface,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f).padding(start = 4.dp)
+                        )
                     }
-                    Text(
-                        stringResource(R.string.delete_data_title),
-                        color = colors.onSurface,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).padding(start = 4.dp)
-                    )
                 }
             }
+        ) { topInset ->
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .then(if (maxContentWidth != null) Modifier.widthIn(max = maxContentWidth) else Modifier)
+                            .verticalScroll(rememberScrollState())
+                            .padding(top = topInset)
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                    ) {
+                        TimeRangeRow(range = range, enabled = !isDeleting, onRangeChange = onRangeChange)
+                        Spacer(Modifier.height(12.dp))
+                        types.forEachIndexed { index, type ->
+                            val enabled = !isDeleting && (type != BrowsingDataType.TABS || tabsAvailable)
+                            DataTypeRow(
+                                type = type,
+                                summary = summary,
+                                checked = type in effectiveSelection,
+                                enabled = enabled,
+                                shape = RoundedCornerShape(
+                                    topStart = if (index == 0) TileOuterRadius else TileInnerRadius,
+                                    topEnd = if (index == 0) TileOuterRadius else TileInnerRadius,
+                                    bottomStart = if (index == types.lastIndex) TileOuterRadius else TileInnerRadius,
+                                    bottomEnd = if (index == types.lastIndex) TileOuterRadius else TileInnerRadius
+                                ),
+                                onToggle = { onToggle(type) }
+                            )
+                        }
+                        Spacer(Modifier.height(20.dp))
+                        val rangeLimited = range != BrowsingDataRange.ALL_TIME && effectiveSelection.any {
+                            it == BrowsingDataType.COOKIES || it == BrowsingDataType.CACHE
+                        }
+                        if (rangeLimited) {
+                            InfoNote(stringResource(R.string.delete_data_range_site_note))
+                            Spacer(Modifier.height(10.dp))
+                        }
+                        InfoNote(stringResource(R.string.delete_data_footer))
+                        Spacer(Modifier.height(24.dp))
+                    }
+                }
 
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                Column(
+                Box(
                     Modifier
                         .fillMaxWidth()
-                        .then(if (maxContentWidth != null) Modifier.widthIn(max = maxContentWidth) else Modifier)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .navigationBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    contentAlignment = Alignment.CenterEnd
                 ) {
-                    TimeRangeRow(range = range, enabled = !isDeleting, onRangeChange = onRangeChange)
-                    Spacer(Modifier.height(12.dp))
-                    types.forEachIndexed { index, type ->
-                        val enabled = !isDeleting && (type != BrowsingDataType.TABS || tabsAvailable)
-                        DataTypeRow(
-                            type = type,
-                            summary = summary,
-                            checked = type in effectiveSelection,
-                            enabled = enabled,
-                            shape = RoundedCornerShape(
-                                topStart = if (index == 0) TileOuterRadius else TileInnerRadius,
-                                topEnd = if (index == 0) TileOuterRadius else TileInnerRadius,
-                                bottomStart = if (index == types.lastIndex) TileOuterRadius else TileInnerRadius,
-                                bottomEnd = if (index == types.lastIndex) TileOuterRadius else TileInnerRadius
-                            ),
-                            onToggle = { onToggle(type) }
+                    Button(
+                        onClick = onDelete,
+                        enabled = effectiveSelection.isNotEmpty() && !isDeleting,
+                        shape = RoundedCornerShape(28.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.primary,
+                            contentColor = colors.onPrimary,
+                            disabledContainerColor = colors.primary.copy(alpha = 0.3f),
+                            disabledContentColor = colors.onPrimary.copy(alpha = 0.7f)
+                        ),
+                        modifier = Modifier.heightIn(min = 52.dp)
+                    ) {
+                        if (isDeleting) {
+                            CircularProgressIndicator(
+                                color = colors.onPrimary,
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.size(10.dp))
+                        }
+                        Text(
+                            stringResource(if (isDeleting) R.string.delete_data_deleting else R.string.delete_data_action),
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.padding(horizontal = 8.dp)
                         )
                     }
-                    Spacer(Modifier.height(20.dp))
-                    val rangeLimited = range != BrowsingDataRange.ALL_TIME && effectiveSelection.any {
-                        it == BrowsingDataType.COOKIES || it == BrowsingDataType.CACHE
-                    }
-                    if (rangeLimited) {
-                        InfoNote(stringResource(R.string.delete_data_range_site_note))
-                        Spacer(Modifier.height(10.dp))
-                    }
-                    InfoNote(stringResource(R.string.delete_data_footer))
-                    Spacer(Modifier.height(24.dp))
-                }
-            }
-
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                contentAlignment = Alignment.CenterEnd
-            ) {
-                Button(
-                    onClick = onDelete,
-                    enabled = effectiveSelection.isNotEmpty() && !isDeleting,
-                    shape = RoundedCornerShape(28.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.primary,
-                        contentColor = colors.onPrimary,
-                        disabledContainerColor = colors.primary.copy(alpha = 0.3f),
-                        disabledContentColor = colors.onPrimary.copy(alpha = 0.7f)
-                    ),
-                    modifier = Modifier.heightIn(min = 52.dp)
-                ) {
-                    if (isDeleting) {
-                        CircularProgressIndicator(
-                            color = colors.onPrimary,
-                            strokeWidth = 2.dp,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.size(10.dp))
-                    }
-                    Text(
-                        stringResource(if (isDeleting) R.string.delete_data_deleting else R.string.delete_data_action),
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(horizontal = 8.dp)
-                    )
                 }
             }
         }
@@ -202,8 +210,7 @@ private fun TimeRangeRow(range: BrowsingDataRange, enabled: Boolean, onRangeChan
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(colors.cardBackground)
+                    .glassCard(GlassSurface.SETTINGS_CARDS, RoundedCornerShape(20.dp), colors.cardBackground)
                     .clickable(enabled = enabled) { menuOpen = true }
                     .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)
             ) {
@@ -249,8 +256,7 @@ private fun DataTypeRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 1.dp)
-            .clip(shape)
-            .background(background)
+            .glassCard(GlassSurface.SETTINGS_CARDS, shape, background)
             .clickable(enabled = enabled, onClick = onToggle)
             .heightIn(min = 76.dp)
             .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp)

@@ -70,6 +70,7 @@ import com.jhaiian.clint.ui.glass.GlassTopBar
 import com.jhaiian.clint.ui.glass.GlassTopBarGroup
 import com.jhaiian.clint.ui.glass.GlassTopBarScaffold
 import com.jhaiian.clint.ui.glass.glassCard
+import com.jhaiian.clint.ui.glass.glassSelection
 import com.jhaiian.clint.ui.listscreen.ListFastScroller
 import com.jhaiian.clint.ui.listscreen.ListSortOrder
 import com.jhaiian.clint.ui.rememberClintFavicon
@@ -534,6 +535,7 @@ private fun FolderRow(
             .fillMaxWidth()
             .padding(horizontal = 10.dp, vertical = 3.dp)
             .glassCard(GlassSurface.LIST_CARDS, RoundedCornerShape(14.dp), cardColor)
+            .glassSelection(GlassSurface.LIST_CARDS, isSelected)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .heightIn(min = 60.dp)
             .padding(start = 14.dp, end = if (actions == null) 14.dp else 2.dp, top = 6.dp, bottom = 6.dp),
@@ -575,6 +577,7 @@ private fun BookmarkRow(
             .fillMaxWidth()
             .padding(horizontal = 10.dp, vertical = 3.dp)
             .glassCard(GlassSurface.LIST_CARDS, RoundedCornerShape(14.dp), cardColor)
+            .glassSelection(GlassSurface.LIST_CARDS, isSelected)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .heightIn(min = 60.dp)
             .padding(start = 14.dp, end = if (actions == null) 14.dp else 2.dp, top = 6.dp, bottom = 6.dp),

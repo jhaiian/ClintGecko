@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -43,7 +42,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -73,6 +71,12 @@ import com.jhaiian.clint.ui.ClintDialog
 import com.jhaiian.clint.ui.ClintDialogActionFooter
 import com.jhaiian.clint.ui.ClintOutlinedTextField
 import com.jhaiian.clint.ui.ClintSwitch
+import com.jhaiian.clint.ui.glass.GlassCard
+import com.jhaiian.clint.ui.glass.GlassPage
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.GlassTopBar
+import com.jhaiian.clint.ui.glass.GlassTopBarScaffold
+import com.jhaiian.clint.ui.glass.glassCard
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -101,51 +105,53 @@ fun ExtensionsScreen(
         else -> extensions.toList()
     }
 
-    Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            Surface(color = colors.surface, shadowElevation = 4.dp, modifier = Modifier.statusBarsPadding()) {
-                Row(
-                    Modifier.fillMaxWidth().height(56.dp).padding(start = 4.dp, end = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onExit) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = colors.onSurface)
-                    }
-                    Text(
-                        stringResource(R.string.ext_title),
-                        color = colors.onSurface,
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).padding(start = 4.dp)
-                    )
-                    if (ClintExtensions.checkingAll) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.padding(end = 14.dp).size(22.dp),
-                            strokeWidth = 2.5.dp,
-                            color = colors.primary
+    GlassPage {
+        GlassTopBarScaffold(
+            topBar = {
+                GlassTopBar(colors.surface, elevation = 4.dp) {
+                    Row(
+                        Modifier.fillMaxWidth().height(56.dp).padding(start = 4.dp, end = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = onExit) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = colors.onSurface)
+                        }
+                        Text(
+                            stringResource(R.string.ext_title),
+                            color = colors.onSurface,
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f).padding(start = 4.dp)
                         )
-                    } else {
-                        IconButton(onClick = { ClintExtensions.checkAllUpdates() }, enabled = extensions.isNotEmpty()) {
-                            Icon(
-                                Icons.Filled.Refresh,
-                                contentDescription = stringResource(R.string.ext_check_updates),
-                                tint = if (extensions.isNotEmpty()) colors.iconTint else colors.secondaryText.copy(alpha = 0.4f)
+                        if (ClintExtensions.checkingAll) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.padding(end = 14.dp).size(22.dp),
+                                strokeWidth = 2.5.dp,
+                                color = colors.primary
                             )
+                        } else {
+                            IconButton(onClick = { ClintExtensions.checkAllUpdates() }, enabled = extensions.isNotEmpty()) {
+                                Icon(
+                                    Icons.Filled.Refresh,
+                                    contentDescription = stringResource(R.string.ext_check_updates),
+                                    tint = if (extensions.isNotEmpty()) colors.iconTint else colors.secondaryText.copy(alpha = 0.4f)
+                                )
+                            }
                         }
                     }
                 }
+                HorizontalDivider(color = colors.divider, thickness = 1.dp)
             }
-            HorizontalDivider(color = colors.divider, thickness = 1.dp)
-
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        ) { topInset ->
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = 330.dp),
                     modifier = Modifier
                         .fillMaxHeight()
                         .widthIn(max = 1200.dp),
-                    contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 20.dp + navBottom),
+                    contentPadding = PaddingValues(start = 16.dp, top = 16.dp + topInset, end = 16.dp, bottom = 20.dp + navBottom),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -363,8 +369,7 @@ private fun FilterPill(label: String, count: Int, selected: Boolean, onClick: ()
     val colors = LocalClintColors.current
     Row(
         Modifier
-            .clip(CircleShape)
-            .background(if (selected) colors.primary else colors.cardBackground)
+            .then(if (selected) Modifier.clip(CircleShape).background(colors.primary) else Modifier.glassCard(GlassSurface.SETTINGS_CARDS, CircleShape, colors.cardBackground))
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -390,12 +395,13 @@ private fun ExtensionCard(info: ExtensionInfo, onClick: () -> Unit) {
     val colors = LocalClintColors.current
     val busy = info.id in ClintExtensions.busyIds
     val dimmed = info.status != ExtensionStatus.ON
-    Surface(
+    GlassCard(
+        surface = GlassSurface.SETTINGS_CARDS,
         shape = RoundedCornerShape(20.dp),
         color = colors.cardBackground,
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).clickable(onClick = onClick)
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Row(Modifier.height(IntrinsicSize.Min)) {
+        Row(Modifier.clickable(onClick = onClick).height(IntrinsicSize.Min)) {
             Box(
                 Modifier
                     .width(5.dp)

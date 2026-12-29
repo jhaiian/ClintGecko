@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
@@ -37,7 +36,6 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -60,6 +58,12 @@ import com.jhaiian.clint.ui.AdaptiveWidthContainer
 import com.jhaiian.clint.ui.ClintDialog
 import com.jhaiian.clint.ui.ClintOutlinedTextField
 import com.jhaiian.clint.ui.ClintSwitch
+import com.jhaiian.clint.ui.glass.GlassPage
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.GlassTopBar
+import com.jhaiian.clint.ui.glass.GlassTopBarScaffold
+import com.jhaiian.clint.ui.glass.glassCard
+import com.jhaiian.clint.ui.glass.glassSelection
 import com.jhaiian.clint.ui.listscreen.ClintSearchField
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import java.util.Date
@@ -95,16 +99,18 @@ fun AdditionalWebsitesScreen(
         }
     }
 
-    Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            AdditionalWebsitesToolbar(state = state, displayed = displayed, onBack = ::handleBack)
-            HorizontalDivider(color = colors.divider, thickness = 1.dp)
-
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+    GlassPage {
+        GlassTopBarScaffold(
+            topBar = {
+                AdditionalWebsitesToolbar(state = state, displayed = displayed, onBack = ::handleBack)
+                HorizontalDivider(color = colors.divider, thickness = 1.dp)
+            }
+        ) { topInset ->
+            Box(Modifier.fillMaxSize()) {
                 AdaptiveWidthContainer(maxContentWidth) {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp),
+                        contentPadding = PaddingValues(start = 16.dp, top = 16.dp + topInset, end = 16.dp, bottom = 96.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         if (!state.isSearchMode && !state.isInSelectionMode) {
@@ -188,7 +194,7 @@ private fun AdditionalWebsitesToolbar(
     val colors = LocalClintColors.current
     val showToolbarIcons = !state.isInSelectionMode && !state.isSearchMode
 
-    Surface(color = colors.surface, shadowElevation = 4.dp, modifier = Modifier.statusBarsPadding()) {
+    GlassTopBar(colors.surface, elevation = 4.dp) {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
                 Icon(
@@ -234,8 +240,7 @@ private fun AdditionalWebsitesSwitchCard(enabled: Boolean, count: Int, onToggle:
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(if (enabled) lerp(colors.cardBackground, colors.primary, 0.16f) else colors.cardBackground)
+            .glassCard(GlassSurface.SETTINGS_CARDS, RoundedCornerShape(20.dp), if (enabled) lerp(colors.cardBackground, colors.primary, 0.16f) else colors.cardBackground)
             .toggleable(value = enabled, role = Role.Switch, onValueChange = onToggle)
             .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -338,8 +343,8 @@ private fun AdditionalWebsiteRuleRow(
         modifier
             .fillMaxWidth()
             .alpha(if (masterEnabled) 1f else 0.6f)
-            .clip(RoundedCornerShape(20.dp))
-            .background(cardColor)
+            .glassCard(GlassSurface.SETTINGS_CARDS, RoundedCornerShape(20.dp), cardColor)
+            .glassSelection(GlassSurface.SETTINGS_CARDS, isSelected)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically

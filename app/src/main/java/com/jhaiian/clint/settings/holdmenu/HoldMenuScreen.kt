@@ -2,7 +2,6 @@ package com.jhaiian.clint.settings.holdmenu
 
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,15 +24,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DragIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -57,6 +53,11 @@ import com.jhaiian.clint.settings.menucustomization.MenuSegmented
 import com.jhaiian.clint.settings.menucustomization.menuItemDragKey
 import com.jhaiian.clint.ui.AdaptiveWidthContainer
 import com.jhaiian.clint.ui.ClintSwitch
+import com.jhaiian.clint.ui.glass.GlassPage
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.GlassTopBarScaffold
+import com.jhaiian.clint.ui.glass.glassCard
+import com.jhaiian.clint.ui.glass.liftedCard
 import com.jhaiian.clint.ui.theme.LocalClintColors
 
 @Composable
@@ -117,17 +118,21 @@ internal fun HoldMenuScreen(
         )
     }
 
-    Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().navigationBarsPadding()) {
-            MenuCustomizationToolbar(stringResource(R.string.hold_menu_title), onBack = onExit, onResetClick = onResetClick)
-            HorizontalDivider(color = colors.divider, thickness = 1.dp)
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+    GlassPage {
+        GlassTopBarScaffold(
+            topBar = {
+                MenuCustomizationToolbar(stringResource(R.string.hold_menu_title), onBack = onExit, onResetClick = onResetClick)
+                HorizontalDivider(color = colors.divider, thickness = 1.dp)
+            },
+            modifier = Modifier.fillMaxSize().navigationBarsPadding()
+        ) { topInset ->
+            Box(Modifier.fillMaxSize()) {
                 AdaptiveWidthContainer(maxContentWidth) {
                     Box(Modifier.fillMaxSize()) {
                         LazyColumn(
                             state = listState,
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp)
+                            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = topInset, bottom = 24.dp)
                         ) {
                             item(key = "position") {
                                 Column {
@@ -162,7 +167,7 @@ internal fun HoldMenuScreen(
                                 item = dragged,
                                 shown = dragged !in state.hidden,
                                 modifier = Modifier
-                                    .padding(horizontal = 12.dp)
+                                    .padding(start = 12.dp, end = 12.dp, top = topInset)
                                     .height(rowHeight)
                                     .graphicsLayer {
                                         translationY = dragState.originOffsetY + dragState.dragOffsetY
@@ -170,7 +175,7 @@ internal fun HoldMenuScreen(
                                         scaleY = 1.03f
                                     }
                                     .zIndex(10f)
-                                    .shadow(10.dp, RoundedCornerShape(14.dp)),
+                                    .liftedCard(GlassSurface.SETTINGS_CARDS, RoundedCornerShape(14.dp), elevation = 10.dp),
                                 dragHandleModifier = Modifier,
                                 onToggle = {},
                                 onMove = { false }
@@ -199,8 +204,7 @@ private fun HoldMenuItemRow(
         modifier
             .fillMaxWidth()
             .padding(vertical = 3.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(colors.cardBackground)
+            .glassCard(GlassSurface.SETTINGS_CARDS, RoundedCornerShape(14.dp), colors.cardBackground)
             .padding(start = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -54,7 +53,6 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -67,7 +65,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -93,6 +90,13 @@ import com.jhaiian.clint.shortcuts.ShortcutIconRenderer
 import com.jhaiian.clint.shortcuts.WebAppShortcut
 import com.jhaiian.clint.shortcuts.customShortcutOrder
 import com.jhaiian.clint.ui.AdaptiveWidthContainer
+import com.jhaiian.clint.ui.glass.GlassPage
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.GlassTopBar
+import com.jhaiian.clint.ui.glass.GlassTopBarGroup
+import com.jhaiian.clint.ui.glass.GlassTopBarScaffold
+import com.jhaiian.clint.ui.glass.glassSelection
+import com.jhaiian.clint.ui.glass.liftedCard
 import com.jhaiian.clint.ui.listscreen.ClintSearchField
 import com.jhaiian.clint.ui.listscreen.ListFastScroller
 import com.jhaiian.clint.ui.listscreen.ListMenuItem
@@ -136,18 +140,6 @@ fun ShortcutManagerScreen(
     val showDeleteFab = state.isInSelectionMode && state.selectedKeys.isNotEmpty()
     val showAddFab = !state.isInSelectionMode
 
-    LaunchedEffect(reorder.draggingId) {
-        if (reorder.draggingId == null) return@LaunchedEffect
-        while (true) {
-            withFrameNanos { }
-            val step = reorder.edgeScrollStep()
-            if (step != 0f) {
-                listState.scrollBy(step)
-                reorder.drag(0f)
-            }
-        }
-    }
-
     fun handleBack() {
         when {
             state.isSearchMode -> state.closeSearch()
@@ -156,41 +148,55 @@ fun ShortcutManagerScreen(
         }
     }
 
-    Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            ShortcutManagerToolbar(
-                state = state,
-                onBack = ::handleBack,
-                onSelectAll = { state.selectAll(displayed.map { it.id }) },
-                onInvertSelection = { state.invertSelection(displayed.map { it.id }) },
-                onSortChange = onSortChange,
-                onRepinMissing = onRepinMissing,
-                onRemoveFolder = onRemoveFolder
-            )
-            HorizontalDivider(color = colors.divider, thickness = 1.dp)
+    GlassPage {
+        GlassTopBarScaffold(
+            topBar = {
+                GlassTopBarGroup(colors.background) {
+                    ShortcutManagerToolbar(
+                        state = state,
+                        onBack = ::handleBack,
+                        onSelectAll = { state.selectAll(displayed.map { it.id }) },
+                        onInvertSelection = { state.invertSelection(displayed.map { it.id }) },
+                        onSortChange = onSortChange,
+                        onRepinMissing = onRepinMissing,
+                        onRemoveFolder = onRemoveFolder
+                    )
+                    HorizontalDivider(color = colors.divider, thickness = 1.dp)
 
-            if (folders.isNotEmpty()) {
-                AdaptiveWidthContainer(maxContentWidth) {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        item(key = "all") {
-                            FilterChipPill(stringResource(R.string.shortcut_folder_all), state.shortcuts.size, null, state.folderFilter == null) {
-                                state.folderFilter = null
+                    if (folders.isNotEmpty()) {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            item(key = "all") {
+                                FilterChipPill(stringResource(R.string.shortcut_folder_all), state.shortcuts.size, null, state.folderFilter == null) {
+                                    state.folderFilter = null
+                                }
                             }
-                        }
-                        items(folders, key = { "folder:$it" }) { folder ->
-                            FilterChipPill(folder, state.shortcuts.count { it.folder == folder }, Icons.Filled.Folder, state.folderFilter == folder) {
-                                state.folderFilter = folder
+                            items(folders, key = { "folder:$it" }) { folder ->
+                                FilterChipPill(folder, state.shortcuts.count { it.folder == folder }, Icons.Filled.Folder, state.folderFilter == folder) {
+                                    state.folderFilter = folder
+                                }
                             }
                         }
                     }
                 }
             }
-
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+        ) { topInset ->
+            val topInsetPx = with(LocalDensity.current) { topInset.toPx() }
+            LaunchedEffect(reorder.draggingId) {
+                if (reorder.draggingId == null) return@LaunchedEffect
+                while (true) {
+                    withFrameNanos { }
+                    val step = reorder.edgeScrollStep(topInsetPx)
+                    if (step != 0f) {
+                        listState.scrollBy(step)
+                        reorder.drag(0f)
+                    }
+                }
+            }
+            Box(Modifier.fillMaxSize()) {
                 if (shown.isEmpty()) {
                     Text(
                         text = stringResource(
@@ -199,14 +205,14 @@ fun ShortcutManagerScreen(
                         color = colors.secondaryText,
                         fontSize = 15.sp,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.align(Alignment.Center).padding(horizontal = 32.dp)
+                        modifier = Modifier.align(Alignment.Center).padding(top = topInset).padding(horizontal = 32.dp)
                     )
                 } else {
                     AdaptiveWidthContainer(maxContentWidth) {
                         LazyColumn(
                             state = listState,
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = if (folders.isEmpty()) 16.dp else 4.dp, bottom = if (showDeleteFab || showAddFab) 80.dp else 0.dp)
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topInset + if (folders.isEmpty()) 16.dp else 4.dp, bottom = if (showDeleteFab || showAddFab) 80.dp else 0.dp)
                         ) {
                             items(shown, key = { it.id }) { shortcut ->
                                 val dragging = reorder.draggingId == shortcut.id
@@ -256,7 +262,7 @@ fun ShortcutManagerScreen(
                             itemCount = shown.size,
                             isInteractive = fastScrollerInteractive,
                             sectionLetterAt = { index -> sectionLetterForShortcut(shown[index]) },
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier.fillMaxSize().padding(top = topInset)
                         )
                     }
                 }
@@ -301,7 +307,7 @@ private fun ShortcutManagerToolbar(
     val missingCount = state.missingFromHomeScreen.size
     val folder = state.folderFilter
 
-    Surface(color = colors.background, modifier = Modifier.statusBarsPadding()) {
+    GlassTopBar(colors.background) {
         Row(
             Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -481,13 +487,16 @@ private fun ShortcutCard(
         cardColor,
         modifier = modifier
             .padding(bottom = 12.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+            .then(if (dragging) Modifier.liftedCard(GlassSurface.SETTINGS_CARDS, RoundedCornerShape(24.dp)) else Modifier),
         elevation = if (dragging) 6.dp else 0.dp,
         bottomSpacing = 0.dp
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
+            Modifier
+                .fillMaxWidth()
+                .glassSelection(GlassSurface.SETTINGS_CARDS, isSelected)
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {

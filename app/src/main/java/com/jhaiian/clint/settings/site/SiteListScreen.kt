@@ -8,6 +8,12 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 
+import com.jhaiian.clint.ui.glass.GlassPage
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.GlassTopBar
+import com.jhaiian.clint.ui.glass.GlassTopBarScaffold
+import com.jhaiian.clint.ui.glass.glassCard
+import com.jhaiian.clint.ui.glass.glassSelection
 import com.jhaiian.clint.ui.listscreen.ClintSearchField
 import com.jhaiian.clint.ui.listscreen.ListFastScroller
 import com.jhaiian.clint.ui.listscreen.ListSortKey
@@ -29,7 +35,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -39,7 +44,6 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -94,24 +98,26 @@ fun SiteListScreen(
         }
     }
 
-    Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            SiteListToolbar(
-                state = state,
-                title = title,
-                searchHint = searchHint,
-                onBack = ::handleBack,
-                onSelectAll = { state.selectAll(displayed.map { it.origin }) },
-                onInvertSelection = { state.invertSelection(displayed.map { it.origin }) }
-            )
-            HorizontalDivider(color = colors.divider, thickness = 1.dp)
-
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+    GlassPage {
+        GlassTopBarScaffold(
+            topBar = {
+                SiteListToolbar(
+                    state = state,
+                    title = title,
+                    searchHint = searchHint,
+                    onBack = ::handleBack,
+                    onSelectAll = { state.selectAll(displayed.map { it.origin }) },
+                    onInvertSelection = { state.invertSelection(displayed.map { it.origin }) }
+                )
+                HorizontalDivider(color = colors.divider, thickness = 1.dp)
+            }
+        ) { topInset ->
+            Box(Modifier.fillMaxSize()) {
                 AdaptiveWidthContainer(maxContentWidth) {
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(top = 6.dp, bottom = 88.dp)
+                        contentPadding = PaddingValues(top = 6.dp + topInset, bottom = 88.dp)
                     ) {
                         header?.let { header -> item { Column(content = header) } }
                         if (displayed.isEmpty()) {
@@ -145,7 +151,7 @@ fun SiteListScreen(
                             isInteractive = fastScrollerInteractive,
                             sectionLetterAt = { index -> sectionLetterFor(displayed[index], state.sortKey) },
                             headerItemCount = if (header != null) 1 else 0,
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier.fillMaxSize().padding(top = topInset)
                         )
                     }
                 }
@@ -186,7 +192,7 @@ private fun SiteListToolbar(
 ) {
     val colors = LocalClintColors.current
 
-    Surface(color = colors.background, modifier = Modifier.statusBarsPadding()) {
+    GlassTopBar(colors.background) {
         Row(
             Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -275,8 +281,8 @@ private fun SiteListRow(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 10.dp, vertical = 3.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(cardColor)
+            .glassCard(GlassSurface.SETTINGS_CARDS, RoundedCornerShape(14.dp), cardColor)
+            .glassSelection(GlassSurface.SETTINGS_CARDS, isSelected)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically

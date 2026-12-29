@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,7 +34,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -76,6 +75,12 @@ import com.jhaiian.clint.browser.toolbar.titleRes
 import com.jhaiian.clint.translation.PREF_TRANSLATION_SHOW_BUTTON
 import com.jhaiian.clint.ui.AdaptiveWidthContainer
 import com.jhaiian.clint.ui.ClintSwitch
+import com.jhaiian.clint.ui.glass.GlassCard
+import com.jhaiian.clint.ui.glass.GlassPage
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.GlassTopBar
+import com.jhaiian.clint.ui.glass.GlassTopBarScaffold
+import com.jhaiian.clint.ui.glass.insideGlass
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import kotlin.math.roundToInt
 
@@ -153,62 +158,43 @@ fun ToolbarCustomizationScreen(
         PROGRESS_SQUIGGLE to stringResource(R.string.toolbar_customization_progress_squiggle)
     )
 
-    Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            Surface(color = colors.background, modifier = Modifier.statusBarsPadding()) {
-                Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onExit) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = colors.onSurface)
-                    }
-                    Text(
-                        stringResource(R.string.toolbar_customization_title),
-                        color = colors.onSurface,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).padding(start = 4.dp)
-                    )
-                    IconButton(onClick = onResetClick) {
-                        Icon(Icons.Filled.RestartAlt, contentDescription = stringResource(R.string.menu_customization_reset_desc), tint = colors.iconTint)
+    GlassPage {
+        GlassTopBarScaffold(
+            topBar = {
+                GlassTopBar(colors.background) {
+                    Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = onExit) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = colors.onSurface)
+                        }
+                        Text(
+                            stringResource(R.string.toolbar_customization_title),
+                            color = colors.onSurface,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f).padding(start = 4.dp)
+                        )
+                        IconButton(onClick = onResetClick) {
+                            Icon(Icons.Filled.RestartAlt, contentDescription = stringResource(R.string.menu_customization_reset_desc), tint = colors.iconTint)
+                        }
                     }
                 }
+                HorizontalDivider(color = colors.divider, thickness = 1.dp)
             }
-            HorizontalDivider(color = colors.divider, thickness = 1.dp)
-            when (dialog) {
-                "shape" -> HomepageChoiceDialog(
-                    title = stringResource(R.string.homepage_search_shape_title), options = shapeOptions, current = state.searchShape,
-                    onConfirm = { picked ->
-                        state.searchShape = picked
-                        dialog = null
-                        onChanged()
-                    },
-                    onDismiss = { dialog = null }
-                )
-                "progress" -> HomepageChoiceDialog(
-                    title = stringResource(R.string.toolbar_customization_progress_title), options = progressOptions, current = state.progressStyle,
-                    onConfirm = { picked ->
-                        state.progressStyle = picked
-                        dialog = null
-                        onChanged()
-                    },
-                    onDismiss = { dialog = null }
-                )
-            }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+        ) { topInset ->
+            Box(Modifier.fillMaxSize()) {
                 AdaptiveWidthContainer(maxContentWidth) {
                     Column(
                         Modifier
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState())
-                            .padding(start = 12.dp, end = 12.dp, top = 4.dp)
+                            .padding(start = 12.dp, end = 12.dp, top = 4.dp + topInset)
                             .navigationBarsPadding()
                             .padding(bottom = 24.dp)
                     ) {
                         SectionLabel(stringResource(R.string.toolbar_customization_layout_section))
-                        Column(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(colors.cardBackground).padding(12.dp)
-                        ) {
+                        ToolbarCard {
                             ToggleRow(
                                 title = stringResource(R.string.toolbar_customization_compact),
                                 summary = stringResource(R.string.toolbar_customization_compact_desc),
@@ -220,9 +206,7 @@ fun ToolbarCustomizationScreen(
                         }
 
                         SectionLabel(stringResource(R.string.toolbar_customization_style_section))
-                        Column(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(colors.cardBackground).padding(12.dp)
-                        ) {
+                        ToolbarCard {
                             ChoiceRow(
                                 title = stringResource(R.string.homepage_search_shape_title),
                                 value = shapeOptions.first { it.first == state.searchShape }.second
@@ -241,9 +225,7 @@ fun ToolbarCustomizationScreen(
                         }
 
                         SectionLabel(stringResource(R.string.toolbar_customization_top_section))
-                        Column(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(colors.cardBackground).padding(12.dp)
-                        ) {
+                        ToolbarCard {
                             ToggleRow(
                                 title = stringResource(R.string.pref_show_home_button_title),
                                 summary = stringResource(R.string.pref_show_home_button_summary),
@@ -296,9 +278,7 @@ fun ToolbarCustomizationScreen(
                         }
 
                         SectionLabel(stringResource(R.string.toolbar_customization_bottom_section))
-                        Column(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(colors.cardBackground).padding(12.dp)
-                        ) {
+                        ToolbarCard {
                             ToggleRow(
                                 title = stringResource(R.string.toolbar_customization_labels),
                                 summary = stringResource(R.string.toolbar_customization_labels_desc),
@@ -354,6 +334,38 @@ fun ToolbarCustomizationScreen(
                 }
             }
         }
+        when (dialog) {
+            "shape" -> HomepageChoiceDialog(
+                title = stringResource(R.string.homepage_search_shape_title), options = shapeOptions, current = state.searchShape,
+                onConfirm = { picked ->
+                    state.searchShape = picked
+                    dialog = null
+                    onChanged()
+                },
+                onDismiss = { dialog = null }
+            )
+            "progress" -> HomepageChoiceDialog(
+                title = stringResource(R.string.toolbar_customization_progress_title), options = progressOptions, current = state.progressStyle,
+                onConfirm = { picked ->
+                    state.progressStyle = picked
+                    dialog = null
+                    onChanged()
+                },
+                onDismiss = { dialog = null }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ToolbarCard(content: @Composable ColumnScope.() -> Unit) {
+    GlassCard(
+        surface = GlassSurface.SETTINGS_CARDS,
+        shape = RoundedCornerShape(20.dp),
+        color = LocalClintColors.current.cardBackground,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(12.dp), content = content)
     }
 }
 
@@ -435,7 +447,7 @@ private fun <T : Any> ReorderableList(
                         }
                         .padding(vertical = 3.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(if (isDragging) colors.surface else colors.surfaceVariant)
+                        .background(if (isDragging) colors.surface else insideGlass(colors.surfaceVariant))
                         .padding(start = 4.dp, end = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
