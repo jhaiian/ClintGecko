@@ -35,6 +35,8 @@
     <string name="delete_inactive_tabs_summary_1_day">Nach 1 Tag</string>
     <string name="delete_inactive_tabs_summary_1_week">Nach 1 Woche</string>
     <string name="delete_inactive_tabs_summary_1_month">Nach 1 Monat</string>
+    <string name="open_tabs_next_to_current_title">Tabs neben dem aktuellen öffnen</string>
+    <string name="open_tabs_next_to_current_summary">Aus einer Seite geöffnete Tabs erscheinen direkt daneben statt am Ende der Liste</string>
     <string name="frameless_shortcut_title">Rahmenlos</string>
     <string name="frameless_shortcut_summary">Suchleiste und untere Leiste ausblenden, wenn eine Verknüpfung vom Startbildschirm aus geöffnet wird</string>
     <string name="shortcut_separate_app_title">Als eigene App öffnen</string>

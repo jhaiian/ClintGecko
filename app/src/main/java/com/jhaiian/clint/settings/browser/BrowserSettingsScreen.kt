@@ -20,6 +20,7 @@ fun BrowserSettingsScreen(
     onHomepageRowClicked: () -> Unit,
     onSuggestionsRowClicked: () -> Unit,
     onDeleteInactiveTabsConfirmed: (String) -> Unit,
+    onOpenTabsNextToCurrentRowClicked: () -> Unit,
     onSearchEngineConfirmed: (String) -> Unit,
     onSearchSuggestionsApiConfirmed: (String) -> Unit,
     onIncognitoSearchEngineConfirmed: (String) -> Unit,
@@ -104,6 +105,11 @@ fun BrowserSettingsScreen(
                 BrowserSettings.DELETE_INACTIVE_TABS,
                 onClick = { state.deleteInactiveTabsDialogOpen = true },
                 summary = deleteInactiveTabsSummaryText(state.deleteInactiveTabs)
+            )
+            SettingsRow(
+                BrowserSettings.OPEN_TABS_NEXT_TO_CURRENT,
+                onClick = onOpenTabsNextToCurrentRowClicked,
+                trailing = { ClintSwitch(checked = state.openTabsNextToCurrent) }
             )
         }
 

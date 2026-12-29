@@ -35,6 +35,8 @@
     <string name="delete_inactive_tabs_summary_1_day">Pagkatapos ng 1 araw</string>
     <string name="delete_inactive_tabs_summary_1_week">Pagkatapos ng 1 linggo</string>
     <string name="delete_inactive_tabs_summary_1_month">Pagkatapos ng 1 buwan</string>
+    <string name="open_tabs_next_to_current_title">Buksan ang tab sa tabi ng kasalukuyan</string>
+    <string name="open_tabs_next_to_current_summary">Lalabas sa tabi ng page ang mga tab na binuksan mula rito, hindi sa dulo ng listahan</string>
     <string name="frameless_shortcut_title">Frameless</string>
     <string name="frameless_shortcut_summary">Itago ang search bar at bottom bar kapag binuksan ang isang shortcut mula sa home screen</string>
     <string name="shortcut_separate_app_title">Buksan bilang hiwalay na app</string>

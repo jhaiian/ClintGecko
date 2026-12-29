@@ -266,7 +266,7 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
     }
 
     fun siteMenu(site: HomeSiteTile): List<HomeMenuEntry> = buildList {
-        add(HomeMenuEntry(Icons.AutoMirrored.Filled.OpenInNew, openNewTabLabel) { activity.openNewTab(false, site.url) })
+        add(HomeMenuEntry(Icons.AutoMirrored.Filled.OpenInNew, openNewTabLabel) { activity.openNewTab(false, site.url, afterTabId = activity.tabManager.activeTab?.id) })
         add(HomeMenuEntry(Icons.Filled.Edit, editLabel) { editRequest = HomeEditRequest(site) })
         if (tiles.folderOf(site.id) != null) {
             add(HomeMenuEntry(Icons.AutoMirrored.Filled.DriveFileMove, moveOutLabel) { commitTiles(tiles.moveSiteOutOfFolder(site.id)) })
@@ -298,7 +298,7 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
     val recentMenu: (HomeSite) -> List<HomeMenuEntry> = { site ->
         listOf(
             HomeMenuEntry(Icons.Filled.Add, addToFavoritesLabel) { pinRecent(site) },
-            HomeMenuEntry(Icons.AutoMirrored.Filled.OpenInNew, openNewTabLabel) { activity.openNewTab(false, site.url) }
+            HomeMenuEntry(Icons.AutoMirrored.Filled.OpenInNew, openNewTabLabel) { activity.openNewTab(false, site.url, afterTabId = activity.tabManager.activeTab?.id) }
         )
     }
 

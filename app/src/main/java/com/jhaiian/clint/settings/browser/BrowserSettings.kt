@@ -4,6 +4,7 @@ import com.jhaiian.clint.browser.BuiltInSearchEngine
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.AddToHomeScreen
 import androidx.compose.material.icons.automirrored.filled.ManageSearch
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.AutoDelete
 import androidx.compose.material.icons.filled.Bookmark
@@ -30,6 +31,7 @@ object BrowserSettings {
     val SUGGESTIONS = SettingSpec(R.string.pref_category_suggestions, Icons.Filled.ViewAgenda, R.string.suggestions_settings_summary)
     val HOMEPAGE = SettingSpec(R.string.homepage_title, Icons.Filled.Home, R.string.homepage_settings_summary)
     val DELETE_INACTIVE_TABS = SettingSpec(R.string.delete_inactive_tabs_title, Icons.Filled.AutoDelete, keywords = listOf(R.string.delete_inactive_tabs_summary_never, R.string.delete_inactive_tabs_summary_1_day, R.string.delete_inactive_tabs_summary_1_week, R.string.delete_inactive_tabs_summary_1_month))
+    val OPEN_TABS_NEXT_TO_CURRENT = SettingSpec(R.string.open_tabs_next_to_current_title, Icons.AutoMirrored.Filled.PlaylistAdd, R.string.open_tabs_next_to_current_summary)
     val JAVASCRIPT = SettingSpec(R.string.javascript_enabled, Icons.Filled.DesktopWindows, R.string.javascript_enabled_summary)
     val BACKGROUND_PLAYBACK = SettingSpec(R.string.background_playback_title, Icons.Filled.Headphones, R.string.background_playback_summary)
     val VIDEO_PLAYER = SettingSpec(R.string.video_player_title, Icons.Filled.SmartDisplay, R.string.video_player_summary)
@@ -48,7 +50,7 @@ object BrowserSettings {
 
     val SEARCH = SettingsGroupSpec(R.string.pref_category_search, SEARCH_ENGINE, SEARCH_SUGGESTIONS_API, SUGGESTIONS)
     val HOMEPAGE_SECTION = SettingsGroupSpec(R.string.pref_category_homepage, HOMEPAGE)
-    val TABS = SettingsGroupSpec(R.string.pref_category_tabs, DELETE_INACTIVE_TABS)
+    val TABS = SettingsGroupSpec(R.string.pref_category_tabs, DELETE_INACTIVE_TABS, OPEN_TABS_NEXT_TO_CURRENT)
     val WEB_CONTENT = SettingsGroupSpec(R.string.pref_category_web_content, JAVASCRIPT, BACKGROUND_PLAYBACK, VIDEO_PLAYER)
     val TOOLS = SettingsGroupSpec(R.string.pref_category_tools, BOOKMARKS, TRANSLATIONS, FIND_IN_PAGE, EXTENSIONS, PROFILES, SHORTCUT_MANAGER)
     val PROTECTION = SettingsGroupSpec(R.string.pref_category_protection, WEBSITE_BLOCKER)

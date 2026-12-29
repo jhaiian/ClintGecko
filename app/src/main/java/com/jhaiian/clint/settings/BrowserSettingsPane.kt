@@ -17,6 +17,7 @@ import com.jhaiian.clint.blocker.WebsiteBlockerActivity
 import com.jhaiian.clint.bookmarks.BookmarksActivity
 import com.jhaiian.clint.browser.IncognitoSearchEngineKey
 import com.jhaiian.clint.browser.IncognitoSearchSuggestionsApiKey
+import com.jhaiian.clint.browser.delegates.PREF_OPEN_TABS_NEXT_TO_CURRENT
 import com.jhaiian.clint.browser.delegates.PREF_REMEMBER_BROWSING_MODE
 import com.jhaiian.clint.browser.incognitoSearchEngineSetting
 import com.jhaiian.clint.browser.incognitoSearchSuggestionsApiSetting
@@ -45,7 +46,8 @@ fun BrowserSettingsPane(activity: SettingsActivity, onTranslationsClick: () -> U
             initialIncognitoSearchHistory = prefs.getBoolean("incognito_search_history_enabled", false),
             initialRememberBrowsingMode = prefs.getBoolean(PREF_REMEMBER_BROWSING_MODE, false),
             initialBackgroundPlayback = MediaPlaybackSettings.isBackgroundPlaybackEnabled(activity),
-            initialAboutConfigEnabled = prefs.getBoolean("about_config_enabled", false)
+            initialAboutConfigEnabled = prefs.getBoolean("about_config_enabled", false),
+            initialOpenTabsNextToCurrent = prefs.getBoolean(PREF_OPEN_TABS_NEXT_TO_CURRENT, false)
         )
     }
     var confirmDialog by remember { mutableStateOf<ConfirmDialogConfig?>(null) }
@@ -60,6 +62,7 @@ fun BrowserSettingsPane(activity: SettingsActivity, onTranslationsClick: () -> U
         uiState.rememberBrowsingMode = prefs.getBoolean(PREF_REMEMBER_BROWSING_MODE, false)
         uiState.backgroundPlayback = MediaPlaybackSettings.isBackgroundPlaybackEnabled(activity)
         uiState.aboutConfigEnabled = prefs.getBoolean("about_config_enabled", false)
+        uiState.openTabsNextToCurrent = prefs.getBoolean(PREF_OPEN_TABS_NEXT_TO_CURRENT, false)
     }
 
     fun onDeleteInactiveTabsConfirmed(selected: String) {
@@ -222,11 +225,18 @@ fun BrowserSettingsPane(activity: SettingsActivity, onTranslationsClick: () -> U
         uiState.rememberBrowsingMode = newValue
     }
 
+    fun onOpenTabsNextToCurrentRowClicked() {
+        val newValue = !uiState.openTabsNextToCurrent
+        prefs.edit().putBoolean(PREF_OPEN_TABS_NEXT_TO_CURRENT, newValue).apply()
+        uiState.openTabsNextToCurrent = newValue
+    }
+
     BrowserSettingsScreen(
         state = uiState,
         onHomepageRowClicked = onHomepageClick,
         onSuggestionsRowClicked = onSuggestionsClick,
         onDeleteInactiveTabsConfirmed = ::onDeleteInactiveTabsConfirmed,
+        onOpenTabsNextToCurrentRowClicked = ::onOpenTabsNextToCurrentRowClicked,
         onSearchEngineConfirmed = ::onSearchEngineConfirmed,
         onSearchSuggestionsApiConfirmed = ::onSearchSuggestionsApiConfirmed,
         onIncognitoSearchEngineConfirmed = ::onIncognitoSearchEngineConfirmed,

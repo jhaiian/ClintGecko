@@ -35,6 +35,8 @@
     <string name="delete_inactive_tabs_summary_1_day">1 天后</string>
     <string name="delete_inactive_tabs_summary_1_week">1 周后</string>
     <string name="delete_inactive_tabs_summary_1_month">1 个月后</string>
+    <string name="open_tabs_next_to_current_title">在当前标签页旁打开新标签页</string>
+    <string name="open_tabs_next_to_current_summary">从网页打开的标签页会排在该页旁边，而不是列表末尾</string>
     <string name="frameless_shortcut_title">无边框模式</string>
     <string name="frameless_shortcut_summary">从桌面打开快捷方式时隐藏地址栏与底部栏（类似独立应用体验）</string>
     <string name="shortcut_separate_app_title">作为独立应用打开</string>

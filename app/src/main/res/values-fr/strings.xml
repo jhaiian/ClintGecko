@@ -35,6 +35,8 @@
     <string name="delete_inactive_tabs_summary_1_day">Après 1 jour</string>
     <string name="delete_inactive_tabs_summary_1_week">Après 1 semaine</string>
     <string name="delete_inactive_tabs_summary_1_month">Après 1 mois</string>
+    <string name="open_tabs_next_to_current_title">Ouvrir les onglets à côté de l\'actuel</string>
+    <string name="open_tabs_next_to_current_summary">Les onglets ouverts depuis une page s\'affichent à côté d\'elle et non à la fin de la liste</string>
     <string name="frameless_shortcut_title">Sans cadre</string>
     <string name="frameless_shortcut_summary">Masquer la barre de recherche et la barre inférieure lorsqu\'un raccourci est ouvert depuis l\'écran d\'accueil</string>
     <string name="shortcut_separate_app_title">Ouvrir comme application distincte</string>

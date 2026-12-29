@@ -35,6 +35,8 @@
     <string name="delete_inactive_tabs_summary_1_day">1 दिन बाद</string>
     <string name="delete_inactive_tabs_summary_1_week">1 हफ़्ते बाद</string>
     <string name="delete_inactive_tabs_summary_1_month">1 महीने बाद</string>
+    <string name="open_tabs_next_to_current_title">टैब मौजूदा टैब के बगल में खोलें</string>
+    <string name="open_tabs_next_to_current_summary">किसी पेज से खोले गए टैब सूची के आखिर में नहीं, उसके ठीक बगल में दिखते हैं</string>
     <string name="frameless_shortcut_title">फ़्रेमलेस</string>
     <string name="frameless_shortcut_summary">होम स्क्रीन से शॉर्टकट खोलने पर सर्च बार और नीचे वाला बार छिपाएं</string>
     <string name="shortcut_separate_app_title">अलग ऐप की तरह खोलें</string>

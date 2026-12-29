@@ -35,6 +35,8 @@
     <string name="delete_inactive_tabs_summary_1_day">Через 1 день</string>
     <string name="delete_inactive_tabs_summary_1_week">Через 1 неделю</string>
     <string name="delete_inactive_tabs_summary_1_month">Через 1 месяц</string>
+    <string name="open_tabs_next_to_current_title">Открывать вкладки рядом с текущей</string>
+    <string name="open_tabs_next_to_current_summary">Вкладки, открытые со страницы, появляются рядом с ней, а не в конце списка</string>
     <string name="frameless_shortcut_title">Без рамки</string>
     <string name="frameless_shortcut_summary">Скрывать поисковую строку и нижнюю панель при открытии ярлыка с главного экрана</string>
     <string name="shortcut_separate_app_title">Открывать как отдельное приложение</string>

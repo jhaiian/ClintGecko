@@ -35,6 +35,8 @@
     <string name="delete_inactive_tabs_summary_1_day">After 1 day</string>
     <string name="delete_inactive_tabs_summary_1_week">After 1 week</string>
     <string name="delete_inactive_tabs_summary_1_month">After 1 month</string>
+    <string name="open_tabs_next_to_current_title">Open Tabs Next to Current</string>
+    <string name="open_tabs_next_to_current_summary">Tabs opened from a page appear beside it, not at the end of the list</string>
     <string name="frameless_shortcut_title">Frameless</string>
     <string name="frameless_shortcut_summary">Hide the search bar and bottom bar when a shortcut is opened from the home screen</string>
     <string name="shortcut_separate_app_title">Open as separate app</string>

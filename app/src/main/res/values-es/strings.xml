@@ -35,6 +35,8 @@
     <string name="delete_inactive_tabs_summary_1_day">Después de 1 día</string>
     <string name="delete_inactive_tabs_summary_1_week">Después de 1 semana</string>
     <string name="delete_inactive_tabs_summary_1_month">Después de 1 mes</string>
+    <string name="open_tabs_next_to_current_title">Abrir pestañas junto a la actual</string>
+    <string name="open_tabs_next_to_current_summary">Las pestañas que abras desde una página aparecen a su lado y no al final de la lista</string>
     <string name="frameless_shortcut_title">Sin marco</string>
     <string name="frameless_shortcut_summary">Oculta la barra de búsqueda y la barra inferior al abrir un acceso directo desde la pantalla de inicio</string>
     <string name="shortcut_separate_app_title">Abrir como app independiente</string>

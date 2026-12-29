@@ -22,6 +22,7 @@ data class BrowserTab(
 ) {
     var lastActiveAt: Long = System.currentTimeMillis()
     var returnedHomeOnBack: Boolean = false
+    var placedAfterTabId: String? = null
 
     val restorableUrl: String?
         get() = sequenceOf(pendingUrl, webView.url, url).firstOrNull { !it.isNullOrEmpty() && it != "about:blank" }

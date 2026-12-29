@@ -27,17 +27,30 @@ class TabManager {
         activeTab?.lastActiveAt = System.currentTimeMillis()
     }
 
-    fun add(tab: BrowserTab): Int {
+    fun add(tab: BrowserTab, afterTabId: String? = null): Int {
         touchActive()
-        tabs.add(tab)
+        insert(tab, afterTabId)
         normalizeGroups(tab.id)
         return activeIndex
     }
 
-    fun addInBackground(tab: BrowserTab): Int {
-        tabs.add(tab)
-        normalizeGroups()
+    fun addInBackground(tab: BrowserTab, afterTabId: String? = null): Int {
+        val activeTabId = activeTab?.id
+        insert(tab, afterTabId)
+        normalizeGroups(activeTabId)
         return tabs.indexOf(tab)
+    }
+
+    private fun insert(tab: BrowserTab, afterTabId: String?) {
+        val anchor = find(afterTabId)?.takeIf { it.isIncognito == tab.isIncognito && it.profileId == tab.profileId }
+        if (anchor == null) {
+            tabs.add(tab)
+            return
+        }
+        tab.placedAfterTabId = anchor.id
+        var index = tabs.indexOf(anchor) + 1
+        while (tabs.getOrNull(index)?.let { it.isPinned || it.placedAfterTabId == anchor.id } == true) index++
+        tabs.add(index, tab)
     }
 
     fun closeTab(index: Int) {

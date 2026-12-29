@@ -35,6 +35,8 @@
     <string name="delete_inactive_tabs_summary_1_day">Setelah 1 hari</string>
     <string name="delete_inactive_tabs_summary_1_week">Setelah 1 minggu</string>
     <string name="delete_inactive_tabs_summary_1_month">Setelah 1 bulan</string>
+    <string name="open_tabs_next_to_current_title">Buka tab di sebelah tab saat ini</string>
+    <string name="open_tabs_next_to_current_summary">Tab yang dibuka dari suatu halaman muncul di sebelahnya, bukan di akhir daftar</string>
     <string name="frameless_shortcut_title">Tanpa bingkai</string>
     <string name="frameless_shortcut_summary">Sembunyikan kolom penelusuran dan bilah bawah saat pintasan dibuka dari layar utama</string>
     <string name="shortcut_separate_app_title">Buka sebagai aplikasi terpisah</string>

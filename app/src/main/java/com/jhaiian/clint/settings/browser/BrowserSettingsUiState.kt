@@ -14,7 +14,8 @@ class BrowserSettingsUiState(
     initialIncognitoSearchHistory: Boolean,
     initialRememberBrowsingMode: Boolean,
     initialBackgroundPlayback: Boolean,
-    initialAboutConfigEnabled: Boolean
+    initialAboutConfigEnabled: Boolean,
+    initialOpenTabsNextToCurrent: Boolean
 ) {
     var deleteInactiveTabs by mutableStateOf(initialDeleteInactiveTabs)
     var searchEngine by mutableStateOf(initialSearchEngine)
@@ -26,6 +27,7 @@ class BrowserSettingsUiState(
     var rememberBrowsingMode by mutableStateOf(initialRememberBrowsingMode)
     var backgroundPlayback by mutableStateOf(initialBackgroundPlayback)
     var aboutConfigEnabled by mutableStateOf(initialAboutConfigEnabled)
+    var openTabsNextToCurrent by mutableStateOf(initialOpenTabsNextToCurrent)
     var deleteInactiveTabsDialogOpen by mutableStateOf(false)
     var searchEngineDialogOpen by mutableStateOf(false)
     var searchSuggestionsApiDialogOpen by mutableStateOf(false)

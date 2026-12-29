@@ -35,6 +35,8 @@
     <string name="delete_inactive_tabs_summary_1_day">بعد يوم واحد</string>
     <string name="delete_inactive_tabs_summary_1_week">بعد أسبوع واحد</string>
     <string name="delete_inactive_tabs_summary_1_month">بعد شهر واحد</string>
+    <string name="open_tabs_next_to_current_title">فتح علامات التبويب بجوار الحالية</string>
+    <string name="open_tabs_next_to_current_summary">تظهر علامات التبويب المفتوحة من صفحة ما بجوارها وليس في آخر القائمة</string>
     <string name="frameless_shortcut_title">بلا إطار</string>
     <string name="frameless_shortcut_summary">إخفاء شريط البحث والشريط السفلي عند فتح اختصار من الشاشة الرئيسية</string>
     <string name="shortcut_separate_app_title">فتح كتطبيق مستقل</string>

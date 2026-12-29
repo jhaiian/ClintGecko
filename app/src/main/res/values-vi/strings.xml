@@ -35,6 +35,8 @@
     <string name="delete_inactive_tabs_summary_1_day">Sau 1 ngày</string>
     <string name="delete_inactive_tabs_summary_1_week">Sau 1 tuần</string>
     <string name="delete_inactive_tabs_summary_1_month">Sau 1 tháng</string>
+    <string name="open_tabs_next_to_current_title">Mở thẻ cạnh thẻ hiện tại</string>
+    <string name="open_tabs_next_to_current_summary">Thẻ mở từ một trang sẽ nằm ngay bên cạnh, không phải ở cuối danh sách</string>
     <string name="frameless_shortcut_title">Không khung</string>
     <string name="frameless_shortcut_summary">Ẩn thanh tìm kiếm và thanh dưới cùng khi mở lối tắt từ màn hình chính</string>
     <string name="shortcut_separate_app_title">Mở như ứng dụng riêng</string>

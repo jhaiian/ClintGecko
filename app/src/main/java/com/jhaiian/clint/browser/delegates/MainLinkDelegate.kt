@@ -136,20 +136,20 @@ internal fun MainActivity.handleLinkOpenInNewTab(url: String) {
     if (openInWebApp(url)) return
     val sourceTab = tabManager.activeTab
     if (sourceTab?.isIncognito == true) {
-        openNewTab(isIncognito = true, url = url, groupId = sourceTab.groupId)
+        openNewTab(isIncognito = true, url = url, groupId = sourceTab.groupId, afterTabId = sourceTab.id)
         return
     }
-    openNewTab(isIncognito = false, url = url, profileId = activeProfileId(), groupId = sourceTab?.groupId)
+    openNewTab(isIncognito = false, url = url, profileId = activeProfileId(), groupId = sourceTab?.groupId, afterTabId = sourceTab?.id)
 }
 
 internal fun MainActivity.handleLinkOpenIncognito(url: String) {
     if (openInWebApp(url, isIncognito = true)) return
-    openNewTab(isIncognito = true, url = url)
+    openNewTab(isIncognito = true, url = url, afterTabId = tabManager.activeTab?.id)
 }
 
 internal fun MainActivity.handleLinkOpenInNormalTab(url: String) {
     if (openInWebApp(url)) return
-    openNewTab(isIncognito = false, url = url, profileId = activeProfileId())
+    openNewTab(isIncognito = false, url = url, profileId = activeProfileId(), afterTabId = tabManager.activeTab?.id)
 }
 
 internal fun MainActivity.handleLinkOpenNewTabBackground(url: String) {
