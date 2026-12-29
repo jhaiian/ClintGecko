@@ -49,6 +49,7 @@ internal class ModeGeometry(
     val count: Int,
     val columns: Int,
     val horizontalPadding: Int,
+    val topPadding: Int,
     private val columnWidths: IntArray,
     private val columnLefts: IntArray,
     val rowHeight: Int,
@@ -85,8 +86,9 @@ internal class ModeGeometry(
         (contentTopOf(session.anchorIndex) - session.anchorViewportY).coerceIn(0f, maxScroll.toFloat())
 
     fun anchorAt(scroll: Int): Int {
-        if (count == 0 || scroll < itemTops[0]) return -1
-        return itemTops.upperBound(scroll - lineHeight).coerceAtMost(count - 1)
+        val top = scroll + topPadding
+        if (count == 0 || top < itemTops[0]) return -1
+        return itemTops.upperBound(top - lineHeight).coerceAtMost(count - 1)
     }
 
     fun scrollFromLazy(index: Int, offset: Int): Int = lazyTops[index.coerceIn(0, lazyTops.lastIndex)] + offset
@@ -114,7 +116,8 @@ internal fun computeModeGeometry(
     hasHeaders: Boolean,
     density: Density,
     titleLines: Int = 1,
-    sectionHeaderHeight: Dp = LibrarySectionHeaderHeight
+    sectionHeaderHeight: Dp = LibrarySectionHeaderHeight,
+    topPadding: Int = 0
 ): ModeGeometry = with(density) {
     val style = tileStyleFor(mode)
     val summaryHeight = LibrarySummaryHeight.roundToPx()
@@ -154,15 +157,15 @@ internal fun computeModeGeometry(
     val itemColumns = IntArray(count)
     val sectionTops = IntArray(sectionCounts.size)
     val lazyTops = IntArray(1 + (if (hasHeaders) sectionCounts.size else 0) + count)
-    var y = 0
+    var y = topPadding
     var lazy = 0
     var item = 0
-    lazyTops[lazy++] = y
+    lazyTops[lazy++] = 0
     y += summaryHeight + spacing
     sectionCounts.forEachIndexed { section, sectionCount ->
         if (hasHeaders) {
             sectionTops[section] = y
-            lazyTops[lazy++] = y
+            lazyTops[lazy++] = y - topPadding
             y += headerHeight + spacing
         }
         var placed = 0
@@ -171,7 +174,7 @@ internal fun computeModeGeometry(
             for (column in 0 until inLine) {
                 itemTops[item] = y
                 itemColumns[item] = column
-                lazyTops[lazy++] = y
+                lazyTops[lazy++] = y - topPadding
                 item++
             }
             placed += inLine
@@ -184,6 +187,7 @@ internal fun computeModeGeometry(
         count = count,
         columns = columns,
         horizontalPadding = padding,
+        topPadding = topPadding,
         columnWidths = widths,
         columnLefts = lefts,
         rowHeight = itemHeight,
@@ -395,7 +399,7 @@ internal fun <T> ViewModeMorphOverlay(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .offset { IntOffset(0, mix(-fromScroll, -toScroll, morph.fraction).roundToInt()) }
+                .offset { IntOffset(0, fromGeometry.topPadding + mix(-fromScroll, -toScroll, morph.fraction).roundToInt()) }
         ) {
             summary()
         }

@@ -3,6 +3,7 @@ package com.jhaiian.clint.ui.glass
 import android.os.Build
 import android.view.View
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -19,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +28,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -143,6 +147,20 @@ fun Modifier.glassCard(surface: GlassSurface, shape: Shape, color: Color): Modif
 }
 
 @Composable
+fun Modifier.glassSelection(surface: GlassSurface, selected: Boolean): Modifier {
+    if (glassStyleFor(surface) == null) return this
+    val alpha by animateFloatAsState(if (selected) SELECTED_ALPHA else 0f, label = "glassSelection")
+    val color = LocalClintColors.current.primary
+    return drawBehind { if (alpha > 0f) drawRect(color, alpha = alpha) }
+}
+
+@Composable
+fun Modifier.liftedCard(surface: GlassSurface, shape: Shape, elevation: Dp = 0.dp): Modifier {
+    val style = glassStyleFor(surface) ?: return shadow(elevation, shape)
+    return if (style.live) this else background(LocalClintColors.current.background, shape)
+}
+
+@Composable
 fun Modifier.glassPanel(
     style: GlassStyle,
     shape: Shape,
@@ -232,6 +250,7 @@ private fun BackdropEffectScope.refract(style: GlassStyle) {
 }
 
 private const val NESTED_ALPHA = 0.5f
+private const val SELECTED_ALPHA = 0.22f
 private const val TINT_SETTLE_MS = 250
 private val HighlightWidth = 1.dp
 private val ShadowRadius = 18.dp

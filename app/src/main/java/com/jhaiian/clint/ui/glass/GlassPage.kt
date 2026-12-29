@@ -3,6 +3,7 @@ package com.jhaiian.clint.ui.glass
 import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
@@ -13,6 +14,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -63,6 +65,10 @@ fun GlassPage(
 }
 
 @Composable
+@ReadOnlyComposable
+fun pageFill(color: Color): Color = if (LocalGlassStyle.current == null) color else Color.Transparent
+
+@Composable
 fun GlassGlow(modifier: Modifier = Modifier) {
     val strength = LocalGlassStyle.current?.ambient ?: 0f
     if (strength <= 0f) return
@@ -89,23 +95,24 @@ fun GlassTopBarScaffold(
     topBar: @Composable () -> Unit,
     modifier: Modifier = Modifier.fillMaxSize(),
     tones: GlassTones? = null,
+    floating: (@Composable BoxScope.() -> Unit)? = null,
     content: @Composable (topInset: Dp) -> Unit
 ) {
     val style = LocalGlassStyle.current
     val page = LocalGlassBackdrops.current
     val body = rememberLayerBackdrop()
-    val over = if (page == null) {
+    val backdrops = if (page == null) {
         null
     } else {
         val source = rememberCombinedBackdrop(page.source, body)
         remember(source, tones) { GlassBackdrops(source, tones = tones) }
     }
-    val underlap = over != null && style != null && GlassSurface.TOP_BARS in style.surfaces
-    val recorded = underlap || (over != null && style != null && GlassSurface.FLOATING_BARS in style.surfaces)
-    RegisterGlassOverlay(over)
+    val underlap = backdrops != null && style != null && GlassSurface.TOP_BARS in style.surfaces
+    val recorded = underlap || (backdrops != null && style != null && GlassSurface.FLOATING_BARS in style.surfaces)
+    RegisterGlassOverlay(backdrops)
     SubcomposeLayout(modifier) { constraints ->
         val bar = subcompose(ScaffoldSlot.BAR) {
-            CompositionLocalProvider(LocalGlassBackdrops provides over) {
+            CompositionLocalProvider(LocalGlassBackdrops provides backdrops) {
                 Column(Modifier.fillMaxWidth().semantics { isTraversalGroup = true }) { topBar() }
             }
         }.map { it.measure(constraints.copy(minHeight = 0)) }
@@ -113,6 +120,7 @@ fun GlassTopBarScaffold(
         val topInset = if (underlap) barHeight.toDp() else 0.dp
         val bodyTop = if (underlap) 0 else barHeight
         val bodyHeight = (constraints.maxHeight - bodyTop).coerceAtLeast(0)
+        val bodyConstraints = constraints.copy(minHeight = bodyHeight, maxHeight = bodyHeight)
         val main = subcompose(ScaffoldSlot.BODY) {
             Box(
                 Modifier
@@ -122,10 +130,20 @@ fun GlassTopBarScaffold(
             ) {
                 content(topInset)
             }
-        }.map { it.measure(constraints.copy(minHeight = bodyHeight, maxHeight = bodyHeight)) }
+        }.map { it.measure(bodyConstraints) }
+        val over = if (floating == null) {
+            emptyList()
+        } else {
+            subcompose(ScaffoldSlot.FLOATING) {
+                CompositionLocalProvider(LocalGlassBackdrops provides backdrops) {
+                    Box(Modifier.fillMaxSize(), content = floating)
+                }
+            }.map { it.measure(bodyConstraints) }
+        }
         layout(constraints.maxWidth, constraints.maxHeight) {
             bar.forEach { it.place(0, 0, zIndex = if (underlap) 1f else 0f) }
             main.forEach { it.place(0, bodyTop) }
+            over.forEach { it.place(0, bodyTop) }
         }
     }
 }
@@ -155,7 +173,7 @@ fun GlassTopBarGroup(color: Color, content: @Composable ColumnScope.() -> Unit) 
     }
 }
 
-private enum class ScaffoldSlot { BAR, BODY }
+private enum class ScaffoldSlot { BAR, BODY, FLOATING }
 
 private const val GLOW_DARK_ALPHA = 0.35f
 private const val GLOW_LIGHT_ALPHA = 0.27f

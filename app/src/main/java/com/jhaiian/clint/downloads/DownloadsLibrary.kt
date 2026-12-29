@@ -9,7 +9,6 @@ import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -60,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
 import com.jhaiian.clint.ui.AdaptiveWidthContainer
+import com.jhaiian.clint.ui.glass.insideGlass
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import com.jhaiian.clint.util.formatFileSize
 import kotlinx.coroutines.launch
@@ -85,11 +85,25 @@ private fun bucketFor(timestamp: Long, todayStart: Long): LibraryBucket {
 internal fun libraryTimestamp(item: DownloadItem): Long = item.completedAt.takeIf { it > 0L } ?: item.startedAt
 
 @Composable
+internal fun DownloadsLibraryFilters(state: DownloadsUiState, items: List<DownloadItem>) {
+    val kindCounts = remember(items) { items.groupingBy { downloadFileKind(it.filename) }.eachCount() }
+    LibraryFilterRow(
+        kindCounts = kindCounts,
+        total = items.size,
+        selected = state.libraryKind,
+        viewMode = state.libraryViewMode,
+        onSelect = { state.libraryKind = it },
+        onOpenViewModes = { state.libraryViewModeDialogOpen = true }
+    )
+}
+
+@Composable
 internal fun DownloadsLibraryContent(
     state: DownloadsUiState,
     items: List<DownloadItem>,
     gridState: LazyGridState,
     maxContentWidth: Dp?,
+    topInset: Dp,
     onItemClick: (DownloadItem) -> Unit,
     onItemLongClick: (DownloadItem) -> Unit,
     onShowSheet: (DownloadItem) -> Unit,
@@ -100,7 +114,6 @@ internal fun DownloadsLibraryContent(
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
     val scope = rememberCoroutineScope()
     val morph = remember(scope) { ViewModeMorphState<DownloadItem>(scope) }
-    val kindCounts = remember(items) { items.groupingBy { downloadFileKind(it.filename) }.eachCount() }
     val kind = state.libraryKind
     val visible = remember(items, kind) { if (kind == null) items else items.filter { downloadFileKind(it.filename) == kind } }
     val grouped = remember(visible, state.sortKey) {
@@ -114,26 +127,15 @@ internal fun DownloadsLibraryContent(
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
-        if (items.isNotEmpty()) {
-            LibraryFilterRow(
-                kindCounts = kindCounts,
-                total = items.size,
-                selected = kind,
-                viewMode = state.libraryViewMode,
-                onSelect = { state.libraryKind = it },
-                onOpenViewModes = { state.libraryViewModeDialogOpen = true }
-            )
-        }
-        if (visible.isEmpty()) {
-            DownloadsEmptyState(
-                title = stringResource(if (items.isEmpty() && state.searchQuery.isBlank()) R.string.downloads_library_empty_title else R.string.downloads_empty_filtered),
-                hint = if (items.isEmpty() && state.searchQuery.isBlank()) stringResource(R.string.downloads_library_empty_hint) else null,
-                actionLabel = null,
-                onAction = {}
-            )
-            return@Column
-        }
+    if (visible.isEmpty()) {
+        DownloadsEmptyState(
+            title = stringResource(if (items.isEmpty() && state.searchQuery.isBlank()) R.string.downloads_library_empty_title else R.string.downloads_empty_filtered),
+            hint = if (items.isEmpty() && state.searchQuery.isBlank()) stringResource(R.string.downloads_library_empty_hint) else null,
+            actionLabel = null,
+            onAction = {},
+            modifier = Modifier.padding(top = topInset)
+        )
+    } else {
         AdaptiveWidthContainer(maxContentWidth) {
             LibraryMorphList(
                 state = state,
@@ -141,6 +143,7 @@ internal fun DownloadsLibraryContent(
                 prefs = prefs,
                 grouped = grouped,
                 gridState = gridState,
+                topInset = topInset,
                 onItemClick = onItemClick,
                 onItemLongClick = onItemLongClick,
                 onShowSheet = onShowSheet,
@@ -172,6 +175,7 @@ private fun LibraryMorphList(
     prefs: SharedPreferences,
     grouped: List<Pair<LibraryBucket?, List<DownloadItem>>>,
     gridState: LazyGridState,
+    topInset: Dp,
     onItemClick: (DownloadItem) -> Unit,
     onItemLongClick: (DownloadItem) -> Unit,
     onShowSheet: (DownloadItem) -> Unit,
@@ -188,14 +192,15 @@ private fun LibraryMorphList(
     val hasHeaders = stats.firstOrNull()?.bucket != null
     val totalBytes = remember(stats) { stats.sumOf { it.bytes } }
     val mode = state.libraryViewMode
+    val topPx = with(density) { topInset.roundToPx() }
     val bottomPx = with(density) { LibraryBottomPadding.roundToPx() }
 
     BoxWithConstraints(Modifier.fillMaxSize().viewModePinch(morph)) {
         val viewportWidth = constraints.maxWidth
         val viewportHeight = constraints.maxHeight
-        val geometries = remember(viewportWidth, viewportHeight, bottomPx, sectionCounts, hasHeaders, density) {
+        val geometries = remember(viewportWidth, viewportHeight, topPx, bottomPx, sectionCounts, hasHeaders, density) {
             LibraryViewMode.entries.associateWith { entry ->
-                computeModeGeometry(entry, viewportWidth, viewportHeight, bottomPx, sectionCounts, hasHeaders, density)
+                computeModeGeometry(entry, viewportWidth, viewportHeight, bottomPx, sectionCounts, hasHeaders, density, topPadding = topPx)
             }
         }
         val geometry = geometries.getValue(mode)
@@ -235,7 +240,7 @@ private fun LibraryMorphList(
                 columns = GridCells.Fixed(geometry.columns),
                 state = gridState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = sidePadding, end = sidePadding, bottom = LibraryBottomPadding),
+                contentPadding = PaddingValues(start = sidePadding, end = sidePadding, top = topInset, bottom = LibraryBottomPadding),
                 horizontalArrangement = Arrangement.spacedBy(style.gridSpacing),
                 verticalArrangement = Arrangement.spacedBy(style.gridSpacing)
             ) {
@@ -433,7 +438,7 @@ internal fun FilterChipPill(label: String, count: Int?, icon: ImageVector?, sele
         Modifier
             .height(36.dp)
             .clip(shape)
-            .background(if (selected) colors.primary else colors.cardBackground)
+            .background(if (selected) colors.primary else insideGlass(colors.cardBackground))
             .then(if (selected) Modifier else Modifier.border(1.dp, colors.divider, shape))
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp),

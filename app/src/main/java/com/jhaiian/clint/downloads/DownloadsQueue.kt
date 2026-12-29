@@ -72,6 +72,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
 import com.jhaiian.clint.ui.AdaptiveWidthContainer
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.glassCard
+import com.jhaiian.clint.ui.glass.glassSelection
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import com.jhaiian.clint.util.formatFileSize
 import com.jhaiian.clint.util.formatRelativeTimestamp
@@ -277,6 +280,7 @@ internal fun DownloadsQueueContent(
     tick: Long,
     gridState: LazyGridState,
     maxContentWidth: Dp?,
+    topInset: Dp,
     showPulse: Boolean,
     totalHistory: List<Long>,
     perItemHistory: Map<Int, List<Long>>,
@@ -302,7 +306,8 @@ internal fun DownloadsQueueContent(
             title = stringResource(if (state.searchQuery.isBlank()) R.string.downloads_queue_empty_title else R.string.downloads_empty_filtered),
             hint = if (state.searchQuery.isBlank()) stringResource(R.string.downloads_queue_empty_hint) else null,
             actionLabel = if (state.searchQuery.isBlank()) stringResource(R.string.downloads_open_library) else null,
-            onAction = onOpenLibrary
+            onAction = onOpenLibrary,
+            modifier = Modifier.padding(top = topInset)
         )
         return
     }
@@ -330,7 +335,7 @@ internal fun DownloadsQueueContent(
             columns = GridCells.Adaptive(minSize = 340.dp),
             state = gridState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 4.dp, bottom = 112.dp)
+            contentPadding = PaddingValues(top = 4.dp + topInset, bottom = 112.dp)
         ) {
             if (showPulse) {
                 item(key = "pulse", span = { GridItemSpan(maxLineSpan) }) {
@@ -439,8 +444,7 @@ private fun PulseCard(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(26.dp))
-            .background(colors.cardBackground)
+            .glassCard(GlassSurface.LIST_CARDS, RoundedCornerShape(26.dp), colors.cardBackground)
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -605,8 +609,8 @@ internal fun DownloadCard(
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(shape)
-                .background(if (isSelected) colors.primary.copy(alpha = 0.16f) else colors.cardBackground)
+                .glassCard(GlassSurface.LIST_CARDS, shape, if (isSelected) colors.primary.copy(alpha = 0.16f) else colors.cardBackground)
+                .glassSelection(GlassSurface.LIST_CARDS, isSelected)
                 .then(if (isSelected) Modifier.border(1.5.dp, colors.primary, shape) else Modifier)
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
                 .padding(density.cardPadding),
@@ -911,8 +915,8 @@ private fun UpNextRow(
         Row(
             Modifier
                 .fillMaxWidth()
-                .clip(shape)
-                .background(if (isSelected) colors.primary.copy(alpha = 0.16f) else colors.cardBackground)
+                .glassCard(GlassSurface.LIST_CARDS, shape, if (isSelected) colors.primary.copy(alpha = 0.16f) else colors.cardBackground)
+                .glassSelection(GlassSurface.LIST_CARDS, isSelected)
                 .then(if (isSelected) Modifier.border(1.5.dp, colors.primary, shape) else Modifier)
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
                 .padding(start = 10.dp, end = 2.dp, top = 10.dp, bottom = 10.dp),
@@ -951,9 +955,9 @@ private fun UpNextRow(
 }
 
 @Composable
-internal fun DownloadsEmptyState(title: String, hint: String?, actionLabel: String?, onAction: () -> Unit) {
+internal fun DownloadsEmptyState(title: String, hint: String?, actionLabel: String?, onAction: () -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalClintColors.current
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(Modifier.padding(horizontal = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
                 Modifier.size(84.dp).clip(RoundedCornerShape(28.dp)).background(colors.primary.copy(alpha = 0.12f)),

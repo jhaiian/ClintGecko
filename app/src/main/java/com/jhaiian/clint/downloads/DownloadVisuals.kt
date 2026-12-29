@@ -283,8 +283,8 @@ internal fun SwipeActionsBox(
     var widthPx by remember { mutableIntStateOf(0) }
     val latestStart by rememberUpdatedState(startAction)
     val latestEnd by rememberUpdatedState(endAction)
-    Box(modifier.onSizeChanged { widthPx = it.width }.clip(shape)) {
-        val current = offset.value
+    val current = offset.value
+    Box(modifier.onSizeChanged { widthPx = it.width }.then(if (current == 0f) Modifier else Modifier.clip(shape))) {
         val action = when {
             current > 0f -> startAction
             current < 0f -> endAction

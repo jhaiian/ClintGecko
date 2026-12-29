@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,7 +37,6 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -61,6 +60,12 @@ import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
 import com.jhaiian.clint.ui.ClintCheckbox
 import com.jhaiian.clint.ui.ClintDialog
+import com.jhaiian.clint.ui.glass.GlassPage
+import com.jhaiian.clint.ui.glass.GlassPanel
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.GlassTopBar
+import com.jhaiian.clint.ui.glass.GlassTopBarScaffold
+import com.jhaiian.clint.ui.glass.insideGlass
 import com.jhaiian.clint.ui.listscreen.ClintSearchField
 import com.jhaiian.clint.ui.listscreen.ListSortOrder
 import com.jhaiian.clint.ui.listscreen.SelectionOptionsMenu
@@ -148,36 +153,59 @@ fun DownloadsScreen(
         }
     }
 
-    Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            Column(Modifier.background(colors.background).statusBarsPadding()) {
-                DownloadsToolbar(
-                    state = state,
-                    selectedItems = selectedItems,
-                    itemActions = itemActions,
-                    onBack = ::handleBack,
-                    onDownloadSettingsClick = onDownloadSettingsClick,
-                    onGrabberClick = onGrabberClick,
-                    onSelectAll = { state.selectAll(displayed.map { it.id }) },
-                    onInvertSelection = { state.invertSelection(displayed.map { it.id }) },
-                    onMultiRedownload = { onMultiRedownload(selectedItems) },
-                    onMultiRemove = { onDeleteSelectedClick(selectedItems) },
-                    onMultiCopyLink = { onMultiCopyLink(selectedItems) },
-                    onMultiCopyFilename = { onMultiCopyFilename(selectedItems) },
-                    onMultiCopyPath = { onMultiCopyPath(selectedItems) },
-                    onResumeAll = resumeAll,
-                    onPauseAll = pauseAll
-                )
-                SectionSwitch(
-                    section = state.section,
-                    queueCount = unfinished.size,
-                    libraryCount = allItems.size - unfinished.size,
-                    activeCount = allItems.count { it.status in DownloadStatus.ACTIVELY_WORKING },
-                    onSelect = { state.section = it }
-                )
+    GlassPage {
+        GlassTopBarScaffold(
+            topBar = {
+                GlassTopBar(colors.background) {
+                    Column {
+                        DownloadsToolbar(
+                            state = state,
+                            selectedItems = selectedItems,
+                            itemActions = itemActions,
+                            onBack = ::handleBack,
+                            onDownloadSettingsClick = onDownloadSettingsClick,
+                            onGrabberClick = onGrabberClick,
+                            onSelectAll = { state.selectAll(displayed.map { it.id }) },
+                            onInvertSelection = { state.invertSelection(displayed.map { it.id }) },
+                            onMultiRedownload = { onMultiRedownload(selectedItems) },
+                            onMultiRemove = { onDeleteSelectedClick(selectedItems) },
+                            onMultiCopyLink = { onMultiCopyLink(selectedItems) },
+                            onMultiCopyFilename = { onMultiCopyFilename(selectedItems) },
+                            onMultiCopyPath = { onMultiCopyPath(selectedItems) },
+                            onResumeAll = resumeAll,
+                            onPauseAll = pauseAll
+                        )
+                        SectionSwitch(
+                            section = state.section,
+                            queueCount = unfinished.size,
+                            libraryCount = allItems.size - unfinished.size,
+                            activeCount = allItems.count { it.status in DownloadStatus.ACTIVELY_WORKING },
+                            onSelect = { state.section = it }
+                        )
+                        if (state.section == DownloadsSection.LIBRARY && libraryItems.isNotEmpty()) {
+                            DownloadsLibraryFilters(state, libraryItems)
+                        }
+                    }
+                }
+            },
+            floating = {
+                if (state.isInSelectionMode) {
+                    SelectionActionBar(
+                        enabled = selectedItems.isNotEmpty(),
+                        onRedownload = { onMultiRedownload(selectedItems) },
+                        onCopyLink = { onMultiCopyLink(selectedItems) },
+                        onCopyName = { onMultiCopyFilename(selectedItems) },
+                        onDelete = { onDeleteSelectedClick(selectedItems) },
+                        onMore = {
+                            val single = selectedItems.singleOrNull()
+                            if (single != null) state.sheetItemId = single.id else state.selectionSheetOpen = true
+                        },
+                        modifier = Modifier.align(Alignment.BottomCenter)
+                    )
+                }
             }
-
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+        ) { topInset ->
+            Box(Modifier.fillMaxSize()) {
                 if (state.section == DownloadsSection.QUEUE) {
                     DownloadsQueueContent(
                         state = state,
@@ -186,6 +214,7 @@ fun DownloadsScreen(
                         tick = tick,
                         gridState = queueGridState,
                         maxContentWidth = maxContentWidth,
+                        topInset = topInset,
                         showPulse = unfinished.isNotEmpty() && query.isBlank() && state.appearance.showLiveStats,
                         totalHistory = totalHistory,
                         perItemHistory = perItemHistory,
@@ -205,6 +234,7 @@ fun DownloadsScreen(
                         items = libraryItems,
                         gridState = libraryGridState,
                         maxContentWidth = maxContentWidth,
+                        topInset = topInset,
                         onItemClick = onItemClick,
                         onItemLongClick = onItemLongClick,
                         onShowSheet = { state.sheetItemId = it.id },
@@ -213,20 +243,7 @@ fun DownloadsScreen(
                     )
                 }
 
-                if (state.isInSelectionMode) {
-                    SelectionActionBar(
-                        enabled = selectedItems.isNotEmpty(),
-                        onRedownload = { onMultiRedownload(selectedItems) },
-                        onCopyLink = { onMultiCopyLink(selectedItems) },
-                        onCopyName = { onMultiCopyFilename(selectedItems) },
-                        onDelete = { onDeleteSelectedClick(selectedItems) },
-                        onMore = {
-                            val single = selectedItems.singleOrNull()
-                            if (single != null) state.sheetItemId = single.id else state.selectionSheetOpen = true
-                        },
-                        modifier = Modifier.align(Alignment.BottomCenter)
-                    )
-                } else {
+                if (!state.isInSelectionMode) {
                     Column(
                         horizontalAlignment = Alignment.End,
                         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -471,7 +488,7 @@ private fun SectionSwitch(
             .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 10.dp)
             .height(50.dp)
             .clip(RoundedCornerShape(25.dp))
-            .background(colors.cardBackground)
+            .background(insideGlass(colors.cardBackground))
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -502,7 +519,7 @@ private fun SectionTab(label: String, count: Int, live: Boolean, selected: Boole
         modifier
             .fillMaxSize()
             .clip(RoundedCornerShape(21.dp))
-            .background(if (selected) colors.primary else colors.cardBackground)
+            .background(if (selected) colors.primary else Color.Transparent)
             .clickable(onClick = onClick),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
@@ -527,22 +544,19 @@ private fun SelectionActionBar(
     onMore: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalClintColors.current
-    Row(
-        modifier
-            .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 16.dp)
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(colors.popupBackground)
-            .padding(horizontal = 6.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly
+    GlassPanel(
+        surface = GlassSurface.FLOATING_BARS,
+        shape = RoundedCornerShape(24.dp),
+        color = LocalClintColors.current.popupBackground,
+        modifier = modifier.navigationBarsPadding().padding(16.dp).fillMaxWidth()
     ) {
-        SelectionAction(Icons.Filled.Refresh, stringResource(R.string.downloads_sheet_redownload), enabled, false, onRedownload, Modifier.weight(1f))
-        SelectionAction(Icons.Filled.Link, stringResource(R.string.downloads_sheet_copy_link), enabled, false, onCopyLink, Modifier.weight(1f))
-        SelectionAction(Icons.Filled.ContentCopy, stringResource(R.string.downloads_sheet_copy_name), enabled, false, onCopyName, Modifier.weight(1f))
-        SelectionAction(Icons.Filled.Delete, stringResource(R.string.action_delete), enabled, true, onDelete, Modifier.weight(1f))
-        SelectionAction(Icons.Filled.MoreHoriz, stringResource(R.string.downloads_selection_more), enabled, false, onMore, Modifier.weight(1f))
+        Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+            SelectionAction(Icons.Filled.Refresh, stringResource(R.string.downloads_sheet_redownload), enabled, false, onRedownload, Modifier.weight(1f))
+            SelectionAction(Icons.Filled.Link, stringResource(R.string.downloads_sheet_copy_link), enabled, false, onCopyLink, Modifier.weight(1f))
+            SelectionAction(Icons.Filled.ContentCopy, stringResource(R.string.downloads_sheet_copy_name), enabled, false, onCopyName, Modifier.weight(1f))
+            SelectionAction(Icons.Filled.Delete, stringResource(R.string.action_delete), enabled, true, onDelete, Modifier.weight(1f))
+            SelectionAction(Icons.Filled.MoreHoriz, stringResource(R.string.downloads_selection_more), enabled, false, onMore, Modifier.weight(1f))
+        }
     }
 }
 
