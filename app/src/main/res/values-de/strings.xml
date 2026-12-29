@@ -3362,6 +3362,10 @@
     <string name="glass_surface_video_controls_summary">Leisten und Schaltflächen im Vollbild-Player</string>
     <string name="glass_surface_homepage">Startseite</string>
     <string name="glass_surface_homepage_summary">Suchleiste, Kacheln und Karten</string>
+    <string name="glass_surface_search_screen">Suchbildschirm</string>
+    <string name="glass_surface_search_screen_summary">Beim Tippen scheint die geöffnete Seite durch</string>
+    <string name="glass_surface_tab_switcher">Tab-Übersicht</string>
+    <string name="glass_surface_tab_switcher_summary">Hinter deinen Tabs scheint die geöffnete Seite durch</string>
     <string name="glass_surface_list_cards">Listenkarten</string>
     <string name="glass_surface_list_cards_summary">Lesezeichen, Verlauf, Downloads und geöffnete Tabs</string>
     <string name="glass_surface_settings_cards">Einstellungskarten</string>

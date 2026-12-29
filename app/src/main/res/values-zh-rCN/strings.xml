@@ -3331,6 +3331,10 @@
     <string name="glass_surface_video_controls_summary">全屏播放器中的栏和按钮</string>
     <string name="glass_surface_homepage">主页</string>
     <string name="glass_surface_homepage_summary">搜索栏、方块和卡片</string>
+    <string name="glass_surface_search_screen">搜索界面</string>
+    <string name="glass_surface_search_screen_summary">输入时，后方会透出当前页面</string>
+    <string name="glass_surface_tab_switcher">标签页切换视图</string>
+    <string name="glass_surface_tab_switcher_summary">标签页后方会透出当前页面</string>
     <string name="glass_surface_list_cards">列表卡片</string>
     <string name="glass_surface_list_cards_summary">书签、历史记录、下载和已打开的标签页</string>
     <string name="glass_surface_settings_cards">设置卡片</string>

@@ -3331,6 +3331,10 @@
     <string name="glass_surface_video_controls_summary">Thanh và nút trong trình phát toàn màn hình</string>
     <string name="glass_surface_homepage">Trang chủ</string>
     <string name="glass_surface_homepage_summary">Thanh tìm kiếm, các ô và thẻ nội dung</string>
+    <string name="glass_surface_search_screen">Màn hình tìm kiếm</string>
+    <string name="glass_surface_search_screen_summary">Trang bạn đang xem hiện mờ phía sau khi bạn gõ</string>
+    <string name="glass_surface_tab_switcher">Trình chuyển thẻ</string>
+    <string name="glass_surface_tab_switcher_summary">Trang bạn đang xem hiện mờ phía sau các thẻ</string>
     <string name="glass_surface_list_cards">Thẻ trong danh sách</string>
     <string name="glass_surface_list_cards_summary">Dấu trang, lịch sử, tải xuống và các thẻ đang mở</string>
     <string name="glass_surface_settings_cards">Thẻ cài đặt</string>

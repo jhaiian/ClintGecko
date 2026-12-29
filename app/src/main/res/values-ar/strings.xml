@@ -3486,6 +3486,10 @@
     <string name="glass_surface_video_controls_summary">الأشرطة والأزرار في مشغّل ملء الشاشة</string>
     <string name="glass_surface_homepage">الصفحة الرئيسية</string>
     <string name="glass_surface_homepage_summary">شريط البحث والمربعات والبطاقات</string>
+    <string name="glass_surface_search_screen">شاشة البحث</string>
+    <string name="glass_surface_search_screen_summary">تظهر الصفحة المفتوحة في الخلفية أثناء الكتابة</string>
+    <string name="glass_surface_tab_switcher">مبدّل علامات التبويب</string>
+    <string name="glass_surface_tab_switcher_summary">تظهر الصفحة المفتوحة خلف علامات التبويب</string>
     <string name="glass_surface_list_cards">بطاقات العناصر</string>
     <string name="glass_surface_list_cards_summary">الإشارات المرجعية والسجل والتنزيلات وعلامات التبويب المفتوحة</string>
     <string name="glass_surface_settings_cards">بطاقات الإعدادات</string>

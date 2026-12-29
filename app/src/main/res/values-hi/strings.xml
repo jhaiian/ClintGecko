@@ -3425,6 +3425,10 @@
     <string name="glass_surface_video_controls_summary">फ़ुलस्क्रीन प्लेयर के बार और बटन</string>
     <string name="glass_surface_homepage">होमपेज</string>
     <string name="glass_surface_homepage_summary">सर्च बार, टाइल और कार्ड</string>
+    <string name="glass_surface_search_screen">खोज स्क्रीन</string>
+    <string name="glass_surface_search_screen_summary">टाइप करते समय खुला हुआ पेज पीछे से झलकता है</string>
+    <string name="glass_surface_tab_switcher">टैब स्विचर</string>
+    <string name="glass_surface_tab_switcher_summary">खुला हुआ पेज टैब के पीछे से झलकता है</string>
     <string name="glass_surface_list_cards">सूची के कार्ड</string>
     <string name="glass_surface_list_cards_summary">बुकमार्क, हिस्ट्री, डाउनलोड और खुले टैब</string>
     <string name="glass_surface_settings_cards">सेटिंग कार्ड</string>

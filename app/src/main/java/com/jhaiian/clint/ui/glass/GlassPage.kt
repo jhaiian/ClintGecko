@@ -42,6 +42,7 @@ private val LocalGlassPageView = staticCompositionLocalOf<View?> { null }
 fun GlassPage(
     modifier: Modifier = Modifier.fillMaxSize(),
     color: Color = LocalClintColors.current.background,
+    behind: GlassBackdrops? = null,
     content: @Composable () -> Unit
 ) {
     val style = LocalGlassStyle.current
@@ -54,7 +55,7 @@ fun GlassPage(
     Surface(color = if (nested) Color.Transparent else color, contentColor = contentColorFor(color), modifier = modifier) {
         if (style != null && !nested) {
             Box(Modifier.fillMaxSize().then(if (style.live) Modifier.layerBackdrop(scene) else Modifier).background(color)) {
-                GlassGlow()
+                if (behind == null) GlassGlow() else PageBehind(style, color, behind)
             }
         }
         CompositionLocalProvider(
@@ -63,6 +64,14 @@ fun GlassPage(
             LocalInsideGlass provides false,
             content = content
         )
+    }
+}
+
+@Composable
+private fun PageBehind(style: GlassStyle, color: Color, behind: GlassBackdrops) {
+    val pane = remember(style) { style.copy(highlight = 0f, shadow = 0f, refraction = 0f) }
+    CompositionLocalProvider(LocalGlassBackdrops provides behind) {
+        Spacer(Modifier.fillMaxSize().glassPanel(pane, GlassBarShape, color, foreground = LocalClintColors.current.secondaryText))
     }
 }
 

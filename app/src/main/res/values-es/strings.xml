@@ -3458,6 +3458,10 @@
     <string name="glass_surface_video_controls_summary">Barras y botones del reproductor en pantalla completa</string>
     <string name="glass_surface_homepage">Página de inicio</string>
     <string name="glass_surface_homepage_summary">La barra de búsqueda, los iconos y las tarjetas</string>
+    <string name="glass_surface_search_screen">Pantalla de búsqueda</string>
+    <string name="glass_surface_search_screen_summary">La página en la que estás se ve de fondo mientras escribes</string>
+    <string name="glass_surface_tab_switcher">Selector de pestañas</string>
+    <string name="glass_surface_tab_switcher_summary">La página en la que estás se ve detrás de tus pestañas</string>
     <string name="glass_surface_list_cards">Tarjetas de las listas</string>
     <string name="glass_surface_list_cards_summary">Marcadores, historial, descargas y pestañas abiertas</string>
     <string name="glass_surface_settings_cards">Tarjetas de configuración</string>

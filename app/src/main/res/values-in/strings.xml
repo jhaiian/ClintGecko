@@ -3394,6 +3394,10 @@
     <string name="glass_surface_video_controls_summary">Bilah dan tombol di pemutar layar penuh</string>
     <string name="glass_surface_homepage">Beranda</string>
     <string name="glass_surface_homepage_summary">Kolom pencarian, ubin, dan kartu</string>
+    <string name="glass_surface_search_screen">Layar pencarian</string>
+    <string name="glass_surface_search_screen_summary">Halaman yang sedang dibuka tampak di baliknya saat Anda mengetik</string>
+    <string name="glass_surface_tab_switcher">Pengalih tab</string>
+    <string name="glass_surface_tab_switcher_summary">Halaman yang sedang dibuka tampak di balik tab Anda</string>
     <string name="glass_surface_list_cards">Kartu daftar</string>
     <string name="glass_surface_list_cards_summary">Bookmark, histori, download, dan tab terbuka</string>
     <string name="glass_surface_settings_cards">Kartu setelan</string>

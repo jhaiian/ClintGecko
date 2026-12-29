@@ -3363,6 +3363,10 @@
     <string name="glass_surface_video_controls_summary">Barres et boutons du lecteur plein écran</string>
     <string name="glass_surface_homepage">Page d\'accueil</string>
     <string name="glass_surface_homepage_summary">La barre de recherche, les tuiles et les cartes</string>
+    <string name="glass_surface_search_screen">Écran de recherche</string>
+    <string name="glass_surface_search_screen_summary">La page ouverte reste visible en transparence pendant la saisie</string>
+    <string name="glass_surface_tab_switcher">Sélecteur d\'onglets</string>
+    <string name="glass_surface_tab_switcher_summary">La page ouverte reste visible en transparence derrière vos onglets</string>
     <string name="glass_surface_list_cards">Cartes des listes</string>
     <string name="glass_surface_list_cards_summary">Favoris, historique, téléchargements et onglets ouverts</string>
     <string name="glass_surface_settings_cards">Cartes des paramètres</string>

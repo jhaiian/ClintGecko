@@ -56,6 +56,7 @@ import kotlin.math.sin
 @Stable
 internal class HomeGlass(val scene: LayerBackdrop) : GlassTones {
     val backdrops = GlassBackdrops(scene, tones = this)
+    val behindPage = GlassBackdrops(scene, tones = GlassTones { bounds -> at(bounds)?.plus(BlurredIconTones) })
 
     var tones: GlassTones? by mutableStateOf(null)
 
@@ -244,3 +245,4 @@ private class PictureTones(
 }
 
 private const val SOLID_CARD_ON_IMAGE = 0.86f
+private val BlurredIconTones = Color(0xFF8C8C8C).let { ToneRange(it, it) }

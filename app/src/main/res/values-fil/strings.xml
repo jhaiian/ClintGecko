@@ -3434,6 +3434,10 @@
     <string name="glass_surface_video_controls_summary">Mga bar at button sa fullscreen na player</string>
     <string name="glass_surface_homepage">Homepage</string>
     <string name="glass_surface_homepage_summary">Ang search bar, mga tile, at mga card</string>
+    <string name="glass_surface_search_screen">Search screen</string>
+    <string name="glass_surface_search_screen_summary">Makikita sa likod ang page na tinitingnan mo habang nagta-type ka</string>
+    <string name="glass_surface_tab_switcher">Tab switcher</string>
+    <string name="glass_surface_tab_switcher_summary">Makikita sa likod ng mga tab mo ang page na tinitingnan mo</string>
     <string name="glass_surface_list_cards">Mga card sa listahan</string>
     <string name="glass_surface_list_cards_summary">Mga bookmark, history, download, at bukas na tab</string>
     <string name="glass_surface_settings_cards">Mga card ng Setting</string>

@@ -3468,6 +3468,10 @@
     <string name="glass_surface_video_controls_summary">Bars and buttons in the fullscreen player</string>
     <string name="glass_surface_homepage">Homepage</string>
     <string name="glass_surface_homepage_summary">The search bar, tiles, and cards</string>
+    <string name="glass_surface_search_screen">Search screen</string>
+    <string name="glass_surface_search_screen_summary">The page you\'re on shows through while you type</string>
+    <string name="glass_surface_tab_switcher">Tab switcher</string>
+    <string name="glass_surface_tab_switcher_summary">The page you\'re on shows through behind your tabs</string>
     <string name="glass_surface_list_cards">List cards</string>
     <string name="glass_surface_list_cards_summary">Bookmarks, history, downloads, and open tabs</string>
     <string name="glass_surface_settings_cards">Settings cards</string>

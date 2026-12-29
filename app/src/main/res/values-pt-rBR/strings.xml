@@ -3429,6 +3429,10 @@
     <string name="glass_surface_video_controls_summary">Barras e botões do player em tela cheia</string>
     <string name="glass_surface_homepage">Página inicial</string>
     <string name="glass_surface_homepage_summary">A barra de pesquisa, os blocos e os cartões</string>
+    <string name="glass_surface_search_screen">Tela de busca</string>
+    <string name="glass_surface_search_screen_summary">A página aberta aparece ao fundo enquanto você digita</string>
+    <string name="glass_surface_tab_switcher">Seletor de abas</string>
+    <string name="glass_surface_tab_switcher_summary">A página aberta aparece atrás das suas abas</string>
     <string name="glass_surface_list_cards">Cartões das listas</string>
     <string name="glass_surface_list_cards_summary">Favoritos, histórico, downloads e abas abertas</string>
     <string name="glass_surface_settings_cards">Cartões das configurações</string>

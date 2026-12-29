@@ -182,9 +182,16 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
     val framelessThemeColor = state.framelessThemeColor
     val showsHome = state.isHomePage && !state.isFullscreen
     val homeGlass = rememberHomeGlass()
-    val pageCovered = state.searchOverlayOpen || tabSwitcherOpen || state.websiteBlockedRequest != null
-    val pageGlass = rememberActivePageGlass(activity, state, pageCovered)
-    val chromeGlass = if (showsHome && pageGlass != null) homeGlass.backdrops else pageGlass
+    val openScreen = when {
+        tabSwitcherOpen -> GlassSurface.TAB_SWITCHER
+        state.searchOverlayOpen -> GlassSurface.SEARCH_SCREEN
+        else -> null
+    }
+    val pageCovered = openScreen != null || state.websiteBlockedRequest != null
+    val pageGlass = rememberActivePageGlass(activity, state, pageCovered, openScreen)
+    val overHome = showsHome && pageGlass != null
+    val chromeGlass = if (overHome) homeGlass.backdrops else pageGlass
+    val screenGlass = if (overHome) homeGlass.behindPage else pageGlass
     RegisterGlassOverlay(chromeGlass)
     Box(modifier = Modifier.fillMaxSize().background(if (framelessThemeColor != null) Color(framelessThemeColor) else colors.surface)) {
 
@@ -267,6 +274,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 },
                 onSuggestionDelete = { activity.onSuggestionHistoryDelete(it) },
                 modifier = Modifier.fillMaxSize(),
+                behind = screenGlass.takeIf { glassStyleFor(GlassSurface.SEARCH_SCREEN) != null },
                 incognitoKeyboard = state.isIncognito && IncognitoKeyboard.isEnabled(activity),
                 engines = engines,
                 currentEngine = currentEngine,
@@ -281,7 +289,11 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             enter = fadeIn(tween(220)) + scaleIn(initialScale = 0.92f, animationSpec = tween(220)),
             exit = fadeOut(tween(160)) + scaleOut(targetScale = 0.94f, animationSpec = tween(160))
         ) {
-            TabMenuScreen(activity = activity, onDismiss = { tabSwitcherOpen = false })
+            TabMenuScreen(
+                activity = activity,
+                behind = screenGlass.takeIf { glassStyleFor(GlassSurface.TAB_SWITCHER) != null },
+                onDismiss = { tabSwitcherOpen = false }
+            )
         }
 
         state.imageLongPressRequest?.let { req ->

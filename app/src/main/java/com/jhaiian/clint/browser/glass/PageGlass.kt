@@ -18,14 +18,20 @@ import com.jhaiian.clint.ui.glass.rememberScreenGlass
 import com.jhaiian.clint.ui.theme.LocalClintColors
 
 @Composable
-internal fun rememberPageGlass(page: PageCopy, bars: Boolean, floating: Boolean): GlassBackdrops? {
+internal fun rememberPageGlass(page: PageCopy, bars: Boolean, floating: Boolean, screen: GlassSurface? = null): GlassBackdrops? {
     val streaming = bars && glassStyleFor(GlassSurface.ADDRESS_BAR) != null ||
-        floating && glassStyleFor(GlassSurface.FLOATING_BARS) != null
+        floating && glassStyleFor(GlassSurface.FLOATING_BARS) != null ||
+        screen != null && glassStyleFor(screen) != null
     return rememberScreenGlass(LocalGlassStyle.current, remember(page) { listOf(page) }, streaming)
 }
 
 @Composable
-internal fun rememberActivePageGlass(activity: MainActivity, state: MainUiState, covered: Boolean): GlassBackdrops? {
+internal fun rememberActivePageGlass(
+    activity: MainActivity,
+    state: MainUiState,
+    covered: Boolean,
+    screen: GlassSurface?
+): GlassBackdrops? {
     val activePage = remember(state.activeTabId, state.tabsRevision) { activity.tabManager.find(state.activeTabId)?.webView }
     val live = LocalGlassStyle.current?.live == true
     val page = activePage.takeIf { live && !state.isHomePage }
@@ -36,7 +42,12 @@ internal fun rememberActivePageGlass(activity: MainActivity, state: MainUiState,
         state.video.floatingButton && state.video.candidate != null ||
         state.megaOffers[state.activeTabId] != null ||
         activity.snackbarHostState.currentSnackbarData != null
-    return rememberPageGlass(activity.glassPage, bars = shown && !state.isShortcutFrameless, floating = shown && floating)
+    return rememberPageGlass(
+        activity.glassPage,
+        bars = shown && !state.isShortcutFrameless,
+        floating = shown && floating,
+        screen = screen
+    )
 }
 
 @Composable

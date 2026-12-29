@@ -3505,6 +3505,10 @@
     <string name="glass_surface_video_controls_summary">Панели и кнопки полноэкранного плеера</string>
     <string name="glass_surface_homepage">Домашняя страница</string>
     <string name="glass_surface_homepage_summary">Строка поиска, плитки и карточки</string>
+    <string name="glass_surface_search_screen">Экран поиска</string>
+    <string name="glass_surface_search_screen_summary">Открытая страница просвечивает, пока вы вводите запрос</string>
+    <string name="glass_surface_tab_switcher">Список вкладок</string>
+    <string name="glass_surface_tab_switcher_summary">Открытая страница просвечивает за вкладками</string>
     <string name="glass_surface_list_cards">Карточки в списках</string>
     <string name="glass_surface_list_cards_summary">Закладки, история, загрузки и открытые вкладки</string>
     <string name="glass_surface_settings_cards">Карточки настроек</string>

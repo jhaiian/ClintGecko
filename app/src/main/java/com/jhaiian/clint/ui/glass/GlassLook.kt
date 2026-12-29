@@ -29,17 +29,21 @@ enum class GlassLevel(val key: String, @StringRes val titleRes: Int, @StringRes 
     val shown: GlassLevel get() = if (supported) this else GLOSSY
 }
 
-enum class GlassSurface(key: String, default: Boolean) {
+enum class GlassSurface(key: String, default: Boolean, needsBlur: Boolean = false) {
     ADDRESS_BAR("address_bar", true),
     TOP_BARS("top_bars", true),
     FLOATING_BARS("floating_bars", true),
     DIALOGS("dialogs", true),
     VIDEO_CONTROLS("video_controls", true),
     HOMEPAGE("homepage", true),
+    SEARCH_SCREEN("search_screen", true, needsBlur = true),
+    TAB_SWITCHER("tab_switcher", true, needsBlur = true),
     LIST_CARDS("list_cards", false),
     SETTINGS_CARDS("settings_cards", false);
 
     val pref = BoolPref("glass_on_$key", default)
+
+    val supported: Boolean = !needsBlur || GlassSupport.blur
 }
 
 object GlassPrefs {

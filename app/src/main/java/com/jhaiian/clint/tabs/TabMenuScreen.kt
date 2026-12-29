@@ -87,6 +87,7 @@ import com.jhaiian.clint.browser.delegates.onTabGroupsChanged
 import com.jhaiian.clint.browser.delegates.openNewTabInGroup
 import com.jhaiian.clint.browser.delegates.saveTabs
 import com.jhaiian.clint.browser.delegates.toggleTabMute
+import com.jhaiian.clint.ui.glass.GlassBackdrops
 import com.jhaiian.clint.ui.glass.GlassBarsScaffold
 import com.jhaiian.clint.ui.glass.GlassBottomBar
 import com.jhaiian.clint.ui.glass.GlassPage
@@ -130,8 +131,8 @@ private sealed class TabGroupEditorRequest {
 }
 
 @Composable
-fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
-    GlassPage(color = LocalClintColors.current.surface) { TabMenuContent(activity, onDismiss) }
+fun TabMenuScreen(activity: MainActivity, behind: GlassBackdrops?, onDismiss: () -> Unit) {
+    GlassPage(color = LocalClintColors.current.surface, behind = behind) { TabMenuContent(activity, onDismiss) }
 }
 
 @Composable

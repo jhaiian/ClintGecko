@@ -86,6 +86,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
+import com.jhaiian.clint.ui.glass.GlassBackdrops
 import com.jhaiian.clint.ui.glass.GlassPage
 import com.jhaiian.clint.ui.glass.GlassPanel
 import com.jhaiian.clint.ui.glass.GlassSurface
@@ -160,6 +161,7 @@ internal fun SearchOverlay(
     onSuggestionClick: (SuggestionItem) -> Unit,
     onSuggestionDelete: (String) -> Unit,
     modifier: Modifier = Modifier,
+    behind: GlassBackdrops? = null,
     incognitoKeyboard: Boolean = false,
     engines: List<SearchEngineOption> = emptyList(),
     currentEngine: String = "",
@@ -386,7 +388,7 @@ internal fun SearchOverlay(
     }
 
     val bottomInsetPx = maxOf(WindowInsets.ime.getBottom(density), navBarPaddingPx)
-    GlassPage(modifier.fillMaxSize()) {
+    GlassPage(modifier.fillMaxSize(), behind = behind) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxSize().padding(

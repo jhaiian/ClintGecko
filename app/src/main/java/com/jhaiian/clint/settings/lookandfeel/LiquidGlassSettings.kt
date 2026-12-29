@@ -16,8 +16,10 @@ import androidx.compose.material.icons.filled.Gradient
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Looks
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SmartDisplay
+import androidx.compose.material.icons.filled.Tab
 import androidx.compose.material.icons.filled.Tonality
 import androidx.compose.material.icons.filled.VerticalAlignTop
 import androidx.compose.material.icons.filled.ViewAgenda
@@ -59,7 +61,7 @@ object LiquidGlassSettings {
     val DEPTH = option(R.string.glass_depth_title, Icons.Filled.Layers, R.string.glass_depth_summary) { it.isLiquid }
     val FRINGE = option(R.string.glass_fringe_title, Icons.Filled.Looks, R.string.glass_fringe_summary) { it.isLiquid }
 
-    val surfaces: Map<GlassSurface, SettingSpec> = GlassSurface.entries.associateWith { surface ->
+    val surfaces: Map<GlassSurface, SettingSpec> = GlassSurface.entries.filter { it.supported }.associateWith { surface ->
         when (surface) {
             GlassSurface.ADDRESS_BAR -> option(
                 R.string.glass_surface_address_bar, Icons.Filled.WebAsset, R.string.glass_surface_address_bar_summary
@@ -78,6 +80,12 @@ object LiquidGlassSettings {
             )
             GlassSurface.HOMEPAGE -> option(
                 R.string.glass_surface_homepage, Icons.Filled.Home, R.string.glass_surface_homepage_summary
+            )
+            GlassSurface.SEARCH_SCREEN -> option(
+                R.string.glass_surface_search_screen, Icons.Filled.Search, R.string.glass_surface_search_screen_summary
+            )
+            GlassSurface.TAB_SWITCHER -> option(
+                R.string.glass_surface_tab_switcher, Icons.Filled.Tab, R.string.glass_surface_tab_switcher_summary
             )
             GlassSurface.LIST_CARDS -> option(
                 R.string.glass_surface_list_cards, Icons.AutoMirrored.Filled.ViewList, R.string.glass_surface_list_cards_summary
