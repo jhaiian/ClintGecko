@@ -475,7 +475,7 @@ private fun PinnedExtensionButtons(activity: MainActivity, pinned: List<Extensio
         val action = ClintExtensions.actionFor(info.id)
         val actionable = action != null && action.enabled != false
         val badge = action?.badgeText?.takeIf { it.isNotBlank() }
-        val bitmap = ClintExtensions.actionIcons[info.id] ?: ClintExtensions.icons[info.id]
+        val bitmap = ClintExtensions.actionIconFor(info.id) ?: ClintExtensions.icons[info.id]
         Box(
             modifier = Modifier
                 .padding(start = 10.dp)

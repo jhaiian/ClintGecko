@@ -100,6 +100,7 @@ object ClintExtensions {
     private val browserActionIds = HashSet<String>()
     private val downloadIds = AtomicInteger(1)
     private val sessionActions = WeakHashMap<GeckoSession, HashMap<String, WebExtension.Action>>()
+    private val sessionIcons = WeakHashMap<GeckoSession, HashMap<String, ImageBitmap>>()
     private val sessions = WeakHashMap<GeckoSession, Boolean>()
     private var activeSession: GeckoSession? = null
     private var refreshPosted = false
@@ -265,6 +266,7 @@ object ClintExtensions {
 
     fun onSessionReopened(session: GeckoSession) {
         sessionActions.remove(session)
+        sessionIcons.remove(session)
         onSessionCreated(session)
         if (activeSession === session) {
             val c = controller
@@ -279,6 +281,7 @@ object ClintExtensions {
     fun onSessionDestroyed(session: GeckoSession) {
         synchronized(sessions) { sessions.remove(session) }
         sessionActions.remove(session)
+        sessionIcons.remove(session)
         if (activeSession !== session) return
         activeSession = null
         actionVersion++
@@ -311,6 +314,12 @@ object ClintExtensions {
             default != null && perSession != null -> runCatching { perSession.withDefault(default) }.getOrDefault(perSession)
             else -> perSession ?: default
         }
+    }
+
+    fun actionIconFor(id: String): ImageBitmap? {
+        val version = actionVersion
+        if (version < 0) return null
+        return activeSession?.let { sessionIcons[it]?.get(id) } ?: actionIcons[id]
     }
 
     fun hasAction(id: String): Boolean = actionFor(id) != null
@@ -948,8 +957,22 @@ object ClintExtensions {
             loadIcon(action.icon, 96) { actionIcons[extension.id] = it }
         } else {
             sessionActions.getOrPut(session) { HashMap() }[extension.id] = action
+            storeSessionIcon(extension.id, session, action)
         }
         actionVersion++
+    }
+
+    private fun storeSessionIcon(id: String, session: GeckoSession, action: WebExtension.Action) {
+        val image = action.icon
+        if (image == null) {
+            sessionIcons[session]?.remove(id)
+            return
+        }
+        loadIcon(image, 96) { bitmap ->
+            if (sessionActions[session]?.get(id) !== action) return@loadIcon
+            sessionIcons.getOrPut(session) { HashMap() }[id] = bitmap
+            actionVersion++
+        }
     }
 
     private val actionDelegate = object : WebExtension.ActionDelegate {
