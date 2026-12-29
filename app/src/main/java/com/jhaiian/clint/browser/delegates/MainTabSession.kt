@@ -1,5 +1,8 @@
 package com.jhaiian.clint.browser.delegates
 
+import com.jhaiian.clint.parental.ParentalGateRequest
+import com.jhaiian.clint.parental.ParentalControls
+import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.BrowserHosts
 import com.jhaiian.clint.browser.MainActivity
 import com.jhaiian.clint.mediacapture.MediaCaptureStore
@@ -10,10 +13,32 @@ import com.jhaiian.clint.tabs.BrowserTab
 import com.jhaiian.clint.tabs.TabThumbnailCache
 import com.jhaiian.clint.ui.FaviconCache
 
+internal fun MainActivity.isIncognitoLocked(): Boolean =
+    !uiState.isIncognito && ParentalControls.isProtected(this, ParentalControls.AREA_INCOGNITO)
+
+internal fun MainActivity.withIncognitoAccess(incognito: Boolean, action: () -> Unit) {
+    if (!incognito || !isIncognitoLocked()) {
+        action()
+        return
+    }
+    if (tabManager.activeTab?.webView?.parent !== webContainer) switchToTabMode(false)
+    uiState.parentalGate = ParentalGateRequest(
+        title = getString(R.string.parental_incognito_title),
+        message = getString(R.string.parental_incognito_message),
+        positiveLabel = getString(R.string.restore_action_continue),
+        onConfirm = {
+            updateIncognitoState(true)
+            action()
+        }
+    )
+}
+
 internal fun MainActivity.activateTab(index: Int): Boolean {
-    if (index !in tabManager.tabs.indices) return false
-    tabManager.switchTo(index)
-    attachActiveWebView()
+    val tab = tabManager.tabs.getOrNull(index) ?: return false
+    withIncognitoAccess(tab.isIncognito) {
+        tabManager.switchTo(tabManager.indexOf(tab.id))
+        attachActiveWebView()
+    }
     return true
 }
 

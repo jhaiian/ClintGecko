@@ -2216,7 +2216,7 @@
     <string name="parental_ext_page_title">Extension page locked</string>
     <string name="parental_ext_page_message">Extension pages are protected by parental controls.</string>
     <string name="parental_controls_title">Parental controls</string>
-    <string name="parental_controls_summary">Choose what needs a password: Website Blocker, extensions, history and backup restore</string>
+    <string name="parental_controls_summary">Choose what needs a password: Website Blocker, extensions, history, incognito and backup restore</string>
     <string name="parental_controls_section_password">PASSWORD</string>
     <string name="parental_controls_description">Choose a password that only you know. Once it is set, changes that could weaken your protection ask for it first.</string>
     <string name="parental_controls_section_protects">WHAT IT PROTECTS</string>
@@ -2226,7 +2226,10 @@
     <string name="parental_history_title">History is locked</string>
     <string name="parental_history_message">Deleting history is protected by parental controls.</string>
     <string name="parental_history_exit_message">Clearing history automatically is protected by parental controls.</string>
+    <string name="parental_incognito_title">Incognito is locked</string>
+    <string name="parental_incognito_message">Incognito tabs are protected by parental controls.</string>
     <string name="parental_controls_protects_history">Deleting history, in History, search suggestions or Delete browsing data</string>
+    <string name="parental_controls_protects_incognito">Opening incognito tabs, or switching back to them</string>
     <string name="parental_controls_switch_off_title">Turn off protection for %1$s?</string>
     <string name="parental_controls_switch_off_message">%1$s will no longer ask for the parental password.</string>
     <string name="parental_controls_areas_hint">Turning protection off for an area asks for the password.</string>

@@ -2261,7 +2261,7 @@
     <string name="parental_ext_page_title">Страница расширения заблокирована</string>
     <string name="parental_ext_page_message">Страницы расширений защищены родительским контролем.</string>
     <string name="parental_controls_title">Родительский контроль</string>
-    <string name="parental_controls_summary">Выберите, что защищать паролем: блокировщик сайтов, расширения, историю и восстановление из копии</string>
+    <string name="parental_controls_summary">Выберите, что защищать паролем: блокировщик сайтов, расширения, историю, режим инкогнито и восстановление из копии</string>
     <string name="parental_controls_section_password">ПАРОЛЬ</string>
     <string name="parental_controls_description">Выберите пароль, который знаете только вы. После этого изменения, способные ослабить защиту, будут запрашивать его.</string>
     <string name="parental_controls_section_protects">ЧТО ЗАЩИЩЕНО</string>
@@ -2271,7 +2271,10 @@
     <string name="parental_history_title">История заблокирована</string>
     <string name="parental_history_message">Удаление истории защищено родительским контролем.</string>
     <string name="parental_history_exit_message">Автоматическая очистка истории защищена родительским контролем.</string>
+    <string name="parental_incognito_title">Режим инкогнито заблокирован</string>
+    <string name="parental_incognito_message">Вкладки инкогнито защищены родительским контролем.</string>
     <string name="parental_controls_protects_history">Удаление истории — в разделе «История», в подсказках поиска и в «Удалить данные браузера»</string>
+    <string name="parental_controls_protects_incognito">Открытие вкладок инкогнито и возврат к ним</string>
     <string name="parental_controls_switch_off_title">Отключить защиту: %1$s?</string>
     <string name="parental_controls_switch_off_message">Для раздела «%1$s» родительский пароль больше не будет запрашиваться.</string>
     <string name="parental_controls_areas_hint">Чтобы отключить защиту раздела, потребуется пароль.</string>

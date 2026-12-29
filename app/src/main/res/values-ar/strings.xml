@@ -2233,7 +2233,7 @@
     <string name="parental_ext_page_title">صفحة الإضافة مقفلة</string>
     <string name="parental_ext_page_message">صفحات الإضافات محمية بالرقابة الأبوية.</string>
     <string name="parental_controls_title">الرقابة الأبوية</string>
-    <string name="parental_controls_summary">اختر ما يتطلب كلمة مرور: حاجب المواقع والإضافات والسجل واستعادة النسخ الاحتياطية</string>
+    <string name="parental_controls_summary">اختر ما يتطلب كلمة مرور: حاجب المواقع والإضافات والسجل والتصفح المتخفي واستعادة النسخ الاحتياطية</string>
     <string name="parental_controls_section_password">كلمة المرور</string>
     <string name="parental_controls_description">اختر كلمة مرور لا يعرفها غيرك. وبمجرد تعيينها، ستطلبها التغييرات التي قد تُضعف حمايتك أولًا.</string>
     <string name="parental_controls_section_protects">ما الذي تحميه</string>
@@ -2243,7 +2243,10 @@
     <string name="parental_history_title">السجل مقفل</string>
     <string name="parental_history_message">حذف السجل محمي بالرقابة الأبوية.</string>
     <string name="parental_history_exit_message">المسح التلقائي للسجل محمي بالرقابة الأبوية.</string>
+    <string name="parental_incognito_title">التصفح المتخفي مقفل</string>
+    <string name="parental_incognito_message">علامات التبويب المتخفية محمية بالرقابة الأبوية.</string>
     <string name="parental_controls_protects_history">حذف السجل، في «السجل» أو اقتراحات البحث أو «حذف بيانات التصفح»</string>
+    <string name="parental_controls_protects_incognito">فتح علامات التبويب المتخفية أو العودة إليها</string>
     <string name="parental_controls_switch_off_title">إيقاف الحماية لـ %1$s؟</string>
     <string name="parental_controls_switch_off_message">لن يطلب %1$s كلمة مرور الرقابة الأبوية بعد الآن.</string>
     <string name="parental_controls_areas_hint">يؤدي إيقاف الحماية لأحد المجالات إلى طلب كلمة المرور.</string>

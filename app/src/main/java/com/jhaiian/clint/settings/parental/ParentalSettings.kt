@@ -6,6 +6,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.SettingsBackupRestore
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.VisibilityOff
 import com.jhaiian.clint.R
 import com.jhaiian.clint.parental.ParentalControls
 import com.jhaiian.clint.settings.common.SettingSpec
@@ -20,6 +21,7 @@ internal object ParentalSettings {
         ProtectedArea(ParentalControls.AREA_BLOCKER, SettingSpec(R.string.website_blocker_title, Icons.Filled.Shield, R.string.parental_controls_protects_blocker)),
         ProtectedArea(ParentalControls.AREA_EXTENSIONS, SettingSpec(R.string.ext_title, Icons.Filled.Extension, R.string.parental_controls_protects_extensions)),
         ProtectedArea(ParentalControls.AREA_HISTORY, SettingSpec(R.string.history_title, Icons.Filled.History, R.string.parental_controls_protects_history)),
+        ProtectedArea(ParentalControls.AREA_INCOGNITO, SettingSpec(R.string.incognito, Icons.Filled.VisibilityOff, R.string.parental_controls_protects_incognito)),
         ProtectedArea(ParentalControls.AREA_RESTORE, SettingSpec(R.string.backup_restore_title, Icons.Filled.SettingsBackupRestore, R.string.parental_controls_protects_restore))
     )
 

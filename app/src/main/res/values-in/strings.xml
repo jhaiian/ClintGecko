@@ -2165,7 +2165,7 @@
     <string name="parental_ext_page_title">Halaman ekstensi terkunci</string>
     <string name="parental_ext_page_message">Halaman ekstensi dilindungi kontrol orang tua.</string>
     <string name="parental_controls_title">Kontrol orang tua</string>
-    <string name="parental_controls_summary">Pilih apa yang memerlukan sandi: Pemblokir Situs, ekstensi, histori, dan pemulihan cadangan</string>
+    <string name="parental_controls_summary">Pilih apa yang memerlukan sandi: Pemblokir Situs, ekstensi, histori, mode Samaran, dan pemulihan cadangan</string>
     <string name="parental_controls_section_password">SANDI</string>
     <string name="parental_controls_description">Pilih sandi yang hanya Anda ketahui. Setelah diatur, perubahan yang dapat melemahkan perlindungan akan meminta sandi ini terlebih dahulu.</string>
     <string name="parental_controls_section_protects">YANG DILINDUNGI</string>
@@ -2175,7 +2175,10 @@
     <string name="parental_history_title">Histori terkunci</string>
     <string name="parental_history_message">Menghapus histori dilindungi kontrol orang tua.</string>
     <string name="parental_history_exit_message">Penghapusan histori otomatis dilindungi kontrol orang tua.</string>
+    <string name="parental_incognito_title">Mode Samaran terkunci</string>
+    <string name="parental_incognito_message">Tab Samaran dilindungi kontrol orang tua.</string>
     <string name="parental_controls_protects_history">Menghapus histori, dari Histori, saran penelusuran, atau Hapus data penjelajahan</string>
+    <string name="parental_controls_protects_incognito">Membuka tab Samaran, atau beralih kembali ke tab tersebut</string>
     <string name="parental_controls_switch_off_title">Matikan perlindungan untuk %1$s?</string>
     <string name="parental_controls_switch_off_message">%1$s tidak akan lagi meminta sandi orang tua.</string>
     <string name="parental_controls_areas_hint">Mematikan perlindungan untuk suatu bagian akan meminta sandi.</string>

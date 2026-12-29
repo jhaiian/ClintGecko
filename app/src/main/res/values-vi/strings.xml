@@ -2103,7 +2103,7 @@
     <string name="parental_ext_page_title">Trang tiện ích mở rộng bị khóa</string>
     <string name="parental_ext_page_message">Các trang tiện ích mở rộng được bảo vệ bằng kiểm soát của phụ huynh.</string>
     <string name="parental_controls_title">Kiểm soát của phụ huynh</string>
-    <string name="parental_controls_summary">Chọn những gì cần mật khẩu: Trình chặn trang web, tiện ích mở rộng, lịch sử và khôi phục sao lưu</string>
+    <string name="parental_controls_summary">Chọn những gì cần mật khẩu: Trình chặn trang web, tiện ích mở rộng, lịch sử, chế độ ẩn danh và khôi phục sao lưu</string>
     <string name="parental_controls_section_password">MẬT KHẨU</string>
     <string name="parental_controls_description">Hãy chọn một mật khẩu chỉ mình bạn biết. Sau khi đặt, những thay đổi có thể làm yếu đi sự bảo vệ của bạn sẽ yêu cầu mật khẩu trước.</string>
     <string name="parental_controls_section_protects">NÓ BẢO VỆ ĐIỀU GÌ</string>
@@ -2113,7 +2113,10 @@
     <string name="parental_history_title">Lịch sử đã bị khóa</string>
     <string name="parental_history_message">Việc xóa lịch sử được bảo vệ bằng kiểm soát của phụ huynh.</string>
     <string name="parental_history_exit_message">Việc tự động xóa lịch sử được bảo vệ bằng kiểm soát của phụ huynh.</string>
+    <string name="parental_incognito_title">Chế độ ẩn danh đã bị khóa</string>
+    <string name="parental_incognito_message">Thẻ ẩn danh được bảo vệ bằng kiểm soát của phụ huynh.</string>
     <string name="parental_controls_protects_history">Việc xóa lịch sử, trong Lịch sử, gợi ý tìm kiếm hoặc Xóa dữ liệu duyệt web</string>
+    <string name="parental_controls_protects_incognito">Việc mở thẻ ẩn danh hoặc chuyển lại sang các thẻ đó</string>
     <string name="parental_controls_switch_off_title">Tắt bảo vệ cho %1$s?</string>
     <string name="parental_controls_switch_off_message">%1$s sẽ không còn yêu cầu mật khẩu phụ huynh.</string>
     <string name="parental_controls_areas_hint">Tắt bảo vệ cho một mục sẽ yêu cầu mật khẩu.</string>

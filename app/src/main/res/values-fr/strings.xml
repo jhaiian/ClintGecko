@@ -2130,7 +2130,7 @@
     <string name="parental_ext_page_title">Page d\'extension verrouillée</string>
     <string name="parental_ext_page_message">Les pages d\'extensions sont protégées par le contrôle parental.</string>
     <string name="parental_controls_title">Contrôle parental</string>
-    <string name="parental_controls_summary">Choisissez ce qui nécessite un mot de passe\u00A0: bloqueur de sites web, extensions, historique et restauration de sauvegarde</string>
+    <string name="parental_controls_summary">Choisissez ce qui nécessite un mot de passe\u00A0: bloqueur de sites web, extensions, historique, navigation privée et restauration de sauvegarde</string>
     <string name="parental_controls_section_password">MOT DE PASSE</string>
     <string name="parental_controls_description">Choisissez un mot de passe que vous seul connaissez. Une fois défini, les modifications susceptibles d\'affaiblir votre protection le demanderont d\'abord.</string>
     <string name="parental_controls_section_protects">CE QUI EST PROTÉGÉ</string>
@@ -2140,7 +2140,10 @@
     <string name="parental_history_title">L\'historique est verrouillé</string>
     <string name="parental_history_message">La suppression de l\'historique est protégée par le contrôle parental.</string>
     <string name="parental_history_exit_message">L\'effacement automatique de l\'historique est protégé par le contrôle parental.</string>
+    <string name="parental_incognito_title">La navigation privée est verrouillée</string>
+    <string name="parental_incognito_message">Les onglets de navigation privée sont protégés par le contrôle parental.</string>
     <string name="parental_controls_protects_history">La suppression de l\'historique, dans Historique, les suggestions de recherche ou Supprimer les données de navigation</string>
+    <string name="parental_controls_protects_incognito">L\'ouverture d\'onglets de navigation privée, ou le retour vers ceux-ci</string>
     <string name="parental_controls_switch_off_title">Désactiver la protection pour %1$s\u00A0?</string>
     <string name="parental_controls_switch_off_message">%1$s ne demandera plus le mot de passe parental.</string>
     <string name="parental_controls_areas_hint">Désactiver la protection d\'un domaine demande le mot de passe.</string>

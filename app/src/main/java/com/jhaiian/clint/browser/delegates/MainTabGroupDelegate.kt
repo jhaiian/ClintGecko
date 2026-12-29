@@ -55,15 +55,20 @@ internal fun MainActivity.onTabGroupsChanged() {
 internal fun MainActivity.openNewTabInGroup(groupId: String) {
     val group = tabManager.group(groupId) ?: return
     val profileId = tabManager.tabsInGroup(groupId).lastOrNull()?.takeIf { !it.isIncognito }?.profileId
-    openNewTab(isIncognito = group.isIncognito, profileId = profileId, groupId = groupId)
-    onTabGroupsChanged()
+    withIncognitoAccess(group.isIncognito) {
+        openNewTab(isIncognito = group.isIncognito, profileId = profileId, groupId = groupId)
+        onTabGroupsChanged()
+    }
 }
 
 internal fun MainActivity.createTabGroupWithNewTab(name: String, color: Int, isIncognito: Boolean = false) {
-    openNewTab(isIncognito = isIncognito)
-    val tabId = tabManager.activeTab?.id ?: return
-    tabManager.createGroup(name, color, listOf(tabId))
-    onTabGroupsChanged()
+    withIncognitoAccess(isIncognito) {
+        openNewTab(isIncognito = isIncognito)
+        tabManager.activeTab?.id?.let { tabId ->
+            tabManager.createGroup(name, color, listOf(tabId))
+            onTabGroupsChanged()
+        }
+    }
 }
 
 internal fun MainActivity.closeTabsWithUndo(ids: List<String>, message: String) {

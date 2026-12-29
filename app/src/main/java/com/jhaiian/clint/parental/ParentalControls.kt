@@ -7,6 +7,7 @@ object ParentalControls {
     const val AREA_BLOCKER = "area_website_blocker"
     const val AREA_EXTENSIONS = "area_extensions"
     const val AREA_HISTORY = "area_history"
+    const val AREA_INCOGNITO = "area_incognito"
     const val AREA_RESTORE = "area_backup_restore"
 
     private const val PREFS = "parental_controls"

@@ -1,4 +1,5 @@
 package com.jhaiian.clint.browser.delegates
+import com.jhaiian.clint.parental.ParentalControls
 import com.jhaiian.clint.browser.find.closeFindForTab
 import com.jhaiian.clint.browser.MainActivity
 
@@ -35,7 +36,8 @@ internal fun MainActivity.recordBrowsingMode() {
 
 internal fun MainActivity.shouldReopenInIncognito(): Boolean =
     prefs.getBoolean(PREF_REMEMBER_BROWSING_MODE, false) &&
-        prefs.getBoolean(PREF_LAST_BROWSING_MODE_INCOGNITO, false)
+        prefs.getBoolean(PREF_LAST_BROWSING_MODE_INCOGNITO, false) &&
+        !ParentalControls.isProtected(this, ParentalControls.AREA_INCOGNITO)
 
 internal fun MainActivity.closeAllIncognitoTabs() {
     if (tabManager.activeTab?.isIncognito == true) {
@@ -260,38 +262,40 @@ internal fun MainActivity.switchProfile(profileId: String) {
 }
 
 internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHomepageUrl(isIncognito), openerTabId: String? = null, shortcutId: String? = null, previousTabId: String? = null, profileId: String? = null, groupId: String? = null, popupWindow: ClintPopupWindow? = null, openedExternally: Boolean = false) {
-    captureActiveTabThumbnail()
-    val opener = tabManager.find(openerTabId)
-    val resolvedGroupId = groupId ?: opener?.takeIf { it.isIncognito == isIncognito && shortcutId == null }?.groupId
-    val requestedProfile = when {
-        isIncognito -> WebProfiles.DEFAULT_ID
-        profileId != null -> profileId
-        else -> opener?.takeIf { !it.isIncognito }?.profileId ?: tabManager.activeProfileId
-    }
-    val resolvedProfile = WebProfiles.resolve(this, requestedProfile)
-    val inShortcut = shortcutId != null || opener?.let { tabManager.effectiveShortcutId(it) } != null
-    if (!isIncognito && !inShortcut && resolvedProfile != tabManager.activeProfileId) applyActiveProfile(resolvedProfile)
-    val adoptSession = popupWindow?.session
-    val webView = createClintWebView(isIncognito, resolvedProfile, adoptSession = adoptSession)
-    val tab = BrowserTab(isIncognito = isIncognito, openerTabId = openerTabId, shortcutId = shortcutId, previousTabId = previousTabId, profileId = WebProfiles.profileOf(webView), groupId = resolvedGroupId, openedExternally = openedExternally, webView = webView)
-    val index = tabManager.add(tab)
-    bindTab(tab, onCloseWindow = {
-        if (adoptSession != null) {
-            ClintGecko.main.post {
-                if (tabManager.activeTab?.id == tab.id) closePopupTabToOpener(tab)
-            }
+    withIncognitoAccess(isIncognito) {
+        captureActiveTabThumbnail()
+        val opener = tabManager.find(openerTabId)
+        val resolvedGroupId = groupId ?: opener?.takeIf { it.isIncognito == isIncognito && shortcutId == null }?.groupId
+        val requestedProfile = when {
+            isIncognito -> WebProfiles.DEFAULT_ID
+            profileId != null -> profileId
+            else -> opener?.takeIf { !it.isIncognito }?.profileId ?: tabManager.activeProfileId
         }
-    })
-    activateTab(index)
-    if (popupWindow != null && adoptSession != null) {
-        tab.url = url
-        uiState.isHomePage = false
-        updateAddressBar(url)
-        popupWindow.accept()
-        webView.bindAdoptedSession(url, popupWindow.title, popupWindow.isLoaded)
-    } else {
-        popupWindow?.decline()
-        loadUrl(url)
+        val resolvedProfile = WebProfiles.resolve(this, requestedProfile)
+        val inShortcut = shortcutId != null || opener?.let { tabManager.effectiveShortcutId(it) } != null
+        if (!isIncognito && !inShortcut && resolvedProfile != tabManager.activeProfileId) applyActiveProfile(resolvedProfile)
+        val adoptSession = popupWindow?.session
+        val webView = createClintWebView(isIncognito, resolvedProfile, adoptSession = adoptSession)
+        val tab = BrowserTab(isIncognito = isIncognito, openerTabId = openerTabId, shortcutId = shortcutId, previousTabId = previousTabId, profileId = WebProfiles.profileOf(webView), groupId = resolvedGroupId, openedExternally = openedExternally, webView = webView)
+        val index = tabManager.add(tab)
+        bindTab(tab, onCloseWindow = {
+            if (adoptSession != null) {
+                ClintGecko.main.post {
+                    if (tabManager.activeTab?.id == tab.id) closePopupTabToOpener(tab)
+                }
+            }
+        })
+        activateTab(index)
+        if (popupWindow != null && adoptSession != null) {
+            tab.url = url
+            uiState.isHomePage = false
+            updateAddressBar(url)
+            popupWindow.accept()
+            webView.bindAdoptedSession(url, popupWindow.title, popupWindow.isLoaded)
+        } else {
+            popupWindow?.decline()
+            loadUrl(url)
+        }
     }
 }
 
@@ -309,6 +313,10 @@ internal fun MainActivity.switchToTabMode(incognito: Boolean) {
 
 internal fun MainActivity.attachActiveWebView() {
     val tab = tabManager.activeTab ?: return
+    if (tab.isIncognito && isIncognitoLocked()) {
+        switchToTabMode(false)
+        return
+    }
     closeFindForTab(tab.webView)
     val fullscreenWebView = fullscreenView as? ClintWebView
     if (fullscreenWebView != null && fullscreenWebView !== tab.webView) {

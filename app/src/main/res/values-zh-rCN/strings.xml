@@ -2103,7 +2103,7 @@
     <string name="parental_ext_page_title">扩展页面已锁定</string>
     <string name="parental_ext_page_message">扩展页面受家长控制保护。</string>
     <string name="parental_controls_title">家长控制</string>
-    <string name="parental_controls_summary">选择哪些内容需要密码：网站拦截器、扩展、历史记录和备份恢复</string>
+    <string name="parental_controls_summary">选择哪些内容需要密码：网站拦截器、扩展、历史记录、无痕模式和备份恢复</string>
     <string name="parental_controls_section_password">密码</string>
     <string name="parental_controls_description">请设置一个只有您知道的密码。设置后，任何可能削弱保护的更改都会先要求输入密码。</string>
     <string name="parental_controls_section_protects">保护范围</string>
@@ -2113,7 +2113,10 @@
     <string name="parental_history_title">历史记录已锁定</string>
     <string name="parental_history_message">删除历史记录受家长控制保护。</string>
     <string name="parental_history_exit_message">自动清除历史记录受家长控制保护。</string>
+    <string name="parental_incognito_title">无痕模式已锁定</string>
+    <string name="parental_incognito_message">无痕标签页受家长控制保护。</string>
     <string name="parental_controls_protects_history">在历史记录、搜索联想或“删除浏览数据”中删除历史记录</string>
+    <string name="parental_controls_protects_incognito">打开无痕标签页或切换回无痕标签页</string>
     <string name="parental_controls_switch_off_title">关闭“%1$s”的保护？</string>
     <string name="parental_controls_switch_off_message">“%1$s”将不再要求输入家长密码。</string>
     <string name="parental_controls_areas_hint">关闭某一范围的保护时需要输入密码。</string>

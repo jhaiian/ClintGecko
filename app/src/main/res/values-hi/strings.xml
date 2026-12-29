@@ -2191,7 +2191,7 @@
     <string name="parental_ext_page_title">एक्सटेंशन पेज लॉक है</string>
     <string name="parental_ext_page_message">एक्सटेंशन के पेज पैरेंटल कंट्रोल से सुरक्षित हैं.</string>
     <string name="parental_controls_title">पैरेंटल कंट्रोल</string>
-    <string name="parental_controls_summary">चुनें कि किस चीज़ के लिए पासवर्ड चाहिए: वेबसाइट ब्लॉकर, एक्सटेंशन, हिस्ट्री और बैकअप रीस्टोर</string>
+    <string name="parental_controls_summary">चुनें कि किस चीज़ के लिए पासवर्ड चाहिए: वेबसाइट ब्लॉकर, एक्सटेंशन, हिस्ट्री, गुप्त मोड और बैकअप रीस्टोर</string>
     <string name="parental_controls_section_password">पासवर्ड</string>
     <string name="parental_controls_description">ऐसा पासवर्ड चुनें जो सिर्फ़ आपको पता हो. इसके सेट होने के बाद, सुरक्षा कमज़ोर कर सकने वाले बदलावों से पहले यह पासवर्ड माँगा जाएगा.</string>
     <string name="parental_controls_section_protects">क्या सुरक्षित रहता है</string>
@@ -2201,7 +2201,10 @@
     <string name="parental_history_title">हिस्ट्री लॉक है</string>
     <string name="parental_history_message">हिस्ट्री मिटाना पैरेंटल कंट्रोल से सुरक्षित है.</string>
     <string name="parental_history_exit_message">हिस्ट्री का अपने-आप मिटना पैरेंटल कंट्रोल से सुरक्षित है.</string>
+    <string name="parental_incognito_title">गुप्त मोड लॉक है</string>
+    <string name="parental_incognito_message">गुप्त टैब पैरेंटल कंट्रोल से सुरक्षित हैं.</string>
     <string name="parental_controls_protects_history">हिस्ट्री मिटाना, चाहे हिस्ट्री से, सर्च सुझावों से या ब्राउज़िंग डेटा मिटाएं से</string>
+    <string name="parental_controls_protects_incognito">गुप्त टैब खोलना या उन पर वापस जाना</string>
     <string name="parental_controls_switch_off_title">%1$s की सुरक्षा बंद करनी है?</string>
     <string name="parental_controls_switch_off_message">%1$s के लिए अब पैरेंटल पासवर्ड नहीं माँगा जाएगा.</string>
     <string name="parental_controls_areas_hint">किसी हिस्से की सुरक्षा बंद करने पर पासवर्ड माँगा जाएगा.</string>

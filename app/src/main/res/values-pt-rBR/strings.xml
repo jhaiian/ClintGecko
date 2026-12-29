@@ -2192,7 +2192,7 @@
     <string name="parental_ext_page_title">Página de extensão bloqueada</string>
     <string name="parental_ext_page_message">As páginas das extensões são protegidas pelo controle dos pais.</string>
     <string name="parental_controls_title">Controle dos pais</string>
-    <string name="parental_controls_summary">Escolha o que precisa de senha: bloqueador de sites, extensões, histórico e restauração de backup</string>
+    <string name="parental_controls_summary">Escolha o que precisa de senha: bloqueador de sites, extensões, histórico, modo anônimo e restauração de backup</string>
     <string name="parental_controls_section_password">SENHA</string>
     <string name="parental_controls_description">Escolha uma senha que só você conheça. Depois de definida, as mudanças que podem enfraquecer sua proteção pedem essa senha antes.</string>
     <string name="parental_controls_section_protects">O QUE ELA PROTEGE</string>
@@ -2202,7 +2202,10 @@
     <string name="parental_history_title">Histórico bloqueado</string>
     <string name="parental_history_message">Apagar o histórico é protegido pelo controle dos pais.</string>
     <string name="parental_history_exit_message">Apagar o histórico automaticamente é protegido pelo controle dos pais.</string>
+    <string name="parental_incognito_title">Modo anônimo bloqueado</string>
+    <string name="parental_incognito_message">As abas anônimas são protegidas pelo controle dos pais.</string>
     <string name="parental_controls_protects_history">Apagar o histórico, pelo Histórico, pelas sugestões de pesquisa ou em Excluir dados de navegação</string>
+    <string name="parental_controls_protects_incognito">Abrir abas anônimas ou voltar para elas</string>
     <string name="parental_controls_switch_off_title">Desativar a proteção de %1$s?</string>
     <string name="parental_controls_switch_off_message">%1$s deixará de pedir a senha dos pais.</string>
     <string name="parental_controls_areas_hint">Desativar a proteção de uma área pede a senha.</string>

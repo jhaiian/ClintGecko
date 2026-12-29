@@ -2129,7 +2129,7 @@
     <string name="parental_ext_page_title">Erweiterungsseite gesperrt</string>
     <string name="parental_ext_page_message">Erweiterungsseiten sind durch die Kindersicherung geschützt.</string>
     <string name="parental_controls_title">Kindersicherung</string>
-    <string name="parental_controls_summary">Lege fest, was ein Passwort erfordert: Website-Blocker, Erweiterungen, Verlauf und das Wiederherstellen von Sicherungen</string>
+    <string name="parental_controls_summary">Lege fest, was ein Passwort erfordert: Website-Blocker, Erweiterungen, Verlauf, Inkognito und das Wiederherstellen von Sicherungen</string>
     <string name="parental_controls_section_password">PASSWORT</string>
     <string name="parental_controls_description">Wähle ein Passwort, das nur du kennst. Sobald es festgelegt ist, wird bei Änderungen, die deinen Schutz schwächen könnten, zuerst danach gefragt.</string>
     <string name="parental_controls_section_protects">WAS GESCHÜTZT WIRD</string>
@@ -2139,7 +2139,10 @@
     <string name="parental_history_title">Der Verlauf ist gesperrt</string>
     <string name="parental_history_message">Das Löschen des Verlaufs ist durch die Kindersicherung geschützt.</string>
     <string name="parental_history_exit_message">Das automatische Löschen des Verlaufs ist durch die Kindersicherung geschützt.</string>
+    <string name="parental_incognito_title">Inkognito ist gesperrt</string>
+    <string name="parental_incognito_message">Inkognito-Tabs sind durch die Kindersicherung geschützt.</string>
     <string name="parental_controls_protects_history">Löschen des Verlaufs, im Verlauf, bei Suchvorschlägen oder unter „Browserdaten löschen“</string>
+    <string name="parental_controls_protects_incognito">Öffnen von Inkognito-Tabs und Zurückwechseln zu ihnen</string>
     <string name="parental_controls_switch_off_title">Schutz für %1$s ausschalten?</string>
     <string name="parental_controls_switch_off_message">%1$s fragt nicht mehr nach dem Passwort der Kindersicherung.</string>
     <string name="parental_controls_areas_hint">Wenn du den Schutz für einen Bereich ausschaltest, wird nach dem Passwort gefragt.</string>

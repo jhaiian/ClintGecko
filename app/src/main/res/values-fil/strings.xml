@@ -2200,7 +2200,7 @@
     <string name="parental_ext_page_title">Naka-lock ang page ng extension</string>
     <string name="parental_ext_page_message">Protektado ng parental controls ang mga page ng extension.</string>
     <string name="parental_controls_title">Parental controls</string>
-    <string name="parental_controls_summary">Piliin kung ano ang may password: Website Blocker, mga extension, history, at pag-restore ng backup</string>
+    <string name="parental_controls_summary">Piliin kung ano ang may password: Website Blocker, mga extension, history, Incognito, at pag-restore ng backup</string>
     <string name="parental_controls_section_password">PASSWORD</string>
     <string name="parental_controls_description">Pumili ng password na ikaw lang ang nakakaalam. Kapag naka-set na ito, hihingin muna ito bago payagan ang mga pagbabagong puwedeng magpahina sa proteksyon mo.</string>
     <string name="parental_controls_section_protects">ANO ANG PINOPROTEKTAHAN</string>
@@ -2210,7 +2210,10 @@
     <string name="parental_history_title">Naka-lock ang history</string>
     <string name="parental_history_message">Protektado ng parental controls ang pagbura ng history.</string>
     <string name="parental_history_exit_message">Protektado ng parental controls ang awtomatikong pagbura ng history.</string>
+    <string name="parental_incognito_title">Naka-lock ang Incognito</string>
+    <string name="parental_incognito_message">Protektado ng parental controls ang mga Incognito tab.</string>
     <string name="parental_controls_protects_history">Pagbura ng history, sa History, mga suhestiyon sa paghahanap, o Burahin ang browsing data</string>
+    <string name="parental_controls_protects_incognito">Pagbukas ng mga Incognito tab, o pagbalik sa mga ito</string>
     <string name="parental_controls_switch_off_title">I-off ang proteksyon para sa %1$s?</string>
     <string name="parental_controls_switch_off_message">Hindi na hihingi ng parental password ang %1$s.</string>
     <string name="parental_controls_areas_hint">Hihingin ang password kapag ino-off ang proteksyon ng isang bahagi.</string>

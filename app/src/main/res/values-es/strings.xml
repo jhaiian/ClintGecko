@@ -2219,7 +2219,7 @@
     <string name="parental_ext_page_title">Página de extensión bloqueada</string>
     <string name="parental_ext_page_message">Las páginas de las extensiones están protegidas por el control parental.</string>
     <string name="parental_controls_title">Control parental</string>
-    <string name="parental_controls_summary">Elige qué necesita contraseña: bloqueador de sitios web, extensiones, historial y restauración de copias</string>
+    <string name="parental_controls_summary">Elige qué necesita contraseña: bloqueador de sitios web, extensiones, historial, incógnito y restauración de copias</string>
     <string name="parental_controls_section_password">CONTRASEÑA</string>
     <string name="parental_controls_description">Elige una contraseña que solo tú conozcas. Cuando esté activa, los cambios que podrían debilitar tu protección la pedirán primero.</string>
     <string name="parental_controls_section_protects">QUÉ PROTEGE</string>
@@ -2229,7 +2229,10 @@
     <string name="parental_history_title">El historial está bloqueado</string>
     <string name="parental_history_message">Borrar el historial está protegido por el control parental.</string>
     <string name="parental_history_exit_message">Borrar el historial automáticamente está protegido por el control parental.</string>
+    <string name="parental_incognito_title">El modo incógnito está bloqueado</string>
+    <string name="parental_incognito_message">Las pestañas de incógnito están protegidas por el control parental.</string>
     <string name="parental_controls_protects_history">Borrar el historial, desde Historial, las sugerencias de búsqueda o Borrar datos de navegación</string>
+    <string name="parental_controls_protects_incognito">Abrir pestañas de incógnito o volver a ellas</string>
     <string name="parental_controls_switch_off_title">¿Quitar la protección de %1$s?</string>
     <string name="parental_controls_switch_off_message">%1$s dejará de pedir la contraseña parental.</string>
     <string name="parental_controls_areas_hint">Quitar la protección de un apartado pide la contraseña.</string>
