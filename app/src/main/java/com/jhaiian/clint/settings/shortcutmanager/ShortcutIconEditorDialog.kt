@@ -50,6 +50,7 @@ import com.jhaiian.clint.ui.ClintDialog
 import com.jhaiian.clint.ui.ClintDialogActionFooter
 import com.jhaiian.clint.ui.ClintSlider
 import com.jhaiian.clint.ui.ClintSwitch
+import com.jhaiian.clint.ui.glass.insideGlass
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -241,7 +242,7 @@ private fun ShapeOption(shape: ShortcutIconShape, selected: Boolean, modifier: M
     )
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = if (selected) colors.primary.copy(alpha = 0.12f) else colors.dialogSectionBackground,
+        color = if (selected) colors.primary.copy(alpha = 0.12f) else insideGlass(colors.dialogSectionBackground),
         border = if (selected) BorderStroke(1.5.dp, colors.primary) else null,
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))

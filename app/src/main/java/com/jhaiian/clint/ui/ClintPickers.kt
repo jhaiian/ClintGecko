@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -37,6 +38,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.jhaiian.clint.R
+import com.jhaiian.clint.ui.glass.GlassDialog
+import com.jhaiian.clint.ui.glass.GlassDialogPanel
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import java.util.Calendar
 import java.util.TimeZone
@@ -147,7 +150,7 @@ fun ClintTimePickerDialog(
         containerColor = colors.popupBackground,
         periodSelectorBorderColor = colors.divider,
         periodSelectorSelectedContainerColor = colors.primary.copy(alpha = 0.24f),
-        periodSelectorContainerColor = colors.popupBackground,
+        periodSelectorContainerColor = Color.Transparent,
         periodSelectorSelectedContentColor = colors.primary,
         periodSelectorContentColor = colors.secondaryText,
         timeSelectorSelectedContainerColor = colors.primary.copy(alpha = 0.24f),
@@ -156,14 +159,14 @@ fun ClintTimePickerDialog(
         timeSelectorContentColor = colors.onSurface
     )
 
-    Dialog(
+    GlassDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         ClintDialogStatusBarEffect()
         BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 24.dp), contentAlignment = Alignment.Center) {
             val horizontal = maxHeight < 560.dp && maxWidth > maxHeight
-            Surface(
+            GlassDialogPanel(
                 shape = RoundedCornerShape(28.dp),
                 color = colors.popupBackground,
                 modifier = Modifier.widthIn(max = if (horizontal) 600.dp else 380.dp).fillMaxWidth()

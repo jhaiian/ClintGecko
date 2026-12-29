@@ -20,13 +20,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,7 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
-import com.jhaiian.clint.ui.ClintDialogStatusBarEffect
+import com.jhaiian.clint.ui.ClintBottomSheet
 import com.jhaiian.clint.ui.ClintSheetWindowInsets
 import com.jhaiian.clint.ui.rememberClintSheetState
 import com.jhaiian.clint.ui.rememberSheetFlingConnection
@@ -149,14 +147,11 @@ fun MediaCaptureDialog(
         else -> stringResource(R.string.media_capture_count_label, detectedItems.size)
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
+    ClintBottomSheet(
+        onDismiss = onDismiss,
         sheetState = sheetState,
-        contentWindowInsets = { ClintSheetWindowInsets },
-        containerColor = colors.popupBackground,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.divider) }
+        contentWindowInsets = { ClintSheetWindowInsets }
     ) {
-        ClintDialogStatusBarEffect()
         Column(
             Modifier
                 .fillMaxWidth()

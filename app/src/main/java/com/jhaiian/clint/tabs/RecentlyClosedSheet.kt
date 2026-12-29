@@ -17,11 +17,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Public
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,7 +45,7 @@ import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.MainActivity
 import com.jhaiian.clint.browser.delegates.reopenClosedTab
-import com.jhaiian.clint.ui.ClintDialogStatusBarEffect
+import com.jhaiian.clint.ui.ClintBottomSheet
 import com.jhaiian.clint.ui.ClintSheetWindowInsets
 import com.jhaiian.clint.ui.rememberClintFavicon
 import com.jhaiian.clint.ui.rememberClintSheetState
@@ -79,14 +77,11 @@ internal fun RecentlyClosedSheet(activity: MainActivity, onDismiss: () -> Unit, 
         entries = withContext(Dispatchers.IO) { TabSessionManager.loadClosed(activity) }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
+    ClintBottomSheet(
+        onDismiss = onDismiss,
         sheetState = sheetState,
-        contentWindowInsets = { ClintSheetWindowInsets },
-        containerColor = colors.popupBackground,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.divider) }
+        contentWindowInsets = { ClintSheetWindowInsets }
     ) {
-        ClintDialogStatusBarEffect()
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier

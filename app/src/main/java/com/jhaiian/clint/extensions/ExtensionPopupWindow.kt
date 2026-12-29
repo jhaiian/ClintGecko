@@ -25,11 +25,9 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,8 +59,12 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.toolbar.ToolbarPrefs
+import com.jhaiian.clint.ui.ClintBottomSheet
 import com.jhaiian.clint.ui.ClintDialogStatusBarEffect
 import com.jhaiian.clint.ui.ClintSheetWindowInsets
+import com.jhaiian.clint.ui.glass.GlassPanel
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.ProvideWindowGlass
 import com.jhaiian.clint.ui.listscreen.PopupShape
 import com.jhaiian.clint.ui.rememberClintSheetState
 import com.jhaiian.clint.ui.theme.LocalClintColors
@@ -124,30 +126,34 @@ private fun PopupCard(
     dimBehind: Boolean = true
 ) {
     val noRipple = remember { MutableInteractionSource() }
-    PopupDialog {
-        if (!dimBehind) {
-            val view = LocalView.current
-            SideEffect { (view.parent as? DialogWindowProvider)?.window?.setDimAmount(0f) }
-        }
-        BoxWithConstraints(
-            Modifier
-                .fillMaxSize()
-                .clickable(interactionSource = noRipple, indication = null) { ExtensionPopupHost.close() }
-                .windowInsetsPadding(WindowInsets.safeDrawing.union(browserInsets))
-                .padding(margin),
-            contentAlignment = alignment
-        ) {
-            val height = if (maxHeight < ShortWindowHeight) maxHeight else min(maxHeight * heightFraction, maxSize.height)
-            Surface(
-                shape = shape,
-                color = LocalClintColors.current.popupBackground,
-                border = border,
-                modifier = Modifier
-                    .size(min(maxWidth, maxSize.width), height)
-                    .clickable(interactionSource = noRipple, indication = null) { }
+    ProvideWindowGlass {
+        PopupDialog {
+            if (!dimBehind) {
+                val view = LocalView.current
+                SideEffect { (view.parent as? DialogWindowProvider)?.window?.setDimAmount(0f) }
+            }
+            BoxWithConstraints(
+                Modifier
+                    .fillMaxSize()
+                    .clickable(interactionSource = noRipple, indication = null) { ExtensionPopupHost.close() }
+                    .windowInsetsPadding(WindowInsets.safeDrawing.union(browserInsets))
+                    .padding(margin),
+                contentAlignment = alignment
             ) {
-                Column(Modifier.fillMaxSize()) {
-                    PopupContent(popup, useTextureView = true)
+                val height = if (maxHeight < ShortWindowHeight) maxHeight else min(maxHeight * heightFraction, maxSize.height)
+                GlassPanel(
+                    surface = GlassSurface.DIALOGS,
+                    shape = shape,
+                    color = LocalClintColors.current.popupBackground,
+                    border = border,
+                    castShadow = !dimBehind,
+                    modifier = Modifier
+                        .size(min(maxWidth, maxSize.width), height)
+                        .clickable(interactionSource = noRipple, indication = null) { }
+                ) {
+                    Column(Modifier.fillMaxSize()) {
+                        PopupContent(popup, useTextureView = true)
+                    }
                 }
             }
         }
@@ -179,16 +185,12 @@ private fun PopupDialog(content: @Composable () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PopupSheet(popup: ExtensionPopup) {
-    val colors = LocalClintColors.current
     val heightFraction = if (LocalConfiguration.current.screenHeightDp.dp < ShortWindowHeight) 0.92f else 0.85f
-    ModalBottomSheet(
-        onDismissRequest = { ExtensionPopupHost.close() },
+    ClintBottomSheet(
+        onDismiss = { ExtensionPopupHost.close() },
         sheetState = rememberClintSheetState(),
-        contentWindowInsets = { ClintSheetWindowInsets },
-        containerColor = colors.popupBackground,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.divider) }
+        contentWindowInsets = { ClintSheetWindowInsets }
     ) {
-        ClintDialogStatusBarEffect()
         Column(Modifier.fillMaxWidth().fillMaxHeight(heightFraction)) {
             PopupContent(popup, useTextureView = true)
         }

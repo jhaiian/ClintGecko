@@ -24,7 +24,6 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,7 +44,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.jhaiian.clint.R
 import com.jhaiian.clint.downloads.ClintDownloadManager
@@ -60,6 +58,8 @@ import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
 import com.jhaiian.clint.ui.ClintCheckbox
 import com.jhaiian.clint.ui.ClintDialogStatusBarEffect
 import com.jhaiian.clint.ui.ClintSwitch
+import com.jhaiian.clint.ui.glass.GlassDialog
+import com.jhaiian.clint.ui.glass.GlassDialogPanel
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import com.jhaiian.clint.util.formatFileSize
 import kotlinx.coroutines.CancellationException
@@ -204,13 +204,13 @@ internal fun MegaDownloadDialog(
         )
     }
 
-    Dialog(
+    GlassDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = true)
     ) {
         ClintDialogStatusBarEffect()
         Box {
-            Surface(shape = RoundedCornerShape(24.dp), color = colors.popupBackground) {
+            GlassDialogPanel(RoundedCornerShape(24.dp), colors.popupBackground) {
                 Column {
                     Text(
                         if (link is MegaLink.Folder) stringResource(R.string.mega_dialog_title_folder) else stringResource(R.string.mega_dialog_title_file),

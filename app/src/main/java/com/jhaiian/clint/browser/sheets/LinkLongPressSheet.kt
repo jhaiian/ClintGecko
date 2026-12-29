@@ -35,6 +35,7 @@ import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.MainActivity
 import com.jhaiian.clint.ui.FaviconCache
+import com.jhaiian.clint.ui.glass.insideGlass
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import androidx.compose.material.icons.Icons
 import com.jhaiian.clint.lucky.LuckyHandoff
@@ -125,7 +126,7 @@ internal fun LinkLongPressSheet(request: LinkLongPressRequest, activity: MainAct
 private fun LinkFaviconChip(favicon: Bitmap?, colors: ClintColors) {
     val chipShape = RoundedCornerShape(11.dp)
     Box(
-        Modifier.size(40.dp).clip(chipShape).background(colors.surfaceVariant).border(1.dp, colors.popupStroke, chipShape),
+        Modifier.size(40.dp).clip(chipShape).background(insideGlass(colors.surfaceVariant)).border(1.dp, colors.popupStroke, chipShape),
         contentAlignment = Alignment.Center
     ) {
         if (favicon != null) {

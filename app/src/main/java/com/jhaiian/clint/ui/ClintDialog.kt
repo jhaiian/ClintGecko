@@ -13,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,11 +34,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.jhaiian.clint.R
 import com.jhaiian.clint.base.ClintActivity
+import com.jhaiian.clint.ui.glass.GlassDialog
+import com.jhaiian.clint.ui.glass.GlassDialogPanel
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -135,7 +135,7 @@ fun ClintDialog(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = LocalClintColors.current
-    Dialog(
+    GlassDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
             usePlatformDefaultWidth = true,
@@ -145,7 +145,7 @@ fun ClintDialog(
     ) {
         ClintDialogStatusBarEffect()
         Box {
-            Surface(shape = RoundedCornerShape(if (compact) 20.dp else 24.dp), color = colors.popupBackground) {
+            GlassDialogPanel(RoundedCornerShape(if (compact) 20.dp else 24.dp), colors.popupBackground) {
                 Column {
                     Text(
                         title,
@@ -182,7 +182,7 @@ fun ClintTitlelessDialog(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = LocalClintColors.current
-    Dialog(
+    GlassDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
             usePlatformDefaultWidth = true,
@@ -192,7 +192,7 @@ fun ClintTitlelessDialog(
     ) {
         ClintDialogStatusBarEffect()
         Box {
-            Surface(shape = RoundedCornerShape(24.dp), color = colors.popupBackground) {
+            GlassDialogPanel(RoundedCornerShape(24.dp), colors.popupBackground) {
                 Column {
                     Column(
                         Modifier

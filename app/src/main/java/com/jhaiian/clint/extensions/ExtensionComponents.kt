@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
+import com.jhaiian.clint.ui.glass.insideGlass
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -72,7 +73,7 @@ fun ExtensionIconTile(bitmap: ImageBitmap?, seed: String, name: String, size: Dp
     val shape = RoundedCornerShape(size * 0.3f)
     if (bitmap != null) {
         Box(
-            modifier.size(size).clip(shape).background(colors.surfaceVariant),
+            modifier.size(size).clip(shape).background(insideGlass(colors.surfaceVariant)),
             contentAlignment = Alignment.Center
         ) {
             Image(
@@ -220,7 +221,7 @@ fun HostAccessLine(origins: List<String>, modifier: Modifier = Modifier) {
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(colors.surfaceVariant)
+                            .background(insideGlass(colors.surfaceVariant))
                             .padding(horizontal = 9.dp, vertical = 4.dp)
                     )
                 }

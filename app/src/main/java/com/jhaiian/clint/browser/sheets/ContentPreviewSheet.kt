@@ -1,4 +1,7 @@
 package com.jhaiian.clint.browser.sheets
+import com.jhaiian.clint.ui.glass.GlassBarShape
+import com.jhaiian.clint.ui.glass.GlassDialogPanel
+import com.jhaiian.clint.ui.glass.ProvideWindowGlass
 import com.jhaiian.clint.ui.rememberClintSheetState
 import com.jhaiian.clint.ui.theme.SystemDarkState
 import androidx.compose.material.icons.automirrored.filled.ChromeReaderMode
@@ -30,7 +33,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -127,57 +129,59 @@ internal fun ContentPreviewSheet(request: ContentPreviewRequest, activity: MainA
         confirmValueChange = { target -> !(target == SheetValue.Hidden && webViewScrollY > 0) }
     )
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Color.Transparent,
-        dragHandle = {}
-    ) {
-        ClintDialogStatusBarEffect()
-        Column(Modifier.fillMaxSize()) {
-            Surface(color = colors.popupBackground) {
-                Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (favicon != null) {
-                        Image(favicon!!.asImageBitmap(), contentDescription = null, modifier = Modifier.size(20.dp))
-                    } else {
-                        Icon(
-                            if (request.isReaderMode) Icons.AutoMirrored.Filled.ChromeReaderMode else Icons.Filled.Public,
-                            contentDescription = null,
-                            tint = colors.iconTint,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    Column(Modifier.weight(1f).padding(start = 8.dp)) {
-                        Text(titleText, color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                        Text(urlText, color = colors.secondaryText, fontSize = 11.sp, maxLines = 1)
-                    }
-                    IconButton(onClick = {
-                        val currentUrl = if (request.isPage) webViewRef?.url?.takeIf { it.isNotEmpty() } ?: request.url else request.url
-                        onDismiss()
-                        activity.onPreviewOpenInNewTab(currentUrl)
-                    }, modifier = Modifier.size(44.dp)) {
-                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = stringResource(R.string.link_open_in_new_tab), tint = colors.iconTint)
-                    }
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(44.dp)) {
-                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close_tab), tint = Color.White)
+    ProvideWindowGlass {
+        ModalBottomSheet(
+            onDismissRequest = onDismiss,
+            sheetState = sheetState,
+            containerColor = Color.Transparent,
+            dragHandle = {}
+        ) {
+            ClintDialogStatusBarEffect()
+            Column(Modifier.fillMaxSize()) {
+                GlassDialogPanel(GlassBarShape, colors.popupBackground) {
+                    Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (favicon != null) {
+                            Image(favicon!!.asImageBitmap(), contentDescription = null, modifier = Modifier.size(20.dp))
+                        } else {
+                            Icon(
+                                if (request.isReaderMode) Icons.AutoMirrored.Filled.ChromeReaderMode else Icons.Filled.Public,
+                                contentDescription = null,
+                                tint = colors.iconTint,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                            Text(titleText, color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text(urlText, color = colors.secondaryText, fontSize = 11.sp, maxLines = 1)
+                        }
+                        IconButton(onClick = {
+                            val currentUrl = if (request.isPage) webViewRef?.url?.takeIf { it.isNotEmpty() } ?: request.url else request.url
+                            onDismiss()
+                            activity.onPreviewOpenInNewTab(currentUrl)
+                        }, modifier = Modifier.size(44.dp)) {
+                            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = stringResource(R.string.link_open_in_new_tab), tint = colors.iconTint)
+                        }
+                        IconButton(onClick = onDismiss, modifier = Modifier.size(44.dp)) {
+                            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close_tab), tint = Color.White)
+                        }
                     }
                 }
-            }
-            HorizontalDivider(color = colors.divider, thickness = 1.dp)
+                HorizontalDivider(color = colors.divider, thickness = 1.dp)
 
-            Box(Modifier.weight(1f)) {
-                PreviewWebView(
-                    request = request,
-                    activity = activity,
-                    quiverGuardPreviewTabId = quiverGuardPreviewTabId,
-                    scope = scope,
-                    onWebViewCreated = { webViewRef = it },
-                    onScrollYChanged = { webViewScrollY = it },
-                    onTitleChanged = { titleText = it },
-                    onUrlChanged = { urlText = it },
-                    onImageLongPress = { nestedImageRequest = it },
-                    onPreviewLinkLongPress = { nestedPreviewLinkRequest = it }
-                )
+                Box(Modifier.weight(1f)) {
+                    PreviewWebView(
+                        request = request,
+                        activity = activity,
+                        quiverGuardPreviewTabId = quiverGuardPreviewTabId,
+                        scope = scope,
+                        onWebViewCreated = { webViewRef = it },
+                        onScrollYChanged = { webViewScrollY = it },
+                        onTitleChanged = { titleText = it },
+                        onUrlChanged = { urlText = it },
+                        onImageLongPress = { nestedImageRequest = it },
+                        onPreviewLinkLongPress = { nestedPreviewLinkRequest = it }
+                    )
+                }
             }
         }
     }

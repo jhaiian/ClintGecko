@@ -36,11 +36,9 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,11 +66,14 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.jhaiian.clint.R
 import com.jhaiian.clint.downloads.FilterChipPill
+import com.jhaiian.clint.ui.ClintBottomSheet
 import com.jhaiian.clint.ui.ClintCheckbox
 import com.jhaiian.clint.ui.ClintCompactTextField
 import com.jhaiian.clint.ui.ClintDialogButton
-import com.jhaiian.clint.ui.ClintDialogStatusBarEffect
 import com.jhaiian.clint.ui.ClintSheetWindowInsets
+import com.jhaiian.clint.ui.glass.GlassPanel
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.ProvideWindowGlass
 import com.jhaiian.clint.ui.rememberClintSheetState
 import com.jhaiian.clint.ui.rememberSheetFlingConnection
 import com.jhaiian.clint.ui.theme.LocalClintColors
@@ -162,14 +163,11 @@ internal fun DevToolsSheet(request: DevToolsRequest, onDismiss: () -> Unit) {
         }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
+    ClintBottomSheet(
+        onDismiss = onDismiss,
         sheetState = sheetState,
-        contentWindowInsets = { ClintSheetWindowInsets },
-        containerColor = colors.popupBackground,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.divider) }
+        contentWindowInsets = { ClintSheetWindowInsets }
     ) {
-        ClintDialogStatusBarEffect()
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier
@@ -553,23 +551,30 @@ private fun ConsoleLevel.labelRes(): Int = when (this) {
 internal fun DevToolsPickBanner(pick: DevToolsPick) {
     val colors = LocalClintColors.current
     BackHandler(onBack = pick.onCancel)
-    Popup(alignment = Alignment.TopCenter, properties = PopupProperties(focusable = false)) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .padding(top = 56.dp, start = 16.dp, end = 16.dp)
-                .widthIn(max = DevToolsMaxWidth)
-                .clip(RoundedCornerShape(16.dp))
-                .background(colors.popupBackground)
-                .padding(start = 16.dp, end = 4.dp)
-        ) {
-            Text(
-                stringResource(R.string.devtools_pick_hint),
-                color = colors.onSurface,
-                fontSize = 14.sp,
-                modifier = Modifier.weight(1f, fill = false).padding(vertical = 12.dp)
-            )
-            ClintDialogButton(stringResource(R.string.action_cancel), onClick = pick.onCancel)
+    ProvideWindowGlass {
+        Popup(alignment = Alignment.TopCenter, properties = PopupProperties(focusable = false)) {
+            GlassPanel(
+                surface = GlassSurface.DIALOGS,
+                shape = RoundedCornerShape(16.dp),
+                color = colors.popupBackground,
+                castShadow = false,
+                modifier = Modifier
+                    .padding(top = 56.dp, start = 16.dp, end = 16.dp)
+                    .widthIn(max = DevToolsMaxWidth)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(start = 16.dp, end = 4.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.devtools_pick_hint),
+                        color = colors.onSurface,
+                        fontSize = 14.sp,
+                        modifier = Modifier.weight(1f, fill = false).padding(vertical = 12.dp)
+                    )
+                    ClintDialogButton(stringResource(R.string.action_cancel), onClick = pick.onCancel)
+                }
+            }
         }
     }
 }

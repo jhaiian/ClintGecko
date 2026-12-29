@@ -1,8 +1,10 @@
 package com.jhaiian.clint.browser.menu
 
+import com.jhaiian.clint.ui.ClintBottomSheet
 import com.jhaiian.clint.ui.ClintDropdownMenu
 import android.content.res.Configuration
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -43,13 +45,11 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -86,9 +86,11 @@ import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.MainActivity
 import com.jhaiian.clint.browser.sheets.LongPressContentMaxWidth
-import com.jhaiian.clint.ui.ClintDialogStatusBarEffect
 import com.jhaiian.clint.ui.ClintSheetWindowInsets
 import com.jhaiian.clint.ui.ClintSwitch
+import com.jhaiian.clint.ui.glass.GlassPanel
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.insideGlass
 import com.jhaiian.clint.ui.listscreen.PopupShape
 import com.jhaiian.clint.ui.rememberClintFavicon
 import com.jhaiian.clint.ui.rememberClintSheetState
@@ -166,7 +168,6 @@ private fun BrowserMenuBottomSheet(
     listState: LazyListState,
     onDismissRequest: () -> Unit
 ) {
-    val colors = LocalClintColors.current
     val configuration = LocalConfiguration.current
 
     val isPortrait = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
@@ -177,14 +178,11 @@ private fun BrowserMenuBottomSheet(
     }
     val sheetState = rememberClintSheetState()
     val flingBoundaryConnection = rememberSheetFlingConnection(sheetState, consumeFling = false)
-    ModalBottomSheet(
-        onDismissRequest = onDismissRequest,
+    ClintBottomSheet(
+        onDismiss = onDismissRequest,
         sheetState = sheetState,
-        contentWindowInsets = { ClintSheetWindowInsets },
-        containerColor = colors.popupBackground,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.divider) }
+        contentWindowInsets = { ClintSheetWindowInsets }
     ) {
-        ClintDialogStatusBarEffect()
         LazyColumn(
             Modifier.fillMaxWidth().heightIn(max = maxSheetHeight).nestedScroll(flingBoundaryConnection),
             state = listState
@@ -233,16 +231,17 @@ internal fun BrowserMenuPreview(layout: BrowserMenuLayout, popup: Boolean, modif
     val actions = remember { BrowserMenuActions() }
     Box(modifier.clearAndSetSemantics {}) {
         if (popup) {
-            Box(
-                Modifier
-                    .widthIn(max = PopupMenuWidth)
-                    .fillMaxWidth()
-                    .clip(PopupShape)
-                    .background(colors.popupBackground)
-                    .border(1.dp, colors.popupStroke, PopupShape)
-                    .padding(vertical = 8.dp)
+            GlassPanel(
+                surface = GlassSurface.DIALOGS,
+                shape = PopupShape,
+                color = colors.popupBackground,
+                border = BorderStroke(1.dp, colors.popupStroke),
+                castShadow = false,
+                modifier = Modifier.widthIn(max = PopupMenuWidth).fillMaxWidth()
             ) {
-                BrowserMenuContent(snapshot, actions, popup = true, preview = true)
+                Box(Modifier.padding(vertical = 8.dp)) {
+                    BrowserMenuContent(snapshot, actions, popup = true, preview = true)
+                }
             }
         } else {
             BrowserMenuContent(snapshot, actions, popup = false, preview = true, modifier = Modifier.fillMaxWidth())
@@ -467,7 +466,7 @@ private fun SheetMenuLayout(
                 if (toggles.hasExtensions()) extensionsPanel()
             }
             if (list.isNotEmpty()) add {
-                val listBackground = LocalClintColors.current.surfaceVariant
+                val listBackground = insideGlass(LocalClintColors.current.surfaceVariant)
                 Column(
                     Modifier
                         .fillMaxWidth()
@@ -556,7 +555,7 @@ private fun PopupMenuLayout(
                     }
                     IconButton(
                         onClick = actions.onCustomize,
-                        modifier = Modifier.padding(start = 4.dp).size(42.dp).clip(CircleShape).background(colors.surfaceVariant)
+                        modifier = Modifier.padding(start = 4.dp).size(42.dp).clip(CircleShape).background(insideGlass(colors.surfaceVariant))
                     ) {
                         Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.menu_customize), tint = colors.iconTint, modifier = Modifier.size(18.dp))
                     }
@@ -584,7 +583,7 @@ private fun MenuPageHeader(snapshot: BrowserMenuSnapshot, preview: Boolean, onSi
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(
-            Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(colors.surfaceVariant),
+            Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(insideGlass(colors.surfaceVariant)),
             contentAlignment = Alignment.Center
         ) {
             if (favicon != null) {
@@ -626,7 +625,7 @@ private fun MenuPageHeader(snapshot: BrowserMenuSnapshot, preview: Boolean, onSi
         }
         IconButton(
             onClick = onSiteInfo,
-            modifier = Modifier.size(44.dp).clip(CircleShape).background(colors.surfaceVariant)
+            modifier = Modifier.size(44.dp).clip(CircleShape).background(insideGlass(colors.surfaceVariant))
         ) {
             Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.site_info_title), tint = colors.iconTint, modifier = Modifier.size(20.dp))
         }
@@ -639,7 +638,7 @@ private fun MenuNavRow(snapshot: BrowserMenuSnapshot, actions: BrowserMenuAction
     Row(
         modifier = Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(corner))
-            .background(colors.surfaceVariant)
+            .background(insideGlass(colors.surfaceVariant))
             .height(height),
         verticalAlignment = Alignment.CenterVertically
     ) {

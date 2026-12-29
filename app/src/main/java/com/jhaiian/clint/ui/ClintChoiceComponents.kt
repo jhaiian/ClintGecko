@@ -24,6 +24,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +42,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import com.jhaiian.clint.R
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.glassCard
+import com.jhaiian.clint.ui.glass.insideGlass
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import android.view.View
 import androidx.compose.material.icons.Icons
@@ -57,15 +61,17 @@ fun SelectableCard(
     bottomSpacing: Dp = 10.dp,
     content: @Composable RowScope.() -> Unit
 ) {
+    val shape = RoundedCornerShape(14.dp)
     Card(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
             .padding(bottom = bottomSpacing)
             .alpha(if (selected) 1.0f else 0.45f)
-            .semantics { this.selected = selected },
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = cardBackground),
+            .semantics { this.selected = selected }
+            .glassCard(GlassSurface.SETTINGS_CARDS, shape, cardBackground),
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent, contentColor = contentColorFor(cardBackground)),
         border = if (selected) BorderStroke(3.dp, primary) else null
     ) {
         Row(
@@ -141,7 +147,7 @@ fun DefaultChip(text: String, color: Color, modifier: Modifier = Modifier) {
     Box(
         modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(colors.surfaceVariant)
+            .background(insideGlass(colors.surfaceVariant))
             .border(1.dp, color, RoundedCornerShape(12.dp))
     ) {
         Text(

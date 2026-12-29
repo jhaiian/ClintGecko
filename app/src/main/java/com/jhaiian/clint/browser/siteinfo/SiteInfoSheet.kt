@@ -1,5 +1,6 @@
 package com.jhaiian.clint.browser.siteinfo
 
+import com.jhaiian.clint.ui.ClintBottomSheet
 import com.jhaiian.clint.ui.ClintDropdownMenu
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -49,11 +50,9 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -81,9 +80,9 @@ import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.sheets.LongPressContentMaxWidth
 import com.jhaiian.clint.settings.common.dialogSectionBackground
 import com.jhaiian.clint.settings.sitepermissions.SitePermissionDatabase
-import com.jhaiian.clint.ui.ClintDialogStatusBarEffect
 import com.jhaiian.clint.ui.ClintSheetWindowInsets
 import com.jhaiian.clint.ui.ClintSwitch
+import com.jhaiian.clint.ui.glass.insideGlass
 import com.jhaiian.clint.ui.listscreen.ListMenuItem
 import com.jhaiian.clint.ui.rememberClintFavicon
 import com.jhaiian.clint.ui.rememberClintSheetState
@@ -133,19 +132,15 @@ internal fun SiteInfoSheet(
     onSiteSettingsClick: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
     val configuration = LocalConfiguration.current
     val sheetState = rememberClintSheetState()
     val maxSheetHeight = (configuration.screenHeightDp.dp * 0.8f).coerceAtLeast(320.dp)
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
+    ClintBottomSheet(
+        onDismiss = onDismiss,
         sheetState = sheetState,
-        contentWindowInsets = { ClintSheetWindowInsets },
-        containerColor = colors.popupBackground,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.divider) }
+        contentWindowInsets = { ClintSheetWindowInsets }
     ) {
-        ClintDialogStatusBarEffect()
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier
@@ -199,7 +194,7 @@ private fun SiteInfoHeader(request: SiteInfoRequest) {
     val favicon = rememberClintFavicon(request.url, incognito = request.isIncognito)
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
         Box(
-            Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(colors.dialogSectionBackground),
+            Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(insideGlass(colors.dialogSectionBackground)),
             contentAlignment = Alignment.Center
         ) {
             if (favicon != null) {
@@ -618,7 +613,7 @@ private fun SiteInfoCard(content: @Composable ColumnScope.() -> Unit) {
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
-            .background(colors.dialogSectionBackground),
+            .background(insideGlass(colors.dialogSectionBackground)),
         content = content
     )
 }

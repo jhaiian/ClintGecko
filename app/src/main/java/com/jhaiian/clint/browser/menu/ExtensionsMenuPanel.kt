@@ -62,6 +62,7 @@ import com.jhaiian.clint.extensions.ExtensionInfo
 import com.jhaiian.clint.extensions.ExtensionMenuOrder
 import com.jhaiian.clint.extensions.ExtensionStatus
 import com.jhaiian.clint.extensions.statusText
+import com.jhaiian.clint.ui.glass.insideGlass
 import com.jhaiian.clint.ui.theme.LocalClintColors
 
 @Composable
@@ -98,7 +99,7 @@ internal fun ExtensionsMenuPanel(
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 2.dp)
                 .clip(RoundedCornerShape(14.dp))
-                .background(colors.surfaceVariant)
+                .background(insideGlass(colors.surfaceVariant))
                 .animateContentSize()
                 .padding(vertical = 4.dp)
         ) {

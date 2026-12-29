@@ -48,6 +48,7 @@ import com.jhaiian.clint.settings.common.SettingsSection
 import com.jhaiian.clint.downloads.SPEED_LIMIT_UNIT_KB
 import com.jhaiian.clint.downloads.SPEED_LIMIT_UNIT_MB
 import com.jhaiian.clint.ui.ClintDialog
+import com.jhaiian.clint.ui.glass.insideGlass
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import androidx.compose.foundation.Image
 import androidx.compose.material.icons.Icons
@@ -215,7 +216,7 @@ fun DownloadManagerDialog(
                     .padding(bottom = OptionBottomSpacing)
                     .alpha(if (!installed) 0.35f else if (selected) 1.0f else 0.6f),
                 shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = colors.surfaceVariant, disabledContainerColor = colors.surfaceVariant),
+                colors = CardDefaults.cardColors(containerColor = insideGlass(colors.surfaceVariant), disabledContainerColor = insideGlass(colors.surfaceVariant)),
                 border = if (selected) BorderStroke(3.dp, colors.primary) else null
             ) {
                 Row(
@@ -246,7 +247,7 @@ fun DownloadManagerDialog(
                 .padding(bottom = OptionBottomSpacing)
                 .alpha(if (customSelected) 1.0f else 0.6f),
             shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = colors.surfaceVariant),
+            colors = CardDefaults.cardColors(containerColor = insideGlass(colors.surfaceVariant)),
             border = if (customSelected) BorderStroke(3.dp, colors.primary) else null
         ) {
             Row(

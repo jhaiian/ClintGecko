@@ -35,10 +35,8 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VerticalAlignTop
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -53,13 +51,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
+import com.jhaiian.clint.ui.ClintBottomSheet
 import com.jhaiian.clint.ui.rememberClintSheetState
 import com.jhaiian.clint.ui.rememberSheetFlingConnection
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import com.jhaiian.clint.util.formatRelativeTimestamp
 import androidx.compose.ui.platform.LocalContext
 import com.jhaiian.clint.lucky.luckyIcon
-import com.jhaiian.clint.ui.ClintDialogStatusBarEffect
 
 private class SheetAction(val label: String, val icon: ImageVector, val onClick: () -> Unit)
 
@@ -110,13 +108,10 @@ internal fun DownloadItemSheet(
     }
     val actions = LocalDownloadAppearance.current.sheetActions.mapNotNull { available[it] }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = colors.popupBackground,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.divider) }
+    ClintBottomSheet(
+        onDismiss = onDismiss,
+        sheetState = sheetState
     ) {
-        ClintDialogStatusBarEffect()
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier
@@ -266,13 +261,10 @@ internal fun DownloadsSelectionSheet(
         SheetAction(stringResource(R.string.downloads_sheet_copy_name), Icons.Filled.ContentCopy, dismissThen(onCopyName)),
         SheetAction(stringResource(R.string.downloads_sheet_copy_path), Icons.Filled.ContentCopy, dismissThen(onCopyPath))
     )
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = colors.popupBackground,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.divider) }
+    ClintBottomSheet(
+        onDismiss = onDismiss,
+        sheetState = sheetState
     ) {
-        ClintDialogStatusBarEffect()
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier

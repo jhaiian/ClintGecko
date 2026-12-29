@@ -40,7 +40,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -65,9 +64,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.jhaiian.clint.R
+import com.jhaiian.clint.ui.glass.GlassDialog
+import com.jhaiian.clint.ui.glass.GlassDialogPanel
+import com.jhaiian.clint.ui.glass.insideGlass
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import java.text.DateFormatSymbols
 import java.time.DayOfWeek
@@ -105,7 +106,7 @@ internal fun ClintPickerDialogShell(
     content: @Composable (wide: Boolean) -> Unit
 ) {
     val colors = LocalClintColors.current
-    Dialog(
+    GlassDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
@@ -115,7 +116,7 @@ internal fun ClintPickerDialogShell(
             contentAlignment = Alignment.Center
         ) {
             val wide = expandable && maxWidth >= 620.dp
-            Surface(
+            GlassDialogPanel(
                 shape = RoundedCornerShape(28.dp),
                 color = colors.popupBackground,
                 modifier = Modifier.widthIn(max = if (wide) 640.dp else 380.dp).fillMaxWidth()
@@ -459,7 +460,7 @@ private fun PickerChip(text: String, active: Boolean, modifier: Modifier = Modif
     val colors = LocalClintColors.current
     Box(
         modifier.clip(RoundedCornerShape(12.dp))
-            .background(if (active) colors.primary.copy(alpha = 0.24f) else colors.surfaceVariant)
+            .background(if (active) colors.primary.copy(alpha = 0.24f) else insideGlass(colors.surfaceVariant))
             .clickable(onClick = onClick)
             .padding(vertical = 12.dp),
         contentAlignment = Alignment.Center
