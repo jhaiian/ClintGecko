@@ -24,6 +24,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +56,7 @@ import com.jhaiian.clint.settings.devtools.DevToolsSettings
 import com.jhaiian.clint.settings.downloads.DownloadAppearanceSettings
 import com.jhaiian.clint.settings.downloads.DownloadSettings
 import com.jhaiian.clint.settings.find.FindSettings
+import com.jhaiian.clint.settings.lookandfeel.LiquidGlassSettings
 import com.jhaiian.clint.settings.lookandfeel.LookAndFeelSettings
 import com.jhaiian.clint.settings.misc.MiscSettings
 import com.jhaiian.clint.settings.parental.ParentalSettings
@@ -63,6 +66,7 @@ import com.jhaiian.clint.settings.site.SiteSettings
 import com.jhaiian.clint.settings.translations.TranslationSettings
 import com.jhaiian.clint.settings.update.UpdateSettings
 import com.jhaiian.clint.ui.glass.GlassCard
+import com.jhaiian.clint.ui.glass.GlassLookStore
 import com.jhaiian.clint.ui.glass.GlassPage
 import com.jhaiian.clint.ui.glass.GlassSurface
 import com.jhaiian.clint.ui.glass.GlassTopBar
@@ -112,6 +116,8 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
     SettingsDestination.entries.filter { it.parent == null }.forEach { category(it) }
 
     page(context, SettingsDestination.LOOK_AND_FEEL, LookAndFeelSettings.groups)
+
+    page(context, SettingsDestination.LIQUID_GLASS, LiquidGlassSettings.groups)
 
     page(context, SettingsDestination.BROWSER, BrowserSettings.groups)
 
@@ -221,7 +227,8 @@ fun SettingsSearchResults(query: String, onResultClick: (SettingsSearchResult) -
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val keyboardController = LocalSoftwareKeyboardController.current
-    val entries = remember(context, configuration) { resolveEntries(context) }
+    val glassLook by GlassLookStore.look(context).collectAsState()
+    val entries = remember(context, configuration, glassLook) { resolveEntries(context) }
     val results = remember(entries, query) { searchEntries(entries, query) }
     val maxContentWidth = rememberMaxContentWidth(context)
     val topInset = LocalSettingsTopInset.current

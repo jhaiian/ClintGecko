@@ -36,6 +36,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.jhaiian.clint.settings.common.LocalSettingsTopInset
+import com.jhaiian.clint.settings.lookandfeel.LiquidGlassPane
+import com.jhaiian.clint.settings.lookandfeel.LiquidGlassResetButton
 import com.jhaiian.clint.ui.SystemBars
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -358,7 +360,11 @@ private fun SettingsDetailPane(
         return
     }
     GlassTopBarScaffold(
-        topBar = { SettingsToolbar(title = stringResource(destination.title), onBack = onBack) }
+        topBar = {
+            SettingsToolbar(title = stringResource(destination.title), onBack = onBack) {
+                if (destination == SettingsDestination.LIQUID_GLASS) LiquidGlassResetButton()
+            }
+        }
     ) { topInset ->
         CompositionLocalProvider(
             LocalSettingsTopInset provides topInset,
@@ -366,7 +372,8 @@ private fun SettingsDetailPane(
             LocalSettingsScrollKey provides destination.name
         ) {
             when (destination) {
-                SettingsDestination.LOOK_AND_FEEL -> LookAndFeelPane(activity)
+                SettingsDestination.LOOK_AND_FEEL -> LookAndFeelPane(activity, onLiquidGlassClick = { onNavigate(SettingsDestination.LIQUID_GLASS) })
+                SettingsDestination.LIQUID_GLASS -> LiquidGlassPane()
                 SettingsDestination.ACCESSIBILITY -> AccessibilityPane(activity)
                 SettingsDestination.BROWSER -> BrowserSettingsPane(
                     activity,

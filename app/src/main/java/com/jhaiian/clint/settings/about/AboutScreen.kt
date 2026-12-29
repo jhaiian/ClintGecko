@@ -55,6 +55,7 @@ private const val BOUNCYCASTLE_URL = "https://www.bouncycastle.org"
 private const val BOUNCYCASTLE_LICENSE_URL = "https://www.bouncycastle.org/licence.html"
 private const val MEDIA3_URL = "https://developer.android.com/guide/topics/media/media3"
 private const val COLORPICKER_URL = "https://github.com/skydoves/colorpicker-compose"
+private const val BACKDROP_URL = "https://github.com/Kyant0/AndroidLiquidGlass"
 
 private class MoreApp(@StringRes val name: Int, @StringRes val summary: Int, val url: String)
 
@@ -362,6 +363,12 @@ fun AboutScreen(
                 stringResource(R.string.about_library_colorpicker_label), stringResource(R.string.about_library_colorpicker_license),
                 stringResource(R.string.about_library_colorpicker_usage), colors,
                 { onLinkClick(COLORPICKER_URL) }, { onLinkClick(APACHE_2_LICENSE_URL) }
+            )
+            AboutThinDivider(colors.surfaceVariant)
+            AboutLibraryEntry(
+                stringResource(R.string.about_library_backdrop_label), stringResource(R.string.about_library_backdrop_license),
+                stringResource(R.string.about_library_backdrop_usage), colors,
+                { onLinkClick(BACKDROP_URL) }, { onLinkClick(APACHE_2_LICENSE_URL) }
             )
         }
 

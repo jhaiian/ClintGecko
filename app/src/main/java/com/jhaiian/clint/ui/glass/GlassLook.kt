@@ -2,8 +2,11 @@ package com.jhaiian.clint.ui.glass
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Build
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import androidx.preference.PreferenceManager
+import com.jhaiian.clint.R
 import com.jhaiian.clint.util.BoolPref
 import com.jhaiian.clint.util.EnumPref
 import com.jhaiian.clint.util.IntPref
@@ -11,10 +14,19 @@ import com.jhaiian.clint.util.get
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-enum class GlassLevel(val key: String) {
-    FROSTED("frosted"),
-    GLOSSY("glossy"),
-    LIQUID("liquid")
+object GlassSupport {
+    val blur: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val lens: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+}
+
+enum class GlassLevel(val key: String, @StringRes val titleRes: Int, @StringRes val descRes: Int) {
+    FROSTED("frosted", R.string.glass_level_frosted, R.string.glass_level_frosted_summary),
+    GLOSSY("glossy", R.string.glass_level_glossy, R.string.glass_level_glossy_summary),
+    LIQUID("liquid", R.string.glass_level_liquid, R.string.glass_level_liquid_summary);
+
+    val supported: Boolean get() = this != LIQUID || GlassSupport.lens
+
+    val shown: GlassLevel get() = if (supported) this else GLOSSY
 }
 
 enum class GlassSurface(key: String, default: Boolean) {
@@ -63,7 +75,9 @@ data class GlassLook(
     val ambient: Boolean = GlassPrefs.AMBIENT.default,
     val ambientStrength: Int = GlassPrefs.AMBIENT_STRENGTH.default,
     val saver: Boolean = GlassPrefs.SAVER.default
-)
+) {
+    val isLiquid: Boolean get() = level.shown == GlassLevel.LIQUID
+}
 
 object GlassLookStore {
     private var current: MutableStateFlow<GlassLook>? = null

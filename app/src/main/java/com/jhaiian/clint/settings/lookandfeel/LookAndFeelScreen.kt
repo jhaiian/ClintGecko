@@ -50,6 +50,7 @@ fun LookAndFeelScreen(
     onCustomThemesClicked: () -> Unit,
     onAccentSelected: (String) -> Unit,
     onIntensitySelected: (SurfaceIntensity) -> Unit,
+    onLiquidGlassRowClicked: () -> Unit,
     onLanguageSelected: (String) -> Unit,
     onAppIconSelected: (AppIcon) -> Unit,
     onAddressBarPositionSelected: (String) -> Unit,
@@ -161,6 +162,8 @@ fun LookAndFeelScreen(
                 summary = if (intensityEnabled) stringResource(state.intensity.labelRes) else stringResource(R.string.pref_surface_intensity_disabled_summary),
                 enabled = intensityEnabled
             )
+            RowDivider(colors.divider)
+            SettingsRow(LookAndFeelSettings.LIQUID_GLASS, onClick = onLiquidGlassRowClicked, summary = glassSummary())
             RowDivider(colors.divider)
             SettingsRow(
                 LookAndFeelSettings.APP_ICON,

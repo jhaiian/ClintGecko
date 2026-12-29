@@ -3,6 +3,7 @@ package com.jhaiian.clint.settings.lookandfeel
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Brush
+import androidx.compose.material.icons.filled.BubbleChart
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material.icons.filled.Contrast
@@ -46,6 +47,7 @@ object LookAndFeelSettings {
             R.string.surface_intensity_no_tint, R.string.surface_intensity_amoled_no_tint
         )
     )
+    val LIQUID_GLASS = SettingSpec(R.string.glass_title, Icons.Filled.BubbleChart)
     val APP_ICON = SettingSpec(
         R.string.pref_app_icon_title, Icons.Filled.Apps, R.string.pref_app_icon_summary,
         AppIcon.entries.map { it.titleRes }
@@ -118,7 +120,7 @@ object LookAndFeelSettings {
     val POPUP_EXTENSIONS_FIRST = SettingSpec(R.string.pref_popup_extensions_first_title, Icons.Filled.Extension, R.string.pref_popup_extensions_first_summary)
 
     val LANGUAGE = SettingsGroupSpec(R.string.pref_category_language, APP_LANGUAGE)
-    val APPEARANCE = SettingsGroupSpec(R.string.pref_category_appearance, THEME, ACCENT, CUSTOM_THEMES, SURFACE_INTENSITY, APP_ICON)
+    val APPEARANCE = SettingsGroupSpec(R.string.pref_category_appearance, THEME, ACCENT, CUSTOM_THEMES, SURFACE_INTENSITY, LIQUID_GLASS, APP_ICON)
     val ADDRESS_BAR = SettingsGroupSpec(
         R.string.pref_category_address_bar,
         ADDRESS_BAR_POSITION, SCROLL_HIDE_MODE, SHOW_HOME_BUTTON, HOME_BUTTON_RIGHT, STRIP_URL_SCHEME, TOOLBAR_CUSTOMIZATION

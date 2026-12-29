@@ -6,7 +6,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.os.Build
 import android.os.PowerManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -40,7 +39,7 @@ data class GlassStyle(
     val glossy: Boolean get() = level != GlassLevel.FROSTED
 
     val lens: Boolean
-        get() = live && level == GlassLevel.LIQUID && refraction > 0f && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+        get() = live && level == GlassLevel.LIQUID && refraction > 0f && GlassSupport.lens
 
     fun tintAlpha(sampling: Boolean): Float = if (sampling) tint else tint + (1f - tint) * FROSTED_BOOST
 
@@ -59,7 +58,7 @@ fun glassStyleFor(surface: GlassSurface): GlassStyle? = LocalGlassStyle.current?
 fun rememberGlassStyle(look: GlassLook): GlassStyle? {
     if (!look.enabled) return null
     val constrained = rememberPowerConstrained()
-    val live = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !(look.saver && constrained)
+    val live = GlassSupport.blur && !(look.saver && constrained)
     return remember(look, live) {
         GlassStyle(
             level = look.level,

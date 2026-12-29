@@ -32,7 +32,7 @@ import com.jhaiian.clint.util.PREF_STRIP_URL_SCHEME
 import com.jhaiian.clint.browser.toolbar.ToolbarPrefs
 
 @Composable
-fun LookAndFeelPane(activity: SettingsActivity) {
+fun LookAndFeelPane(activity: SettingsActivity, onLiquidGlassClick: () -> Unit) {
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(activity) }
     fun LookAndFeelUiState.reload() {
         theme = prefs[AppearancePrefs.THEME]
@@ -207,6 +207,7 @@ fun LookAndFeelPane(activity: SettingsActivity) {
         },
         onAccentSelected = { newAccent -> uiState.openDialog = null; activity.captureAndApplyAccentColor(newAccent) },
         onIntensitySelected = { newIntensity -> uiState.openDialog = null; activity.captureAndApplySurfaceIntensity(newIntensity) },
+        onLiquidGlassRowClicked = onLiquidGlassClick,
         onLanguageSelected = { newLanguage -> uiState.openDialog = null; activity.captureAndApplyLanguage(newLanguage) },
         onAppIconSelected = { icon ->
             uiState.openDialog = null

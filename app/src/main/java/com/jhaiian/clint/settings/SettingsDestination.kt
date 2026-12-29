@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Accessibility
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.BubbleChart
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.DataSaverOn
 import androidx.compose.material.icons.filled.Download
@@ -70,7 +71,8 @@ enum class SettingsDestination(
     HOMEPAGE(R.string.homepage_title, null, Icons.Filled.Home, parent = BROWSER),
     SUGGESTIONS(R.string.pref_category_suggestions, null, Icons.Filled.ViewAgenda, parent = BROWSER),
     VIDEO_PLAYER(R.string.video_player_title, null, Icons.Filled.SmartDisplay, parent = BROWSER),
-    DOWNLOAD_APPEARANCE(R.string.download_appearance_title, null, Icons.Filled.Palette, parent = DOWNLOADS);
+    DOWNLOAD_APPEARANCE(R.string.download_appearance_title, null, Icons.Filled.Palette, parent = DOWNLOADS),
+    LIQUID_GLASS(R.string.glass_title, null, Icons.Filled.BubbleChart, parent = LOOK_AND_FEEL);
 
     val root: SettingsDestination get() = parent?.root ?: this
 }
