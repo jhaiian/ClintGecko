@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
+import com.jhaiian.clint.ui.glass.insideGlass
 import com.jhaiian.clint.ui.listscreen.ListMenuItem
 import com.jhaiian.clint.ui.theme.LocalClintColors
 
@@ -259,7 +260,7 @@ private fun TabStripTab(
                 .fillMaxSize()
                 .padding(horizontal = 2.dp)
                 .clip(shape)
-                .background(if (active) colors.surfaceVariant else Color.Transparent)
+                .background(if (active) insideGlass(colors.surfaceVariant) else Color.Transparent)
                 .combinedClickable(onClick = onSelect, onLongClick = { menuExpanded = true })
                 .semantics {
                     contentDescription = title

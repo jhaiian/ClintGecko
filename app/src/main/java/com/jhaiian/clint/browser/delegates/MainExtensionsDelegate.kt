@@ -7,6 +7,7 @@ import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.MainActivity
 import com.jhaiian.clint.browser.webview.ClintGecko
 import com.jhaiian.clint.browser.webview.ClintPopupWindow
+import com.jhaiian.clint.browser.webview.ClintSession
 import com.jhaiian.clint.browser.webview.ClintWebView
 import com.jhaiian.clint.downloads.ClintDownloadManager
 import com.jhaiian.clint.downloads.DownloadBlobStore
@@ -92,7 +93,7 @@ private fun MainActivity.tabForSession(session: GeckoSession): BrowserTab? =
 
 private fun MainActivity.createExtensionTab(details: WebExtension.CreateTabDetails): GeckoResult<GeckoSession> {
     val url = details.url?.takeIf { it.isNotBlank() } ?: "about:blank"
-    val session = GeckoSession(ClintWebView.sessionSettings(false, null))
+    val session = ClintSession(ClintWebView.sessionSettings(false, null))
     val result = GeckoResult<GeckoSession>()
     val popup = ClintPopupWindow(
         url = url,

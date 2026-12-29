@@ -87,6 +87,9 @@ import com.jhaiian.clint.extensions.ClintExtensions
 import com.jhaiian.clint.extensions.ExtensionIconTile
 import com.jhaiian.clint.extensions.ExtensionInfo
 import com.jhaiian.clint.extensions.ExtensionStatus
+import com.jhaiian.clint.ui.glass.GlassPanel
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.ProvideWindowGlass
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import androidx.compose.material.icons.Icons
 import com.jhaiian.clint.browser.menu.ExtensionsSearchBarButton
@@ -98,6 +101,7 @@ import com.jhaiian.clint.browser.toolbar.searchBarShape
 import com.jhaiian.clint.mediacapture.MediaCaptureStore
 import com.jhaiian.clint.profiles.ProfileToolbarButton
 import com.jhaiian.clint.translation.EmptyPageTranslationState
+import com.jhaiian.clint.ui.glass.insideGlass
 import com.jhaiian.clint.ui.status.formatCompactCount
 import com.jhaiian.clint.util.stripUrlForDisplay
 
@@ -195,7 +199,7 @@ internal fun AddressBarRow(
             AddressBarHomeButton(onClick = onHomeClick, modifier = Modifier.padding(end = 6.dp))
         }
         Surface(
-            color = colors.addressBarColor,
+            color = insideGlass(colors.addressBarColor),
             shape = searchBarShape(activity.uiState.toolbarLayout.searchShape),
             modifier = Modifier
                 .weight(1f)
@@ -589,28 +593,31 @@ private fun AddressBarEditMenu(
             AddressBarEditMenuPositionProvider(above, 6.dp.roundToPx(), 16.dp.roundToPx())
         }
     }
-    Popup(
-        popupPositionProvider = positionProvider,
-        onDismissRequest = onDismiss,
-        properties = PopupProperties(focusable = true)
-    ) {
-        Surface(
-            color = colors.popupBackground,
-            contentColor = colors.popupText,
-            shape = RoundedCornerShape(12.dp),
-            border = BorderStroke(1.dp, colors.popupStroke),
-            shadowElevation = 6.dp
+    ProvideWindowGlass {
+        Popup(
+            popupPositionProvider = positionProvider,
+            onDismissRequest = onDismiss,
+            properties = PopupProperties(focusable = true)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 4.dp, vertical = 2.dp)
+            GlassPanel(
+                surface = GlassSurface.DIALOGS,
+                shape = RoundedCornerShape(12.dp),
+                color = colors.popupBackground,
+                border = BorderStroke(1.dp, colors.popupStroke),
+                elevation = 6.dp,
+                castShadow = false
             ) {
-                if (showCopy) AddressBarEditMenuAction(stringResource(R.string.action_copy), onCopy)
-                if (showPaste) {
-                    AddressBarEditMenuAction(stringResource(R.string.address_bar_paste), onPaste)
-                    AddressBarEditMenuAction(stringResource(R.string.address_bar_paste_and_go), onPasteAndGo)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                ) {
+                    if (showCopy) AddressBarEditMenuAction(stringResource(R.string.action_copy), onCopy)
+                    if (showPaste) {
+                        AddressBarEditMenuAction(stringResource(R.string.address_bar_paste), onPaste)
+                        AddressBarEditMenuAction(stringResource(R.string.address_bar_paste_and_go), onPasteAndGo)
+                    }
                 }
             }
         }

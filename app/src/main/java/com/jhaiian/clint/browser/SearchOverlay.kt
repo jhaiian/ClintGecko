@@ -539,7 +539,6 @@ private fun FavoritesGrid(
                                     tile = site,
                                     size = 44.dp,
                                     corner = 14.dp,
-                                    background = colors.surfaceVariant,
                                     iconVersion = 0
                                 )
                                 Text(

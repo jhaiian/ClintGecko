@@ -57,7 +57,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -76,6 +75,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -97,6 +97,15 @@ import com.jhaiian.clint.browser.MainUiState
 import com.jhaiian.clint.browser.delegates.enterVideoTakeover
 import com.jhaiian.clint.mediacapture.formatMediaPreviewClock
 import com.jhaiian.clint.ui.ClintSlider
+import com.jhaiian.clint.ui.glass.GlassPanel
+import com.jhaiian.clint.ui.glass.GlassStyle
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.LocalGlassBackdrops
+import com.jhaiian.clint.ui.glass.ScreenLayer
+import com.jhaiian.clint.ui.glass.StreamGlass
+import com.jhaiian.clint.ui.glass.glassPanel
+import com.jhaiian.clint.ui.glass.glassStyleFor
+import com.jhaiian.clint.ui.glass.rememberScreenGlass
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import com.jhaiian.clint.util.ignoreErrors
 import kotlinx.coroutines.delay
@@ -140,10 +149,11 @@ internal fun VideoFloatingBar(activity: MainActivity, state: MainUiState) {
         val y = bottom - barSize.height - margin
         val x = (right - barSize.width - margin).coerceAtLeast(left + margin)
         if (y < maxOf(top, state.contentPaddingTopPx) + margin) return@Box
-        Surface(
-            color = colors.popupBackground.copy(alpha = 0.92f),
+        GlassPanel(
+            surface = GlassSurface.FLOATING_BARS,
             shape = RoundedCornerShape(50),
-            shadowElevation = 4.dp,
+            color = colors.popupBackground.copy(alpha = 0.92f),
+            elevation = 4.dp,
             modifier = Modifier
                 .offset { IntOffset(x, y) }
                 .onSizeChanged { barSize = it }
@@ -166,18 +176,24 @@ internal fun VideoFloatingBar(activity: MainActivity, state: MainUiState) {
 }
 
 @Composable
-internal fun VideoPlayerOverlay(video: VideoUiState, controller: VideoPlayerController) {
+internal fun VideoPlayerOverlay(video: VideoUiState, controller: VideoPlayerController, page: ScreenLayer) {
     val context = LocalContext.current
     val colors = LocalClintColors.current
     val accent = remember { VideoPlayerSettings.isAccentIcons(context) }
-    CompositionLocalProvider(LocalPlayerIconColor provides if (accent) colors.primary else Color.White) {
-        VideoPlayerOverlayContent(video, controller)
+    val layers = remember(page) { listOf(page) }
+    val glass = rememberScreenGlass(glassStyleFor(GlassSurface.VIDEO_CONTROLS), layers, streaming = false, base = Color.Black)
+    CompositionLocalProvider(
+        LocalPlayerIconColor provides if (accent) colors.primary else Color.White,
+        LocalGlassBackdrops provides glass
+    ) {
+        VideoPlayerOverlayContent(video, controller, layers)
     }
 }
 
 @Composable
-private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlayerController) {
+private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlayerController, layers: List<ScreenLayer>) {
     val colors = LocalClintColors.current
+    val glass = glassStyleFor(GlassSurface.VIDEO_CONTROLS)
     val context = LocalContext.current
     val iconColor = LocalPlayerIconColor.current
     val activeColor = if (iconColor == Color.White) colors.primary else Color.White
@@ -236,6 +252,8 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
             feedback = null
         }
     }
+
+    StreamGlass(glass, layers, streaming = controlsVisible || boosting || feedback != null)
 
     fun showFeedback(text: String) {
         feedback = text
@@ -348,9 +366,20 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .fillMaxWidth()
-                        .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.65f), Color.Transparent)))
-                        .windowInsetsPadding(WindowInsets.displayCutout)
-                        .padding(horizontal = 4.dp, vertical = 8.dp)
+                        .then(
+                            if (glass == null) {
+                                Modifier
+                                    .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.65f), Color.Transparent)))
+                                    .windowInsetsPadding(WindowInsets.displayCutout)
+                                    .padding(horizontal = 4.dp, vertical = 8.dp)
+                            } else {
+                                Modifier
+                                    .windowInsetsPadding(WindowInsets.displayCutout)
+                                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                                    .playerGlass(glass, CircleShape)
+                                    .padding(horizontal = 4.dp)
+                            }
+                        )
                 ) {
                     PlayerIcon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.video_player_exit)) { controller.exit() }
                     Text(
@@ -383,7 +412,12 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(28.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.align(Alignment.Center)
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .then(
+                            if (glass == null) Modifier
+                            else Modifier.playerGlass(glass, CircleShape).padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
                 ) {
                     PlayerIcon(skipBackIcon, stringResource(R.string.video_player_rewind)) {
                         touchStamp++
@@ -413,8 +447,18 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f))))
-                        .windowInsetsPadding(WindowInsets.displayCutout)
+                        .then(
+                            if (glass == null) {
+                                Modifier
+                                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f))))
+                                    .windowInsetsPadding(WindowInsets.displayCutout)
+                            } else {
+                                Modifier
+                                    .windowInsetsPadding(WindowInsets.displayCutout)
+                                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                                    .playerGlass(glass, RoundedCornerShape(24.dp))
+                            }
+                        )
                         .padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     when (panel) {
@@ -542,7 +586,12 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                     panel = null
                     touchStamp++
                 },
-                modifier = Modifier.size(48.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f))
+                modifier = Modifier
+                    .size(48.dp)
+                    .then(
+                        if (glass == null) Modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.45f))
+                        else Modifier.playerGlass(glass, CircleShape)
+                    )
             ) {
                 Icon(
                     if (locked) Icons.Filled.Lock else Icons.Filled.LockOpen,
@@ -617,12 +666,19 @@ private fun PlayerIcon(icon: ImageVector, description: String, tint: Color = Loc
 }
 
 @Composable
+private fun Modifier.playerGlass(glass: GlassStyle, shape: Shape): Modifier =
+    glassPanel(glass, shape, Color.Black, castShadow = false, foreground = Color.White)
+
+@Composable
 private fun OverlayChip(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null) {
+    val glass = glassStyleFor(GlassSurface.VIDEO_CONTROLS)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
-            .clip(RoundedCornerShape(50))
-            .background(Color.Black.copy(alpha = 0.6f))
+            .then(
+                if (glass == null) Modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.6f))
+                else Modifier.playerGlass(glass, RoundedCornerShape(50))
+            )
             .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
         if (icon != null) {

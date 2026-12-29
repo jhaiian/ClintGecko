@@ -7,6 +7,7 @@ import com.jhaiian.clint.browser.suggestions.*
 import com.jhaiian.clint.browser.webview.*
 import com.jhaiian.clint.browser.desktop.DesktopMode
 import com.jhaiian.clint.browser.desktop.SitePermissionDesktopChoices
+import com.jhaiian.clint.browser.glass.PageCopy
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -47,6 +48,7 @@ import com.jhaiian.clint.ui.ConfirmDialogHostActivity
 import com.jhaiian.clint.ui.OverlayHostActivity
 import com.jhaiian.clint.ui.SnackbarHostActivity
 import com.jhaiian.clint.ui.SystemBars
+import com.jhaiian.clint.ui.glass.GlassPageHost
 import com.jhaiian.clint.ui.showClintSnackbar
 import com.jhaiian.clint.ui.theme.ClintComposeTheme
 import com.jhaiian.clint.update.UpdateChecker
@@ -99,7 +101,7 @@ import com.jhaiian.clint.mediacapture.MediaCapturePrefs
 import com.jhaiian.clint.browser.refreshlink.RefreshLinkSession
 import com.jhaiian.clint.browser.refreshlink.RefreshLinkTarget
 
-open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity, ConfirmDialogHostActivity, DownloadFolderPickerHost {
+open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity, ConfirmDialogHostActivity, DownloadFolderPickerHost, GlassPageHost {
 
     companion object {
         private const val TRIM_MEMORY_BACKGROUND_LEVEL = 40
@@ -132,6 +134,8 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
     override var overlayContent by mutableStateOf<(@Composable () -> Unit)?>(null)
 
     override val snackbarHostState = SnackbarHostState()
+
+    override val glassPage = PageCopy(lifecycle)
 
     internal lateinit var webContainer: FrameLayout
     internal lateinit var swipeRefreshView: ClintSwipeRefreshLayout

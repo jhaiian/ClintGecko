@@ -41,7 +41,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -67,6 +66,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.webview.ClintWebView
+import com.jhaiian.clint.ui.glass.GlassPanel
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.insideGlass
 import com.jhaiian.clint.ui.listscreen.ListMenuItem
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import com.jhaiian.clint.util.formatFileSize
@@ -247,11 +249,12 @@ private fun TranslateBarContent(
         else -> null
     }
 
-    Surface(
+    GlassPanel(
+        surface = GlassSurface.FLOATING_BARS,
         shape = RoundedCornerShape(18.dp),
         color = colors.popupBackground,
         border = BorderStroke(1.dp, colors.popupStroke),
-        shadowElevation = 8.dp,
+        elevation = 8.dp,
         modifier = Modifier
             .fillMaxWidth()
             .widthIn(max = TranslateBarMaxWidth)
@@ -463,7 +466,7 @@ private fun TranslateLanguageChip(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .clip(RoundedCornerShape(10.dp))
-                .background(colors.surfaceVariant)
+                .background(insideGlass(colors.surfaceVariant))
                 .clickable(enabled = enabled, onClickLabel = label) { onExpandedChange(true) }
                 .heightIn(min = 36.dp)
                 .padding(start = 10.dp, end = 4.dp)

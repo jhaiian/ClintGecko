@@ -11,10 +11,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -24,6 +30,7 @@ import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +47,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import com.jhaiian.clint.ui.glass.GlassPanel
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.LocalGlassBackdrops
+import com.jhaiian.clint.ui.glass.LocalGlassStage
+import com.jhaiian.clint.ui.glass.glassStyleFor
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -198,67 +210,94 @@ private fun SwipeToDismissSnackbar(onDismiss: () -> Unit, content: @Composable (
 @Composable
 fun ClintSnackbarHost(hostState: SnackbarHostState) {
     val colors = LocalClintColors.current
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(16.dp),
-        contentAlignment = Alignment.BottomCenter
-    ) {
-        SnackbarHost(hostState) { data ->
-            val visuals = data.visuals
-            SwipeToDismissSnackbar(onDismiss = { data.dismiss() }) {
-                if (visuals is ClintDestinationSnackbarVisuals) {
-                    Snackbar(
-                        action = {
-                            TextButton(onClick = { data.performAction() }) {
-                                Text(visuals.actionLabel, color = colors.primary, fontWeight = FontWeight.Medium)
+    CompositionLocalProvider(LocalGlassBackdrops provides LocalGlassStage.current.overlay) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(16.dp),
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            SnackbarHost(hostState) { data ->
+                SwipeToDismissSnackbar(onDismiss = { data.dismiss() }) {
+                    when (val visuals = data.visuals) {
+                        is ClintDestinationSnackbarVisuals -> SnackbarPanel(
+                            action = { SnackbarAction(visuals.actionLabel) { data.performAction() } }
+                        ) {
+                            Column {
+                                Text(visuals.message, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    visuals.destination,
+                                    color = colors.primary,
+                                    fontSize = 12.sp,
+                                    fontFamily = FontFamily.Monospace,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(top = 4.dp)
+                                )
                             }
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        containerColor = colors.popupBackground,
-                        contentColor = colors.popupText
-                    ) {
-                        Column {
+                        }
+                        is ClintTwoActionSnackbarVisuals -> SnackbarPanel(
+                            action = {
+                                Row {
+                                    SnackbarAction(visuals.secondaryActionLabel) { data.dismiss(); visuals.onSecondaryAction() }
+                                    SnackbarAction(visuals.actionLabel) { data.performAction() }
+                                }
+                            }
+                        ) {
                             Text(visuals.message, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text(
-                                visuals.destination,
-                                color = colors.primary,
-                                fontSize = 12.sp,
-                                fontFamily = FontFamily.Monospace,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(top = 4.dp)
-                            )
+                        }
+                        else -> SnackbarPanel(
+                            action = visuals.actionLabel?.let { label -> { SnackbarAction(label) { data.performAction() } } },
+                            modifier = Modifier.padding(12.dp)
+                        ) {
+                            Text(visuals.message)
                         }
                     }
-                } else if (visuals is ClintTwoActionSnackbarVisuals) {
-                    Snackbar(
-                        action = {
-                            Row {
-                                TextButton(onClick = { data.dismiss(); visuals.onSecondaryAction() }) {
-                                    Text(visuals.secondaryActionLabel, color = colors.primary, fontWeight = FontWeight.Medium)
-                                }
-                                TextButton(onClick = { data.performAction() }) {
-                                    Text(visuals.actionLabel, color = colors.primary, fontWeight = FontWeight.Medium)
-                                }
-                            }
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        containerColor = colors.popupBackground,
-                        contentColor = colors.popupText
-                    ) {
-                        Text(visuals.message, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
-                } else {
-                    Snackbar(
-                        snackbarData = data,
-                        shape = RoundedCornerShape(12.dp),
-                        containerColor = colors.popupBackground,
-                        contentColor = colors.popupText,
-                        actionColor = colors.primary
-                    )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SnackbarAction(label: String, onClick: () -> Unit) {
+    TextButton(onClick = onClick) {
+        Text(label, color = LocalClintColors.current.primary, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Composable
+private fun SnackbarPanel(action: (@Composable () -> Unit)?, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val colors = LocalClintColors.current
+    val shape = RoundedCornerShape(12.dp)
+    if (glassStyleFor(GlassSurface.FLOATING_BARS) == null) {
+        Snackbar(
+            modifier = modifier,
+            action = action,
+            shape = shape,
+            containerColor = colors.popupBackground,
+            contentColor = colors.popupText,
+            content = content
+        )
+        return
+    }
+    GlassPanel(
+        surface = GlassSurface.FLOATING_BARS,
+        shape = shape,
+        color = colors.popupBackground,
+        modifier = modifier.widthIn(max = 600.dp).fillMaxWidth()
+    ) {
+        CompositionLocalProvider(
+            LocalContentColor provides colors.popupText,
+            LocalTextStyle provides MaterialTheme.typography.bodyMedium
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.heightIn(min = 48.dp).padding(start = 16.dp, end = if (action == null) 16.dp else 8.dp)
+            ) {
+                Box(Modifier.weight(1f).padding(vertical = 14.dp)) { content() }
+                action?.invoke()
             }
         }
     }

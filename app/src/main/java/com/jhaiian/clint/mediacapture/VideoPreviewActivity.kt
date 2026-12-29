@@ -9,6 +9,7 @@ import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
+import android.view.SurfaceView
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -23,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,6 +67,7 @@ import com.jhaiian.clint.browser.video.setVideoBrightness
 import com.jhaiian.clint.browser.video.toggleVideoRotation
 import com.jhaiian.clint.browser.video.videoBrightness
 import com.jhaiian.clint.browser.video.videoPipParams
+import com.jhaiian.clint.ui.glass.SurfaceCopy
 import com.jhaiian.clint.ui.theme.ClintComposeTheme
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import com.jhaiian.clint.util.ignoreErrors
@@ -533,6 +536,7 @@ class VideoPreviewActivity : ClintActivity() {
     @Composable
     private fun PreviewScreen(exo: ExoPlayer) {
         val colors = LocalClintColors.current
+        val videoCopy = remember { SurfaceCopy() }
         LaunchedEffect(exo) {
             while (true) {
                 video.positionMs = exo.currentPosition.coerceAtLeast(0L)
@@ -544,7 +548,7 @@ class VideoPreviewActivity : ClintActivity() {
             }
         }
         Box(Modifier.fillMaxSize().background(Color.Black)) {
-            PreviewSurface(exo, video.fit, video.videoWidth, video.videoHeight)
+            PreviewSurface(exo, video.fit, video.videoWidth, video.videoHeight, videoCopy)
             if (buffering && !hasError) {
                 CircularProgressIndicator(
                     color = colors.primary,
@@ -561,13 +565,13 @@ class VideoPreviewActivity : ClintActivity() {
                     modifier = Modifier.align(Alignment.Center).padding(horizontal = 16.dp)
                 )
             }
-            if (!video.inPip) VideoPlayerOverlay(video, controller)
+            if (!video.inPip) VideoPlayerOverlay(video, controller, videoCopy)
         }
     }
 }
 
 @Composable
-private fun PreviewSurface(exo: ExoPlayer, fit: VideoFit, videoWidth: Int, videoHeight: Int) {
+private fun PreviewSurface(exo: ExoPlayer, fit: VideoFit, videoWidth: Int, videoHeight: Int, videoCopy: SurfaceCopy) {
     val density = LocalDensity.current
     val surfaceModifier = when (fit) {
         VideoFit.RATIO_16_9 -> Modifier.aspectRatio(16f / 9f)
@@ -589,6 +593,7 @@ private fun PreviewSurface(exo: ExoPlayer, fit: VideoFit, videoWidth: Int, video
                     useController = false
                     setShutterBackgroundColor(android.graphics.Color.BLACK)
                     player = exo
+                    videoCopy.surface = videoSurfaceView as? SurfaceView
                 }
             },
             update = { it.resizeMode = resizeMode },

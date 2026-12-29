@@ -49,7 +49,6 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -94,6 +93,9 @@ import com.jhaiian.clint.browser.MainUiState
 import com.jhaiian.clint.browser.delegates.updateMainContentInsets
 import com.jhaiian.clint.privacy.IncognitoKeyboard
 import com.jhaiian.clint.privacy.IncognitoKeyboardScope
+import com.jhaiian.clint.ui.glass.GlassPanel
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.insideGlass
 import com.jhaiian.clint.ui.rememberSyncedTextFieldState
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import com.jhaiian.clint.util.ignoreErrors
@@ -219,11 +221,12 @@ private fun FindBarContent(activity: MainActivity, state: MainUiState) {
         }
     }
 
-    Surface(
+    GlassPanel(
+        surface = GlassSurface.FLOATING_BARS,
         shape = FindBarShape,
         color = colors.popupBackground,
         border = BorderStroke(1.dp, colors.popupStroke),
-        shadowElevation = 8.dp,
+        elevation = 8.dp,
         modifier = Modifier.fillMaxWidth().widthIn(max = FindBarMaxWidth)
     ) {
         Column(Modifier.padding(8.dp)) {
@@ -234,7 +237,7 @@ private fun FindBarContent(activity: MainActivity, state: MainUiState) {
                         .weight(1f)
                         .height(44.dp)
                         .clip(RoundedCornerShape(22.dp))
-                        .background(colors.addressBarColor)
+                        .background(insideGlass(colors.addressBarColor))
                         .padding(start = 14.dp, end = 2.dp)
                 ) {
                     Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
@@ -419,7 +422,7 @@ private fun FindChip(
 ) {
     val colors = LocalClintColors.current
     val active = selected == true
-    val background = if (active) colors.primary.copy(alpha = 0.16f) else colors.surfaceVariant
+    val background = if (active) colors.primary.copy(alpha = 0.16f) else insideGlass(colors.surfaceVariant)
     val foreground = if (active) colors.primary else colors.onSurface
     val interaction = if (selected == null) {
         Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
@@ -449,11 +452,12 @@ private fun FindResultsPanel(activity: MainActivity, state: MainUiState) {
     val find = state.find
     val colors = LocalClintColors.current
     val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.4f).dp
-    Surface(
+    GlassPanel(
+        surface = GlassSurface.FLOATING_BARS,
         shape = FindBarShape,
         color = colors.popupBackground,
         border = BorderStroke(1.dp, colors.popupStroke),
-        shadowElevation = 8.dp,
+        elevation = 8.dp,
         modifier = Modifier.fillMaxWidth().widthIn(max = FindBarMaxWidth).heightIn(max = maxHeight)
     ) {
         Column {

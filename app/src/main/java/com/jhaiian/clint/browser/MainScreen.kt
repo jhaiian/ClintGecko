@@ -1,5 +1,6 @@
 package com.jhaiian.clint.browser
 import com.jhaiian.clint.browser.home.ClintHomeScreen
+import com.jhaiian.clint.browser.home.rememberHomeGlass
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -33,7 +34,9 @@ import com.jhaiian.clint.browser.toolbar.BottomBarAction
 import com.jhaiian.clint.browser.toolbar.icon
 import com.jhaiian.clint.browser.toolbar.titleRes
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,6 +45,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,7 +57,9 @@ import com.jhaiian.clint.tabs.TabMenuScreen
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -91,6 +97,8 @@ import com.jhaiian.clint.browser.dialogs.JsDialog
 import com.jhaiian.clint.browser.dialogs.PopupAlertDialog
 import com.jhaiian.clint.browser.dialogs.RefreshLinkDialog
 import com.jhaiian.clint.browser.dialogs.SelectPickerDialog
+import com.jhaiian.clint.browser.glass.barSurface
+import com.jhaiian.clint.browser.glass.rememberActivePageGlass
 import com.jhaiian.clint.browser.home.HomeSiteEditDialog
 import com.jhaiian.clint.browser.menu.MenuTriggerButton
 import com.jhaiian.clint.browser.menu.onMenuDownloads
@@ -123,6 +131,13 @@ import com.jhaiian.clint.tabs.TabGroupEditorDialog
 import com.jhaiian.clint.tabs.TabStrip
 import com.jhaiian.clint.translation.TranslateBar
 import com.jhaiian.clint.ui.WebPermissionDialog
+import com.jhaiian.clint.ui.glass.GlassStyle
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.LocalGlassBackdrops
+import com.jhaiian.clint.ui.glass.LocalGlassStyle
+import com.jhaiian.clint.ui.glass.LocalInsideGlass
+import com.jhaiian.clint.ui.glass.RegisterGlassOverlay
+import com.jhaiian.clint.ui.glass.glassStyleFor
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogHost
 
 @Composable
@@ -165,6 +180,11 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
     }
 
     val framelessThemeColor = state.framelessThemeColor
+    val showsHome = state.isHomePage && !state.isFullscreen
+    val homeGlass = rememberHomeGlass()
+    val pageGlass = rememberActivePageGlass(activity, state, covered = state.searchOverlayOpen || tabSwitcherOpen)
+    val chromeGlass = if (showsHome && pageGlass != null) homeGlass.backdrops else pageGlass
+    RegisterGlassOverlay(chromeGlass)
     Box(modifier = Modifier.fillMaxSize().background(if (framelessThemeColor != null) Color(framelessThemeColor) else colors.surface)) {
 
         AndroidView(
@@ -173,125 +193,33 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             update = { activity.applyWebContentLayout() }
         )
 
-        if (state.isHomePage && !state.isFullscreen) {
+        if (showsHome) {
             ClintHomeScreen(
                 activity = activity,
                 state = state,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(
-                        top = with(density) { state.contentPaddingTopPx.toDp() },
-                        bottom = with(density) { state.contentPaddingBottomPx.toDp() }
-                    )
+                glass = homeGlass,
+                barInsets = PaddingValues(
+                    top = with(density) { state.contentPaddingTopPx.toDp() },
+                    bottom = with(density) { state.contentPaddingBottomPx.toDp() }
+                ),
+                modifier = Modifier.fillMaxSize()
             )
         }
 
-        if (!state.isFullscreen && !state.isHomePage && !state.searchOverlayOpen && !tabSwitcherOpen && state.video.floatingButton) {
-            VideoFloatingBar(activity, state)
-        }
-        MegaDownloadFab(
-            activity = activity,
-            state = state,
-            visible = !state.isFullscreen && !state.isHomePage && !state.searchOverlayOpen && !tabSwitcherOpen,
-            modifier = Modifier.align(Alignment.BottomEnd)
-        )
-        if (state.isFullscreen && state.video.active && !state.video.inPip) {
-            VideoPlayerOverlay(state.video, remember { activity.videoPlayerController() })
-        }
-
-        val openTabSwitcher: () -> Unit = {
-            activity.captureActiveTabThumbnail()
-            tabSwitcherOpen = true
-        }
-        val openTabGroup: (String) -> Unit = { groupId ->
-            state.tabMenuFocusGroupId = groupId
-            openTabSwitcher()
-        }
-        val tabStripAtTop = resolveTabBarAtTop(state.tabStripPosition, state.addressBarPosition)
-        val tabGroupBarAtTop = resolveTabBarAtTop(state.tabGroupBarPosition, state.addressBarPosition)
-        val chromeVisible = !state.isFullscreen && !state.isShortcutFrameless
-
-        if (!state.isFullscreen && !state.isShortcutFrameless && (state.addressBarPosition == AddressBarPosition.TOP || state.addressBarPosition == AddressBarPosition.SPLIT)) {
-            TopToolbar(
+        CompositionLocalProvider(LocalGlassBackdrops provides chromeGlass) {
+            BrowserChrome(
                 activity = activity,
                 state = state,
-                statusBarPaddingPx = effectiveStatusBarPx,
-                onTabCountClick = openTabSwitcher,
-                onOpenTabGroup = openTabGroup,
-                showTabStrip = tabStripAtTop,
-                showTabGroupBar = tabGroupBarAtTop,
-                modifier = Modifier.align(Alignment.TopStart)
+                statusBarPx = effectiveStatusBarPx,
+                navBarPx = effectiveNavBarPx,
+                imePx = rawImePx,
+                tabSwitcherOpen = tabSwitcherOpen,
+                onOpenTabSwitcher = {
+                    activity.captureActiveTabThumbnail()
+                    tabSwitcherOpen = true
+                }
             )
         }
-
-        if (!state.isFullscreen && !state.isShortcutFrameless && state.addressBarPosition == AddressBarPosition.SPLIT) {
-            BottomNavBar(
-                activity = activity,
-                state = state,
-                navBarPaddingPx = effectiveNavBarPx,
-                onTabCountClick = openTabSwitcher,
-                showTabStrip = !tabStripAtTop,
-                showTabGroupBar = !tabGroupBarAtTop,
-                onOpenTabGroup = openTabGroup,
-                modifier = Modifier.align(Alignment.BottomStart)
-            )
-        }
-
-        if (!state.isFullscreen && !state.isShortcutFrameless && state.addressBarPosition == AddressBarPosition.BOTTOM) {
-            BottomToolbar(
-                activity = activity,
-                state = state,
-                bottomPaddingPx = maxOf(rawImePx, effectiveNavBarPx),
-                onTabCountClick = openTabSwitcher,
-                onOpenTabGroup = openTabGroup,
-                showTabStrip = !tabStripAtTop,
-                showTabGroupBar = !tabGroupBarAtTop,
-                modifier = Modifier.align(Alignment.BottomStart)
-            )
-        }
-
-        if (chromeVisible && state.addressBarPosition == AddressBarPosition.BOTTOM && (tabStripAtTop || tabGroupBarAtTop)) {
-            TopTabBarsAccessory(
-                activity = activity,
-                state = state,
-                statusBarPaddingPx = effectiveStatusBarPx,
-                showTabStrip = tabStripAtTop,
-                showTabGroupBar = tabGroupBarAtTop,
-                onOpenTabGroup = openTabGroup,
-                modifier = Modifier.align(Alignment.TopStart)
-            )
-        }
-
-        if (chromeVisible && state.addressBarPosition == AddressBarPosition.TOP && (!tabStripAtTop || !tabGroupBarAtTop)) {
-            BottomTabBarsAccessory(
-                activity = activity,
-                state = state,
-                navBarPaddingPx = effectiveNavBarPx,
-                showTabStrip = !tabStripAtTop,
-                showTabGroupBar = !tabGroupBarAtTop,
-                onOpenTabGroup = openTabGroup,
-                modifier = Modifier.align(Alignment.BottomStart)
-            )
-        }
-
-        FindBar(activity, state, tabSwitcherOpen)
-
-        TranslateBar(
-            request = state.translateBarRequest,
-            visible = !state.isFullscreen && !state.searchOverlayOpen && !tabSwitcherOpen,
-            activeTabId = state.activeTabId,
-            onTranslate = { view, from, to -> activity.translatePage(view, from, to) },
-            onRestore = { view -> activity.restoreTranslatedPage(view) },
-            onOpenSettings = { activity.openTranslationSettings() },
-            onDismiss = { state.translateBarRequest = null },
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(
-                    top = with(density) { state.contentPaddingTopPx.toDp() } + 8.dp,
-                    start = 12.dp,
-                    end = 12.dp
-                )
-        )
 
         AnimatedVisibility(
             visible = state.searchOverlayOpen,
@@ -483,18 +411,149 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             )
         }
 
-        if (!state.isFullscreen && effectiveStatusBarPx > 0) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .fillMaxWidth()
-                    .height(with(density) { effectiveStatusBarPx.toDp() })
-                    .background(if (framelessThemeColor != null) Color(framelessThemeColor) else colors.surface)
-            )
-        }
+        if (LocalGlassStyle.current == null) StatusBarStrip(state, effectiveStatusBarPx, glass = null)
 
         ShortcutSplashOverlay(activity, state.shortcutSplash) { state.shortcutSplash = null }
     }
+}
+
+@Composable
+private fun BoxScope.BrowserChrome(
+    activity: MainActivity,
+    state: MainUiState,
+    statusBarPx: Int,
+    navBarPx: Int,
+    imePx: Int,
+    tabSwitcherOpen: Boolean,
+    onOpenTabSwitcher: () -> Unit
+) {
+    val density = LocalDensity.current
+    val barGlass = glassStyleFor(GlassSurface.ADDRESS_BAR)
+    val tabStripAtTop = resolveTabBarAtTop(state.tabStripPosition, state.addressBarPosition)
+    val tabGroupBarAtTop = resolveTabBarAtTop(state.tabGroupBarPosition, state.addressBarPosition)
+    val chromeVisible = !state.isFullscreen && !state.isShortcutFrameless
+    val topBarShown = chromeVisible && (state.addressBarPosition != AddressBarPosition.BOTTOM || tabStripAtTop || tabGroupBarAtTop)
+    val openTabGroup: (String) -> Unit = { groupId ->
+        state.tabMenuFocusGroupId = groupId
+        onOpenTabSwitcher()
+    }
+
+    if (!state.isFullscreen && !state.isHomePage && !state.searchOverlayOpen && !tabSwitcherOpen && state.video.floatingButton) {
+        VideoFloatingBar(activity, state)
+    }
+    MegaDownloadFab(
+        activity = activity,
+        state = state,
+        visible = !state.isFullscreen && !state.isHomePage && !state.searchOverlayOpen && !tabSwitcherOpen,
+        modifier = Modifier.align(Alignment.BottomEnd)
+    )
+    if (state.isFullscreen && state.video.active && !state.video.inPip) {
+        VideoPlayerOverlay(state.video, remember { activity.videoPlayerController() }, activity.glassPage)
+    }
+
+    CompositionLocalProvider(LocalInsideGlass provides (barGlass != null)) {
+        if (chromeVisible && (state.addressBarPosition == AddressBarPosition.TOP || state.addressBarPosition == AddressBarPosition.SPLIT)) {
+            TopToolbar(
+                activity = activity,
+                state = state,
+                statusBarPaddingPx = statusBarPx,
+                onTabCountClick = onOpenTabSwitcher,
+                onOpenTabGroup = openTabGroup,
+                showTabStrip = tabStripAtTop,
+                showTabGroupBar = tabGroupBarAtTop,
+                modifier = Modifier.align(Alignment.TopStart)
+            )
+        }
+
+        if (chromeVisible && state.addressBarPosition == AddressBarPosition.SPLIT) {
+            BottomNavBar(
+                activity = activity,
+                state = state,
+                navBarPaddingPx = navBarPx,
+                onTabCountClick = onOpenTabSwitcher,
+                showTabStrip = !tabStripAtTop,
+                showTabGroupBar = !tabGroupBarAtTop,
+                onOpenTabGroup = openTabGroup,
+                modifier = Modifier.align(Alignment.BottomStart)
+            )
+        }
+
+        if (chromeVisible && state.addressBarPosition == AddressBarPosition.BOTTOM) {
+            BottomToolbar(
+                activity = activity,
+                state = state,
+                bottomPaddingPx = maxOf(imePx, navBarPx),
+                onTabCountClick = onOpenTabSwitcher,
+                onOpenTabGroup = openTabGroup,
+                showTabStrip = !tabStripAtTop,
+                showTabGroupBar = !tabGroupBarAtTop,
+                modifier = Modifier.align(Alignment.BottomStart)
+            )
+        }
+
+        if (chromeVisible && state.addressBarPosition == AddressBarPosition.BOTTOM && (tabStripAtTop || tabGroupBarAtTop)) {
+            TopTabBarsAccessory(
+                activity = activity,
+                state = state,
+                statusBarPaddingPx = statusBarPx,
+                showTabStrip = tabStripAtTop,
+                showTabGroupBar = tabGroupBarAtTop,
+                onOpenTabGroup = openTabGroup,
+                modifier = Modifier.align(Alignment.TopStart)
+            )
+        }
+
+        if (chromeVisible && state.addressBarPosition == AddressBarPosition.TOP && (!tabStripAtTop || !tabGroupBarAtTop)) {
+            BottomTabBarsAccessory(
+                activity = activity,
+                state = state,
+                navBarPaddingPx = navBarPx,
+                showTabStrip = !tabStripAtTop,
+                showTabGroupBar = !tabGroupBarAtTop,
+                onOpenTabGroup = openTabGroup,
+                modifier = Modifier.align(Alignment.BottomStart)
+            )
+        }
+    }
+
+    if (LocalGlassStyle.current != null && (barGlass == null || !topBarShown)) {
+        StatusBarStrip(state, statusBarPx, barGlass.takeIf { chromeVisible })
+    }
+
+    FindBar(activity, state, tabSwitcherOpen)
+
+    TranslateBar(
+        request = state.translateBarRequest,
+        visible = !state.isFullscreen && !state.searchOverlayOpen && !tabSwitcherOpen,
+        activeTabId = state.activeTabId,
+        onTranslate = { view, from, to -> activity.translatePage(view, from, to) },
+        onRestore = { view -> activity.restoreTranslatedPage(view) },
+        onOpenSettings = { activity.openTranslationSettings() },
+        onDismiss = { state.translateBarRequest = null },
+        modifier = Modifier
+            .align(Alignment.TopCenter)
+            .padding(
+                top = with(density) { state.contentPaddingTopPx.toDp() } + 8.dp,
+                start = 12.dp,
+                end = 12.dp
+            )
+    )
+}
+
+@Composable
+private fun BoxScope.StatusBarStrip(state: MainUiState, heightPx: Int, glass: GlassStyle?) {
+    if (state.isFullscreen || heightPx <= 0) return
+    val themeColor = state.framelessThemeColor
+    val strip = Modifier
+        .align(Alignment.TopStart)
+        .fillMaxWidth()
+        .height(with(LocalDensity.current) { heightPx.toDp() })
+    Box(if (themeColor != null) strip.background(Color(themeColor)) else strip.barSurface(glass))
+}
+
+private fun Modifier.belowStatusBar(state: MainUiState, statusBarPx: Int): Modifier = drawWithContent {
+    val hidden = state.topBarFraction * (state.topBarFullHeightPx - state.statusBarInsetPx)
+    clipRect(top = statusBarPx + hidden) { this@drawWithContent.drawContent() }
 }
 
 @Composable
@@ -508,7 +567,7 @@ private fun TopToolbar(
     showTabGroupBar: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalClintColors.current
+    val glass = glassStyleFor(GlassSurface.ADDRESS_BAR)
     val density = LocalDensity.current
     Column(
         modifier = modifier
@@ -525,7 +584,8 @@ private fun TopToolbar(
                     activity.updateMainContentInsets()
                 }
             }
-            .background(colors.surface)
+            .barSurface(glass)
+            .then(if (glass == null) Modifier else Modifier.belowStatusBar(state, statusBarPaddingPx))
             .padding(top = with(density) { statusBarPaddingPx.toDp() })
     ) {
         if (showTabStrip) TabStripSlot(activity, state, onOpenTabGroup)
@@ -569,7 +629,7 @@ private fun TopTabBarsAccessory(
     onOpenTabGroup: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalClintColors.current
+    val glass = glassStyleFor(GlassSurface.ADDRESS_BAR)
     val density = LocalDensity.current
     DisposableEffect(Unit) {
         onDispose {
@@ -592,7 +652,8 @@ private fun TopTabBarsAccessory(
                     activity.updateMainContentInsets()
                 }
             }
-            .background(colors.surface)
+            .barSurface(glass)
+            .then(if (glass == null) Modifier else Modifier.belowStatusBar(state, statusBarPaddingPx))
             .padding(top = with(density) { statusBarPaddingPx.toDp() })
     ) {
         if (showTabStrip) TabStripSlot(activity, state, onOpenTabGroup)
@@ -610,7 +671,6 @@ private fun BottomTabBarsAccessory(
     onOpenTabGroup: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalClintColors.current
     val density = LocalDensity.current
     DisposableEffect(Unit) {
         onDispose {
@@ -629,7 +689,7 @@ private fun BottomTabBarsAccessory(
                     activity.updateMainContentInsets()
                 }
             }
-            .background(colors.surface)
+            .barSurface()
             .padding(bottom = with(density) { navBarPaddingPx.toDp() })
     ) {
         if (showTabGroupBar) TabGroupBarSlot(activity, state, onOpenTabGroup)
@@ -692,6 +752,7 @@ private fun TabGroupBarSlot(activity: MainActivity, state: MainUiState, onOpenTa
 @Composable
 private fun PageLoadProgress(state: MainUiState) {
     val colors = LocalClintColors.current
+    val trackColor = if (LocalInsideGlass.current) Color.Transparent else colors.surface
     Box(modifier = Modifier.fillMaxWidth().height(4.dp)) {
         if (state.isPageLoading) {
             val shownProgress by animateFloatAsState(
@@ -703,14 +764,14 @@ private fun PageLoadProgress(state: MainUiState) {
                 SquigglyProgress(
                     progress = shownProgress,
                     color = colors.primary,
-                    trackColor = colors.surface,
+                    trackColor = trackColor,
                     modifier = Modifier.fillMaxWidth().height(4.dp)
                 )
             } else {
                 LinearProgressIndicator(
                     progress = { shownProgress },
                     color = colors.primary,
-                    trackColor = colors.surface,
+                    trackColor = trackColor,
                     modifier = Modifier.fillMaxWidth().height(4.dp)
                 )
             }
@@ -729,7 +790,6 @@ private fun BottomToolbar(
     showTabGroupBar: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalClintColors.current
     val density = LocalDensity.current
     Column(
         modifier = modifier
@@ -742,7 +802,7 @@ private fun BottomToolbar(
                     activity.updateMainContentInsets()
                 }
             }
-            .background(colors.surface)
+            .barSurface()
             .padding(bottom = with(density) { bottomPaddingPx.toDp() })
     ) {
         PageLoadProgress(state)
@@ -783,7 +843,6 @@ private fun BottomNavBar(
     onOpenTabGroup: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalClintColors.current
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -795,7 +854,7 @@ private fun BottomNavBar(
                     activity.updateMainContentInsets()
                 }
             }
-            .background(colors.surface)
+            .barSurface()
     ) {
         if (showTabGroupBar) TabGroupBarSlot(activity, state, onOpenTabGroup)
         if (showTabStrip) TabStripSlot(activity, state, onOpenTabGroup)

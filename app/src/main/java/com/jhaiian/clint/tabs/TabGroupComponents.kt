@@ -43,7 +43,6 @@ import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -80,6 +79,9 @@ import com.jhaiian.clint.ui.ClintCheckbox
 import com.jhaiian.clint.ui.ClintDialog
 import com.jhaiian.clint.ui.ClintDialogActionFooter
 import com.jhaiian.clint.ui.ClintOutlinedTextField
+import com.jhaiian.clint.ui.glass.GlassPanel
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.insideGlass
 import com.jhaiian.clint.ui.listscreen.ListMenuItem
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import android.content.SharedPreferences
@@ -192,7 +194,7 @@ private fun TabGroupBarItem(tab: TabPreview, active: Boolean, groupColor: Int, o
         Modifier
             .size(34.dp)
             .clip(shape)
-            .background(if (active) tabGroupTint(groupColor, colors.isLight, strong = true) else colors.surfaceVariant)
+            .background(if (active) tabGroupTint(groupColor, colors.isLight, strong = true) else insideGlass(colors.surfaceVariant))
             .border(if (active) 2.dp else 0.dp, if (active) Color(groupColor) else Color.Transparent, shape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
@@ -479,11 +481,12 @@ internal fun TabSelectionActionBar(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalClintColors.current
-    Surface(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+    GlassPanel(
+        surface = GlassSurface.FLOATING_BARS,
         shape = RoundedCornerShape(22.dp),
         color = colors.cardBackground,
-        shadowElevation = 6.dp
+        elevation = 6.dp,
+        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
             if (groupsEnabled) {

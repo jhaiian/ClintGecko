@@ -1,5 +1,8 @@
 package com.jhaiian.clint.customtab
 
+import com.jhaiian.clint.browser.glass.PageCopy
+import com.jhaiian.clint.browser.glass.barSurface
+import com.jhaiian.clint.browser.glass.rememberPageGlass
 import com.jhaiian.clint.ui.ClintDropdownMenu
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -15,9 +18,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -34,6 +39,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,17 +73,22 @@ import com.jhaiian.clint.browser.webview.FileChooserParams
 import com.jhaiian.clint.ui.ClintSnackbarHost
 import com.jhaiian.clint.ui.OverlayHostActivity
 import com.jhaiian.clint.ui.SnackbarHostActivity
+import com.jhaiian.clint.ui.glass.GlassPageHost
+import com.jhaiian.clint.ui.glass.LocalGlassBackdrops
+import com.jhaiian.clint.ui.glass.RegisterGlassOverlay
 import com.jhaiian.clint.ui.listscreen.ListMenuItem
 import com.jhaiian.clint.ui.theme.ClintComposeTheme
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import com.jhaiian.clint.util.copyToClipboard
 import com.jhaiian.clint.util.ignoreErrors
 
-class CustomTabActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity, DownloadFolderPickerHost {
+class CustomTabActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity, DownloadFolderPickerHost, GlassPageHost {
 
     override var overlayContent by mutableStateOf<(@Composable () -> Unit)?>(null)
 
     override val snackbarHostState = SnackbarHostState()
+
+    override val glassPage = PageCopy(lifecycle)
 
     private val desktopMode = DesktopMode(SitePermissionDesktopChoices(this))
     private var webView: ClintWebView? = null
@@ -138,11 +149,18 @@ class CustomTabActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
             onJsDialog = { jsDialogRequest?.cancel(); jsDialogRequest = it }
         )
         webView = view
+        glassPage.page = view
         view.loadUrl(startUrl)
 
         setContent {
             ClintComposeTheme {
                 val colors = LocalClintColors.current
+                val pageGlass = rememberPageGlass(
+                    page = glassPage,
+                    bars = !isFullscreen,
+                    floating = !isFullscreen && snackbarHostState.currentSnackbarData != null
+                )
+                RegisterGlassOverlay(pageGlass)
                 BackHandler {
                     when {
                         isFullscreen -> fullscreenCallback?.onCustomViewHidden()
@@ -155,24 +173,34 @@ class CustomTabActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
                         .fillMaxSize()
                         .background(colors.surface)
                 ) {
-                    Column(
-                        Modifier
-                            .fillMaxSize()
-                            .then(if (isFullscreen) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing))
-                    ) {
+                    Column(Modifier.fillMaxSize()) {
                         if (!isFullscreen) {
-                            CustomTabBar(
-                                title = pageTitle,
-                                url = pageUrl,
-                                isDesktopMode = desktopMode.enabled,
-                                onClose = { finish() },
-                                onShare = { shareCurrent() },
-                                onCopy = { copyCurrent() },
-                                onDesktopMode = { toggleDesktopMode() },
-                                onOpenInClint = { openInClint() }
-                            )
+                            CompositionLocalProvider(LocalGlassBackdrops provides pageGlass) {
+                                CustomTabBar(
+                                    title = pageTitle,
+                                    url = pageUrl,
+                                    isDesktopMode = desktopMode.enabled,
+                                    onClose = { finish() },
+                                    onShare = { shareCurrent() },
+                                    onCopy = { copyCurrent() },
+                                    onDesktopMode = { toggleDesktopMode() },
+                                    onOpenInClint = { openInClint() },
+                                    modifier = Modifier
+                                        .barSurface()
+                                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
+                                )
+                            }
+                        }
+                        Column(
+                            Modifier
+                                .weight(1f)
+                                .then(
+                                    if (isFullscreen) Modifier
+                                    else Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                                )
+                        ) {
                             val pageProgress = view.pageState.progress
-                            if (view.pageState.isLoading && pageProgress in 1..99) {
+                            if (!isFullscreen && view.pageState.isLoading && pageProgress in 1..99) {
                                 LinearProgressIndicator(
                                     progress = { pageProgress / 100f },
                                     modifier = Modifier.fillMaxWidth(),
@@ -180,13 +208,13 @@ class CustomTabActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
                                     trackColor = colors.divider
                                 )
                             }
+                            AndroidView(
+                                factory = { view },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f)
+                            )
                         }
-                        AndroidView(
-                            factory = { view },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f)
-                        )
                     }
                     overlayContent?.invoke()
                     jsDialogRequest?.let { request -> JsDialog(request) { jsDialogRequest = null } }
@@ -299,13 +327,14 @@ private fun CustomTabBar(
     onShare: () -> Unit,
     onCopy: () -> Unit,
     onDesktopMode: () -> Unit,
-    onOpenInClint: () -> Unit
+    onOpenInClint: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val colors = LocalClintColors.current
     var menuOpen by remember { mutableStateOf(false) }
     val host = remember(url) { runCatching { Uri.parse(url).host }.getOrNull().orEmpty() }
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .height(56.dp)
             .padding(horizontal = 4.dp),

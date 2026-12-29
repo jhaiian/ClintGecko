@@ -141,6 +141,11 @@ class ClintWebView(
     var scrollListener: ((Int, Int) -> Unit)? = null
     var dragScrollListener: ((Int) -> Unit)? = null
     var touchObserver: ((MotionEvent) -> Unit)? = null
+    var motionListener: (() -> Unit)? = null
+        set(value) {
+            field = value
+            session.compositorScrollDelegate = if (value == null) null else compositorScrollDelegate
+        }
     var cookieStoreId: String? = null
     var selectPromptHandler: ((String, List<SelectPickerOption>, Boolean, (List<String>) -> Unit, () -> Unit) -> Unit)? = null
     var dateTimePromptHandler: ((DateTimePickerRequest) -> Unit)? = null
@@ -654,13 +659,29 @@ class ClintWebView(
             if (enabled) GeckoSessionSettings.VIEWPORT_MODE_DESKTOP else GeckoSessionSettings.VIEWPORT_MODE_MOBILE
     }
 
+    private var pendingThumbnails = 0
+
     fun captureBitmap(callback: (Bitmap?) -> Unit) {
         val result = runCatching { geckoView.capturePixels() }.getOrNull()
         if (result == null) {
             callback(null)
             return
         }
-        result.accept({ bmp -> callback(bmp) }, { callback(null) })
+        pendingThumbnails++
+        fun finish(bitmap: Bitmap?) {
+            pendingThumbnails--
+            callback(bitmap)
+        }
+        result.accept({ bmp -> finish(bmp) }, { finish(null) })
+    }
+
+    fun copyPage(target: Bitmap, onResult: (Boolean) -> Unit) {
+        val display = (session as? ClintSession)?.pageDisplay
+        if (display == null || pendingThumbnails > 0 || cover.visibility == View.VISIBLE) {
+            onResult(false)
+            return
+        }
+        display.screenshot().bitmap(target).capture().accept({ onResult(true) }, { onResult(false) })
     }
 
     fun destroy() {
@@ -705,6 +726,7 @@ class ClintWebView(
         scrollListener = null
         dragScrollListener = null
         touchObserver = null
+        motionListener = null
         selectPromptHandler = null
         dateTimePromptHandler = null
         colorPromptHandler = null
@@ -768,7 +790,13 @@ class ClintWebView(
         }
     }
 
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        motionListener?.invoke()
+    }
+
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        motionListener?.invoke()
         touchObserver?.invoke(ev)
         trackDragScroll(ev)
         return super.dispatchTouchEvent(ev)
@@ -950,12 +978,14 @@ class ClintWebView(
         override fun onPageStop(session: GeckoSession, success: Boolean) {
             if ((awaitingRealLoad && (currentUrl.isNullOrEmpty() || isClintHomeUrl(currentUrl))) || recoveryPending || !session.isOpen) return
             pageState.onFinished()
+            motionListener?.invoke()
             if (!isClintHomeUrl(currentUrl)) hideCover()
             webViewClient?.onPageFinished(this@ClintWebView, currentUrl.orEmpty())
         }
 
         override fun onProgressChange(session: GeckoSession, progress: Int) {
             pageState.onProgress(progress)
+            motionListener?.invoke()
         }
 
         override fun onSecurityChange(session: GeckoSession, securityInfo: GeckoSession.ProgressDelegate.SecurityInformation) {
@@ -971,6 +1001,12 @@ class ClintWebView(
             val old = scrollYValue
             scrollYValue = scrollY
             scrollListener?.invoke(scrollY, old)
+        }
+    }
+
+    private val compositorScrollDelegate = object : GeckoSession.CompositorScrollDelegate {
+        override fun onScrollChanged(session: GeckoSession, update: GeckoSession.ScrollPositionUpdate) {
+            motionListener?.invoke()
         }
     }
 
@@ -1224,7 +1260,7 @@ class ClintWebView(
 
     init {
         ClintGecko.init(context)
-        session = adoptSession ?: GeckoSession(sessionSettings(isPrivate, profileId))
+        session = adoptSession ?: ClintSession(sessionSettings(isPrivate, profileId))
         if (adoptSession != null) neverOpened = true
         session.contentDelegate = contentDelegate
         session.navigationDelegate = navigationDelegate
@@ -1284,7 +1320,7 @@ class ClintWebView(
 
     private fun createPopupWindow(uri: String, skipPrompt: Boolean): Pair<ClintPopupWindow, GeckoResult<GeckoSession>> {
         val result = GeckoResult<GeckoSession>()
-        val popupSession = GeckoSession(sessionSettings(isPrivate, profileId))
+        val popupSession = ClintSession(sessionSettings(isPrivate, profileId))
         lateinit var popup: ClintPopupWindow
         popup = ClintPopupWindow(
             url = uri,
