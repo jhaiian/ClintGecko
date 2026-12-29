@@ -1,7 +1,5 @@
 package com.jhaiian.clint.browser.home
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -25,14 +23,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -112,15 +104,6 @@ private fun HomepagePreviewContent(layout: HomepageLayout, profileId: String?) {
         val pattern = DateFormat.getBestDateTimePattern(locale, "EEEEMMMMd")
         SimpleDateFormat(pattern, locale).format(Date())
     }
-    val cardAlpha = (if (design == HOMEPAGE_DESIGN_IMAGE) 0.86f else 1f) * layout.cardOpacity / 100f
-    val dimFactor = layout.imageDim / 100f
-    val scrimTop = (if (colors.isLight) 0.60f else 0.55f) * dimFactor
-    val scrimBottom = (if (colors.isLight) 0.84f else 0.80f) * dimFactor
-    val topTint = colors.primary.copy(alpha = if (colors.isLight) 0.10f else 0.18f)
-    val solidBackground = layout.solidColor(colors)
-    val gradientStart = layout.gradientStartColor(colors)
-    val gradientEnd = layout.gradientEndColor(colors)
-    val tileStyle = HomeTileStyle(layout.tileShape, layout.tileScale / 100f, layout.showTileLabels, layout.folderStyle == HOMEPAGE_FOLDER_PLAIN)
     val actions = layout.quickActions.map { key ->
         if (key == HOMEPAGE_ACTION_MODE) HomeAction(Icons.Filled.VisibilityOff, R.string.incognito) {}
         else HomeAction(homepageActionIcon(key), homepageActionLabel(key)) {}
@@ -144,112 +127,61 @@ private fun HomepagePreviewContent(layout: HomepageLayout, profileId: String?) {
     }
     val heroTitle = layout.title.ifBlank { stringResource(R.string.app_name) }
 
-    CompositionLocalProvider(
-        LocalHomeCardAlpha provides cardAlpha,
-        LocalHomeCardCorner provides layout.cardCorner.dp,
-        LocalHomeTileStyle provides tileStyle
-    ) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(colors.background)
-                .then(
-                    when (design) {
-                        HOMEPAGE_DESIGN_GRADIENT -> Modifier.background(Brush.verticalGradient(listOf(topTint, Color.Transparent)))
-                        HOMEPAGE_DESIGN_SOLID -> Modifier.background(solidBackground)
-                        HOMEPAGE_DESIGN_CUSTOM_GRADIENT -> Modifier.drawBehind {
-                            val radians = Math.toRadians(layout.gradientAngle.toDouble())
-                            val dx = kotlin.math.sin(radians).toFloat()
-                            val dy = kotlin.math.cos(radians).toFloat()
-                            val half = (kotlin.math.abs(size.width * dx) + kotlin.math.abs(size.height * dy)) / 2f
-                            val center = Offset(size.width / 2f, size.height / 2f)
-                            drawRect(
-                                Brush.linearGradient(
-                                    listOf(gradientStart, gradientEnd),
-                                    start = Offset(center.x - dx * half, center.y - dy * half),
-                                    end = Offset(center.x + dx * half, center.y + dy * half)
-                                )
-                            )
-                        }
-                        else -> Modifier
-                    }
-                )
-                .clipToBounds()
+    HomeSurface(layout = layout, design = design, image = bgImage, modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = if (layout.centerContent) Arrangement.Center else Arrangement.Top
         ) {
-            bgImage?.let { bitmap ->
-                Image(
-                    bitmap = bitmap,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
+            if (!layout.centerContent) Spacer(Modifier.height(40.dp))
+            if (layout.heroStyle != HOMEPAGE_HERO_NONE) {
+                HomeHero(
+                    isIncognito = false,
+                    showGlow = design == HOMEPAGE_DESIGN_GRADIENT,
+                    compact = false,
+                    greeting = greeting,
+                    style = layout.heroStyle,
+                    title = heroTitle
                 )
-                if (!layout.fullBrightness && dimFactor > 0f) {
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(colors.background.copy(alpha = scrimTop), colors.background.copy(alpha = scrimBottom))
-                                )
-                            )
-                    )
-                }
+                Spacer(Modifier.height(28.dp))
             }
-            Column(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = if (layout.centerContent) Arrangement.Center else Arrangement.Top
-            ) {
-                if (!layout.centerContent) Spacer(Modifier.height(40.dp))
-                if (layout.heroStyle != HOMEPAGE_HERO_NONE) {
-                    HomeHero(
-                        isIncognito = false,
-                        showGlow = design == HOMEPAGE_DESIGN_GRADIENT,
-                        compact = false,
-                        greeting = greeting,
-                        style = layout.heroStyle,
-                        title = heroTitle
+            blocks.forEachIndexed { index, block ->
+                if (index > 0) Spacer(Modifier.height(28.dp))
+                when (block) {
+                    HOMEPAGE_BLOCK_SEARCH -> HomeSearchPill(
+                        hint = hint, onClick = {}, onVoice = {}, corner = searchCorner, showVoice = layout.showVoice
                     )
-                    Spacer(Modifier.height(28.dp))
-                }
-                blocks.forEachIndexed { index, block ->
-                    if (index > 0) Spacer(Modifier.height(28.dp))
-                    when (block) {
-                        HOMEPAGE_BLOCK_SEARCH -> HomeSearchPill(
-                            hint = hint, onClick = {}, onVoice = {}, corner = searchCorner, showVoice = layout.showVoice
-                        )
-                        HOMEPAGE_BLOCK_ACTIONS -> HomeQuickActions(actions)
-                        HOMEPAGE_BLOCK_FAVORITES -> Column(Modifier.fillMaxWidth()) {
-                            HomeSectionTitle(stringResource(R.string.home_favorites))
-                            if (tiles.isEmpty()) {
-                                HomeEmptyFavorites {}
-                            } else {
-                                tiles.take(columns * 2).chunked(columns).forEach { row ->
-                                    Row(Modifier.fillMaxWidth()) {
-                                        row.forEach { tile ->
-                                            Box(Modifier.weight(1f)) {
-                                                HomeTileCell(tile, false, 0, false, {}, {}) {}
-                                            }
+                    HOMEPAGE_BLOCK_ACTIONS -> HomeQuickActions(actions)
+                    HOMEPAGE_BLOCK_FAVORITES -> Column(Modifier.fillMaxWidth()) {
+                        HomeSectionTitle(stringResource(R.string.home_favorites))
+                        if (tiles.isEmpty()) {
+                            HomeEmptyFavorites {}
+                        } else {
+                            tiles.take(columns * 2).chunked(columns).forEach { row ->
+                                Row(Modifier.fillMaxWidth()) {
+                                    row.forEach { tile ->
+                                        Box(Modifier.weight(1f)) {
+                                            HomeTileCell(tile, false, 0, false, {}, {}) {}
                                         }
-                                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                                     }
+                                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                                 }
                             }
                         }
-                        HOMEPAGE_BLOCK_RECENT -> Column(Modifier.fillMaxWidth()) {
-                            HomeSectionTitle(stringResource(R.string.home_recent))
-                            HomeRecentCard(recentShown, {}, { emptyList() })
-                        }
-                        else -> HomeWidgets(
-                            items = visibleWidgets,
-                            dateText = dateText,
-                            continueTitle = continueSite?.let { labelOf(it) },
-                            continueHost = continueSite?.let { hostOf(it.url) },
-                            downloadsActive = true,
-                            onContinue = {},
-                            onDownloads = {}
-                        )
                     }
+                    HOMEPAGE_BLOCK_RECENT -> Column(Modifier.fillMaxWidth()) {
+                        HomeSectionTitle(stringResource(R.string.home_recent))
+                        HomeRecentCard(recentShown, {}, { emptyList() })
+                    }
+                    else -> HomeWidgets(
+                        items = visibleWidgets,
+                        dateText = dateText,
+                        continueTitle = continueSite?.let { labelOf(it) },
+                        continueHost = continueSite?.let { hostOf(it.url) },
+                        downloadsActive = true,
+                        onContinue = {},
+                        onDownloads = {}
+                    )
                 }
             }
         }

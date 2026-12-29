@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -71,12 +72,11 @@ internal fun HomeWidgets(
 
 @Composable
 private fun HomeWidgetCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
-    val colors = LocalClintColors.current
     val shape = RoundedCornerShape(LocalHomeCardCorner.current)
     Surface(
-        color = colors.cardBackground.copy(alpha = LocalHomeCardAlpha.current),
+        color = Color.Transparent,
         shape = shape,
-        modifier = modifier.fillMaxWidth().clip(shape).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+        modifier = modifier.fillMaxWidth().homeCard(shape).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
         content()
     }

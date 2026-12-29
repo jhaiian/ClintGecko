@@ -5,12 +5,10 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,24 +38,18 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.layer.*
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -65,6 +57,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.jhaiian.clint.R
@@ -91,7 +84,11 @@ import com.jhaiian.clint.downloads.DownloadStatus
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import com.jhaiian.clint.tabs.TabThumbnailCache
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.LocalGlassStyle
+import com.jhaiian.clint.ui.glass.glassStyleFor
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import com.kyant.backdrop.backdrops.layerBackdrop
 import java.util.Calendar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -149,14 +146,30 @@ internal suspend fun loadRecentSites(context: Context): List<HomeSite> =
             .map { HomeSite(it.query, it.title, "") }
     }
 
+private fun Bitmap.withoutBars(top: Int, bottom: Int): Bitmap {
+    val visible = height - top - bottom
+    return if (visible <= 0 || visible == height) this else Bitmap.createBitmap(this, 0, top, width, visible)
+}
+
 internal suspend fun loadHomeTiles(context: Context, profileId: String?): List<HomeTile> =
     withContext(Dispatchers.IO) { HomeTileStore.load(context, profileId) }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifier: Modifier = Modifier) {
+internal fun ClintHomeScreen(
+    activity: MainActivity,
+    state: MainUiState,
+    glass: HomeGlass,
+    barInsets: PaddingValues,
+    modifier: Modifier = Modifier
+) {
     val colors = LocalClintColors.current
     val context = LocalContext.current
+    val density = LocalDensity.current
+    val recorded = LocalGlassStyle.current?.live == true
+    val underBars = glassStyleFor(GlassSurface.ADDRESS_BAR)?.live == true
+    val topInset = if (underBars) barInsets.calculateTopPadding() else 0.dp
+    val bottomInset = if (underBars) barInsets.calculateBottomPadding() else 0.dp
     val isIncognito = state.isIncognito
     val isDesktop = state.isDesktopMode
     val profileId = remember(state.activeTabId) { state.activeTabId?.let { WebProfiles.profileOfTab(it) } ?: WebProfiles.DEFAULT_ID }
@@ -205,7 +218,6 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
         val pattern = DateFormat.getBestDateTimePattern(locale, "EEEEMMMMd")
         SimpleDateFormat(pattern, locale).format(Date())
     }
-    val topTint = colors.primary.copy(alpha = if (colors.isLight) 0.10f else 0.18f)
     val engineName = engineDisplayName(
         searchEngineFor(activity.prefs, isIncognito),
         customSearchEngineName(activity.prefs, isIncognito)
@@ -225,16 +237,16 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
         animationSpec = tween(320),
         label = "homeBackground"
     )
-    val cardAlpha = (if (design == HOMEPAGE_DESIGN_IMAGE) 0.86f else 1f) * layout.cardOpacity / 100f
-    val dimFactor = layout.imageDim / 100f
-    val scrimTop = (if (colors.isLight) 0.60f else 0.55f) * dimFactor
-    val scrimBottom = (if (colors.isLight) 0.84f else 0.80f) * dimFactor
+    val thumbnailTop by rememberUpdatedState(with(density) { topInset.roundToPx() })
+    val thumbnailBottom by rememberUpdatedState(with(density) { bottomInset.roundToPx() })
     val captureThumbnail: suspend () -> Unit = {
         val tabId = state.activeTabId
         if (tabId != null) {
+            val top = thumbnailTop
+            val bottom = thumbnailBottom
             val bitmap = runCatching { thumbnailLayer.toImageBitmap().asAndroidBitmap() }.getOrNull()
             if (bitmap != null) {
-                withContext(Dispatchers.Default) { TabThumbnailCache.put(context, tabId, bitmap, isIncognito) }
+                withContext(Dispatchers.Default) { TabThumbnailCache.put(context, tabId, bitmap.withoutBars(top, bottom), isIncognito) }
             }
         }
     }
@@ -314,77 +326,25 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
         }
     }
     val continueSite = recent.firstOrNull()
-    val solidBackground = layout.solidColor(colors)
-    val gradientStart = layout.gradientStartColor(colors)
-    val gradientEnd = layout.gradientEndColor(colors)
-    val tileStyle = HomeTileStyle(layout.tileShape, layout.tileScale / 100f, layout.showTileLabels, layout.folderStyle == HOMEPAGE_FOLDER_PLAIN)
 
-    CompositionLocalProvider(
-        LocalHomeCardAlpha provides cardAlpha,
-        LocalHomeCardCorner provides layout.cardCorner.dp,
-        LocalHomeTileStyle provides tileStyle
-    ) {
-    BoxWithConstraints(
+    HomeSurface(
+        layout = layout,
+        design = design,
+        image = bgImage,
         modifier = modifier
+            .then(if (underBars) Modifier else Modifier.padding(barInsets))
             .drawWithContent {
                 thumbnailLayer.record { this@drawWithContent.drawContent() }
                 drawLayer(thumbnailLayer)
             }
-            .background(colors.background)
-            .then(
-                when (design) {
-                    HOMEPAGE_DESIGN_GRADIENT -> Modifier.background(Brush.verticalGradient(listOf(topTint, Color.Transparent)))
-                    HOMEPAGE_DESIGN_SOLID -> Modifier.background(solidBackground)
-                    HOMEPAGE_DESIGN_CUSTOM_GRADIENT -> Modifier.drawBehind {
-                        val radians = Math.toRadians(layout.gradientAngle.toDouble())
-                        val dx = kotlin.math.sin(radians).toFloat()
-                        val dy = kotlin.math.cos(radians).toFloat()
-                        val half = (kotlin.math.abs(size.width * dx) + kotlin.math.abs(size.height * dy)) / 2f
-                        val center = Offset(size.width / 2f, size.height / 2f)
-                        drawRect(
-                            Brush.linearGradient(
-                                listOf(gradientStart, gradientEnd),
-                                start = Offset(center.x - dx * half, center.y - dy * half),
-                                end = Offset(center.x + dx * half, center.y + dy * half)
-                            )
-                        )
-                    }
-                    else -> Modifier
-                }
-            )
-            .pointerInput(Unit) {}
+            .then(if (recorded) Modifier.layerBackdrop(glass.scene) else Modifier)
+            .pointerInput(Unit) {},
+        glass = glass,
+        imageAlpha = { bgAlpha },
+        scroll = { scrollState.value }
     ) {
-        bgImage?.let { bitmap ->
-            Image(
-                bitmap = bitmap,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clipToBounds()
-                    .graphicsLayer {
-                        alpha = bgAlpha
-                        if (layout.imageParallax) {
-                            scaleX = 1.15f
-                            scaleY = 1.15f
-                            translationY = -(scrollState.value * 0.15f).coerceAtMost(size.height * 0.07f)
-                        }
-                    }
-            )
-            if (!layout.fullBrightness && dimFactor > 0f) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer { alpha = bgAlpha }
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(colors.background.copy(alpha = scrimTop), colors.background.copy(alpha = scrimBottom))
-                            )
-                        )
-                )
-            }
-        }
-        val viewportHeight = maxHeight
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val viewportHeight = maxHeight - topInset - bottomInset
         val compact = viewportHeight < 480.dp
         val maxContent = if (isDesktop) DesktopContentMaxWidth else ContentMaxWidth
         val contentWidth = if (maxWidth < maxContent) maxWidth else maxContent
@@ -499,14 +459,14 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
                 PullToRefreshDefaults.Indicator(
                     state = pullState,
                     isRefreshing = isRefreshing,
-                    modifier = Modifier.align(Alignment.TopCenter),
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = topInset),
                     containerColor = colors.addressBarColor,
                     color = colors.primary
                 )
             }
         ) {
             Column(
-                modifier = Modifier.fillMaxSize().verticalScroll(scrollState),
+                modifier = Modifier.fillMaxSize().verticalScroll(scrollState).padding(top = topInset, bottom = bottomInset),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Column(

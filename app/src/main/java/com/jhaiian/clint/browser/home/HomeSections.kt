@@ -54,6 +54,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.glassPanel
+import com.jhaiian.clint.ui.glass.glassStyleFor
 import com.jhaiian.clint.ui.rememberClintFavicon
 import com.jhaiian.clint.ui.theme.LocalClintColors
 
@@ -83,8 +86,7 @@ internal fun HomeHero(isIncognito: Boolean, showGlow: Boolean, compact: Boolean,
             Box(
                 modifier = Modifier
                     .size(cardSize)
-                    .clip(shape)
-                    .background(colors.cardBackground.copy(alpha = LocalHomeCardAlpha.current))
+                    .homeCard(shape)
                     .border(1.dp, colors.primary.copy(alpha = 0.25f), shape)
                     .logoShortcut(logoAction),
                 contentAlignment = Alignment.Center
@@ -153,13 +155,16 @@ internal fun HomeSearchPill(
     showVoice: Boolean = true
 ) {
     val colors = LocalClintColors.current
+    val glass = glassStyleFor(GlassSurface.HOMEPAGE)
+    val shape = RoundedCornerShape(corner)
+    val area = modifier.fillMaxWidth().height(height)
     Surface(
         onClick = onClick,
-        color = colors.addressBarColor,
-        shape = RoundedCornerShape(corner),
-        border = BorderStroke(1.dp, colors.divider),
-        shadowElevation = if (colors.isLight) 2.dp else 0.dp,
-        modifier = modifier.fillMaxWidth().height(height)
+        color = if (glass == null) colors.addressBarColor else Color.Transparent,
+        shape = shape,
+        border = BorderStroke(1.dp, colors.divider).takeIf { glass == null },
+        shadowElevation = if (glass == null && colors.isLight) 2.dp else 0.dp,
+        modifier = if (glass == null) area else area.glassPanel(glass, shape, colors.addressBarColor)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -210,8 +215,7 @@ internal fun HomeQuickActions(actions: List<HomeAction>) {
                         Box(
                             modifier = Modifier
                                 .size(56.dp)
-                                .clip(RoundedCornerShape(LocalHomeCardCorner.current * 0.9f))
-                                .background(colors.cardBackground.copy(alpha = LocalHomeCardAlpha.current)),
+                                .homeCard(RoundedCornerShape(LocalHomeCardCorner.current * 0.9f)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -254,11 +258,12 @@ internal fun HomeSectionTitle(text: String) {
 @Composable
 internal fun HomeEmptyFavorites(onAdd: () -> Unit) {
     val colors = LocalClintColors.current
+    val shape = RoundedCornerShape(LocalHomeCardCorner.current)
     Surface(
         onClick = onAdd,
-        color = colors.cardBackground.copy(alpha = LocalHomeCardAlpha.current),
-        shape = RoundedCornerShape(LocalHomeCardCorner.current),
-        modifier = Modifier.fillMaxWidth()
+        color = Color.Transparent,
+        shape = shape,
+        modifier = Modifier.fillMaxWidth().homeCard(shape)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -285,10 +290,11 @@ internal fun HomeEmptyFavorites(onAdd: () -> Unit) {
 internal fun HomeRecentCard(sites: List<HomeSite>, onOpen: (HomeSite) -> Unit, menuFor: (HomeSite) -> List<HomeMenuEntry>) {
     val colors = LocalClintColors.current
     var menuUrl by remember { mutableStateOf<String?>(null) }
+    val shape = RoundedCornerShape(LocalHomeCardCorner.current)
     Surface(
-        color = colors.cardBackground.copy(alpha = LocalHomeCardAlpha.current),
-        shape = RoundedCornerShape(LocalHomeCardCorner.current),
-        modifier = Modifier.fillMaxWidth()
+        color = Color.Transparent,
+        shape = shape,
+        modifier = Modifier.fillMaxWidth().homeCard(shape)
     ) {
         Column {
             sites.forEachIndexed { index, site ->
@@ -420,8 +426,7 @@ internal fun HomeDesktopHero(isIncognito: Boolean, showGlow: Boolean, compact: B
                 Box(
                     modifier = Modifier
                         .size(cardSize)
-                        .clip(shape)
-                        .background(colors.cardBackground.copy(alpha = LocalHomeCardAlpha.current))
+                        .homeCard(shape)
                         .border(1.dp, colors.primary.copy(alpha = 0.25f), shape)
                         .logoShortcut(logoAction),
                     contentAlignment = Alignment.Center
@@ -484,15 +489,16 @@ internal fun HomeDesktopHero(isIncognito: Boolean, showGlow: Boolean, compact: B
 @Composable
 internal fun HomeDesktopActions(actions: List<HomeAction>, perRow: Int) {
     val colors = LocalClintColors.current
+    val shape = RoundedCornerShape(LocalHomeCardCorner.current * 0.8f)
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         actions.chunked(perRow).forEach { rowActions ->
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 rowActions.forEach { action ->
                     Surface(
                         onClick = action.onClick,
-                        color = colors.cardBackground.copy(alpha = LocalHomeCardAlpha.current),
-                        shape = RoundedCornerShape(LocalHomeCardCorner.current * 0.8f),
-                        modifier = Modifier.weight(1f).height(48.dp)
+                        color = Color.Transparent,
+                        shape = shape,
+                        modifier = Modifier.weight(1f).height(48.dp).homeCard(shape)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,

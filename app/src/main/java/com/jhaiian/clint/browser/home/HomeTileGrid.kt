@@ -45,7 +45,6 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -288,7 +287,6 @@ internal fun HomeTileCell(
     menuSlot: @Composable () -> Unit
 ) {
     val colors = LocalClintColors.current
-    val cardAlpha = LocalHomeCardAlpha.current
     val label = when (tile) {
         is HomeSiteTile -> tile.label()
         is HomeFolderTile -> tile.name.ifBlank { stringResource(R.string.home_folder_default_name) }
@@ -305,13 +303,12 @@ internal fun HomeTileCell(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(colors.cardBackground.copy(alpha = cardAlpha))
+                .homeCard(RoundedCornerShape(20.dp))
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
                 .padding(horizontal = 8.dp, vertical = 16.dp)
         ) {
             Box {
-                HomeTileVisual(tile, size, homeTileCorner(style.shape, size), colors.surfaceVariant, iconVersion, highlighted, iconModifier)
+                HomeTileVisual(tile, size, homeTileCorner(style.shape, size), iconVersion, iconModifier, highlighted)
                 menuSlot()
             }
             if (style.showLabels) {
@@ -338,7 +335,7 @@ internal fun HomeTileCell(
                 .padding(vertical = 8.dp)
         ) {
             Box {
-                HomeTileVisual(tile, size, homeTileCorner(style.shape, size), colors.cardBackground.copy(alpha = cardAlpha), iconVersion, highlighted, iconModifier)
+                HomeTileVisual(tile, size, homeTileCorner(style.shape, size), iconVersion, iconModifier, highlighted, card = true)
                 menuSlot()
             }
             if (style.showLabels) {
@@ -361,10 +358,10 @@ internal fun HomeTileVisual(
     tile: HomeTile,
     size: Dp,
     corner: Dp,
-    background: Color,
     iconVersion: Int,
+    modifier: Modifier = Modifier,
     highlighted: Boolean = false,
-    modifier: Modifier = Modifier
+    card: Boolean = false
 ) {
     val colors = LocalClintColors.current
     val shape = RoundedCornerShape(corner)
@@ -376,8 +373,7 @@ internal fun HomeTileVisual(
     Box(
         modifier = modifier
             .size(size)
-            .clip(shape)
-            .background(background)
+            .then(if (card) Modifier.homeCard(shape) else Modifier.clip(shape).background(colors.surfaceVariant))
             .then(outline),
         contentAlignment = Alignment.Center
     ) {
@@ -445,7 +441,6 @@ private fun HomeSiteIcon(site: HomeSiteTile, size: Dp, iconVersion: Int) {
 @Composable
 private fun HomeAddCell(desktop: Boolean, onClick: () -> Unit) {
     val colors = LocalClintColors.current
-    val cardAlpha = LocalHomeCardAlpha.current
     val style = LocalHomeTileStyle.current
     val iconSize = (if (desktop) 52.dp else 56.dp) * style.scale
     val shape = RoundedCornerShape(homeTileCorner(style.shape, iconSize))
@@ -460,8 +455,7 @@ private fun HomeAddCell(desktop: Boolean, onClick: () -> Unit) {
         Box(
             modifier = Modifier
                 .size(iconSize)
-                .clip(shape)
-                .background(colors.cardBackground.copy(alpha = cardAlpha * 0.6f))
+                .homeCard(shape, share = 0.6f)
                 .border(1.dp, colors.primary.copy(alpha = 0.35f), shape),
             contentAlignment = Alignment.Center
         ) {

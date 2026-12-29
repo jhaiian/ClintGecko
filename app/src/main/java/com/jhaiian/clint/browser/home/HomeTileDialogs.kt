@@ -150,7 +150,6 @@ internal fun HomeSiteEditDialog(
                         tile = previewSite.copy(title = name, customIcon = previewSite.customIcon && !resetIcon),
                         size = 64.dp,
                         corner = 18.dp,
-                        background = colors.surfaceVariant,
                         iconVersion = iconVersion
                     )
                     else -> Icon(Icons.Filled.Public, contentDescription = null, tint = colors.iconTint, modifier = Modifier.size(28.dp))
