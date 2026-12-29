@@ -317,7 +317,7 @@ internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHome
 }
 
 private fun MainActivity.placementAnchor(tabId: String?): String? =
-    tabId.takeIf { prefs.getBoolean(PREF_OPEN_TABS_NEXT_TO_CURRENT, false) }
+    tabId.takeIf { prefs.getBoolean(PREF_OPEN_TABS_NEXT_TO_CURRENT, true) }
 
 internal fun MainActivity.switchToTabMode(incognito: Boolean) {
     val index = tabManager.tabs.indexOfLast {

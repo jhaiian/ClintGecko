@@ -47,7 +47,7 @@ fun BrowserSettingsPane(activity: SettingsActivity, onTranslationsClick: () -> U
             initialRememberBrowsingMode = prefs.getBoolean(PREF_REMEMBER_BROWSING_MODE, false),
             initialBackgroundPlayback = MediaPlaybackSettings.isBackgroundPlaybackEnabled(activity),
             initialAboutConfigEnabled = prefs.getBoolean("about_config_enabled", false),
-            initialOpenTabsNextToCurrent = prefs.getBoolean(PREF_OPEN_TABS_NEXT_TO_CURRENT, false)
+            initialOpenTabsNextToCurrent = prefs.getBoolean(PREF_OPEN_TABS_NEXT_TO_CURRENT, true)
         )
     }
     var confirmDialog by remember { mutableStateOf<ConfirmDialogConfig?>(null) }
@@ -62,7 +62,7 @@ fun BrowserSettingsPane(activity: SettingsActivity, onTranslationsClick: () -> U
         uiState.rememberBrowsingMode = prefs.getBoolean(PREF_REMEMBER_BROWSING_MODE, false)
         uiState.backgroundPlayback = MediaPlaybackSettings.isBackgroundPlaybackEnabled(activity)
         uiState.aboutConfigEnabled = prefs.getBoolean("about_config_enabled", false)
-        uiState.openTabsNextToCurrent = prefs.getBoolean(PREF_OPEN_TABS_NEXT_TO_CURRENT, false)
+        uiState.openTabsNextToCurrent = prefs.getBoolean(PREF_OPEN_TABS_NEXT_TO_CURRENT, true)
     }
 
     fun onDeleteInactiveTabsConfirmed(selected: String) {
