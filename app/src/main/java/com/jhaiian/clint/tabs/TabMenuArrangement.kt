@@ -97,6 +97,14 @@ internal fun buildRenderList(
     return result
 }
 
+internal fun shownTabIds(items: List<TabMenuItem>): List<String> = items.flatMap { item ->
+    when {
+        item is TabMenuItem.Tab -> listOf(item.preview.id)
+        item is TabMenuItem.GroupHeader && item.group.collapsed -> item.tabs.map { it.id }
+        else -> emptyList()
+    }
+}
+
 internal fun visibleGroups(tabs: List<TabPreview>, groups: List<TabGroup>): List<TabGroup> {
     val used = tabs.mapNotNull { it.groupId }.toSet()
     return groups.filter { it.id in used }.sortedBy { if (it.isIncognito) 1 else 0 }

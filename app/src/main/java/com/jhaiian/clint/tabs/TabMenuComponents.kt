@@ -114,7 +114,7 @@ internal fun TabMenuCard(
     selected: Boolean,
     dragHandleModifier: Modifier,
     onOpen: () -> Unit,
-    onEnterSelection: () -> Unit,
+    onLongPress: () -> Unit,
     onToggleSelect: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
@@ -145,7 +145,7 @@ internal fun TabMenuCard(
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = { if (selectionMode) onToggleSelect() else onOpen() },
-                onLongClick = if (longPressDragModifier == null) ({ if (!selectionMode) onEnterSelection() }) else null
+                onLongClick = if (longPressDragModifier == null) onLongPress else null
             )
             .then(longPressDragModifier ?: Modifier),
         colors = CardDefaults.cardColors(containerColor = cardBg),
@@ -309,7 +309,7 @@ internal fun TabMenuListRow(
     selected: Boolean,
     dragHandleModifier: Modifier,
     onOpen: () -> Unit,
-    onEnterSelection: () -> Unit,
+    onLongPress: () -> Unit,
     onToggleSelect: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
@@ -361,7 +361,7 @@ internal fun TabMenuListRow(
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = { if (selectionMode) onToggleSelect() else onOpen() },
-                onLongClick = if (longPressDragModifier == null) ({ if (!selectionMode) onEnterSelection() }) else null
+                onLongClick = if (longPressDragModifier == null) onLongPress else null
             )
             .then(longPressDragModifier ?: Modifier)
             .padding(start = 12.dp, end = 4.dp),

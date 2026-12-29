@@ -19,6 +19,14 @@ class TabMenuUiState {
         if (!selectedIds.contains(tabId)) selectedIds.add(tabId)
     }
 
+    fun selectRangeTo(tabId: String, orderedIds: List<String>) {
+        val anchor = orderedIds.indexOf(selectedIds.lastOrNull())
+        val target = orderedIds.indexOf(tabId)
+        if (anchor >= 0 && target >= 0) setSelected(orderedIds.subList(minOf(anchor, target), maxOf(anchor, target) + 1), true)
+        selectedIds.remove(tabId)
+        enterSelectionMode(tabId)
+    }
+
     fun selectAll(tabIds: List<String>) {
         selectedIds.clear()
         selectedIds.addAll(tabIds)

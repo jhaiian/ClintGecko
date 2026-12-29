@@ -829,7 +829,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                                 onLift = { offset -> dragState.start(tabId, offset, tabCardOriginKey(tabId)) },
                                                 onMove = { onDragMoved() },
                                                 onDrop = { commitDrag() },
-                                                onLongPress = { uiState.enterSelectionMode(tabId) },
+                                                onLongPress = { uiState.selectRangeTo(tabId, shownTabIds(renderList)) },
                                                 onCancel = { cancelDrag() }
                                             )
                                         } else {
@@ -853,7 +853,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                                         selected = uiState.selectedIds.contains(preview.id),
                                                         dragHandleModifier = handleModifier,
                                                         onOpen = { openTab(preview.id) },
-                                                        onEnterSelection = { uiState.enterSelectionMode(preview.id) },
+                                                        onLongPress = { uiState.selectRangeTo(preview.id, shownTabIds(renderList)) },
                                                         onToggleSelect = { uiState.toggleSelected(preview.id) },
                                                         onClose = { closeTabs(listOf(preview.id)) },
                                                         onToggleMute = { activity.toggleTabMute(preview.id) },
@@ -875,7 +875,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                                         selected = uiState.selectedIds.contains(preview.id),
                                                         dragHandleModifier = handleModifier,
                                                         onOpen = { openTab(preview.id) },
-                                                        onEnterSelection = { uiState.enterSelectionMode(preview.id) },
+                                                        onLongPress = { uiState.selectRangeTo(preview.id, shownTabIds(renderList)) },
                                                         onToggleSelect = { uiState.toggleSelected(preview.id) },
                                                         onClose = { closeTabs(listOf(preview.id)) },
                                                         onToggleMute = { activity.toggleTabMute(preview.id) },
@@ -919,7 +919,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                     selected = false,
                                     dragHandleModifier = Modifier,
                                     onOpen = {},
-                                    onEnterSelection = {},
+                                    onLongPress = {},
                                     onToggleSelect = {},
                                     onClose = {}
                                 )
@@ -935,7 +935,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                     selected = false,
                                     dragHandleModifier = Modifier,
                                     onOpen = {},
-                                    onEnterSelection = {},
+                                    onLongPress = {},
                                     onToggleSelect = {},
                                     onClose = {}
                                 )
