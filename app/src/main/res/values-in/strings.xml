@@ -3389,7 +3389,7 @@
     <string name="glass_surface_floating_bars">Bilah mengambang</string>
     <string name="glass_surface_floating_bars_summary">Cari di halaman, terjemahan, tombol video dan MEGA, serta pemberitahuan singkat</string>
     <string name="glass_surface_dialogs">Dialog dan menu</string>
-    <string name="glass_surface_dialogs_summary">Pop-up, panel bawah, menu, dan jendela ekstensi</string>
+    <string name="glass_surface_dialogs_summary">Pop-up, sheet bawah, menu, dan jendela ekstensi</string>
     <string name="glass_surface_video_controls">Kontrol video</string>
     <string name="glass_surface_video_controls_summary">Bilah dan tombol di pemutar layar penuh</string>
     <string name="glass_surface_homepage">Beranda</string>

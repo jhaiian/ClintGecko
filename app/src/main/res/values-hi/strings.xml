@@ -3414,7 +3414,7 @@
     <string name="glass_blur_unsupported">लाइव ब्लर के लिए Android 12 या नया वर्शन चाहिए, इसलिए यहां कांच फ़्रॉस्टेड टिंट इस्तेमाल करता है.</string>
     <string name="glass_section_surfaces">कहां दिखे</string>
     <string name="glass_surface_address_bar">पता बार</string>
-    <string name="glass_surface_address_bar_summary">टैब स्ट्रिप, ग्रुप बार, निचला बार और दूसरे ऐप्लिकेशन से खोले गए लिंक भी</string>
+    <string name="glass_surface_address_bar_summary">टैब स्ट्रिप, ग्रुप बार, निचला बार और दूसरे ऐप से खोले गए लिंक भी</string>
     <string name="glass_surface_top_bars">ऊपर के बार</string>
     <string name="glass_surface_top_bars_summary">सेटिंग, हिस्ट्री, डाउनलोड और टैब स्विचर के हेडर, जिनके नीचे से सूची स्क्रॉल होती है</string>
     <string name="glass_surface_floating_bars">फ़्लोटिंग बार</string>
