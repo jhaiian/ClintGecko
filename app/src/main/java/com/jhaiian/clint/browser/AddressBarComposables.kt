@@ -1,4 +1,5 @@
 package com.jhaiian.clint.browser
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
@@ -410,6 +411,23 @@ internal fun AddressBarRow(
                 }
                 ToolbarButton.PROFILE -> {
                     if (!isIncognito) ProfileToolbarButton(activity)
+                }
+                ToolbarButton.NEW_TAB -> {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .padding(start = 10.dp)
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { if (isIncognito) activity.onNewIncognitoTab() else activity.onNewTab() }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Add,
+                            contentDescription = stringResource(if (isIncognito) R.string.new_incognito_tab else R.string.new_tab),
+                            tint = colors.iconTint,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
                 }
                 ToolbarButton.TAB_COUNT -> {
                     Box(

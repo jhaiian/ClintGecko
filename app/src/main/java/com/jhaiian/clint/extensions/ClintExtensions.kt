@@ -147,6 +147,7 @@ object ClintExtensions {
     fun pinnedLimit(screenWidthDp: Int): Int = when {
         screenWidthDp >= 840 -> 6
         screenWidthDp >= 600 -> 4
+        screenWidthDp >= 360 -> 3
         else -> 2
     }
 
