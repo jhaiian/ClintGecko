@@ -10,14 +10,22 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.base.ClintActivity
 import com.jhaiian.clint.ui.LocalSystemBars
 import com.jhaiian.clint.ui.SystemBars
+import com.jhaiian.clint.ui.glass.GlassLookStore
+import com.jhaiian.clint.ui.glass.GlassStage
+import com.jhaiian.clint.ui.glass.LocalGlassStage
+import com.jhaiian.clint.ui.glass.LocalGlassStyle
+import com.jhaiian.clint.ui.glass.rememberGlassStyle
 import com.jhaiian.clint.util.get
 
 data class ClintColors(
@@ -88,7 +96,7 @@ fun rememberAppTheme(): String {
 }
 
 @Composable
-fun ClintComposeTheme(theme: String = rememberAppTheme(), content: @Composable () -> Unit) {
+fun ClintComposeTheme(theme: String = rememberAppTheme(), glass: Boolean = true, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val isLightTheme = rememberIsLightTheme(theme)
     val resolvedTheme = if (isLightTheme) "light" else "dark"
@@ -119,7 +127,17 @@ fun ClintComposeTheme(theme: String = rememberAppTheme(), content: @Composable (
         onErrorContainer = clintColors.colorOnErrorContainer
     )
 
-    CompositionLocalProvider(LocalClintColors provides clintColors, LocalSystemBars provides systemBars) {
+    val glassLook by remember(context) { GlassLookStore.look(context) }.collectAsState()
+    val glassStyle = if (glass) rememberGlassStyle(glassLook) else null
+    val view = LocalView.current
+    val glassStage = remember(view) { GlassStage(view) }
+
+    CompositionLocalProvider(
+        LocalClintColors provides clintColors,
+        LocalSystemBars provides systemBars,
+        LocalGlassStyle provides glassStyle,
+        LocalGlassStage provides glassStage
+    ) {
         MaterialTheme(colorScheme = colorScheme, content = content)
     }
 }

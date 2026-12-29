@@ -57,7 +57,7 @@ class BookmarksWidgetConfigActivity : ClintActivity() {
         }
         val current = BookmarksWidgetConfig.read(this, appWidgetId)
         setContent {
-            ClintComposeTheme {
+            ClintComposeTheme(glass = false) {
                 BookmarksWidgetConfigDialog(current, onSave = ::save, onDismiss = ::finish)
             }
         }

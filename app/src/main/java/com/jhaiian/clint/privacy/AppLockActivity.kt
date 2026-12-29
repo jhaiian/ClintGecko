@@ -52,7 +52,7 @@ class AppLockActivity : ClintActivity() {
         onBackPressedDispatcher.addCallback(this) { moveTaskToBack(true) }
 
         setContent {
-            ClintComposeTheme {
+            ClintComposeTheme(glass = false) {
                 AppLockScreen(title = shortcutName, onUnlock = { startAuthentication() })
             }
         }

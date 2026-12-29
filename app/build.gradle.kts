@@ -196,6 +196,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("com.github.skydoves:colorpicker-compose:1.3.0")
+    implementation("io.github.kyant0:backdrop:2.0.2")
     implementation("androidx.compose.material3:material3-window-size-class")
     implementation("androidx.compose.material3.adaptive:adaptive")
     implementation("androidx.compose.material3.adaptive:adaptive-layout")
