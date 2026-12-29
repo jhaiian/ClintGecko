@@ -33,7 +33,7 @@ internal fun rememberActivePageGlass(activity: MainActivity, state: MainUiState,
     val shown = page != null && !covered && !state.isFullscreen
     val floating = state.find.open ||
         state.translateBarRequest != null ||
-        state.video.floatingButton ||
+        state.video.floatingButton && state.video.candidate != null ||
         state.megaOffers[state.activeTabId] != null ||
         activity.snackbarHostState.currentSnackbarData != null
     return rememberPageGlass(activity.glassPage, bars = shown && !state.isShortcutFrameless, floating = shown && floating)
