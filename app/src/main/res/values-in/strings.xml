@@ -1344,6 +1344,11 @@
     <string name="bookmarks_save_to_title">Simpan ke</string>
     <string name="bookmarks_delete_confirm_message_folders">Hapus %d item? Bookmark dan folder di dalam folder yang dipilih juga akan dihapus.</string>
     <string name="bookmarks_folder_empty">Folder ini kosong</string>
+    <string name="bookmarks_menu_select">Pilih</string>
+    <string name="bookmarks_edit_title">Edit bookmark</string>
+    <string name="bookmarks_edit_exists">Alamat itu sudah ada di bookmark</string>
+    <string name="bookmarks_open_all_tabs">Buka semua di tab baru</string>
+    <string name="bookmarks_open_all_incognito">Buka semua di tab Samaran</string>
     <string name="bookmarks_folder_item_count">%d item</string>
     <string name="bookmarks_add_fab_desc">Tambah bookmark atau folder</string>
     <string name="bookmarks_fab_add_folder">Tambah Folder</string>

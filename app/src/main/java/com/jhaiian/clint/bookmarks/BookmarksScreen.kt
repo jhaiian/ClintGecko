@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -88,7 +89,9 @@ fun BookmarksScreen(
     maxContentWidth: Dp?,
     onExit: () -> Unit,
     onOpenItem: (Bookmark) -> Unit,
-    onDeleteSelectedClick: () -> Unit,
+    onOpenInTabs: (List<Bookmark>, Boolean) -> Unit,
+    onDeleteClick: (Set<BookmarkEntryKey>) -> Unit,
+    onEditBookmark: (Bookmark, String, String) -> Unit,
     onCreateFolder: (String) -> Unit,
     onAddBookmark: (String, String) -> Unit,
     onRenameFolder: (BookmarkFolder, String) -> Unit,
@@ -151,10 +154,55 @@ fun BookmarksScreen(
         }
     }
 
-    fun openMoveDialog() {
-        val excludeIds = state.selectedFolderIds + collectDescendantIds(state.allFolders, state.selectedFolderIds)
+    val foldersWithBookmarks = remember(state.allFolders, state.allBookmarks) {
+        val parents = state.allFolders.associate { it.id to it.parentId }
+        val result = mutableSetOf<Long>()
+        state.allBookmarks.forEach { bookmark ->
+            var id = bookmark.folderId
+            while (id != null && result.add(id)) id = parents[id]
+        }
+        result
+    }
+
+    fun openMoveDialog(keys: Set<BookmarkEntryKey>) {
+        val folderIds = keys.folderIds()
+        val excludeIds = folderIds + collectDescendantIds(state.allFolders, folderIds)
+        state.moveTargets = keys
         state.moveDialogTree = buildFolderTree(state.allFolders, excludeIds)
         state.moveDialogOpen = true
+    }
+
+    fun bookmarksInside(folderId: Long): List<Bookmark> {
+        val folderIds = collectDescendantIds(state.allFolders, setOf(folderId)) + folderId
+        return sortBookmarks(state.allBookmarks.filter { it.folderId in folderIds }, state.sortKey, state.sortOrder)
+    }
+
+    fun folderActions(folder: BookmarkFolder): BookmarkRowActions {
+        val key = BookmarkEntryKey.Folder(folder.id)
+        return BookmarkRowActions(
+            openTabLabel = R.string.bookmarks_open_all_tabs,
+            openIncognitoLabel = R.string.bookmarks_open_all_incognito,
+            onOpen = if (folder.id in foldersWithBookmarks) {
+                { incognito -> onOpenInTabs(bookmarksInside(folder.id), incognito) }
+            } else null,
+            onSelect = { state.enterSelectionWith(key) },
+            onEdit = { state.renameFolderTarget = folder },
+            onMove = { openMoveDialog(setOf(key)) },
+            onDelete = { onDeleteClick(setOf(key)) }
+        )
+    }
+
+    fun bookmarkActions(bookmark: Bookmark): BookmarkRowActions {
+        val key = BookmarkEntryKey.Item(bookmark.url)
+        return BookmarkRowActions(
+            openTabLabel = R.string.link_open_in_new_tab,
+            openIncognitoLabel = R.string.link_open_incognito,
+            onOpen = { incognito -> onOpenInTabs(listOf(bookmark), incognito) },
+            onSelect = { state.enterSelectionWith(key) },
+            onEdit = { state.editBookmarkTarget = bookmark },
+            onMove = { openMoveDialog(setOf(key)) },
+            onDelete = { onDeleteClick(setOf(key)) }
+        )
     }
 
     Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
@@ -164,7 +212,7 @@ fun BookmarksScreen(
                 onBack = ::handleBack,
                 onSelectAll = { state.selectAll(selectableKeys) },
                 onInvertSelection = { state.invertSelection(selectableKeys) },
-                onMoveToClick = ::openMoveDialog,
+                onMoveToClick = { openMoveDialog(state.selectedKeys) },
                 showRename = singleSelectedFolder != null,
                 onRenameClick = { state.renameFolderTarget = singleSelectedFolder },
                 onImportClick = { state.importExportMode = BookmarksImportExportMode.IMPORT },
@@ -197,7 +245,11 @@ fun BookmarksScreen(
                             LazyColumn(
                                 state = listState,
                                 modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp)
+                                contentPadding = PaddingValues(
+                                    top = 6.dp,
+                                    bottom = 96.dp,
+                                    end = if (fastScrollerInteractive) 20.dp else 0.dp
+                                )
                             ) {
                                 items(
                                     displayedEntries,
@@ -216,6 +268,7 @@ fun BookmarksScreen(
                                                 itemCount = folderItemCounts[entry.folder.id] ?: 0,
                                                 isSelected = key in state.selectedKeys,
                                                 isInSelectionMode = state.isInSelectionMode,
+                                                actions = if (state.isInSelectionMode) null else folderActions(entry.folder),
                                                 onClick = {
                                                     if (state.isInSelectionMode) state.toggleSelection(key) else state.currentFolderId = entry.folder.id
                                                 },
@@ -230,6 +283,7 @@ fun BookmarksScreen(
                                                 item = entry.bookmark,
                                                 isSelected = key in state.selectedKeys,
                                                 isInSelectionMode = state.isInSelectionMode,
+                                                actions = if (state.isInSelectionMode) null else bookmarkActions(entry.bookmark),
                                                 onClick = {
                                                     if (state.isInSelectionMode) state.toggleSelection(key) else onOpenItem(entry.bookmark)
                                                 },
@@ -258,7 +312,7 @@ fun BookmarksScreen(
                     showPrimaryFab = !state.isInSelectionMode,
                     onScrimClick = { state.isFabMenuOpen = false },
                     onToggleMenu = { state.isFabMenuOpen = !state.isFabMenuOpen },
-                    onDeleteClick = onDeleteSelectedClick,
+                    onDeleteClick = { onDeleteClick(state.selectedKeys) },
                     onAddFolderClick = { state.isFabMenuOpen = false; state.newFolderDialogOpen = true },
                     onAddBookmarkClick = { state.isFabMenuOpen = false; state.newBookmarkDialogOpen = true }
                 )
@@ -292,6 +346,16 @@ fun BookmarksScreen(
             onDismiss = { state.importExportMode = BookmarksImportExportMode.NONE },
             onSelectHtml = { state.importExportMode = BookmarksImportExportMode.NONE; exportHtmlLauncher.launch("bookmarks.html") },
             onSelectSqlite = { state.importExportMode = BookmarksImportExportMode.NONE; exportSqliteLauncher.launch("bookmarks_backup.db") }
+        )
+    }
+    state.editBookmarkTarget?.let { bookmark ->
+        CreateBookmarkDialog(
+            onDismiss = { state.editBookmarkTarget = null },
+            onConfirm = { title, url -> state.editBookmarkTarget = null; onEditBookmark(bookmark, title, url) },
+            dialogTitle = stringResource(R.string.bookmarks_edit_title),
+            confirmLabel = stringResource(R.string.action_save),
+            initialTitle = bookmark.title,
+            initialUrl = bookmark.url
         )
     }
     state.renameFolderTarget?.let { folder ->
@@ -450,6 +514,7 @@ private fun FolderRow(
     itemCount: Int,
     isSelected: Boolean,
     isInSelectionMode: Boolean,
+    actions: BookmarkRowActions?,
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
@@ -463,13 +528,14 @@ private fun FolderRow(
             .clip(RoundedCornerShape(14.dp))
             .background(cardColor)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
+            .heightIn(min = 60.dp)
+            .padding(start = 14.dp, end = if (actions == null) 14.dp else 2.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(40.dp).clip(CircleShape).background(colors.surfaceVariant), contentAlignment = Alignment.Center) {
             Icon(Icons.Filled.Folder, contentDescription = null, tint = colors.iconTint, modifier = Modifier.size(20.dp))
         }
-        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+        Column(Modifier.weight(1f).padding(start = 12.dp, top = 4.dp, bottom = 4.dp)) {
             Text(
                 folder.name,
                 color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium,
@@ -481,6 +547,7 @@ private fun FolderRow(
                 modifier = Modifier.padding(top = 2.dp)
             )
         }
+        actions?.let { BookmarksRowMenuButton(it) }
     }
 }
 
@@ -489,6 +556,7 @@ private fun BookmarkRow(
     item: Bookmark,
     isSelected: Boolean,
     isInSelectionMode: Boolean,
+    actions: BookmarkRowActions?,
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
@@ -502,7 +570,8 @@ private fun BookmarkRow(
             .clip(RoundedCornerShape(14.dp))
             .background(cardColor)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
+            .heightIn(min = 60.dp)
+            .padding(start = 14.dp, end = if (actions == null) 14.dp else 2.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         val favicon = rememberClintFavicon(item.url, item.faviconUrl)
@@ -513,7 +582,7 @@ private fun BookmarkRow(
                 Icon(Icons.Filled.Public, contentDescription = null, tint = colors.iconTint, modifier = Modifier.size(20.dp))
             }
         }
-        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+        Column(Modifier.weight(1f).padding(start = 12.dp, top = 4.dp, bottom = 4.dp)) {
             Text(
                 item.title.ifBlank { item.url },
                 color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium,
@@ -532,6 +601,7 @@ private fun BookmarkRow(
                 )
             }
         }
+        actions?.let { BookmarksRowMenuButton(it) }
     }
 }
 

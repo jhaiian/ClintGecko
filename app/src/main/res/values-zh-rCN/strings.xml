@@ -1330,6 +1330,11 @@
     <string name="bookmarks_save_to_title">保存到</string>
     <string name="bookmarks_delete_confirm_message_folders">确定删除选中的 %d 项吗？所选文件夹内的所有书签及子文件夹均将被永久删除。</string>
     <string name="bookmarks_folder_empty">此文件夹为空</string>
+    <string name="bookmarks_menu_select">选择</string>
+    <string name="bookmarks_edit_title">编辑书签</string>
+    <string name="bookmarks_edit_exists">该网址已在书签中</string>
+    <string name="bookmarks_open_all_tabs">在新标签页中全部打开</string>
+    <string name="bookmarks_open_all_incognito">在无痕标签页中全部打开</string>
     <string name="bookmarks_folder_item_count">%d 项</string>
     <string name="bookmarks_add_fab_desc">添加书签或文件夹</string>
     <string name="bookmarks_fab_add_folder">新建文件夹</string>

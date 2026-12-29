@@ -1338,6 +1338,11 @@
     <string name="bookmarks_save_to_title">Enregistrer dans</string>
     <string name="bookmarks_delete_confirm_message_folders">Supprimer %d élément(s)\u00A0? Les favoris et les dossiers contenus dans les dossiers sélectionnés seront également supprimés.</string>
     <string name="bookmarks_folder_empty">Ce dossier est vide</string>
+    <string name="bookmarks_menu_select">Sélectionner</string>
+    <string name="bookmarks_edit_title">Modifier le favori</string>
+    <string name="bookmarks_edit_exists">Cette adresse figure déjà dans vos favoris</string>
+    <string name="bookmarks_open_all_tabs">Tout ouvrir dans de nouveaux onglets</string>
+    <string name="bookmarks_open_all_incognito">Tout ouvrir en navigation privée</string>
     <string name="bookmarks_folder_item_count">%d éléments</string>
     <string name="bookmarks_add_fab_desc">Ajouter un favori ou un dossier</string>
     <string name="bookmarks_fab_add_folder">Ajouter un dossier</string>

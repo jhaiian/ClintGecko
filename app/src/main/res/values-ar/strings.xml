@@ -1365,6 +1365,11 @@
     <string name="bookmarks_save_to_title">حفظ في</string>
     <string name="bookmarks_delete_confirm_message_folders">حذف %d من العناصر؟ سيتم أيضًا حذف الإشارات المرجعية والمجلدات الموجودة داخل المجلدات المحددة.</string>
     <string name="bookmarks_folder_empty">هذا المجلد فارغ</string>
+    <string name="bookmarks_menu_select">تحديد</string>
+    <string name="bookmarks_edit_title">تعديل الإشارة المرجعية</string>
+    <string name="bookmarks_edit_exists">هذا العنوان محفوظ بالفعل في الإشارات المرجعية</string>
+    <string name="bookmarks_open_all_tabs">فتح الكل في علامات تبويب جديدة</string>
+    <string name="bookmarks_open_all_incognito">فتح الكل في التصفح المتخفي</string>
     <string name="bookmarks_folder_item_count">%d عنصرًا</string>
     <string name="bookmarks_add_fab_desc">إضافة إشارة مرجعية أو مجلد</string>
     <string name="bookmarks_fab_add_folder">إضافة مجلد</string>

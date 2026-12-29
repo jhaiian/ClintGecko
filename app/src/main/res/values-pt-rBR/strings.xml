@@ -1352,6 +1352,11 @@
     <string name="bookmarks_save_to_title">Salvar em</string>
     <string name="bookmarks_delete_confirm_message_folders">Excluir %d item(ns)? Os favoritos e as pastas dentro das pastas selecionadas também serão excluídos.</string>
     <string name="bookmarks_folder_empty">Esta pasta está vazia</string>
+    <string name="bookmarks_menu_select">Selecionar</string>
+    <string name="bookmarks_edit_title">Editar favorito</string>
+    <string name="bookmarks_edit_exists">Esse endereço já está nos favoritos</string>
+    <string name="bookmarks_open_all_tabs">Abrir todos em novas abas</string>
+    <string name="bookmarks_open_all_incognito">Abrir todos em abas anônimas</string>
     <string name="bookmarks_folder_item_count">%d itens</string>
     <string name="bookmarks_add_fab_desc">Adicionar favorito ou pasta</string>
     <string name="bookmarks_fab_add_folder">Adicionar pasta</string>

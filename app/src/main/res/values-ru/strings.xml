@@ -1365,6 +1365,11 @@
     <string name="bookmarks_save_to_title">Сохранить в</string>
     <string name="bookmarks_delete_confirm_message_folders">Удалить элементов: %d? Закладки и папки внутри выбранных папок также будут удалены.</string>
     <string name="bookmarks_folder_empty">Эта папка пуста</string>
+    <string name="bookmarks_menu_select">Выбрать</string>
+    <string name="bookmarks_edit_title">Изменить закладку</string>
+    <string name="bookmarks_edit_exists">Этот адрес уже есть в закладках</string>
+    <string name="bookmarks_open_all_tabs">Открыть все в новых вкладках</string>
+    <string name="bookmarks_open_all_incognito">Открыть все в инкогнито</string>
     <string name="bookmarks_folder_item_count">Элементов: %d</string>
     <string name="bookmarks_add_fab_desc">Добавить закладку или папку</string>
     <string name="bookmarks_fab_add_folder">Добавить папку</string>

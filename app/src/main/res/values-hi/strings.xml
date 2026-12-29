@@ -1351,6 +1351,11 @@
     <string name="bookmarks_save_to_title">यहां सेव करें</string>
     <string name="bookmarks_delete_confirm_message_folders">%d आइटम मिटाने हैं? चुने गए फ़ोल्डर के अंदर के बुकमार्क और फ़ोल्डर भी मिट जाएंगे.</string>
     <string name="bookmarks_folder_empty">यह फ़ोल्डर खाली है</string>
+    <string name="bookmarks_menu_select">चुनें</string>
+    <string name="bookmarks_edit_title">बुकमार्क में बदलाव करें</string>
+    <string name="bookmarks_edit_exists">यह पता पहले से बुकमार्क है</string>
+    <string name="bookmarks_open_all_tabs">सभी को नए टैब में खोलें</string>
+    <string name="bookmarks_open_all_incognito">सभी को गुप्त टैब में खोलें</string>
     <string name="bookmarks_folder_item_count">%d आइटम</string>
     <string name="bookmarks_add_fab_desc">बुकमार्क या फ़ोल्डर जोड़ें</string>
     <string name="bookmarks_fab_add_folder">फ़ोल्डर जोड़ें</string>

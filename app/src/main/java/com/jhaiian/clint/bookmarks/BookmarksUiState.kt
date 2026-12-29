@@ -15,6 +15,9 @@ sealed class BookmarkEntryKey {
     data class Item(val url: String) : BookmarkEntryKey()
 }
 
+fun Set<BookmarkEntryKey>.folderIds(): Set<Long> = filterIsInstance<BookmarkEntryKey.Folder>().map { it.id }.toSet()
+fun Set<BookmarkEntryKey>.itemUrls(): Set<String> = filterIsInstance<BookmarkEntryKey.Item>().map { it.url }.toSet()
+
 class BookmarksUiState : SelectionState<BookmarkEntryKey>() {
     var allBookmarks by mutableStateOf<List<Bookmark>>(emptyList())
     var allFolders by mutableStateOf<List<BookmarkFolder>>(emptyList())
@@ -38,11 +41,10 @@ class BookmarksUiState : SelectionState<BookmarkEntryKey>() {
     var renameFolderTarget by mutableStateOf<BookmarkFolder?>(null)
     var moveDialogOpen by mutableStateOf(false)
     var moveDialogTree by mutableStateOf<List<FolderTreeEntry>>(emptyList())
+    var moveTargets by mutableStateOf<Set<BookmarkEntryKey>>(emptySet())
+    var editBookmarkTarget by mutableStateOf<Bookmark?>(null)
 
     var deleteConfirm by mutableStateOf<ConfirmDialogConfig?>(null)
-
-    val selectedFolderIds get() = selectedKeys.filterIsInstance<BookmarkEntryKey.Folder>().map { it.id }.toSet()
-    val selectedItemUrls get() = selectedKeys.filterIsInstance<BookmarkEntryKey.Item>().map { it.url }.toSet()
 
     fun navigateUp() {
         val current = currentFolderId ?: return

@@ -1351,6 +1351,11 @@
     <string name="bookmarks_save_to_title">I-save sa</string>
     <string name="bookmarks_delete_confirm_message_folders">Burahin ang %d item? Mabubura rin ang mga bookmark at folder sa loob ng mga piniling folder.</string>
     <string name="bookmarks_folder_empty">Walang laman ang folder na ito</string>
+    <string name="bookmarks_menu_select">Piliin</string>
+    <string name="bookmarks_edit_title">I-edit ang bookmark</string>
+    <string name="bookmarks_edit_exists">Naka-bookmark na ang address na iyan</string>
+    <string name="bookmarks_open_all_tabs">Buksan lahat sa mga bagong tab</string>
+    <string name="bookmarks_open_all_incognito">Buksan lahat sa incognito</string>
     <string name="bookmarks_folder_item_count">%d na item</string>
     <string name="bookmarks_add_fab_desc">Magdagdag ng bookmark o folder</string>
     <string name="bookmarks_fab_add_folder">Magdagdag ng Folder</string>

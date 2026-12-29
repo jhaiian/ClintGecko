@@ -1358,6 +1358,11 @@
     <string name="bookmarks_save_to_title">Save to</string>
     <string name="bookmarks_delete_confirm_message_folders">Delete %d item(s)? Bookmarks and folders inside selected folders will also be deleted.</string>
     <string name="bookmarks_folder_empty">This folder is empty</string>
+    <string name="bookmarks_menu_select">Select</string>
+    <string name="bookmarks_edit_title">Edit bookmark</string>
+    <string name="bookmarks_edit_exists">That address is already bookmarked</string>
+    <string name="bookmarks_open_all_tabs">Open all in new tabs</string>
+    <string name="bookmarks_open_all_incognito">Open all in incognito</string>
     <string name="bookmarks_folder_item_count">%d items</string>
     <string name="bookmarks_add_fab_desc">Add bookmark or folder</string>
     <string name="bookmarks_fab_add_folder">Add Folder</string>

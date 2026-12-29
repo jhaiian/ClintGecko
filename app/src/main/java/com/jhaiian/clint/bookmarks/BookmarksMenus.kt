@@ -1,4 +1,16 @@
 package com.jhaiian.clint.bookmarks
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import com.jhaiian.clint.ui.ClintDropdownMenu
 import androidx.compose.material.icons.filled.Abc
 import androidx.compose.material.icons.filled.ArrowDownward
@@ -128,6 +140,61 @@ fun BookmarksSelectionItemOptionsMenu(
             HorizontalDivider(color = colors.divider)
             ListMenuItem(Icons.Filled.Edit, stringResource(R.string.bookmarks_rename_folder), checked = false) {
                 onDismiss(); onRename()
+            }
+        }
+    }
+}
+
+class BookmarkRowActions(
+    val openTabLabel: Int,
+    val openIncognitoLabel: Int,
+    val onOpen: ((incognito: Boolean) -> Unit)?,
+    val onSelect: () -> Unit,
+    val onEdit: () -> Unit,
+    val onMove: () -> Unit,
+    val onDelete: () -> Unit
+)
+
+@Composable
+fun BookmarksRowMenuButton(actions: BookmarkRowActions) {
+    val colors = LocalClintColors.current
+    var expanded by remember { mutableStateOf(false) }
+    fun pick(action: () -> Unit) {
+        expanded = false
+        action()
+    }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.history_more_options), tint = colors.iconTint)
+        }
+        ClintDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            ListMenuItem(Icons.Filled.CheckCircle, stringResource(R.string.bookmarks_menu_select), checked = false) {
+                pick(actions.onSelect)
+            }
+            HorizontalDivider(color = colors.divider)
+            ListMenuItem(Icons.Filled.Edit, stringResource(R.string.action_edit), checked = false) {
+                pick(actions.onEdit)
+            }
+            HorizontalDivider(color = colors.divider)
+            ListMenuItem(Icons.AutoMirrored.Filled.DriveFileMove, stringResource(R.string.bookmarks_move_to), checked = false) {
+                pick(actions.onMove)
+            }
+            actions.onOpen?.let { onOpen ->
+                HorizontalDivider(color = colors.divider)
+                ListMenuItem(Icons.AutoMirrored.Filled.OpenInNew, stringResource(actions.openTabLabel), checked = false) {
+                    pick { onOpen(false) }
+                }
+                HorizontalDivider(color = colors.divider)
+                ListMenuItem(Icons.Filled.VisibilityOff, stringResource(actions.openIncognitoLabel), checked = false) {
+                    pick { onOpen(true) }
+                }
+            }
+            HorizontalDivider(color = colors.divider)
+            ListMenuItem(Icons.Filled.Delete, stringResource(R.string.action_delete), checked = false) {
+                pick(actions.onDelete)
             }
         }
     }

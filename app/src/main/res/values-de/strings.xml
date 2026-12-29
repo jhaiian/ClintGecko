@@ -1337,6 +1337,11 @@
     <string name="bookmarks_save_to_title">Speichern in</string>
     <string name="bookmarks_delete_confirm_message_folders">%d Einträge löschen? Lesezeichen und Ordner in ausgewählten Ordnern werden ebenfalls gelöscht.</string>
     <string name="bookmarks_folder_empty">Dieser Ordner ist leer</string>
+    <string name="bookmarks_menu_select">Auswählen</string>
+    <string name="bookmarks_edit_title">Lesezeichen bearbeiten</string>
+    <string name="bookmarks_edit_exists">Für diese Adresse gibt es schon ein Lesezeichen</string>
+    <string name="bookmarks_open_all_tabs">Alle in neuen Tabs öffnen</string>
+    <string name="bookmarks_open_all_incognito">Alle im Inkognito-Modus öffnen</string>
     <string name="bookmarks_folder_item_count">%d Einträge</string>
     <string name="bookmarks_add_fab_desc">Lesezeichen oder Ordner hinzufügen</string>
     <string name="bookmarks_fab_add_folder">Ordner hinzufügen</string>

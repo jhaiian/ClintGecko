@@ -77,18 +77,22 @@ fun CreateBookmarkFolderDialog(
 @Composable
 fun CreateBookmarkDialog(
     onDismiss: () -> Unit,
-    onConfirm: (title: String, url: String) -> Unit
+    onConfirm: (title: String, url: String) -> Unit,
+    dialogTitle: String = stringResource(R.string.bookmarks_new_bookmark_title),
+    confirmLabel: String = stringResource(R.string.action_add),
+    initialTitle: String = "",
+    initialUrl: String = ""
 ) {
-    var title by remember { mutableStateOf("") }
-    var url by remember { mutableStateOf("") }
+    var title by remember { mutableStateOf(initialTitle) }
+    var url by remember { mutableStateOf(initialUrl) }
 
     ClintDialog(
-        title = stringResource(R.string.bookmarks_new_bookmark_title),
+        title = dialogTitle,
         onDismiss = onDismiss,
         footer = {
             ClintDialogFooter {
                 ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
-                ClintDialogButton(stringResource(R.string.action_add), enabled = url.isNotBlank()) { if (url.isNotBlank()) onConfirm(title.trim(), url.trim()) }
+                ClintDialogButton(confirmLabel, enabled = url.isNotBlank()) { if (url.isNotBlank()) onConfirm(title.trim(), url.trim()) }
             }
         }
     ) {

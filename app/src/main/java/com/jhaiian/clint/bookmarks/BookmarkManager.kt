@@ -171,6 +171,21 @@ object BookmarkManager {
         BookmarksWidgetUpdater.refresh(context)
     }
 
+    fun update(context: Context, oldUrl: String, title: String, url: String): Boolean {
+        val values = ContentValues().apply {
+            put(BookmarkDatabase.COL_URL, url)
+            put(BookmarkDatabase.COL_TITLE, title)
+            if (url != oldUrl) put(BookmarkDatabase.COL_FAVICON_URL, "")
+        }
+        val updated = db(context).writableDatabase.updateWithOnConflict(
+            BookmarkDatabase.TABLE, values,
+            "${BookmarkDatabase.COL_URL} = ? AND $IN_PROFILE", arrayOf(oldUrl, pid(context)),
+            SQLiteDatabase.CONFLICT_IGNORE
+        )
+        if (updated > 0) BookmarksWidgetUpdater.refresh(context)
+        return updated > 0
+    }
+
     fun add(context: Context, bookmark: Bookmark): Boolean {
         val values = ContentValues().apply {
             put(BookmarkDatabase.COL_URL, bookmark.url)

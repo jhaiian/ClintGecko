@@ -1330,6 +1330,11 @@
     <string name="bookmarks_save_to_title">Lưu vào</string>
     <string name="bookmarks_delete_confirm_message_folders">Xóa %d mục? Các dấu trang và thư mục bên trong những thư mục đã chọn cũng sẽ bị xóa.</string>
     <string name="bookmarks_folder_empty">Thư mục này trống</string>
+    <string name="bookmarks_menu_select">Chọn</string>
+    <string name="bookmarks_edit_title">Chỉnh sửa dấu trang</string>
+    <string name="bookmarks_edit_exists">Địa chỉ này đã có trong dấu trang</string>
+    <string name="bookmarks_open_all_tabs">Mở tất cả trong thẻ mới</string>
+    <string name="bookmarks_open_all_incognito">Mở tất cả ở chế độ ẩn danh</string>
     <string name="bookmarks_folder_item_count">%d mục</string>
     <string name="bookmarks_add_fab_desc">Thêm dấu trang hoặc thư mục</string>
     <string name="bookmarks_fab_add_folder">Thêm thư mục</string>

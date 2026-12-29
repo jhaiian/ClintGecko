@@ -49,7 +49,9 @@ class BookmarksActivity : ClintActivity() {
                     maxContentWidth = maxContentWidth,
                     onExit = { finish() },
                     onOpenItem = { item -> openBookmark(item) },
-                    onDeleteSelectedClick = { showDeleteConfirm() },
+                    onOpenInTabs = { bookmarks, incognito -> openInTabs(bookmarks, incognito) },
+                    onDeleteClick = { keys -> showDeleteConfirm(keys) },
+                    onEditBookmark = { bookmark, title, url -> editBookmark(bookmark, title, url) },
                     onCreateFolder = { name -> createFolder(name) },
                     onAddBookmark = { title, url -> addBookmark(title, url) },
                     onRenameFolder = { folder, name -> renameFolder(folder, name) },
@@ -82,6 +84,11 @@ class BookmarksActivity : ClintActivity() {
         finish()
     }
 
+    private fun openInTabs(bookmarks: List<Bookmark>, incognito: Boolean) {
+        BookmarkTabsRequest.open(this, bookmarks, incognito)
+        finish()
+    }
+
     private fun createFolder(name: String) {
         val parentId = uiState.currentFolderId
         lifecycleScope.launch {
@@ -94,7 +101,7 @@ class BookmarksActivity : ClintActivity() {
 
     private fun addBookmark(title: String, url: String) {
         val folderId = uiState.currentFolderId
-        val normalizedUrl = if (url.startsWith("http://") || url.startsWith("https://")) url else "https://$url"
+        val normalizedUrl = withScheme(url)
         val bookmark = Bookmark(
             url = normalizedUrl,
             title = title.ifBlank { normalizedUrl },
@@ -107,6 +114,25 @@ class BookmarksActivity : ClintActivity() {
         }
     }
 
+    private fun withScheme(url: String): String =
+        if (url.startsWith("http://") || url.startsWith("https://")) url else "https://$url"
+
+    private fun editBookmark(bookmark: Bookmark, title: String, url: String) {
+        val newUrl = if (url == bookmark.url) url else withScheme(url)
+        val newTitle = title.ifBlank { newUrl }
+        lifecycleScope.launch {
+            val saved = withContext(Dispatchers.IO) { BookmarkManager.update(applicationContext, bookmark.url, newTitle, newUrl) }
+            if (!saved) {
+                Toast.makeText(this@BookmarksActivity, getString(R.string.bookmarks_edit_exists), Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            uiState.allBookmarks = uiState.allBookmarks.map {
+                if (it.url != bookmark.url) it
+                else it.copy(url = newUrl, title = newTitle, faviconUrl = if (newUrl == bookmark.url) it.faviconUrl else "")
+            }
+        }
+    }
+
     private fun renameFolder(folder: BookmarkFolder, newName: String) {
         lifecycleScope.launch {
             withContext(Dispatchers.IO) { BookmarkManager.renameFolder(applicationContext, folder.id, newName) }
@@ -115,10 +141,10 @@ class BookmarksActivity : ClintActivity() {
         }
     }
 
-    private fun showDeleteConfirm() {
-        val count = uiState.selectedCount
+    private fun showDeleteConfirm(keys: Set<BookmarkEntryKey>) {
+        val count = keys.size
         if (count == 0) return
-        val hasFolders = uiState.selectedFolderIds.isNotEmpty()
+        val hasFolders = keys.folderIds().isNotEmpty()
         uiState.deleteConfirm = ConfirmDialogConfig(
             title = getString(R.string.bookmarks_delete_confirm_title),
             message = if (hasFolders) {
@@ -128,13 +154,13 @@ class BookmarksActivity : ClintActivity() {
             },
             negativeLabel = getString(R.string.action_cancel),
             positiveLabel = getString(R.string.bookmarks_delete_selected),
-            onPositive = { deleteSelected() }
+            onPositive = { delete(keys) }
         )
     }
 
-    private fun deleteSelected() {
-        val selectedFolderIds = uiState.selectedFolderIds
-        val selectedUrls = uiState.selectedItemUrls
+    private fun delete(keys: Set<BookmarkEntryKey>) {
+        val selectedFolderIds = keys.folderIds()
+        val selectedUrls = keys.itemUrls()
         val descendantIds = collectDescendantIds(uiState.allFolders, selectedFolderIds)
         val removedFolderIds = selectedFolderIds + descendantIds
         val removedUrls = selectedUrls + uiState.allBookmarks
@@ -156,8 +182,8 @@ class BookmarksActivity : ClintActivity() {
     }
 
     private fun moveSelected(targetFolderId: Long?) {
-        val selectedFolderIds = uiState.selectedFolderIds
-        val selectedUrls = uiState.selectedItemUrls
+        val selectedFolderIds = uiState.moveTargets.folderIds()
+        val selectedUrls = uiState.moveTargets.itemUrls()
         lifecycleScope.launch {
             withContext(Dispatchers.IO) {
                 selectedFolderIds.forEach { BookmarkManager.moveFolder(applicationContext, it, targetFolderId) }

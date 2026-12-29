@@ -1356,6 +1356,11 @@
     <string name="bookmarks_save_to_title">Guardar en</string>
     <string name="bookmarks_delete_confirm_message_folders">¿Eliminar %d elemento(s)? También se eliminarán los marcadores y las carpetas dentro de las carpetas seleccionadas.</string>
     <string name="bookmarks_folder_empty">Esta carpeta está vacía</string>
+    <string name="bookmarks_menu_select">Seleccionar</string>
+    <string name="bookmarks_edit_title">Editar marcador</string>
+    <string name="bookmarks_edit_exists">Esa dirección ya está en marcadores</string>
+    <string name="bookmarks_open_all_tabs">Abrir todo en pestañas nuevas</string>
+    <string name="bookmarks_open_all_incognito">Abrir todo en incógnito</string>
     <string name="bookmarks_folder_item_count">%d elementos</string>
     <string name="bookmarks_add_fab_desc">Agregar marcador o carpeta</string>
     <string name="bookmarks_fab_add_folder">Agregar carpeta</string>
