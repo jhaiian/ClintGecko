@@ -182,7 +182,8 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
     val framelessThemeColor = state.framelessThemeColor
     val showsHome = state.isHomePage && !state.isFullscreen
     val homeGlass = rememberHomeGlass()
-    val pageGlass = rememberActivePageGlass(activity, state, covered = state.searchOverlayOpen || tabSwitcherOpen)
+    val pageCovered = state.searchOverlayOpen || tabSwitcherOpen || state.websiteBlockedRequest != null
+    val pageGlass = rememberActivePageGlass(activity, state, pageCovered)
     val chromeGlass = if (showsHome && pageGlass != null) homeGlass.backdrops else pageGlass
     RegisterGlassOverlay(chromeGlass)
     Box(modifier = Modifier.fillMaxSize().background(if (framelessThemeColor != null) Color(framelessThemeColor) else colors.surface)) {

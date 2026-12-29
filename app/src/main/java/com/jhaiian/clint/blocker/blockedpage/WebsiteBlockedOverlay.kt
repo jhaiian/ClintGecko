@@ -17,7 +17,6 @@ import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -32,6 +31,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.net.Uri
 import com.jhaiian.clint.R
+import com.jhaiian.clint.ui.glass.GlassPage
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.glassCard
 import com.jhaiian.clint.ui.theme.LocalClintColors
 
 @Composable
@@ -47,7 +49,7 @@ fun WebsiteBlockedOverlay(
         runCatching { Uri.parse(request.blockedUrl).host }.getOrNull() ?: request.blockedUrl
     }
 
-    Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
+    GlassPage {
         Column(
             Modifier
                 .fillMaxSize()
@@ -96,8 +98,7 @@ fun WebsiteBlockedOverlay(
                 Modifier
                     .padding(top = 20.dp)
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(colors.cardBackground)
+                    .glassCard(GlassSurface.LIST_CARDS, RoundedCornerShape(12.dp), colors.cardBackground)
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 Text(

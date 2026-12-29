@@ -27,12 +27,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.round
 import androidx.compose.ui.zIndex
 import com.jhaiian.clint.R
 import com.jhaiian.clint.ui.theme.LocalClintColors
-import kotlin.math.roundToInt
 
 @Composable
 internal fun BoxScope.TabDragHint(
@@ -54,12 +53,7 @@ internal fun BoxScope.TabDragHint(
     Box(
         Modifier
             .align(AbsoluteAlignment.TopLeft)
-            .absoluteOffset {
-                IntOffset(
-                    (item.offset.x + dragState.contentPadding).roundToInt(),
-                    (item.offset.y + dragState.contentPadding).roundToInt()
-                )
-            }
+            .absoluteOffset { item.offset + dragState.paddingOffset().round() }
             .then(itemSize)
             .zIndex(11f)
             .padding(cellPadding)

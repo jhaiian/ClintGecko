@@ -18,17 +18,21 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemScope
@@ -83,6 +87,12 @@ import com.jhaiian.clint.browser.delegates.onTabGroupsChanged
 import com.jhaiian.clint.browser.delegates.openNewTabInGroup
 import com.jhaiian.clint.browser.delegates.saveTabs
 import com.jhaiian.clint.browser.delegates.toggleTabMute
+import com.jhaiian.clint.ui.glass.GlassBarsScaffold
+import com.jhaiian.clint.ui.glass.GlassBottomBar
+import com.jhaiian.clint.ui.glass.GlassPage
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.GlassTopBar
+import com.jhaiian.clint.ui.glass.liftedCard
 import com.jhaiian.clint.ui.showClintTwoActionSnackbar
 import com.jhaiian.clint.ui.showClintSnackbar
 import com.jhaiian.clint.ui.UNDO_SNACKBAR_TIMEOUT_MS
@@ -121,6 +131,11 @@ private sealed class TabGroupEditorRequest {
 
 @Composable
 fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
+    GlassPage(color = LocalClintColors.current.surface) { TabMenuContent(activity, onDismiss) }
+}
+
+@Composable
+private fun TabMenuContent(activity: MainActivity, onDismiss: () -> Unit) {
     val colors = LocalClintColors.current
     val density = LocalDensity.current
     val tabManager = activity.tabManager
@@ -368,7 +383,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
         )
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(colors.surface).statusBarsPadding().navigationBarsPadding()) {
+    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))) {
         val columns = ((maxWidth - GridEdgePadding * 2) / if (listView) ListCellMinWidth else CellMinWidth).toInt().coerceAtLeast(1)
         val initialIndex = remember {
             val renderList = buildRenderList(tabs, groups, columns, reversed = tabsAtBottom)
@@ -661,32 +676,85 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
             }
         }
 
-        Column(Modifier.fillMaxSize()) {
-            if (!buttonsAtBottom) {
-                topBar()
-                quickActions()
+        GlassBarsScaffold(
+            topBar = {
+                GlassTopBar(colors.surface) {
+                    if (buttonsAtBottom) {
+                        Spacer(Modifier.fillMaxWidth())
+                    } else {
+                        Column {
+                            topBar()
+                            quickActions()
+                        }
+                    }
+                }
+            },
+            bottomBar = {
+                AnimatedVisibility(
+                    visible = uiState.selectionMode,
+                    enter = fadeIn(tween(180)) + expandVertically(spring(dampingRatio = 0.85f)),
+                    exit = fadeOut(tween(120)) + shrinkVertically(tween(150))
+                ) {
+                    val selectedIds = uiState.selectedIds.toList()
+                    TabSelectionActionBar(
+                        hasSelection = selectedIds.isNotEmpty(),
+                        canUngroup = tabs.any { it.id in selectedIds && it.groupId != null },
+                        groupsEnabled = groupsEnabled,
+                        onGroup = { editorRequest = TabGroupEditorRequest.CreateFromTabs(selectedIds) },
+                        onMove = { showMovePicker = true },
+                        onUngroup = {
+                            commitGroups { removeFromGroup(selectedIds) }
+                            uiState.exitSelectionMode()
+                        },
+                        onClose = {
+                            closeTabs(selectedIds)
+                            uiState.exitSelectionMode()
+                        }
+                    )
+                }
+                if (buttonsAtBottom) {
+                    GlassBottomBar(colors.surface) {
+                        Column {
+                            quickActions()
+                            topBar()
+                        }
+                    }
+                } else {
+                    Spacer(Modifier.navigationBarsPadding())
+                }
             }
-
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .onGloballyPositioned { dragState.gridOriginInRoot = it.positionInRoot() }
-            ) {
+        ) { insets ->
+            val topInset = insets.calculateTopPadding()
+            val bottomInset = insets.calculateBottomPadding()
+            val contentTopPx = with(density) { (GridEdgePadding + topInset).toPx() }
+            SideEffect {
+                dragState.topInset = with(density) { topInset.toPx() }
+                dragState.bottomInset = with(density) { bottomInset.toPx() }
+            }
+            Box(Modifier.fillMaxSize().onGloballyPositioned { dragState.gridOriginInRoot = it.positionInRoot() }) {
                 if (tabs.isEmpty()) {
-                    Text(stringResource(R.string.no_tabs), color = colors.secondaryText, modifier = Modifier.align(Alignment.Center))
+                    Text(
+                        stringResource(R.string.no_tabs),
+                        color = colors.secondaryText,
+                        modifier = Modifier.align(Alignment.Center).padding(insets)
+                    )
                 } else if (renderList.isEmpty()) {
                     Text(
                         stringResource(R.string.tab_menu_search_no_results),
                         color = colors.secondaryText,
-                        modifier = Modifier.align(Alignment.Center).padding(horizontal = 24.dp)
+                        modifier = Modifier.align(Alignment.Center).padding(insets).padding(horizontal = 24.dp)
                     )
                 } else {
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(columns),
                         state = gridState,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(GridEdgePadding),
+                        contentPadding = PaddingValues(
+                            start = GridEdgePadding,
+                            top = GridEdgePadding + topInset,
+                            end = GridEdgePadding,
+                            bottom = GridEdgePadding + bottomInset
+                        ),
                         verticalArrangement = if (tabsAtBottom) Arrangement.Bottom else Arrangement.Top
                     ) {
                         items(
@@ -897,7 +965,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                     val draggedPreview = draggingPreview
                     if (draggedPreview != null) {
                         val offsetX = with(density) { (dragState.originOffset.x + dragState.dragOffset.x + contentPaddingPx).toDp() }
-                        val offsetY = with(density) { (dragState.originOffset.y + dragState.dragOffset.y + contentPaddingPx).toDp() }
+                        val offsetY = with(density) { (dragState.originOffset.y + dragState.dragOffset.y + contentTopPx).toDp() }
                         val cardWidth = with(density) { dragState.originSize.width.toDp() }
                         val cardHeight = with(density) { dragState.originSize.height.toDp() }
                         val liftScale by animateFloatAsState(1.06f, animationSpec = spring(dampingRatio = 0.5f), label = "dragLiftScale")
@@ -909,7 +977,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                 .padding(CellPadding)
                                 .graphicsLayer { scaleX = liftScale; scaleY = liftScale; alpha = DraggedCardAlpha }
                                 .zIndex(10f)
-                                .shadow(12.dp, RoundedCornerShape(if (listView) 14.dp else 16.dp))
+                                .liftedCard(GlassSurface.LIST_CARDS, RoundedCornerShape(if (listView) 14.dp else 16.dp), elevation = 12.dp)
                         ) {
                             if (listView) {
                                 TabMenuListRow(
@@ -954,7 +1022,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                     if (draggedGroup != null) {
                         val members = tabs.filter { it.groupId == draggedGroup.id }
                         val offsetX = with(density) { (dragState.originOffset.x + dragState.dragOffset.x + contentPaddingPx).toDp() }
-                        val offsetY = with(density) { (dragState.originOffset.y + dragState.dragOffset.y + contentPaddingPx).toDp() }
+                        val offsetY = with(density) { (dragState.originOffset.y + dragState.dragOffset.y + contentTopPx).toDp() }
                         val headerWidth = with(density) { dragState.originSize.width.toDp() }
                         val liftScale by animateFloatAsState(1.03f, animationSpec = spring(dampingRatio = 0.5f), label = "groupDragLiftScale")
                         Box(
@@ -987,34 +1055,6 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                         }
                     }
                 }
-            }
-
-            AnimatedVisibility(
-                visible = uiState.selectionMode,
-                enter = fadeIn(tween(180)) + expandVertically(spring(dampingRatio = 0.85f)),
-                exit = fadeOut(tween(120)) + shrinkVertically(tween(150))
-            ) {
-                val selectedIds = uiState.selectedIds.toList()
-                TabSelectionActionBar(
-                    hasSelection = selectedIds.isNotEmpty(),
-                    canUngroup = tabs.any { it.id in selectedIds && it.groupId != null },
-                    groupsEnabled = groupsEnabled,
-                    onGroup = { editorRequest = TabGroupEditorRequest.CreateFromTabs(selectedIds) },
-                    onMove = { showMovePicker = true },
-                    onUngroup = {
-                        commitGroups { removeFromGroup(selectedIds) }
-                        uiState.exitSelectionMode()
-                    },
-                    onClose = {
-                        closeTabs(selectedIds)
-                        uiState.exitSelectionMode()
-                    }
-                )
-            }
-
-            if (buttonsAtBottom) {
-                quickActions()
-                topBar()
             }
         }
     }

@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
 import com.jhaiian.clint.downloads.formatElapsed
 import com.jhaiian.clint.ui.ClintCheckbox
+import com.jhaiian.clint.ui.glass.insideGlass
 import com.jhaiian.clint.ui.listscreen.ListMenuItem
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import com.jhaiian.clint.util.formatFileSize
@@ -239,7 +240,7 @@ internal fun MediaCaptureRow(
             .fillMaxWidth()
             .padding(horizontal = 10.dp, vertical = 3.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(if (selected) colors.primary.copy(alpha = 0.14f) else colors.cardBackground)
+            .background(if (selected) colors.primary.copy(alpha = 0.14f) else insideGlass(colors.cardBackground))
             .combinedClickable(
                 onClick = { if (selectionMode) onToggleSelect() else onDownload(optionBytes, estimate?.containerExtension) },
                 onLongClick = onLongClick

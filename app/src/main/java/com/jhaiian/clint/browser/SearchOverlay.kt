@@ -46,7 +46,6 @@ import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -87,6 +86,11 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
+import com.jhaiian.clint.ui.glass.GlassPage
+import com.jhaiian.clint.ui.glass.GlassPanel
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.glassCard
+import com.jhaiian.clint.ui.glass.insideGlass
 import com.jhaiian.clint.ui.listscreen.ListMenuItem
 import com.jhaiian.clint.ui.rememberClintFavicon
 import com.jhaiian.clint.ui.theme.LocalClintColors
@@ -249,90 +253,92 @@ internal fun SearchOverlay(
             verticalAlignment = Alignment.CenterVertically
         ) {
             val showEngineButton = display.showEngines && activeEngine != null
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(52.dp)
-                    .clip(fieldShape)
-                    .background(colors.addressBarColor)
-                    .padding(start = if (showEngineButton) 6.dp else 18.dp, end = 4.dp)
+            GlassPanel(
+                surface = GlassSurface.ADDRESS_BAR,
+                shape = fieldShape,
+                color = colors.addressBarColor,
+                modifier = Modifier.weight(1f).height(52.dp)
             ) {
-                if (showEngineButton) {
-                    Box {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .height(40.dp)
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(colors.background)
-                                .clickable { engineMenuOpen = true }
-                                .semantics { contentDescription = activeEngine.name }
-                                .padding(start = 10.dp, end = 6.dp)
-                        ) {
-                            EngineIcon(activeEngine, 24.dp)
-                            Icon(
-                                imageVector = Icons.Filled.ExpandMore,
-                                contentDescription = null,
-                                tint = colors.secondaryText,
-                                modifier = Modifier.padding(start = 2.dp).size(18.dp)
-                            )
-                        }
-                        ClintDropdownMenu(
-                            expanded = engineMenuOpen,
-                            onDismissRequest = { engineMenuOpen = false }
-                        ) {
-                            Text(
-                                text = stringResource(R.string.suggestion_this_time_search_in),
-                                color = colors.popupText,
-                                fontSize = 15.sp,
-                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
-                            )
-                            engines.forEach { engine ->
-                                DropdownMenuItem(
-                                    text = { Text(engine.name, color = colors.popupText, fontSize = 15.sp) },
-                                    leadingIcon = { EngineIcon(engine, 24.dp) },
-                                    trailingIcon = if (engine.key == activeEngine.key) {
-                                        { Icon(Icons.Filled.Check, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp)) }
-                                    } else null,
-                                    onClick = {
-                                        oneTimeEngine = engine.key.takeIf { it != currentEngine }
-                                        engineMenuOpen = false
-                                        focusRequester.requestFocus()
-                                    }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(start = if (showEngineButton) 6.dp else 18.dp, end = 4.dp)
+                ) {
+                    if (showEngineButton) {
+                        Box {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .height(40.dp)
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(insideGlass(colors.background))
+                                    .clickable { engineMenuOpen = true }
+                                    .semantics { contentDescription = activeEngine.name }
+                                    .padding(start = 10.dp, end = 6.dp)
+                            ) {
+                                EngineIcon(activeEngine, 24.dp)
+                                Icon(
+                                    imageVector = Icons.Filled.ExpandMore,
+                                    contentDescription = null,
+                                    tint = colors.secondaryText,
+                                    modifier = Modifier.padding(start = 2.dp).size(18.dp)
                                 )
                             }
+                            ClintDropdownMenu(
+                                expanded = engineMenuOpen,
+                                onDismissRequest = { engineMenuOpen = false }
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.suggestion_this_time_search_in),
+                                    color = colors.popupText,
+                                    fontSize = 15.sp,
+                                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
+                                )
+                                engines.forEach { engine ->
+                                    DropdownMenuItem(
+                                        text = { Text(engine.name, color = colors.popupText, fontSize = 15.sp) },
+                                        leadingIcon = { EngineIcon(engine, 24.dp) },
+                                        trailingIcon = if (engine.key == activeEngine.key) {
+                                            { Icon(Icons.Filled.Check, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp)) }
+                                        } else null,
+                                        onClick = {
+                                            oneTimeEngine = engine.key.takeIf { it != currentEngine }
+                                            engineMenuOpen = false
+                                            focusRequester.requestFocus()
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.size(10.dp))
+                    }
+                    Box(modifier = Modifier.weight(1f)) {
+                        if (fieldState.text.isEmpty()) {
+                            Text(
+                                text = fieldHint,
+                                color = colors.secondaryText,
+                                fontSize = 16.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        IncognitoKeyboardScope(enabled = incognitoKeyboard) {
+                            BasicTextField(
+                                state = fieldState,
+                                inputTransformation = withoutAutoSpaceAfterPeriod,
+                                lineLimits = TextFieldLineLimits.SingleLine,
+                                textStyle = TextStyle(color = colors.onSurface, fontSize = 16.sp),
+                                cursorBrush = SolidColor(colors.primary),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+                                onKeyboardAction = { submit(fieldState.text.toString().trim()) },
+                                modifier = Modifier.fillMaxWidth().focusRequester(focusRequester)
+                            )
                         }
                     }
-                    Spacer(modifier = Modifier.size(10.dp))
-                }
-                Box(modifier = Modifier.weight(1f)) {
-                    if (fieldState.text.isEmpty()) {
-                        Text(
-                            text = fieldHint,
-                            color = colors.secondaryText,
-                            fontSize = 16.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    if (fieldState.text.isNotEmpty()) {
+                        FieldIconButton(Icons.Filled.Close, stringResource(R.string.action_clear_search)) { fill("") }
+                    } else {
+                        FieldIconButton(Icons.Filled.Mic, stringResource(R.string.voice_search), onVoiceSearch)
                     }
-                    IncognitoKeyboardScope(enabled = incognitoKeyboard) {
-                        BasicTextField(
-                            state = fieldState,
-                            inputTransformation = withoutAutoSpaceAfterPeriod,
-                            lineLimits = TextFieldLineLimits.SingleLine,
-                            textStyle = TextStyle(color = colors.onSurface, fontSize = 16.sp),
-                            cursorBrush = SolidColor(colors.primary),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
-                            onKeyboardAction = { submit(fieldState.text.toString().trim()) },
-                            modifier = Modifier.fillMaxWidth().focusRequester(focusRequester)
-                        )
-                    }
-                }
-                if (fieldState.text.isNotEmpty()) {
-                    FieldIconButton(Icons.Filled.Close, stringResource(R.string.action_clear_search)) { fill("") }
-                } else {
-                    FieldIconButton(Icons.Filled.Mic, stringResource(R.string.voice_search), onVoiceSearch)
                 }
             }
         }
@@ -380,7 +386,7 @@ internal fun SearchOverlay(
     }
 
     val bottomInsetPx = maxOf(WindowInsets.ime.getBottom(density), navBarPaddingPx)
-    Surface(color = colors.background, modifier = modifier.fillMaxSize()) {
+    GlassPage(modifier.fillMaxSize()) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxSize().padding(
@@ -472,8 +478,7 @@ private fun PasteChip(onClick: () -> Unit, modifier: Modifier = Modifier) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
-                .clip(CircleShape)
-                .background(colors.surfaceVariant)
+                .glassCard(GlassSurface.LIST_CARDS, CircleShape, colors.surfaceVariant)
                 .clickable(onClick = onClick)
                 .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
@@ -598,7 +603,7 @@ private fun SuggestionSectionCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(if (compact) Modifier else Modifier.clip(SuggestionCardShape).background(colors.cardBackground))
+                .then(if (compact) Modifier else Modifier.glassCard(GlassSurface.LIST_CARDS, SuggestionCardShape, colors.cardBackground))
         ) {
             rows.forEachIndexed { index, item ->
                 key(item.type, item.query, item.tabId) {

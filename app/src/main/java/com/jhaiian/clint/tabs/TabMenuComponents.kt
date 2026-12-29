@@ -45,13 +45,15 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PushPin
+import com.jhaiian.clint.ui.glass.GlassPanel
+import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.insideGlass
 import com.jhaiian.clint.ui.listscreen.ListMenuItem
-import androidx.compose.material3.Card
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -66,6 +68,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.FilterQuality
@@ -101,6 +104,7 @@ import com.jhaiian.clint.util.PREF_STRIP_URL_SCHEME
 import com.jhaiian.clint.util.stripUrlForDisplay
 
 private val IncognitoCardBackground = Color(0xFF2A2A31)
+private val IncognitoInsetBackground = Color(0xFF1C1C21)
 private val IncognitoOnCard = Color(0xFFEDEDF2)
 private val IncognitoOnCardSecondary = Color(0xFFAEAEBB)
 private val IncognitoAccent = Color(0xFF9D8CF5)
@@ -131,11 +135,12 @@ internal fun TabMenuCard(
     val pressScale = rememberTabPressScale(interactionSource, mergeHighlighted)
     val borderWidth = rememberTabBorderWidth(isActive, mergeHighlighted)
     val accentColor = if (preview.isIncognito) IncognitoAccent else colors.primary
-    val cardBg = if (preview.isIncognito) IncognitoCardBackground else colors.cardBackground
     val onCard = if (preview.isIncognito) IncognitoOnCard else colors.onSurface
     val onCardSecondary = if (preview.isIncognito) IncognitoOnCardSecondary else colors.secondaryText
 
-    Card(
+    TabCardPanel(
+        incognito = preview.isIncognito,
+        shape = RoundedCornerShape(16.dp),
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(0.76f)
@@ -147,9 +152,7 @@ internal fun TabMenuCard(
                 onClick = { if (selectionMode) onToggleSelect() else onOpen() },
                 onLongClick = if (longPressDragModifier == null) onLongPress else null
             )
-            .then(longPressDragModifier ?: Modifier),
-        colors = CardDefaults.cardColors(containerColor = cardBg),
-        shape = RoundedCornerShape(16.dp)
+            .then(longPressDragModifier ?: Modifier)
     ) {
         Column(Modifier.fillMaxSize()) {
             Row(
@@ -237,7 +240,7 @@ internal fun TabMenuCard(
                     .fillMaxWidth()
                     .weight(1f)
                     .clip(RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp))
-                    .background(if (preview.isIncognito) Color(0xFF1C1C21) else colors.surfaceVariant)
+                    .background(if (preview.isIncognito) IncognitoInsetBackground else insideGlass(colors.surfaceVariant))
             ) {
                 if (thumbnail != null) {
                     Image(
@@ -326,7 +329,6 @@ internal fun TabMenuListRow(
     val pressScale = rememberTabPressScale(interactionSource, mergeHighlighted)
     val borderWidth = rememberTabBorderWidth(isActive, mergeHighlighted)
     val accentColor = if (preview.isIncognito) IncognitoAccent else colors.primary
-    val rowBg = if (preview.isIncognito) IncognitoCardBackground else colors.cardBackground
     val onRow = if (preview.isIncognito) IncognitoOnCard else colors.onSurface
     val onRowSecondary = if (preview.isIncognito) IncognitoOnCardSecondary else colors.secondaryText
     val context = LocalContext.current
@@ -349,13 +351,13 @@ internal fun TabMenuListRow(
     }
     val shape = RoundedCornerShape(14.dp)
 
-    Row(
-        modifier
+    TabCardPanel(
+        incognito = preview.isIncognito,
+        shape = shape,
+        modifier = modifier
             .fillMaxWidth()
             .height(TabListRowHeight)
             .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
-            .clip(shape)
-            .background(rowBg)
             .border(borderWidth, accentColor, shape)
             .combinedClickable(
                 interactionSource = interactionSource,
@@ -364,104 +366,115 @@ internal fun TabMenuListRow(
                 onLongClick = if (longPressDragModifier == null) onLongPress else null
             )
             .then(longPressDragModifier ?: Modifier)
-            .padding(start = 12.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
     ) {
-        AnimatedVisibility(
-            visible = selectionMode,
-            enter = fadeIn(tween(150)) + scaleIn(initialScale = 0.6f),
-            exit = fadeOut(tween(120)) + scaleOut(targetScale = 0.6f)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                ClintCheckbox(checked = selected, onCheckedChange = { onToggleSelect() }, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(10.dp))
-            }
-        }
-        Box(
-            Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(if (preview.isIncognito) Color(0xFF1C1C21) else colors.surfaceVariant),
-            contentAlignment = Alignment.Center
-        ) {
-            if (favicon != null && !preview.isIncognito) {
-                Image(favicon.asImageBitmap(), contentDescription = null, modifier = Modifier.size(20.dp))
-            } else {
-                Icon(
-                    if (preview.isIncognito) Icons.Filled.VisibilityOff else Icons.Filled.Public,
-                    contentDescription = null,
-                    tint = if (preview.isIncognito) IncognitoAccent else onRowSecondary,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        }
-        Column(Modifier.weight(1f).padding(start = 12.dp, end = 4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (preview.isPinned) {
-                    Icon(
-                        Icons.Rounded.PushPin,
-                        contentDescription = stringResource(R.string.tab_pinned),
-                        tint = accentColor,
-                        modifier = Modifier.padding(end = 4.dp).size(14.dp)
-                    )
-                }
-                Text(
-                    preview.title.ifBlank { stringResource(R.string.new_tab) },
-                    color = onRow,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-            }
-            if (host.isNotEmpty() || profile != null) {
+        Row(Modifier.fillMaxSize().padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            AnimatedVisibility(
+                visible = selectionMode,
+                enter = fadeIn(tween(150)) + scaleIn(initialScale = 0.6f),
+                exit = fadeOut(tween(120)) + scaleOut(targetScale = 0.6f)
+            ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (profile != null) {
-                        Box(Modifier.padding(end = 5.dp).size(8.dp).clip(CircleShape).background(Color(profile.color)))
-                    }
-                    Text(
-                        host.ifEmpty { profile?.name.orEmpty() },
-                        color = onRowSecondary,
-                        fontSize = 12.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    ClintCheckbox(checked = selected, onCheckedChange = { onToggleSelect() }, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(10.dp))
                 }
             }
-        }
-        AnimatedVisibility(visible = !selectionMode, enter = fadeIn(tween(150)), exit = fadeOut(tween(120))) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val audio = preview.audio
-                if (audio != null && (audio.audible || audio.muted)) {
-                    IconButton(onClick = onToggleMute, modifier = Modifier.size(36.dp)) {
-                        Icon(
-                            if (audio.muted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
-                            contentDescription = stringResource(if (audio.muted) R.string.tab_unmute_desc else R.string.tab_mute_desc),
-                            tint = if (audio.muted) onRowSecondary else accentColor,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-                if (showDragHandle) {
+            Box(
+                Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (preview.isIncognito) IncognitoInsetBackground else insideGlass(colors.surfaceVariant)),
+                contentAlignment = Alignment.Center
+            ) {
+                if (favicon != null && !preview.isIncognito) {
+                    Image(favicon.asImageBitmap(), contentDescription = null, modifier = Modifier.size(20.dp))
+                } else {
                     Icon(
-                        Icons.Filled.DragIndicator,
-                        contentDescription = stringResource(R.string.tab_menu_drag_handle_desc),
-                        tint = onRowSecondary,
-                        modifier = dragHandleModifier.size(36.dp).padding(8.dp)
-                    )
-                }
-                TabPinMenuButton(preview.isPinned, onTogglePin, onRowSecondary, 36.dp, 18.dp)
-                IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
-                    Icon(
-                        Icons.Filled.Close,
-                        contentDescription = stringResource(R.string.close_tab),
-                        tint = onRowSecondary,
+                        if (preview.isIncognito) Icons.Filled.VisibilityOff else Icons.Filled.Public,
+                        contentDescription = null,
+                        tint = if (preview.isIncognito) IncognitoAccent else onRowSecondary,
                         modifier = Modifier.size(18.dp)
                     )
                 }
             }
+            Column(Modifier.weight(1f).padding(start = 12.dp, end = 4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (preview.isPinned) {
+                        Icon(
+                            Icons.Rounded.PushPin,
+                            contentDescription = stringResource(R.string.tab_pinned),
+                            tint = accentColor,
+                            modifier = Modifier.padding(end = 4.dp).size(14.dp)
+                        )
+                    }
+                    Text(
+                        preview.title.ifBlank { stringResource(R.string.new_tab) },
+                        color = onRow,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                }
+                if (host.isNotEmpty() || profile != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (profile != null) {
+                            Box(Modifier.padding(end = 5.dp).size(8.dp).clip(CircleShape).background(Color(profile.color)))
+                        }
+                        Text(
+                            host.ifEmpty { profile?.name.orEmpty() },
+                            color = onRowSecondary,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+            AnimatedVisibility(visible = !selectionMode, enter = fadeIn(tween(150)), exit = fadeOut(tween(120))) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val audio = preview.audio
+                    if (audio != null && (audio.audible || audio.muted)) {
+                        IconButton(onClick = onToggleMute, modifier = Modifier.size(36.dp)) {
+                            Icon(
+                                if (audio.muted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                                contentDescription = stringResource(if (audio.muted) R.string.tab_unmute_desc else R.string.tab_mute_desc),
+                                tint = if (audio.muted) onRowSecondary else accentColor,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                    if (showDragHandle) {
+                        Icon(
+                            Icons.Filled.DragIndicator,
+                            contentDescription = stringResource(R.string.tab_menu_drag_handle_desc),
+                            tint = onRowSecondary,
+                            modifier = dragHandleModifier.size(36.dp).padding(8.dp)
+                        )
+                    }
+                    TabPinMenuButton(preview.isPinned, onTogglePin, onRowSecondary, 36.dp, 18.dp)
+                    IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
+                        Icon(
+                            Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.close_tab),
+                            tint = onRowSecondary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun TabCardPanel(incognito: Boolean, shape: Shape, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val colors = LocalClintColors.current
+    val color = if (incognito) IncognitoCardBackground else colors.cardBackground
+    if (incognito && colors.isLight) {
+        Surface(shape = shape, color = color, modifier = modifier, content = content)
+    } else {
+        GlassPanel(GlassSurface.LIST_CARDS, shape, color, modifier, backing = Color.Transparent, content = content)
     }
 }
 

@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.jhaiian.clint.R
 import com.jhaiian.clint.ui.ClintDialog
+import com.jhaiian.clint.ui.glass.insideGlass
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import android.text.Html
 import android.widget.TextView
@@ -71,7 +72,7 @@ internal fun PopupAlertDialog(request: PopupAlertRequest, onDismiss: () -> Unit)
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.padding(start = 4.dp, top = 16.dp, bottom = 8.dp)
             )
-            Surface(color = colors.cardBackground, shape = RoundedCornerShape(14.dp)) {
+            Surface(color = insideGlass(colors.cardBackground), shape = RoundedCornerShape(14.dp)) {
                 Text(
                     request.newUrl,
                     color = colors.onSurface,

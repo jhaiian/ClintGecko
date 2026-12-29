@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.material3.contentColorFor
@@ -98,6 +100,20 @@ fun GlassTopBarScaffold(
     floating: (@Composable BoxScope.() -> Unit)? = null,
     content: @Composable (topInset: Dp) -> Unit
 ) {
+    GlassBarsScaffold(topBar, bottomBar = {}, modifier = modifier, tones = tones, floating = floating) { insets ->
+        content(insets.calculateTopPadding())
+    }
+}
+
+@Composable
+fun GlassBarsScaffold(
+    topBar: @Composable () -> Unit,
+    bottomBar: @Composable () -> Unit,
+    modifier: Modifier = Modifier.fillMaxSize(),
+    tones: GlassTones? = null,
+    floating: (@Composable BoxScope.() -> Unit)? = null,
+    content: @Composable (insets: PaddingValues) -> Unit
+) {
     val style = LocalGlassStyle.current
     val page = LocalGlassBackdrops.current
     val body = rememberLayerBackdrop()
@@ -111,15 +127,20 @@ fun GlassTopBarScaffold(
     val recorded = underlap || (backdrops != null && style != null && GlassSurface.FLOATING_BARS in style.surfaces)
     RegisterGlassOverlay(backdrops)
     SubcomposeLayout(modifier) { constraints ->
-        val bar = subcompose(ScaffoldSlot.BAR) {
+        fun measureBar(slot: ScaffoldSlot, bar: @Composable () -> Unit) = subcompose(slot) {
             CompositionLocalProvider(LocalGlassBackdrops provides backdrops) {
-                Column(Modifier.fillMaxWidth().semantics { isTraversalGroup = true }) { topBar() }
+                Column(Modifier.fillMaxWidth().semantics { isTraversalGroup = true }) { bar() }
             }
         }.map { it.measure(constraints.copy(minHeight = 0)) }
-        val barHeight = bar.maxOfOrNull { it.height } ?: 0
-        val topInset = if (underlap) barHeight.toDp() else 0.dp
-        val bodyTop = if (underlap) 0 else barHeight
-        val bodyHeight = (constraints.maxHeight - bodyTop).coerceAtLeast(0)
+
+        val top = measureBar(ScaffoldSlot.TOP_BAR, topBar)
+        val bottom = measureBar(ScaffoldSlot.BOTTOM_BAR, bottomBar)
+        val topHeight = top.maxOfOrNull { it.height } ?: 0
+        val bottomHeight = bottom.maxOfOrNull { it.height } ?: 0
+        val insets = if (underlap) PaddingValues(top = topHeight.toDp(), bottom = bottomHeight.toDp()) else PaddingValues(0.dp)
+        val bodyTop = if (underlap) 0 else topHeight
+        val bodyBottom = if (underlap) constraints.maxHeight else constraints.maxHeight - bottomHeight
+        val bodyHeight = (bodyBottom - bodyTop).coerceAtLeast(0)
         val bodyConstraints = constraints.copy(minHeight = bodyHeight, maxHeight = bodyHeight)
         val main = subcompose(ScaffoldSlot.BODY) {
             Box(
@@ -128,7 +149,7 @@ fun GlassTopBarScaffold(
                     .semantics { isTraversalGroup = true }
                     .then(if (recorded) Modifier.layerBackdrop(body) else Modifier)
             ) {
-                content(topInset)
+                content(insets)
             }
         }.map { it.measure(bodyConstraints) }
         val over = if (floating == null) {
@@ -141,8 +162,10 @@ fun GlassTopBarScaffold(
             }.map { it.measure(bodyConstraints) }
         }
         layout(constraints.maxWidth, constraints.maxHeight) {
-            bar.forEach { it.place(0, 0, zIndex = if (underlap) 1f else 0f) }
+            val barLayer = if (underlap) 1f else 0f
+            top.forEach { it.place(0, 0, barLayer) }
             main.forEach { it.place(0, bodyTop) }
+            bottom.forEach { it.place(0, constraints.maxHeight - bottomHeight, barLayer) }
             over.forEach { it.place(0, bodyTop) }
         }
     }
@@ -166,6 +189,20 @@ fun GlassTopBar(color: Color, elevation: Dp = 0.dp, content: @Composable () -> U
 }
 
 @Composable
+fun GlassBottomBar(color: Color, content: @Composable () -> Unit) {
+    val style = glassStyleFor(GlassSurface.TOP_BARS)
+    Surface(
+        color = if (style == null) color else Color.Transparent,
+        contentColor = contentColorFor(color),
+        modifier = if (style == null) Modifier else Modifier.glassPanel(style, GlassBarShape, color)
+    ) {
+        Box(Modifier.navigationBarsPadding(), propagateMinConstraints = true) {
+            CompositionLocalProvider(LocalInsideGlass provides (style != null), content = content)
+        }
+    }
+}
+
+@Composable
 fun GlassTopBarGroup(color: Color, content: @Composable ColumnScope.() -> Unit) {
     val style = glassStyleFor(GlassSurface.TOP_BARS)
     Column(Modifier.fillMaxWidth().then(if (style == null) Modifier else Modifier.glassPanel(style, GlassBarShape, color))) {
@@ -173,7 +210,7 @@ fun GlassTopBarGroup(color: Color, content: @Composable ColumnScope.() -> Unit) 
     }
 }
 
-private enum class ScaffoldSlot { BAR, BODY, FLOATING }
+private enum class ScaffoldSlot { TOP_BAR, BODY, BOTTOM_BAR, FLOATING }
 
 private const val GLOW_DARK_ALPHA = 0.35f
 private const val GLOW_LIGHT_ALPHA = 0.27f

@@ -70,6 +70,8 @@ internal class TabDragState(private val gridState: LazyGridState) {
     var columns: Int = 1
     var isRtl: Boolean = false
     var contentPadding: Float = 0f
+    var topInset: Float = 0f
+    var bottomInset: Float = 0f
     var restSlop: Float = 0f
     var canMergeWith: (String) -> Boolean = { false }
     private var pointerStartInRoot: Offset = Offset.Zero
@@ -125,7 +127,7 @@ internal class TabDragState(private val gridState: LazyGridState) {
         hoverTarget = pending
     }
 
-    private fun paddingOffset(): Offset = Offset(contentPadding, contentPadding)
+    fun paddingOffset(): Offset = Offset(contentPadding, contentPadding + topInset)
 
     private fun afterRest(target: DropTarget?, pointer: Offset): DropTarget? {
         val restMs = when {
@@ -212,8 +214,8 @@ internal class TabDragState(private val gridState: LazyGridState) {
     fun autoScrollStep(edge: Float, maxStep: Float): Float {
         if (!active || edge <= 0f) return 0f
         if ((hoverTarget as? DropTarget.IntoGroup)?.viaChip == true) return 0f
-        val y = (pointerStartInRoot + dragOffset - gridOriginInRoot).y
-        val height = gridState.layoutInfo.viewportSize.height.toFloat()
+        val y = (pointerStartInRoot + dragOffset - gridOriginInRoot).y - topInset
+        val height = gridState.layoutInfo.viewportSize.height - topInset - bottomInset
         return when {
             y < edge -> {
                 val depth = ((edge - y) / edge).coerceAtMost(1f)
