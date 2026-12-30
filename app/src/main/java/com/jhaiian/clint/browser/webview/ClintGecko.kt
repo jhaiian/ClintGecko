@@ -113,6 +113,7 @@ object ClintGecko {
 
     @Volatile var configProvider: (() -> JSONObject)? = null
     @Volatile var fontSizeOverride: Int? = null
+    @Volatile private var videoTakeoverSite: Boolean? = null
 
     private class ScriptEntry(val code: String, val topOnly: Boolean)
 
@@ -587,6 +588,12 @@ object ClintGecko {
         if (changed) scheduleBundle()
     }
 
+    fun setVideoTakeover(takeSite: Boolean?) {
+        if (videoTakeoverSite == takeSite) return
+        videoTakeoverSite = takeSite
+        scheduleBundle()
+    }
+
     fun registerInterface(name: String, obj: Any) {
         val names = interfaceMethodNames.getOrPut(obj.javaClass) {
             obj.javaClass.methods.filter { it.isAnnotationPresent(JavascriptInterface::class.java) }.map { it.name }.distinct()
@@ -654,7 +661,8 @@ object ClintGecko {
                 appContext.assets.open("JavaScript/media_scanner.js").bufferedReader().use { it.readText() } + "\n" +
                 appContext.assets.open("JavaScript/devtools_storage.js").bufferedReader().use { it.readText() } + "\n" +
                 appContext.assets.open("JavaScript/devtools_dom.js").bufferedReader().use { it.readText() } + "\n" +
-                appContext.assets.open("JavaScript/page_snapshot.js").bufferedReader().use { it.readText() }
+                appContext.assets.open("JavaScript/page_snapshot.js").bufferedReader().use { it.readText() } + "\n" +
+                appContext.assets.open("JavaScript/video_takeover.js").bufferedReader().use { it.readText() }
             ).also { runtimeJs = it }
 
     private fun buildBundle(): String {
@@ -672,6 +680,7 @@ object ClintGecko {
         DataSaverSiteException.overrideSite?.let { dsx.put(it) }
         cfg.put("dsx", dsx)
         colorFilter?.let { cfg.put("cfx", JSONObject(it.toString())) }
+        videoTakeoverSite?.let { cfg.put("vt", JSONObject().put("site", it)) }
 
         val list = JSONArray()
         synchronized(scripts) {

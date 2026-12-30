@@ -1,9 +1,6 @@
-(function () {
-  if (window.__clintVt) return;
-  var B = window.ClintVideoBridge;
-  if (!B) return;
+function clintVideoTakeover(TAKE_SITE) {
+  var page = document.wrappedJSObject;
   var isTop = window === window.top;
-  var TAKE_SITE = true;
   var entering = false, enterTimer = 0;
   var rid = Math.random().toString(36).slice(2);
   var seq = 0, cand = null, candId = "", act = null, lastAct = null, pinned = false, saved = null, fit = "fit", timer = 0, scrollTimer = 0, scrolling = false, last = "";
@@ -74,11 +71,11 @@
   function ensureCss() {
     try {
       if (!sheet) {
-        sheet = new CSSStyleSheet();
+        sheet = new W.CSSStyleSheet();
         sheet.replaceSync(CSS);
       }
-      var list = Array.prototype.slice.call(document.adoptedStyleSheets);
-      if (list.indexOf(sheet) < 0) document.adoptedStyleSheets = list.concat([sheet]);
+      var list = page.adoptedStyleSheets;
+      if (list.indexOf(sheet) < 0) list.push(sheet);
       return;
     } catch (e) {}
     try {
@@ -90,7 +87,7 @@
   }
 
   function call(m, a) {
-    try { B[m](a); } catch (e) {}
+    invoke("ClintVideoBridge", m, [a]);
   }
 
   function fsEl() {
@@ -279,10 +276,10 @@
     v.controls = false;
     want = v.paused ? "pause" : "play";
     try {
-      v.pause = function () {
+      exportFunction(function () {
         if (this === act && want === "play") return;
         return nativePause.apply(this, arguments);
-      };
+      }, v.wrappedJSObject, { defineAs: "pause" });
     } catch (e) {}
     v.setAttribute("data-clint-vt", fit);
     document.documentElement.setAttribute("data-clint-vt-solo", "");
@@ -299,7 +296,7 @@
     clearBlur();
     clearInterval(timer);
     clearTimeout(resumeTimer);
-    try { delete v.pause; } catch (e) {}
+    try { delete v.wrappedJSObject.pause; } catch (e) {}
     blockExit(false);
     v.removeAttribute("data-clint-vt");
     document.documentElement.removeAttribute("data-clint-vt-solo");
@@ -333,8 +330,8 @@
   function blockExit(on) {
     EXIT_NAMES.forEach(function (n) {
       try {
-        if (on) document[n] = function () { return n === "exitFullscreen" ? Promise.resolve() : undefined; };
-        else delete document[n];
+        if (on) exportFunction(function () { return n === "exitFullscreen" ? W.Promise.resolve() : undefined; }, page, { defineAs: n });
+        else delete page[n];
       } catch (e) {}
     });
   }
@@ -385,7 +382,7 @@
       }
       else if (c === "subcues") {
         pageSubs(v, -1);
-        setOwnSub(v, x);
+        setOwnSub(v, JSON.parse(x));
       }
     } catch (e) {}
     push();
@@ -442,7 +439,7 @@
     schedule();
   }
 
-  window.__clintVt = { enter: enter, cmd: cmd, pin: pin, release: release, refresh: refresh };
   if (fsEl() && TAKE_SITE) attach();
   schedule();
-})();
+  return { enter: enter, cmd: cmd, pin: pin, release: release, refresh: refresh };
+}

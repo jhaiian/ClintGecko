@@ -32,7 +32,6 @@ import com.jhaiian.clint.browser.video.videoBrightness
 import com.jhaiian.clint.browser.video.videoPipParams
 import com.jhaiian.clint.browser.webview.ClintGecko
 import com.jhaiian.clint.browser.webview.ClintWebView
-import com.jhaiian.clint.browser.webview.loadJsAsset
 import com.jhaiian.clint.util.ignoreErrors
 import org.json.JSONArray
 import org.json.JSONObject
@@ -49,11 +48,7 @@ private val CANDIDATE_ID = Regex("[a-z0-9-]{1,48}")
 
 internal fun MainActivity.addVideoTakeoverScript() {
     val enabled = VideoPlayerSettings.isEnabled(this)
-    val code = if (enabled) {
-        loadJsAsset("video_takeover.js")
-            .replace("var TAKE_SITE = true;", "var TAKE_SITE = ${VideoPlayerSettings.isSiteFullscreen(this)};")
-    } else null
-    ClintGecko.setScript("videoTakeover", code)
+    ClintGecko.setVideoTakeover(if (enabled) VideoPlayerSettings.isSiteFullscreen(this) else null)
     if (!enabled) uiState.video.candidate = null
     uiState.video.floatingButton = VideoPlayerSettings.isFloatingButton(this)
 }
@@ -119,7 +114,7 @@ internal fun MainActivity.onVideoState(webView: ClintWebView, json: String?) {
     if (!wasActive) {
         video.candidate = null
         video.fit = VideoPlayerSettings.fit(this)
-        if (o.optString("f") != video.fit.key) videoCommand("fit", "'${video.fit.key}'")
+        if (o.optString("f") != video.fit.key) videoCommand("fit", video.fit.key)
         if (video.pipPending) {
             video.pipPending = false
             enterVideoPip()
@@ -149,7 +144,7 @@ internal fun MainActivity.onPageFullscreenHidden() {
     val video = uiState.video
     val pipActive = video.inPip || SystemClock.elapsedRealtime() - video.pipRequestedAt < 3000
     if (fullscreenView != null && pipActive) {
-        tabManager.activeTab?.webView?.broadcastScript("window.__clintVt&&window.__clintVt.pin()")
+        tabManager.activeTab?.webView?.broadcastVideo("pin")
         if (video.resumeAfterPip) {
             video.resumeAfterPip = false
             window.decorView.postDelayed({ if (fullscreenView != null) setVideoPaused(false) }, 400)
@@ -161,18 +156,18 @@ internal fun MainActivity.onPageFullscreenHidden() {
 
 internal fun MainActivity.refreshVideoCandidates(webView: ClintWebView) {
     uiState.video.candidate = null
-    webView.broadcastScript("window.__clintVt&&window.__clintVt.refresh()")
+    webView.broadcastVideo("refresh")
 }
 
 internal fun MainActivity.onVideoTakeoverEnded() {
-    tabManager.activeTab?.webView?.broadcastScript("window.__clintVt&&window.__clintVt.release()")
+    tabManager.activeTab?.webView?.broadcastVideo("release")
     uiState.video.reset()
     window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     window.attributes = window.attributes.apply { screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE }
 }
 
-internal fun MainActivity.videoCommand(name: String, arg: String = "0") {
-    tabManager.activeTab?.webView?.broadcastScript("window.__clintVt&&window.__clintVt.cmd('$name',$arg)")
+internal fun MainActivity.videoCommand(name: String, value: Any = 0) {
+    tabManager.activeTab?.webView?.broadcastVideo("cmd", name, value)
 }
 
 internal fun MainActivity.setVideoPaused(paused: Boolean) {
@@ -190,25 +185,25 @@ internal fun MainActivity.pauseVideoTakeover(view: ClintWebView): Boolean {
 internal fun MainActivity.seekVideo(positionMs: Long) {
     val target = positionMs.coerceAtLeast(0L)
     uiState.video.positionMs = target
-    videoCommand("seek", (target / 1000.0).toString())
+    videoCommand("seek", target / 1000.0)
 }
 
 internal fun MainActivity.skipVideo(seconds: Int) {
     val video = uiState.video
     val target = video.positionMs + seconds * 1000L
     video.positionMs = if (video.durationMs > 0) target.coerceIn(0L, video.durationMs) else target.coerceAtLeast(0L)
-    videoCommand("skip", seconds.toString())
+    videoCommand("skip", seconds)
 }
 
 internal fun MainActivity.setVideoRate(rate: Float) {
     uiState.video.rate = rate
-    videoCommand("rate", rate.toString())
+    videoCommand("rate", rate.toString().toDouble())
 }
 
 internal fun MainActivity.setVideoFit(fit: VideoFit) {
     uiState.video.fit = fit
     VideoPlayerSettings.saveFit(this, fit)
-    videoCommand("fit", "'${fit.key}'")
+    videoCommand("fit", fit.key)
 }
 
 internal fun MainActivity.enterVideoTakeover(pip: Boolean) {
@@ -216,7 +211,7 @@ internal fun MainActivity.enterVideoTakeover(pip: Boolean) {
     val webView = tabManager.activeTab?.webView ?: return
     uiState.video.pipPending = pip
     ClintGecko.allowScriptedFullscreen {
-        webView.broadcastScript("window.__clintVt&&window.__clintVt.enter('${candidate.id}')")
+        webView.broadcastVideo("enter", candidate.id)
     }
     window.decorView.postDelayed({ if (!uiState.video.active) uiState.video.pipPending = false }, 3000)
 }
@@ -384,7 +379,7 @@ private fun MainActivity.selectVideoSubtitle(id: String, announceFailure: Boolea
     }
     val index = if (id == VIDEO_TRACK_OFF) -1 else id.removePrefix(SUBTITLE_PREFIX).toIntOrNull() ?: return
     video.subtitles = video.subtitles.map { it.copy(selected = it.id == id) }
-    videoCommand("sub", index.toString())
+    videoCommand("sub", index)
 }
 
 private fun MainActivity.loadCaptureSubtitle(optionId: String, announceFailure: Boolean) {

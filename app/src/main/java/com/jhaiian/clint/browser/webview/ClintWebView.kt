@@ -343,6 +343,11 @@ class ClintWebView(
         ArrayList(ports).forEach { ignoreErrors { it.postMessage(message) } }
     }
 
+    fun broadcastVideo(call: String, name: String? = null, value: Any? = null) {
+        val message = JSONObject().put("k", "video").put("f", call).put("a", name).put("x", value)
+        ArrayList(ports).forEach { ignoreErrors { it.postMessage(message) } }
+    }
+
     fun queryVideoSize(callback: (String?) -> Unit) {
         val id = evalRpc.open(1000, callback).toString()
         val message = JSONObject().put("k", "videoSize").put("id", id)

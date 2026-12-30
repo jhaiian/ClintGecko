@@ -340,7 +340,7 @@ internal fun MainActivity.attachActiveWebView() {
     closeFindForTab(tab.webView)
     val fullscreenWebView = fullscreenView as? ClintWebView
     if (fullscreenWebView != null && fullscreenWebView !== tab.webView) {
-        fullscreenWebView.broadcastScript("window.__clintVt&&window.__clintVt.release()")
+        fullscreenWebView.broadcastVideo("release")
         exitFullscreen()
     }
     tab.lastActiveAt = System.currentTimeMillis()

@@ -5,6 +5,7 @@ var GUARD_PATHS = ["/recaptcha/", "/cdn-cgi/challenge-platform/", "/turnstile/"]
 var guarded = isGuardedFrame();
 var seq = 0;
 var port = null;
+var takeover = null;
 
 function isGuardedFrame() {
   var host = "", path = "";
@@ -720,6 +721,10 @@ function onNative(m) {
     try { cfxSet(m.cfx); } catch (e) {}
     return;
   }
+  if (m.k === "video") {
+    if (takeover) takeover[m.f](m.a, m.x);
+    return;
+  }
   if (m.k === "eval") {
     var out = "null";
     var r = pageEval(m.code);
@@ -784,5 +789,7 @@ CFG.scripts.forEach(function (s) {
   if (guarded || (s.top && !isTop)) return;
   pageEval(s.c);
 });
+
+try { if (CFG.vt && !guarded) takeover = clintVideoTakeover(CFG.vt.site); } catch (e) {}
 
 try { if (CFG.cfx) cfxSet(CFG.cfx); } catch (e) {}
