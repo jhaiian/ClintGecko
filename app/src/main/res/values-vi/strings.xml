@@ -972,6 +972,9 @@
     <string name="voice_search">Tìm kiếm bằng giọng nói</string>
     <string name="voice_search_permission_title">Quyền truy cập micrô</string>
     <string name="voice_search_permission_message">Clint cần quyền truy cập micrô để dùng tìm kiếm bằng giọng nói.</string>
+    <string name="local_network_permission_title">Quyền truy cập mạng cục bộ</string>
+    <string name="local_network_permission_message">%1$s nằm trong mạng cục bộ của bạn. Để mở trang này, hãy cho phép Clint kết nối với các thiết bị ở gần.</string>
+    <string name="local_network_permission_denied_message">Không thể mở các trang trong mạng cục bộ của bạn nếu không có quyền này. Bạn có thể cho phép \"Thiết bị ở gần\" trong cài đặt ứng dụng.</string>
     <string name="voice_search_not_available">Tìm kiếm bằng giọng nói không khả dụng trên thiết bị này</string>
     <string name="toast_downloading">Đang tải xuống %1$s</string>
     <string name="download_added_paused">Đã thêm %1$s vào Tải xuống, đang tạm dừng</string>

@@ -981,6 +981,9 @@
     <string name="voice_search">Voice search</string>
     <string name="voice_search_permission_title">Access sa microphone</string>
     <string name="voice_search_permission_message">Kailangan ng Clint ng access sa microphone para gamitin ang voice search.</string>
+    <string name="local_network_permission_title">Access sa local network</string>
+    <string name="local_network_permission_message">Nasa local network mo ang %1$s. Para mabuksan ito, payagan ang Clint na kumonekta sa mga kalapit na device.</string>
+    <string name="local_network_permission_denied_message">Hindi mabubuksan ang mga page sa local network mo kung wala ang pahintulot na ito. Maaari mong payagan ang \"Mga kalapit na device\" sa mga setting ng app.</string>
     <string name="voice_search_not_available">Hindi available ang voice search sa device na ito</string>
 
     <string name="toast_downloading">Dina-download ang %1$s</string>

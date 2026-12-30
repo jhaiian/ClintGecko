@@ -974,6 +974,9 @@
     <string name="voice_search">Penelusuran suara</string>
     <string name="voice_search_permission_title">Akses mikrofon</string>
     <string name="voice_search_permission_message">Clint memerlukan akses mikrofon untuk menggunakan penelusuran suara.</string>
+    <string name="local_network_permission_title">Akses jaringan lokal</string>
+    <string name="local_network_permission_message">%1$s ada di jaringan lokal Anda. Untuk membukanya, izinkan Clint terhubung ke perangkat di sekitar.</string>
+    <string name="local_network_permission_denied_message">Halaman di jaringan lokal Anda tidak dapat dibuka tanpa izin ini. Anda bisa mengizinkan \"Perangkat di sekitar\" di setelan aplikasi.</string>
     <string name="voice_search_not_available">Penelusuran suara tidak tersedia di perangkat ini</string>
 
     <string name="toast_downloading">Mendownload %1$s</string>

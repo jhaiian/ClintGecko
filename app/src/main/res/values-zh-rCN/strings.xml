@@ -972,6 +972,9 @@
     <string name="voice_search">语音搜索</string>
     <string name="voice_search_permission_title">麦克风权限</string>
     <string name="voice_search_permission_message">Clint需要麦克风权限才能使用语音搜索。</string>
+    <string name="local_network_permission_title">本地网络权限</string>
+    <string name="local_network_permission_message">%1$s 位于你的本地网络中。要打开它，请允许 Clint 连接附近的设备。</string>
+    <string name="local_network_permission_denied_message">没有此权限，就无法打开本地网络中的页面。你可以在应用设置中允许“附近的设备”。</string>
     <string name="voice_search_not_available">当前设备不支持语音搜索</string>
     <string name="toast_downloading">正在下载 %1$s</string>
     <string name="download_added_paused">已将 %1$s 添加到下载列表（已暂停）</string>

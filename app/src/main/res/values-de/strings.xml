@@ -979,6 +979,9 @@
     <string name="voice_search">Sprachsuche</string>
     <string name="voice_search_permission_title">Mikrofonzugriff</string>
     <string name="voice_search_permission_message">Clint benötigt Mikrofonzugriff, um die Sprachsuche zu verwenden.</string>
+    <string name="local_network_permission_title">Zugriff auf das lokale Netzwerk</string>
+    <string name="local_network_permission_message">%1$s befindet sich in deinem lokalen Netzwerk. Erlaube Clint, sich mit Geräten in der Nähe zu verbinden, um die Seite zu öffnen.</string>
+    <string name="local_network_permission_denied_message">Seiten in deinem lokalen Netzwerk können ohne diese Berechtigung nicht geöffnet werden. Du kannst „Geräte in der Nähe“ in den App-Einstellungen erlauben.</string>
     <string name="voice_search_not_available">Die Sprachsuche ist auf diesem Gerät nicht verfügbar</string>
     <string name="toast_downloading">%1$s wird heruntergeladen</string>
     <string name="download_added_paused">%1$s zu den Downloads hinzugefügt, pausiert</string>

@@ -171,6 +171,7 @@ class ClintWebViewClient(
             return true
         }
 
+        if (isActive()) LocalNetworkAccess.askForPage(view.context, uri) { view.loadUrl(uri.toString()) }
         return false
     }
 

@@ -980,6 +980,9 @@
     <string name="voice_search">Recherche vocale</string>
     <string name="voice_search_permission_title">Accès au micro</string>
     <string name="voice_search_permission_message">Clint a besoin d\'accéder au micro pour utiliser la recherche vocale.</string>
+    <string name="local_network_permission_title">Accès au réseau local</string>
+    <string name="local_network_permission_message">%1$s se trouve sur votre réseau local. Pour ouvrir cette page, autorisez Clint à se connecter aux appareils à proximité.</string>
+    <string name="local_network_permission_denied_message">Sans cette autorisation, les pages de votre réseau local ne peuvent pas s\'ouvrir. Vous pouvez autoriser « Appareils à proximité » dans les paramètres de l\'application.</string>
     <string name="voice_search_not_available">La recherche vocale n\'est pas disponible sur cet appareil</string>
     <string name="toast_downloading">Téléchargement de %1$s</string>
     <string name="download_added_paused">%1$s ajouté aux téléchargements, en pause</string>

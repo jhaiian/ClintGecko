@@ -995,6 +995,9 @@
     <string name="voice_search">Голосовой поиск</string>
     <string name="voice_search_permission_title">Доступ к микрофону</string>
     <string name="voice_search_permission_message">Clint требуется доступ к микрофону для использования голосового поиска.</string>
+    <string name="local_network_permission_title">Доступ к локальной сети</string>
+    <string name="local_network_permission_message">%1$s находится в вашей локальной сети. Чтобы открыть страницу, разрешите Clint подключаться к устройствам поблизости.</string>
+    <string name="local_network_permission_denied_message">Без этого разрешения страницы в вашей локальной сети не откроются. Разрешите доступ «Устройства поблизости» в настройках приложения.</string>
     <string name="voice_search_not_available">Голосовой поиск недоступен на этом устройстве</string>
 
     <string name="toast_downloading">Загрузка %1$s</string>

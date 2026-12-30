@@ -982,6 +982,9 @@
     <string name="voice_search">Pesquisa por voz</string>
     <string name="voice_search_permission_title">Acesso ao microfone</string>
     <string name="voice_search_permission_message">O Clint precisa de acesso ao microfone para usar a pesquisa por voz.</string>
+    <string name="local_network_permission_title">Acesso à rede local</string>
+    <string name="local_network_permission_message">%1$s está na sua rede local. Para abrir a página, permita que o Clint se conecte a dispositivos por perto.</string>
+    <string name="local_network_permission_denied_message">Sem essa permissão, não é possível abrir páginas da sua rede local. Você pode permitir \"Dispositivos por perto\" nas configurações do app.</string>
     <string name="voice_search_not_available">A pesquisa por voz não está disponível neste dispositivo</string>
 
     <string name="toast_downloading">Baixando %1$s</string>

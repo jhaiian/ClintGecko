@@ -981,6 +981,9 @@
     <string name="voice_search">बोलकर सर्च करें</string>
     <string name="voice_search_permission_title">माइक्रोफ़ोन का ऐक्सेस</string>
     <string name="voice_search_permission_message">बोलकर सर्च करने के लिए Clint को माइक्रोफ़ोन का ऐक्सेस चाहिए.</string>
+    <string name="local_network_permission_title">लोकल नेटवर्क का ऐक्सेस</string>
+    <string name="local_network_permission_message">%1$s आपके लोकल नेटवर्क पर है. इसे खोलने के लिए, Clint को आस-पास मौजूद डिवाइसों से कनेक्ट करने की अनुमति दें.</string>
+    <string name="local_network_permission_denied_message">इस अनुमति के बिना आपके लोकल नेटवर्क के पेज नहीं खुल सकते. आप ऐप की सेटिंग में \"आस-पास मौजूद डिवाइस\" की अनुमति दे सकते हैं.</string>
     <string name="voice_search_not_available">इस डिवाइस पर बोलकर सर्च करने की सुविधा उपलब्ध नहीं है</string>
 
     <string name="toast_downloading">%1$s डाउनलोड हो रहा है</string>

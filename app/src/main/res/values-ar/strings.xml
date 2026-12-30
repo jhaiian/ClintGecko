@@ -1007,6 +1007,9 @@
     <string name="voice_search">البحث الصوتي</string>
     <string name="voice_search_permission_title">الوصول إلى الميكروفون</string>
     <string name="voice_search_permission_message">يحتاج Clint إلى الوصول إلى الميكروفون لاستخدام البحث الصوتي.</string>
+    <string name="local_network_permission_title">الوصول إلى الشبكة المحلية</string>
+    <string name="local_network_permission_message">%1$s موجود على شبكتك المحلية. لفتحه، اسمح لتطبيق Clint بالاتصال بالأجهزة المجاورة.</string>
+    <string name="local_network_permission_denied_message">لا يمكن فتح الصفحات الموجودة على شبكتك المحلية دون هذا الإذن. يمكنك السماح بإذن \"الأجهزة المجاورة\" من إعدادات التطبيق.</string>
     <string name="voice_search_not_available">البحث الصوتي غير متاح على هذا الجهاز</string>
     <string name="toast_downloading">جارٍ تنزيل %1$s</string>
     <string name="download_added_paused">تمت إضافة %1$s إلى التنزيلات وهو متوقف مؤقتًا</string>
