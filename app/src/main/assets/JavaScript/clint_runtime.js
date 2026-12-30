@@ -297,16 +297,14 @@ try {
 } catch (e) {}
 
 var CFX_OVERLAY = "__clint_cfx";
-var CFX_FILTERS = { grayscale: "grayscale(1)", sepia: "sepia(1)", black_white: "grayscale(1) contrast(1000%)" };
+var CFX_FILTERS = { grayscale: "grayscale(1)", sepia: "sepia(1)", black_white: "grayscale(1) contrast(300%)" };
 var CFX_LAYERS = {
   grayscale: [["color", "rgb(128,128,128)"]],
   sepia: [["color", "rgb(172,153,120)"]],
   black_white: [
     ["color", "rgb(128,128,128)"],
-    ["overlay", "rgb(77,77,77)"],
-    ["overlay", "rgb(255,255,255)"],
-    ["overlay", "rgb(0,0,0)"],
-    ["overlay", "rgb(255,255,255)"]
+    ["color-burn", "rgb(170,170,170)"],
+    ["color-dodge", "rgb(128,128,128)"]
   ]
 };
 var cfxCfg = null;
