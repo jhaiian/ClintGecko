@@ -13,7 +13,7 @@ import com.jhaiian.clint.downloads.DownloadWait
 import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
 import com.jhaiian.clint.util.get
 
-internal class TorrentVpn(val network: Network, val addresses: List<String>)
+internal class TorrentVpn(val network: Network, val interfaceName: String?, val addresses: List<String>)
 
 internal object TorrentNetwork {
 
@@ -29,11 +29,12 @@ internal object TorrentNetwork {
         val network = cm.activeNetwork ?: return null
         val isVpn = cm.getNetworkCapabilities(network)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
         if (!isVpn) return null
-        val addresses = cm.getLinkProperties(network)?.linkAddresses.orEmpty()
+        val link = cm.getLinkProperties(network)
+        val addresses = link?.linkAddresses.orEmpty()
             .map { it.address }
             .filterNot { it.isLinkLocalAddress || it.isLoopbackAddress }
             .mapNotNull { it.hostAddress?.substringBefore('%') }
-        return TorrentVpn(network, addresses)
+        return TorrentVpn(network, link?.interfaceName, addresses)
     }
 
     fun lacksVpn(context: Context): Boolean = isVpnOnly(context) && vpn(context) == null

@@ -40,11 +40,12 @@ internal data class TorrentEngineSettings(
 
         fun read(context: Context, port: Int): TorrentEngineSettings {
             val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-            val vpnAddresses = if (TorrentNetwork.isVpnOnly(context)) TorrentNetwork.vpn(context)?.addresses.orEmpty() else null
+            val vpnOnly = TorrentNetwork.isVpnOnly(context)
+            val vpn = if (vpnOnly) TorrentNetwork.vpn(context) else null
             return TorrentEngineSettings(
                 networkEpoch = DownloadNetworkMonitor.networkEpoch,
-                listenInterfaces = vpnAddresses?.let { vpnInterfaces(it, port) } ?: "0.0.0.0:$port,[::]:$port",
-                outgoingInterfaces = vpnAddresses?.ifEmpty { listOf(LOOPBACK) }.orEmpty().joinToString(","),
+                listenInterfaces = if (vpnOnly) vpnInterfaces(vpn?.addresses.orEmpty(), port) else "0.0.0.0:$port,[::]:$port",
+                outgoingInterfaces = if (vpnOnly) vpn?.interfaceName ?: LOOPBACK else "",
                 localDiscovery = TorrentNetwork.usesLocalDiscovery(context),
                 downloadLimit = downloadShare(),
                 uploadLimit = resolveSpeedLimitBytesPerSec(
