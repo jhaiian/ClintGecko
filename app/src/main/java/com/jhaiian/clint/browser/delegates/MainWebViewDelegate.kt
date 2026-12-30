@@ -162,7 +162,7 @@ internal fun MainActivity.buildRequestConfig(): JSONObject {
 }
 
 internal fun MainActivity.loadDataSaverJs(filename: String): String =
-    "(function(){try{var hs=[location.hostname];if(window!==window.top&&document.referrer){hs.push(new URL(document.referrer).hostname);}var b=window.ClintDataSaverBridge;if(b){for(var i=0;i<hs.length;i++){if(b.isExcepted(hs[i])){return;}}}}catch(e){}\n" +
+    "(function(){try{var hs=[location.hostname];if(window!==window.top&&document.referrer){hs.push(new URL(document.referrer).hostname);}for(var i=0;i<hs.length;i++){if(isDataSaverExcepted(hs[i])){return;}}}catch(e){}\n" +
         loadJsAsset(filename) + "\n})();"
 
 internal fun MainActivity.isDataSaverBlockActive(): Boolean =

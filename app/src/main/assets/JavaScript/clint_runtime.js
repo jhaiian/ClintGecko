@@ -1,32 +1,8 @@
 var W = window.wrappedJSObject;
-var isTop = window === window.top;
-var GUARD_HOSTS = ["challenges.cloudflare.com", "hcaptcha.com", "recaptcha.net", "arkoselabs.com", "funcaptcha.com", "arkoselabs.cn", "geetest.com"];
-var GUARD_PATHS = ["/recaptcha/", "/cdn-cgi/challenge-platform/", "/turnstile/"];
 var guarded = isGuardedFrame();
 var seq = 0;
 var port = null;
 var takeover = null;
-
-function isGuardedFrame() {
-  var host = "", path = "";
-  try {
-    var origin = window.origin;
-    if (origin && origin !== "null") host = new URL(origin).hostname.toLowerCase();
-  } catch (e) {}
-  try {
-    if (!host) host = String(location.hostname || "").toLowerCase();
-    path = String(location.pathname || "").toLowerCase();
-  } catch (e) {}
-  for (var i = 0; i < GUARD_HOSTS.length; i++) {
-    var h = GUARD_HOSTS[i];
-    if (host === h || host.endsWith("." + h)) return true;
-  }
-  if (isTop) return false;
-  for (var j = 0; j < GUARD_PATHS.length; j++) {
-    if (path.indexOf(GUARD_PATHS[j]) !== -1) return true;
-  }
-  return false;
-}
 
 function post(msg) {
   try { return browser.runtime.sendNativeMessage("clint", msg); } catch (e) { return Promise.reject(e); }
@@ -95,21 +71,6 @@ function exposeInterface(spec) {
     }, obj, { defineAs: name });
   });
   exposeObject(spec.n, obj);
-}
-
-function isDataSaverExcepted(host) {
-  var h = String(host || "");
-  for (var i = 0; i < CFG.dsx.length; i++) {
-    var d = CFG.dsx[i];
-    if (h === d || h.endsWith("." + d)) return true;
-  }
-  return false;
-}
-
-function exposeDataSaver() {
-  var obj = new W.Object();
-  exportFunction(isDataSaverExcepted, obj, { defineAs: "isExcepted" });
-  exposeObject("ClintDataSaverBridge", obj);
 }
 
 function shadowOf(el) {
@@ -725,6 +686,10 @@ function onNative(m) {
     if (takeover) takeover[m.f](m.a, m.x);
     return;
   }
+  if (m.k === "pageCall") {
+    try { W[m.f](m.a, m.x); } catch (e) {}
+    return;
+  }
   if (m.k === "eval") {
     var out = "null";
     var r = pageEval(m.code);
@@ -736,7 +701,6 @@ function onNative(m) {
 try {
   if (!guarded) {
     CFG.ifaces.forEach(exposeInterface);
-    exposeDataSaver();
   }
 } catch (e) {}
 
@@ -784,11 +748,6 @@ if (!guarded) {
     if (typeof raw === "string") post({ k: "dt", d: raw });
   }, true);
 }
-
-CFG.scripts.forEach(function (s) {
-  if (guarded || (s.top && !isTop)) return;
-  pageEval(s.c);
-});
 
 try { if (CFG.vt && !guarded) takeover = clintVideoTakeover(CFG.vt.site); } catch (e) {}
 

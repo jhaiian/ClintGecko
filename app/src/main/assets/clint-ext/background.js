@@ -2,6 +2,7 @@
   var NATIVE = "clintBg";
   var cfg = { media: false, dnt: false, ds: null };
   var reg = null;
+  var pageReg = null;
   var port = null;
   var bundled = false;
   var releaseFirstLoad;
@@ -224,22 +225,28 @@
   }
 
   var regChain = Promise.resolve();
-  function registerBundle(code) {
-    regChain = regChain.then(function () { return swapBundle(code); });
+  function registerBundle(code, page) {
+    regChain = regChain.then(function () { return swapBundle(code, page); });
     return regChain;
   }
 
-  async function swapBundle(code) {
+  async function swapBundle(code, page) {
     if (reg) { try { await reg.unregister(); } catch (e) {} reg = null; }
-    try {
-      reg = await browser.contentScripts.register({
-        matches: ["<all_urls>"],
-        js: [{ code: code }],
-        runAt: "document_start",
-        allFrames: true,
-        matchAboutBlank: true
-      });
-    } catch (e) {}
+    if (pageReg) { try { await pageReg.unregister(); } catch (e) {} pageReg = null; }
+    try { reg = await registerScript(code, "ISOLATED"); } catch (e) {}
+    if (!page) return;
+    try { pageReg = await registerScript(page, "MAIN"); } catch (e) {}
+  }
+
+  function registerScript(code, world) {
+    return browser.contentScripts.register({
+      matches: ["<all_urls>"],
+      js: [{ code: code }],
+      runAt: "document_start",
+      allFrames: true,
+      matchAboutBlank: true,
+      world: world
+    });
   }
 
   async function cookiesFor(m) {
@@ -364,7 +371,8 @@
     if (!m) return;
     if (m.k === "bundle") {
       save("clintBundle", m.code);
-      registerBundle(m.code).then(function () {
+      save("clintPage", m.page);
+      registerBundle(m.code, m.page).then(function () {
         bundled = true;
         releaseFirstLoad();
         port.postMessage({ k: "bundleOk", seq: m.seq });
@@ -393,7 +401,7 @@
     var cachedCfg = localStorage.getItem("clintCfg");
     if (cachedCfg) cfg = JSON.parse(cachedCfg);
     var cachedBundle = localStorage.getItem("clintBundle");
-    if (cachedBundle) registerBundle(cachedBundle).then(function () { bundled = true; releaseFirstLoad(); });
+    if (cachedBundle) registerBundle(cachedBundle, localStorage.getItem("clintPage")).then(function () { bundled = true; releaseFirstLoad(); });
   } catch (e) {}
 
   var attempts = 0;

@@ -647,23 +647,21 @@ object ClintGecko {
     private fun pushBundle() {
         if (bgPort == null) return
         io.execute {
-            val code = runCatching { buildBundle() }.getOrNull() ?: return@execute
+            val (code, page) = runCatching { buildBundle() to buildPageBundle() }.getOrNull() ?: return@execute
             val seq = synchronized(this) { ++bundleSeq }
             bundleInFlight = true
-            postToBackground(JSONObject().put("k", "bundle").put("seq", seq).put("code", code))
+            postToBackground(JSONObject().put("k", "bundle").put("seq", seq).put("code", code).put("page", page))
         }
     }
 
+    private fun loadAsset(name: String): String =
+        appContext.assets.open("JavaScript/$name").bufferedReader().use { it.readText() }
+
     private fun loadRuntime(): String =
-        runtimeJs ?: (
-            appContext.assets.open("JavaScript/clint_runtime.js").bufferedReader().use { it.readText() } + "\n" +
-                appContext.assets.open("JavaScript/readability.js").bufferedReader().use { it.readText() } + "\n" +
-                appContext.assets.open("JavaScript/media_scanner.js").bufferedReader().use { it.readText() } + "\n" +
-                appContext.assets.open("JavaScript/devtools_storage.js").bufferedReader().use { it.readText() } + "\n" +
-                appContext.assets.open("JavaScript/devtools_dom.js").bufferedReader().use { it.readText() } + "\n" +
-                appContext.assets.open("JavaScript/page_snapshot.js").bufferedReader().use { it.readText() } + "\n" +
-                appContext.assets.open("JavaScript/video_takeover.js").bufferedReader().use { it.readText() }
-            ).also { runtimeJs = it }
+        runtimeJs ?: listOf(
+            "frame_guard.js", "clint_runtime.js", "readability.js", "media_scanner.js",
+            "devtools_storage.js", "devtools_dom.js", "page_snapshot.js", "video_takeover.js"
+        ).joinToString("\n") { loadAsset(it) }.also { runtimeJs = it }
 
     private fun buildBundle(): String {
         val cfg = JSONObject()
@@ -673,23 +671,28 @@ object ClintGecko {
         }
         cfg.put("ifaces", ifaces)
 
+        colorFilter?.let { cfg.put("cfx", JSONObject(it.toString())) }
+        videoTakeoverSite?.let { cfg.put("vt", JSONObject().put("site", it)) }
+
+
+        val json = cfg.toString().replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+        return "(function(){var CFG=$json;\n${loadRuntime()}\n})();"
+    }
+
+    private fun buildPageBundle(): String {
+        val entries = synchronized(scripts) { scripts.values.toList() }
+        if (entries.isEmpty()) return ""
         val dsx = JSONArray()
         ignoreErrors {
             SitePermissionManager.getAllByType(appContext, SitePermissionDatabase.TYPE_DATA_SAVER_EXCEPTION).forEach { dsx.put(it.first) }
         }
         DataSaverSiteException.overrideSite?.let { dsx.put(it) }
-        cfg.put("dsx", dsx)
-        colorFilter?.let { cfg.put("cfx", JSONObject(it.toString())) }
-        videoTakeoverSite?.let { cfg.put("vt", JSONObject().put("site", it)) }
-
-        val list = JSONArray()
-        synchronized(scripts) {
-            scripts.forEach { (_, e) -> list.put(JSONObject().put("c", e.code).put("top", e.topOnly)) }
+        val body = entries.joinToString("\n") { entry ->
+            val guardedCode = "try{\n${entry.code}\n}catch(e){}"
+            if (entry.topOnly) "if(isTop){$guardedCode}" else guardedCode
         }
-        cfg.put("scripts", list)
-
-        val json = cfg.toString().replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
-        return "(function(){var CFG=$json;\n${loadRuntime()}\n})();"
+        return "(function(){var DSX=$dsx;\n${loadAsset("frame_guard.js")}\n${loadAsset("page_scripts_prelude.js")}\n" +
+            "if(isGuardedFrame())return;\n$body\n})();"
     }
 
     fun cookiesAsync(url: String, storeId: String?, callback: (String) -> Unit) {

@@ -334,6 +334,10 @@ class ClintWebView(
         dispatchToPage(JSONObject().put("k", "eval").put("code", script).put("id", id))
     }
 
+    fun callPage(function: String, first: String, second: String) {
+        dispatchToPage(JSONObject().put("k", "pageCall").put("f", function).put("a", first).put("x", second))
+    }
+
     fun applyColorFilter(cfx: JSONObject) {
         dispatchToPage(JSONObject().put("k", "cfx").put("cfx", cfx))
     }

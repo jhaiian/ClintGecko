@@ -5,7 +5,6 @@ import com.jhaiian.clint.browser.webview.ClintWebView
 import com.jhaiian.clint.browser.MainActivity
 import com.jhaiian.clint.browser.dialogs.DateTimePickerRequest
 import com.jhaiian.clint.browser.dialogs.DateTimePickerType
-import org.json.JSONObject
 
 class DateTimePickerBridge(private val activity: MainActivity, private val webView: ClintWebView) {
 
@@ -30,6 +29,5 @@ internal fun MainActivity.showDateTimePicker(webView: ClintWebView, request: Dat
 }
 
 internal fun ClintWebView.applyPickedValue(function: String, id: String, value: String) {
-    val safeId = id.replace("'", "")
-    evaluateJavascript("window.$function && window.$function('$safeId', ${JSONObject.quote(value)})", null)
+    callPage(function, id, value)
 }
