@@ -3,7 +3,6 @@ package com.jhaiian.clint.extensions
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
-import android.webkit.MimeTypeMap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -15,6 +14,7 @@ import com.jhaiian.clint.browser.dialogs.JsDialogRequest
 import com.jhaiian.clint.browser.dialogs.JsDialogType
 import com.jhaiian.clint.browser.dialogs.SelectPickerRequest
 import com.jhaiian.clint.browser.webview.ClintGecko
+import com.jhaiian.clint.browser.webview.FileChooserParams
 import com.jhaiian.clint.browser.webview.UploadCache
 import com.jhaiian.clint.browser.webview.choicePromptResult
 import com.jhaiian.clint.browser.webview.colorPromptResult
@@ -138,19 +138,6 @@ object ExtensionPopupHost {
         if (colorRequest === request) colorRequest = null
     }
 
-    private fun pickerMimeTypes(raw: Array<String>?): Array<String> {
-        val types = raw.orEmpty().mapNotNull { token ->
-            val value = token.trim().lowercase()
-            when {
-                value.isEmpty() -> null
-                value.startsWith(".") -> MimeTypeMap.getSingleton().getMimeTypeFromExtension(value.removePrefix(".")) ?: "*/*"
-                value.contains('/') -> value
-                else -> "*/*"
-            }
-        }.distinct()
-        return if (types.isEmpty() || "*/*" in types) arrayOf("*/*") else types.toTypedArray()
-    }
-
     private fun saveDownload(response: WebResponse) {
         val uri = response.uri
         if (!ResponseDownloads.isInline(uri) && (uri.startsWith("http://", true) || uri.startsWith("https://", true))) {
@@ -235,7 +222,7 @@ object ExtensionPopupHost {
             val result = GeckoResult<GeckoSession.PromptDelegate.PromptResponse>()
             val multiple = prompt.type == GeckoSession.PromptDelegate.FilePrompt.Type.MULTIPLE
             finishFilePick(emptyList())
-            fileRequest = ExtensionFileRequest(pickerMimeTypes(prompt.mimeTypes), multiple) { uris ->
+            fileRequest = ExtensionFileRequest(FileChooserParams.pickerMimeTypes(prompt.mimeTypes?.let { arrayOf(*it) }), multiple) { uris ->
                 if (uris.isEmpty()) {
                     result.complete(prompt.dismiss())
                 } else {

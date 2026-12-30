@@ -3,6 +3,7 @@ package com.jhaiian.clint.browser.webview
 import android.net.Uri
 import android.app.Activity
 import android.content.Intent
+import android.webkit.MimeTypeMap
 
 fun interface CustomViewCallback {
     fun onCustomViewHidden()
@@ -17,6 +18,19 @@ class FileChooserParams(
     val mode: Int,
     val isCaptureEnabled: Boolean
 ) {
+    private val mimeTypes by lazy { pickerMimeTypes(acceptTypes) }
+
+    fun accepts(family: String): Boolean = mimeTypes.any { it == "*/*" || it.startsWith("$family/") }
+
+    fun contentIntent(): Intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+        addCategory(Intent.CATEGORY_OPENABLE)
+        type = mimeTypes.singleOrNull()
+            ?: mimeTypes.map { it.substringBefore('/') }.distinct().singleOrNull()?.let { "$it/*" }
+            ?: "*/*"
+        if (mimeTypes.size > 1) putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes)
+        if (mode == MODE_OPEN_MULTIPLE) putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+    }
+
     companion object {
         const val MODE_OPEN = 0
         const val MODE_OPEN_MULTIPLE = 1
@@ -29,6 +43,19 @@ class FileChooserParams(
             }
             val single = data.data ?: return null
             return arrayOf(single)
+        }
+
+        fun pickerMimeTypes(acceptTypes: Array<String>?): Array<String> {
+            val types = acceptTypes.orEmpty().mapNotNull { token ->
+                val value = token.trim().lowercase()
+                when {
+                    value.isEmpty() -> null
+                    value.startsWith(".") -> MimeTypeMap.getSingleton().getMimeTypeFromExtension(value.removePrefix(".")) ?: "*/*"
+                    value.contains('/') -> value
+                    else -> "*/*"
+                }
+            }.distinct()
+            return if (types.isEmpty() || "*/*" in types) arrayOf("*/*") else types.toTypedArray()
         }
     }
 }

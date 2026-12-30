@@ -36,16 +36,11 @@ internal fun MainActivity.launchFileChooser(
 ): Boolean {
     filePathCallback = callback
 
-    val accept = params.acceptTypes?.joinToString(",") ?: "*/*"
-    val isImageOnly = accept.contains("image") && !accept.contains("video") && !accept.contains("audio") && !accept.contains("*/*")
-    val isVideoOnly = accept.contains("video") && !accept.contains("image") && !accept.contains("*/*")
-    val allowMultiple = params.mode == FileChooserParams.MODE_OPEN_MULTIPLE
-
     val extraIntents = mutableListOf<Intent>()
 
     val canUseCamera = isSystemPermissionGranted(Manifest.permission.CAMERA)
 
-    if (!isVideoOnly && canUseCamera) {
+    if (params.accepts("image") && canUseCamera) {
         try {
             val values = ContentValues().apply {
                 put(MediaStore.Images.Media.TITLE, "clint_capture_${System.currentTimeMillis()}")
@@ -61,25 +56,12 @@ internal fun MainActivity.launchFileChooser(
         } catch (_: Exception) {}
     }
 
-    if (!isImageOnly) {
+    if (params.accepts("audio")) {
         try { extraIntents.add(Intent(MediaStore.Audio.Media.RECORD_SOUND_ACTION)) } catch (_: Exception) {}
-        if (canUseCamera) extraIntents.add(Intent(MediaStore.ACTION_VIDEO_CAPTURE))
     }
+    if (params.accepts("video") && canUseCamera) extraIntents.add(Intent(MediaStore.ACTION_VIDEO_CAPTURE))
 
-    val mimeType = when {
-        isImageOnly -> "image/*"
-        isVideoOnly -> "video/*"
-        accept.contains("audio") && !accept.contains("*/*") -> "audio/*"
-        else -> "*/*"
-    }
-
-    val contentIntent = Intent(Intent.ACTION_GET_CONTENT).apply {
-        type = mimeType
-        addCategory(Intent.CATEGORY_OPENABLE)
-        if (allowMultiple) putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-    }
-
-    val chooser = Intent.createChooser(contentIntent, null).apply {
+    val chooser = Intent.createChooser(params.contentIntent(), null).apply {
         if (extraIntents.isNotEmpty()) putExtra(Intent.EXTRA_INITIAL_INTENTS, extraIntents.toTypedArray())
     }
 
