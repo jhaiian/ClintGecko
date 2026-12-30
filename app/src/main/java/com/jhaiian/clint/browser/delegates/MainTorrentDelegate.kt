@@ -1,5 +1,6 @@
 package com.jhaiian.clint.browser.delegates
 
+import android.net.Uri
 import android.widget.Toast
 import com.jhaiian.clint.R
 import com.jhaiian.clint.base.ClintActivity
@@ -30,7 +31,12 @@ internal fun <T> T.openMagnet(link: String) where T : ClintActivity, T : Downloa
 }
 
 internal fun MainActivity.opensAsMagnet(url: String): Boolean {
-    if (!TorrentLinks.isMagnet(url) || !TorrentLinks.opensInClint(this)) return false
-    openMagnet(url)
+    if (!TorrentLinks.isMagnet(url)) return false
+    if (TorrentLinks.opensInClint(this)) openMagnet(url) else openMagnetInOtherApp(url)
     return true
+}
+
+private fun MainActivity.openMagnetInOtherApp(link: String) {
+    val webView = tabManager.activeTab?.webView ?: return
+    webView.webViewClient?.handleCustomScheme(webView, Uri.parse(link.trim()))
 }

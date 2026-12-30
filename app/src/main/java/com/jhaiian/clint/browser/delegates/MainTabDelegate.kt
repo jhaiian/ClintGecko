@@ -17,6 +17,7 @@ import com.jhaiian.clint.browser.webview.ClintWebViewClient
 import com.jhaiian.clint.browser.webview.ClintWebView
 import com.jhaiian.clint.browser.webview.ClintPopupWindow
 import com.jhaiian.clint.browser.home.isClintHomeUrl
+import com.jhaiian.clint.downloads.torrent.TorrentLinks
 import android.view.ViewGroup
 import androidx.lifecycle.Lifecycle
 import com.jhaiian.clint.browser.webview.ClintGecko
@@ -279,9 +280,10 @@ internal fun MainActivity.switchProfile(profileId: String) {
 }
 
 internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHomepageUrl(isIncognito), openerTabId: String? = null, shortcutId: String? = null, previousTabId: String? = null, profileId: String? = null, groupId: String? = null, popupWindow: ClintPopupWindow? = null, openedExternally: Boolean = false, afterTabId: String? = openerTabId) {
-    if (opensAsMagnet(url)) {
+    if (TorrentLinks.isMagnet(url)) {
         popupWindow?.decline()
         if (tabManager.activeTab == null) openNewTab(isIncognito)
+        opensAsMagnet(url)
         return
     }
     withIncognitoAccess(isIncognito) {

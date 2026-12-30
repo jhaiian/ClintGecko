@@ -380,6 +380,7 @@ internal fun MainActivity.dismissBookmarkFolderDialog() {
 }
 
 internal fun MainActivity.loadUrl(input: String) {
+    if (opensAsMagnet(input)) return
     val url = formatUrl(input)
     val wv = tabManager.activeTab?.webView ?: return
     tabManager.activeTab?.url = url

@@ -253,7 +253,7 @@ class ClintWebViewClient(
         }
     }
 
-    private fun handleCustomScheme(view: ClintWebView, uri: Uri): Boolean {
+    fun handleCustomScheme(view: ClintWebView, uri: Uri): Boolean {
         val context = view.context
         val pm = context.packageManager
         val intent = Intent(Intent.ACTION_VIEW, uri).apply {
