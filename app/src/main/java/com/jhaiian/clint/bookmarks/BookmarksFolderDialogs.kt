@@ -256,7 +256,7 @@ fun BookmarksFormatPickerDialog(
 }
 
 @Composable
-private fun BookmarksFormatRow(icon: ImageVector, name: String, description: String, onClick: () -> Unit) {
+internal fun BookmarksFormatRow(icon: ImageVector, name: String, description: String, onClick: () -> Unit) {
     val colors = LocalClintColors.current
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp)

@@ -653,7 +653,8 @@ object ClintGecko {
                 appContext.assets.open("JavaScript/readability.js").bufferedReader().use { it.readText() } + "\n" +
                 appContext.assets.open("JavaScript/media_scanner.js").bufferedReader().use { it.readText() } + "\n" +
                 appContext.assets.open("JavaScript/devtools_storage.js").bufferedReader().use { it.readText() } + "\n" +
-                appContext.assets.open("JavaScript/devtools_dom.js").bufferedReader().use { it.readText() }
+                appContext.assets.open("JavaScript/devtools_dom.js").bufferedReader().use { it.readText() } + "\n" +
+                appContext.assets.open("JavaScript/page_snapshot.js").bufferedReader().use { it.readText() }
             ).also { runtimeJs = it }
 
     private fun buildBundle(): String {

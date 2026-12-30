@@ -3015,6 +3015,13 @@
     <string name="video_player_floating_button_summary">Hiện các nút trên video để mở trong trình phát của Clint. Chế độ toàn màn hình của trang web vẫn hoạt động khi tắt tùy chọn này</string>
     <string name="custom_tab_open_in_clint">Mở trong Clint</string>
     <string name="menu_find_in_page">Tìm trong trang</string>
+    <string name="menu_download_page">Tải trang xuống</string>
+    <string name="download_page_pdf">PDF</string>
+    <string name="download_page_pdf_desc">Mở được bằng mọi ứng dụng PDF. Bố cục có thể khác so với trang web</string>
+    <string name="download_page_web">Trang web</string>
+    <string name="download_page_web_desc">Một tệp HTML duy nhất, giống bản gốc hơn</string>
+    <string name="download_page_preparing">Đang chuẩn bị trang…</string>
+    <string name="download_page_failed">Không thể tải trang này xuống</string>
     <string name="find_hint">Tìm trong trang</string>
     <string name="find_counter">%1$d/%2$d</string>
     <string name="find_no_results">Không có kết quả</string>

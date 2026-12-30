@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateMapOf
 import com.jhaiian.clint.blocker.blockedpage.WebsiteBlockedRequest
 import com.jhaiian.clint.bookmarks.FolderTreeEntry
+import com.jhaiian.clint.browser.dialogs.SavePageRequest
 import com.jhaiian.clint.browser.dialogs.ColorPickerRequest
 import com.jhaiian.clint.browser.dialogs.CookiesControlExportRequest
 import com.jhaiian.clint.devtools.DevToolsPick
@@ -164,6 +165,7 @@ internal class MainUiState(private val desktopMode: DesktopMode) {
     var tabStripPosition by mutableStateOf(TabBarPlacement.FOLLOW)
     var tabGroupBarPosition by mutableStateOf(TabBarPlacement.FOLLOW)
     var createShortcutRequest by mutableStateOf<CreateShortcutRequest?>(null)
+    var savePageRequest by mutableStateOf<SavePageRequest?>(null)
     var favoriteRequest by mutableStateOf<HomeEditRequest?>(null)
     var openInAppRequest by mutableStateOf<OpenInAppRequest?>(null)
     var websiteBlockedRequest by mutableStateOf<WebsiteBlockedRequest?>(null)

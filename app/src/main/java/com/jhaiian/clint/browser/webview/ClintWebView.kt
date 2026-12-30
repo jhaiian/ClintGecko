@@ -33,6 +33,7 @@ import org.mozilla.geckoview.PanZoomController
 import org.mozilla.geckoview.WebExtension
 import org.mozilla.geckoview.WebRequestError
 import org.mozilla.geckoview.WebResponse
+import java.io.InputStream
 import java.util.concurrent.ConcurrentHashMap
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -356,6 +357,15 @@ class ClintWebView(
     fun queryGrabberLinks(callback: (String?) -> Unit) {
         val id = evalRpc.open(5000, callback).toString()
         dispatchToPage(JSONObject().put("k", "grab").put("id", id))
+    }
+
+    fun querySnapshot(callback: (String?) -> Unit) {
+        val id = evalRpc.open(60000, callback).toString()
+        dispatchToPage(JSONObject().put("k", "snapshot").put("id", id))
+    }
+
+    fun savePdf(callback: (InputStream?) -> Unit) {
+        session.saveAsPdf().accept({ callback(it) }, { callback(null) })
     }
 
     fun querySource(callback: (String?) -> Unit) {

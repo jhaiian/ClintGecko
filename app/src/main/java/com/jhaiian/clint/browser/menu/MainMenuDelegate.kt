@@ -28,6 +28,7 @@ import com.jhaiian.clint.browser.delegates.openTranslationSettings
 import com.jhaiian.clint.browser.delegates.reloadActiveTabWithHeaders
 import com.jhaiian.clint.browser.dialogs.CreateShortcutRequest
 import com.jhaiian.clint.browser.find.openFind
+import com.jhaiian.clint.browser.delegates.openSavePage
 import com.jhaiian.clint.browser.home.isClintHomeUrl
 import com.jhaiian.clint.browser.sheets.ContentPreviewRequest
 import com.jhaiian.clint.devtools.DevToolsPrefs
@@ -117,6 +118,7 @@ internal class BrowserMenuActions(
     val onSettings: () -> Unit = {},
     val onReaderMode: () -> Unit = {},
     val onFindInPage: () -> Unit = {},
+    val onDownloadPage: () -> Unit = {},
     val onDataSaver: () -> Unit = {},
     val onOpenDataSaverSettings: () -> Unit = {},
     val onOpenDesktopModeSettings: () -> Unit = {},
@@ -225,6 +227,7 @@ internal fun MainActivity.buildMenuActions(dismiss: () -> Unit): BrowserMenuActi
     onSettings = { dismiss(); onMenuSettings() },
     onReaderMode = { dismiss(); openReaderMode() },
     onFindInPage = { dismiss(); openFind() },
+    onDownloadPage = { dismiss(); openSavePage() },
     onDataSaver = { dismiss(); prefs[DataSaverMode.ENABLED] = !prefs[DataSaverMode.ENABLED] },
     onOpenDataSaverSettings = { dismiss(); openSettingsPage("data_saver") },
     onOpenDesktopModeSettings = { dismiss(); startActivity(Intent(this, DesktopModeActivity::class.java)) },

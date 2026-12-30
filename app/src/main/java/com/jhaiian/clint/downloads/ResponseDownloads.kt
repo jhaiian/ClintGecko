@@ -7,6 +7,7 @@ import com.jhaiian.clint.browser.MainActivity
 import com.jhaiian.clint.browser.delegates.showDownloadDialogForBlob
 import com.jhaiian.clint.browser.webview.ClintGecko
 import org.mozilla.geckoview.WebResponse
+import java.io.InputStream
 
 object ResponseDownloads {
 
@@ -21,9 +22,14 @@ object ResponseDownloads {
                 ?.substringAfter(':')?.substringBefore(',')?.substringBefore(';')?.trim()?.takeIf { it.contains('/') }
         val source = if (isInline(response.uri)) "" else response.uri
         val filename = preferredName ?: DownloadFilenameResolver.resolve(source, header("Content-Disposition"), mime)
+        saveStream(context, body, filename, mime)
+        return true
+    }
+
+    fun saveStream(context: Context, stream: InputStream, filename: String, mime: String?) {
         val appContext = context.applicationContext
         ClintGecko.io.execute {
-            val blob = runCatching { body.use { DownloadBlobStore.fromStream(appContext, it) } }.getOrNull()
+            val blob = runCatching { stream.use { DownloadBlobStore.fromStream(appContext, it) } }.getOrNull()
             ClintGecko.main.post {
                 if (blob == null) {
                     Toast.makeText(appContext, R.string.download_response_failed, Toast.LENGTH_SHORT).show()
@@ -34,6 +40,5 @@ object ResponseDownloads {
                 }
             }
         }
-        return true
     }
 }

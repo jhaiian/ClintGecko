@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.SaveAlt
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shield
@@ -55,6 +56,7 @@ enum class CustomizableMenuItem(val id: String, val defaultSection: MenuSection)
     HISTORY("history", MenuSection.GRID),
     READER_MODE("reader_mode", MenuSection.LIST),
     FIND_IN_PAGE("find_in_page", MenuSection.LIST),
+    DOWNLOAD_PAGE("download_page", MenuSection.LIST),
     TRANSLATE("translate", MenuSection.TOGGLES),
     DESKTOP_MODE("desktop_mode", MenuSection.TOGGLES),
     DATA_SAVER("data_saver", MenuSection.TOGGLES),
@@ -163,6 +165,7 @@ fun CustomizableMenuItem.icon(): ImageVector = when (this) {
     CustomizableMenuItem.HISTORY -> Icons.Filled.History
     CustomizableMenuItem.READER_MODE -> Icons.AutoMirrored.Filled.ChromeReaderMode
     CustomizableMenuItem.FIND_IN_PAGE -> Icons.Filled.FindInPage
+    CustomizableMenuItem.DOWNLOAD_PAGE -> Icons.Filled.SaveAlt
     CustomizableMenuItem.TRANSLATE -> Icons.Filled.Translate
     CustomizableMenuItem.DESKTOP_MODE -> Icons.Filled.DesktopWindows
     CustomizableMenuItem.DATA_SAVER -> Icons.Filled.DataSaverOn
@@ -190,6 +193,7 @@ fun CustomizableMenuItem.titleRes(): Int = when (this) {
     CustomizableMenuItem.HISTORY -> R.string.menu_history
     CustomizableMenuItem.READER_MODE -> R.string.reader_mode
     CustomizableMenuItem.FIND_IN_PAGE -> R.string.menu_find_in_page
+    CustomizableMenuItem.DOWNLOAD_PAGE -> R.string.menu_download_page
     CustomizableMenuItem.TRANSLATE -> R.string.translation_menu_translate
     CustomizableMenuItem.DESKTOP_MODE -> R.string.desktop_mode
     CustomizableMenuItem.DATA_SAVER -> R.string.menu_data_saver

@@ -3046,6 +3046,13 @@
     <string name="video_player_floating_button_summary">Zeigt Buttons über Videos, um sie im Player von Clint zu öffnen. Der Vollbildmodus von Websites funktioniert auch, wenn das aus ist</string>
     <string name="custom_tab_open_in_clint">In Clint öffnen</string>
     <string name="menu_find_in_page">Auf Seite suchen</string>
+    <string name="menu_download_page">Seite herunterladen</string>
+    <string name="download_page_pdf">PDF</string>
+    <string name="download_page_pdf_desc">Lässt sich in jeder PDF-App öffnen. Das Layout kann von der Website abweichen</string>
+    <string name="download_page_web">Webseite</string>
+    <string name="download_page_web_desc">Eine einzelne HTML-Datei, die dem Original näherkommt</string>
+    <string name="download_page_preparing">Seite wird vorbereitet…</string>
+    <string name="download_page_failed">Diese Seite konnte nicht heruntergeladen werden</string>
     <string name="find_hint">Auf Seite suchen</string>
     <string name="find_counter">%1$d/%2$d</string>
     <string name="find_no_results">Keine Ergebnisse</string>

@@ -90,6 +90,7 @@ import com.jhaiian.clint.browser.dialogs.CookiesControlDialog
 import com.jhaiian.clint.browser.dialogs.CookiesControlExportDialog
 import com.jhaiian.clint.browser.dialogs.CookiesControlImportDialog
 import com.jhaiian.clint.browser.dialogs.CreateShortcutDialog
+import com.jhaiian.clint.browser.dialogs.SavePageDialog
 import com.jhaiian.clint.browser.dialogs.DateTimePickerDialog
 import com.jhaiian.clint.browser.dialogs.HttpAuthDialog
 import com.jhaiian.clint.browser.dialogs.HttpsOnlyDialog
@@ -360,6 +361,9 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
         state.devToolsPick?.let { pick -> DevToolsPickBanner(pick) }
         state.cookiesControlRequest?.let { req ->
             CookiesControlDialog(req) { state.cookiesControlRequest = null }
+        }
+        state.savePageRequest?.let { req ->
+            SavePageDialog(req) { state.savePageRequest = null }
         }
         state.cookiesControlExportRequest?.let { req ->
             CookiesControlExportDialog(req) { state.cookiesControlExportRequest = null }

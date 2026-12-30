@@ -699,6 +699,11 @@ function onNative(m) {
     if (m.id) post({ k: "evalRes", id: m.id, v: sout });
     return;
   }
+  if (m.k === "snapshot") {
+    var send = function (html) { if (m.id) post({ k: "evalRes", id: m.id, v: html }); };
+    try { clintPageSnapshot().then(send, function () { send(""); }); } catch (e) { send(""); }
+    return;
+  }
   if (m.k === "storage") {
     var tout = "null";
     try { tout = JSON.stringify(JSON.stringify(clintDevToolsStorage(JSON.parse(m.req)))); } catch (e) {}
