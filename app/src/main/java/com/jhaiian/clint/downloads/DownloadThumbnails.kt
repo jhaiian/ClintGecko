@@ -40,7 +40,12 @@ import java.util.zip.ZipFile
 
 enum class DownloadFileKind { VIDEO, AUDIO, IMAGE, DOCUMENT, ARCHIVE, APP, OTHER }
 
-internal fun downloadFileKind(filename: String): DownloadFileKind = when (DownloadCategories.categoryForFilename(filename)) {
+internal fun downloadFileKind(filename: String): DownloadFileKind = fileKindOf(DownloadCategories.categoryForFilename(filename))
+
+internal fun downloadFileKind(item: DownloadItem): DownloadFileKind =
+    item.torrent?.takeIf { it.multiFile }?.let { fileKindOf(it.category) } ?: downloadFileKind(item.filename)
+
+private fun fileKindOf(category: String): DownloadFileKind = when (category) {
     DownloadCategories.CATEGORY_VIDEOS -> DownloadFileKind.VIDEO
     DownloadCategories.CATEGORY_AUDIO -> DownloadFileKind.AUDIO
     DownloadCategories.CATEGORY_IMAGES -> DownloadFileKind.IMAGE
@@ -98,7 +103,7 @@ internal object DownloadThumbnailLoader {
     private val gate = Semaphore(3)
 
     fun keyFor(item: DownloadItem): String? {
-        if (item.status != DownloadStatus.COMPLETE) return null
+        if (item.status != DownloadStatus.COMPLETE || item.isTorrentFolder) return null
         thumbnailSourceFor(item.filename) ?: return null
         val location = item.file?.absolutePath ?: item.contentUri ?: return null
         return "$location|${item.filename}|${item.bytesDownloaded}|${item.completedAt}"

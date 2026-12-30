@@ -3,6 +3,8 @@ package com.jhaiian.clint.downloads
 import android.app.NotificationManager
 import android.content.Context
 import com.jhaiian.clint.R
+import com.jhaiian.clint.downloads.torrent.TorrentNetwork
+import com.jhaiian.clint.downloads.torrent.TorrentSeeding
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -47,6 +49,7 @@ internal object DownloadLifecycle {
     suspend fun resumeSystemPaused(context: Context) {
         ClintDownloadManager.init(context).join()
         resumeWaiting(context, DownloadWait.SYSTEM)
+        TorrentSeeding.resumeAll(context)
     }
 
     fun pausesOnMetered(item: DownloadItem): Boolean = item.unmeteredOnly && item.status in DownloadStatus.TRANSFER_PHASE
@@ -68,6 +71,7 @@ internal object DownloadLifecycle {
     private fun waitIsOver(context: Context, item: DownloadItem): Boolean = when (item.wait) {
         DownloadWait.NETWORK -> DownloadNetworkMonitor.isNetworkAvailable(context)
         DownloadWait.UNMETERED -> !item.unmeteredOnly || DownloadNetworkMonitor.isNetworkUnmetered(context)
+        DownloadWait.VPN -> !TorrentNetwork.lacksVpn(context)
         DownloadWait.SCHEDULE -> DownloadScheduleMonitor.isWithinWindow(context)
         else -> false
     }
@@ -145,16 +149,16 @@ internal object DownloadLifecycle {
         val wait = when {
             source.scheduledStartAtMillis > System.currentTimeMillis() -> DownloadWait.CUSTOM_SCHEDULE
             source.scheduledStartAtMillis == 0L && !DownloadScheduleMonitor.isWithinWindow(context) -> DownloadWait.SCHEDULE
-            source.unmeteredOnly && !DownloadNetworkMonitor.isNetworkUnmetered(context) -> DownloadWait.UNMETERED
-            else -> DownloadWait.NONE
+            else -> DownloadNetworkMonitor.waitFor(context, source)
         }
         if (wait != DownloadWait.NONE) {
             val waiting = (if (wait == DownloadWait.CUSTOM_SCHEDULE) source else source.copy(scheduledStartAtMillis = 0L))
                 .copy(status = DownloadStatus.PAUSED, wait = wait)
-            DownloadLog.i(waiting.id, if (wait == DownloadWait.UNMETERED) "NETWORK" else "SCHEDULE") {
+            DownloadLog.i(waiting.id, if (wait == DownloadWait.UNMETERED || wait == DownloadWait.VPN) "NETWORK" else "SCHEDULE") {
                 when (wait) {
                     DownloadWait.CUSTOM_SCHEDULE -> "Waiting for scheduled start at ${DownloadLog.formatTime(waiting.scheduledStartAtMillis)}"
                     DownloadWait.SCHEDULE -> "Outside the download schedule window; waiting"
+                    DownloadWait.VPN -> "Torrents are limited to a VPN; waiting for a VPN connection"
                     else -> "Wi-Fi only download on a metered network; waiting for Wi-Fi"
                 }
             }
@@ -166,10 +170,10 @@ internal object DownloadLifecycle {
             return
         }
         val current = source.copy(scheduledStartAtMillis = 0L, wait = DownloadWait.NONE)
-        val limit = ClintDownloadManager.concurrentLimit(context)
+        val limit = ClintDownloadManager.concurrentLimit(context, source.isTorrent)
         val started = current.copy(status = DownloadStatus.CONNECTING, speedBytesPerSec = 0L)
         val busy = synchronized(ClintDownloadManager.slotLock) {
-            val active = ClintDownloadManager.activeCount()
+            val active = ClintDownloadManager.activeCount(source.isTorrent)
             if (active < limit) record(started)
             active
         }
@@ -182,7 +186,9 @@ internal object DownloadLifecycle {
             DownloadForegroundService.start(context)
             return
         }
-        DownloadLog.i(started.id, "START") { "Starting immediately (${if (started.isStream) "stream" else "direct"} download)" }
+        DownloadLog.i(started.id, "START") {
+            "Starting immediately (${if (started.isTorrent) "torrent" else if (started.isStream) "stream" else "direct"} download)"
+        }
         DownloadNotificationHelper.showProgressNotification(context, started)
         DownloadForegroundService.start(context)
         ClintDownloadManager.launch(context, started)

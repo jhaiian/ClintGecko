@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.FindInPage
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Palette
@@ -72,6 +73,7 @@ enum class SettingsDestination(
     SUGGESTIONS(R.string.pref_category_suggestions, null, Icons.Filled.ViewAgenda, parent = BROWSER),
     VIDEO_PLAYER(R.string.video_player_title, null, Icons.Filled.SmartDisplay, parent = BROWSER),
     DOWNLOAD_APPEARANCE(R.string.download_appearance_title, null, Icons.Filled.Palette, parent = DOWNLOADS),
+    TORRENTS(R.string.torrent_settings_title, null, Icons.Filled.Hub, parent = DOWNLOADS),
     LIQUID_GLASS(R.string.glass_title, null, Icons.Filled.BubbleChart, parent = LOOK_AND_FEEL);
 
     val root: SettingsDestination get() = parent?.root ?: this

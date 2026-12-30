@@ -49,6 +49,7 @@ internal class DownloadDatabase(context: Context) :
                 $COL_LAST_MODIFIED     TEXT,
                 $COL_WAIT_REASON       TEXT,
                 $COL_MEGA_JSON         TEXT,
+                $COL_TORRENT_JSON      TEXT,
                 $COL_PAGE_URL          TEXT    NOT NULL DEFAULT '',
                 $COL_IS_INCOGNITO      INTEGER NOT NULL DEFAULT 0,
                 $COL_PROFILE_ID        TEXT    NOT NULL DEFAULT 'default',
@@ -103,11 +104,14 @@ internal class DownloadDatabase(context: Context) :
         if (oldVersion < 15) {
             db.execSQL("ALTER TABLE $TABLE ADD COLUMN $COL_PROTOCOL TEXT NOT NULL DEFAULT ''")
         }
+        if (oldVersion < 16) {
+            db.execSQL("ALTER TABLE $TABLE ADD COLUMN $COL_TORRENT_JSON TEXT")
+        }
     }
 
     companion object {
         const val DB_NAME                = "clint_downloads.db"
-        const val DB_VERSION             = 15
+        const val DB_VERSION             = 16
         const val TABLE                  = "downloads"
         const val COL_ID                 = "id"
         const val COL_URL                = "url"
@@ -144,12 +148,14 @@ internal class DownloadDatabase(context: Context) :
         const val COL_LAST_MODIFIED      = "last_modified"
         const val COL_WAIT_REASON        = "wait_reason"
         const val COL_MEGA_JSON          = "mega_json"
+        const val COL_TORRENT_JSON       = "torrent_json"
         const val COL_PAGE_URL           = "page_url"
         const val COL_IS_INCOGNITO       = "is_incognito"
         const val COL_PROFILE_ID         = "profile_id"
         const val COL_PROTOCOL           = "protocol"
         const val WAIT_NETWORK           = "network"
         const val WAIT_UNMETERED         = "unmetered"
+        const val WAIT_VPN               = "vpn"
         const val WAIT_SCHEDULE          = "schedule"
         const val WAIT_SYSTEM            = "system"
     }

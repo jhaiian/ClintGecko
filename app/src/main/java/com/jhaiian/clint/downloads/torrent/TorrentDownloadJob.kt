@@ -1,0 +1,215 @@
+package com.jhaiian.clint.downloads.torrent
+
+import android.content.Context
+import com.jhaiian.clint.R
+import com.jhaiian.clint.downloads.ClintDownloadManager
+import com.jhaiian.clint.downloads.DownloadFileHelper
+import com.jhaiian.clint.downloads.DownloadItem
+import com.jhaiian.clint.downloads.DownloadLifecycle
+import com.jhaiian.clint.downloads.DownloadLog
+import com.jhaiian.clint.downloads.DownloadNetworkMonitor
+import com.jhaiian.clint.downloads.DownloadNotificationHelper
+import com.jhaiian.clint.downloads.DownloadStatus
+import com.jhaiian.clint.downloads.DownloadWait
+import com.jhaiian.clint.downloads.withClockStarted
+import com.jhaiian.clint.util.ignoreErrors
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import org.libtorrent4j.TorrentHandle
+import org.libtorrent4j.TorrentStatus
+import java.io.IOException
+
+internal class TorrentDownloadJob private constructor(
+    private val context: Context,
+    private var item: DownloadItem,
+    private var source: TorrentSource
+) {
+    private val id = item.id
+    private var receivedBytes = 0L
+    private var offlineTicks = 0
+
+    private suspend fun run() {
+        try {
+            requireOnlyCopy(source.infoHash)
+            if (source.downloaded) finish(loadMetadata()) else download()
+        } catch (e: CancellationException) {
+            if (ClintDownloadManager.isRemoved(id)) TorrentStorage.deleteUnfinished(context, item)
+            throw e
+        } catch (e: Throwable) {
+            DownloadLog.e(id, "TORRENT") { "Torrent stopped (${e.javaClass.simpleName}: ${e.message})" }
+            DownloadLifecycle.fail(context, item, TorrentErrors.failure(context, e))
+        }
+    }
+
+    private suspend fun download() {
+        val wait = DownloadNetworkMonitor.waitFor(context, item)
+        if (wait != DownloadWait.NONE) {
+            DownloadLifecycle.park(context, item.copy(status = DownloadStatus.PAUSED, wait = wait, speedBytesPerSec = 0L))
+            return
+        }
+        val metadata = loadMetadata()
+        val resume = withContext(Dispatchers.IO) { prepare(metadata) }
+        ClintDownloadManager.persistDownload(item)
+        val finished = transfer(metadata, resume)
+        item = item.copy(speedBytesPerSec = 0L)
+        if (finished) finish(metadata) else DownloadLifecycle.settleStopped(context, item)
+    }
+
+    private suspend fun loadMetadata(): TorrentMetadata {
+        withContext(Dispatchers.IO) { TorrentStore.readMetadata(context, source.infoHash) }?.let { return it }
+        DownloadLog.i(id, "TORRENT") { "Getting the file list from other people sharing this torrent" }
+        showSearching(peers = 0)
+        val magnet = TorrentLinks.findMagnet(source.magnet) ?: throw TorrentException(context, R.string.torrent_error_invalid_magnet)
+        val metadata = TorrentEngine.fetchMetadata(context, magnet, ::showSearching)
+        requireOnlyCopy(metadata.infoHash)
+        source = if (source.hasMetadata) source.copy(infoHash = metadata.infoHash) else metadata.source()
+        withContext(Dispatchers.IO) { TorrentStore.writeMetadata(context, metadata) }
+        DownloadLog.i(id, "TORRENT") { "File list received \u00B7 ${metadata.files.size} file(s)" }
+        return metadata
+    }
+
+    private fun requireOnlyCopy(infoHash: String) {
+        if (ClintDownloadManager.findActiveTorrent(infoHash, exceptId = id) != null) {
+            throw TorrentException(context, R.string.torrent_error_already_added)
+        }
+    }
+
+    private fun showSearching(peers: Int) {
+        item = item.copy(torrentLive = TorrentLive(TorrentStage.METADATA, peers = peers))
+        ClintDownloadManager.publish(item)
+        DownloadNotificationHelper.showProgressNotificationThrottled(context, item)
+    }
+
+    private fun prepare(metadata: TorrentMetadata): ByteArray? {
+        val isPlaced = source.isPlaced
+        if (!isPlaced) source = TorrentStorage.place(context, item, source, metadata)
+        val files = TorrentStorage.files(source, metadata)
+        val totalBytes = files.sumOf { it.size }
+        val resume = if (isPlaced) TorrentStore.readResume(context, id) else null
+        item = item.copy(
+            torrent = source, filename = source.rootName, file = source.root, totalBytes = totalBytes, resumable = true
+        )
+        if (resume == null && source.reuseExisting) TorrentStorage.requireWritable(context, files)
+        TorrentStorage.requireSpace(
+            context, source, if (resume == null) TorrentStorage.missingBytes(files) else totalBytes - item.bytesDownloaded
+        )
+        DownloadLog.i(id, "FILE") { "Saving to ${source.root} \u00B7 size ${DownloadLog.formatBytes(totalBytes)}" }
+        return resume
+    }
+
+    private suspend fun transfer(metadata: TorrentMetadata, resume: ByteArray?): Boolean = TorrentEngine.use(context) { session ->
+        val handle = session.add(source, metadata, resume)
+        try {
+            follow(session, handle)
+        } finally {
+            withContext(NonCancellable + Dispatchers.IO) {
+                saveResume(session, handle)
+                session.remove(handle)
+            }
+        }
+    }
+
+    private suspend fun follow(session: TorrentSession, handle: TorrentHandle): Boolean {
+        item = item.withClockStarted().copy(
+            status = DownloadStatus.DOWNLOADING, errorMessage = null, torrentLive = TorrentLive(TorrentStage.DOWNLOADING)
+        )
+        ClintDownloadManager.persistDownload(item)
+        ClintDownloadManager.publish(item)
+        DownloadNotificationHelper.showProgressNotification(context, item)
+        var ticks = 0
+        while (true) {
+            repeat(STOP_CHECKS_PER_TICK) {
+                if (DownloadLifecycle.isStopping(id)) return false
+                delay(STOP_CHECK_MS)
+            }
+            val status = handle.status(true)
+            val failure = session.takeFileError(source.infoHash) ?: status.errorCode().takeIf { it.isError }?.message
+            if (failure != null) throw IOException(failure)
+            show(status)
+            applySpeedLimits(handle, status)
+            if (status.isFinished && !status.isChecking) return true
+            pauseWithoutNetwork()
+            ticks++
+            if (ticks % PERSIST_TICKS == 0) ClintDownloadManager.persistDownload(item)
+            if (ticks % RESUME_TICKS == 0) withContext(Dispatchers.IO) { saveResume(session, handle) }
+        }
+    }
+
+    private fun show(status: TorrentStatus) {
+        source = source.copy(uploadedBytes = status.allTimeUpload())
+        val live = TorrentLive(
+            stage = if (status.isChecking) TorrentStage.CHECKING else TorrentStage.DOWNLOADING,
+            peers = status.numPeers(),
+            seeds = status.numSeeds(),
+            uploadBytesPerSec = status.uploadPayloadRate().toLong(),
+            checkedPercent = status.progressPpm() / PPM_PER_PERCENT
+        )
+        item = item.copy(
+            torrent = source,
+            torrentLive = live,
+            bytesDownloaded = if (status.isChecking) item.bytesDownloaded else downloadedBytes(status),
+            speedBytesPerSec = status.downloadPayloadRate().toLong()
+        )
+        ClintDownloadManager.publish(item)
+        DownloadNotificationHelper.showProgressNotificationThrottled(context, item)
+    }
+
+    private fun downloadedBytes(status: TorrentStatus): Long {
+        val wanted = status.totalWanted()
+        return if (wanted > 0L) (item.totalBytes.toDouble() * status.totalWantedDone() / wanted).toLong() else 0L
+    }
+
+    private fun applySpeedLimits(handle: TorrentHandle, status: TorrentStatus) {
+        val received = status.totalPayloadDownload()
+        if (received > receivedBytes) {
+            ClintDownloadManager.noteActivity(id)
+            ClintDownloadManager.globalSpeedLimiter.charge(received - receivedBytes)
+            receivedBytes = received
+            item = item.copy(retryAttempt = 0)
+        }
+        val limit = ClintDownloadManager.activeSpeedLimiters[id]?.currentLimit() ?: 0L
+        val wanted = limit.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        if (handle.downloadLimit.coerceAtLeast(0) != wanted) handle.downloadLimit = wanted
+    }
+
+    private fun pauseWithoutNetwork() {
+        offlineTicks = if (DownloadNetworkMonitor.isNetworkAvailable(context)) 0 else offlineTicks + 1
+        when {
+            TorrentNetwork.lacksVpn(context) -> DownloadLifecycle.pause(context, id, DownloadWait.VPN)
+            offlineTicks >= OFFLINE_TICKS -> DownloadLifecycle.pause(context, id, DownloadWait.NETWORK)
+        }
+    }
+
+    private fun saveResume(session: TorrentSession, handle: TorrentHandle) = ignoreErrors {
+        TorrentStore.writeResume(context, id, session.resumeData(handle))
+    }
+
+    private suspend fun finish(metadata: TorrentMetadata) {
+        source = source.copy(downloaded = true)
+        item = item.copy(torrent = source, bytesDownloaded = item.totalBytes)
+        ClintDownloadManager.persistDownload(item)
+        val needsMove = DownloadFileHelper.isInTempDir(context, item.file)
+        val keepSeeding = !needsMove && TorrentSeeding.isWanted(context)
+        if (!keepSeeding) withContext(Dispatchers.IO) { TorrentStorage.settle(context, id, source, TorrentStorage.files(source, metadata)) }
+        if (needsMove) {
+            TorrentSafMove.run(context, item, source, metadata)
+            return
+        }
+        DownloadLifecycle.complete(context, item.copy(torrent = source.copy(seeding = keepSeeding)))
+        if (keepSeeding) TorrentSeeding.start(context, id)
+    }
+
+    companion object {
+        private const val STOP_CHECK_MS = 250L
+        private const val STOP_CHECKS_PER_TICK = 4
+        private const val PERSIST_TICKS = 10
+        private const val RESUME_TICKS = 60
+        private const val OFFLINE_TICKS = 5
+        private const val PPM_PER_PERCENT = 10_000
+
+        suspend fun run(context: Context, item: DownloadItem, source: TorrentSource) = TorrentDownloadJob(context, item, source).run()
+    }
+}

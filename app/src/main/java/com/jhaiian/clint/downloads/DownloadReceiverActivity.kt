@@ -8,7 +8,8 @@ data class IncomingDownloadSession(
     val userAgent: String = "",
     val referer: String = "",
     val cookies: String = "",
-    val filename: String = ""
+    val filename: String = "",
+    val saveTorrentFile: Boolean = false
 ) {
     val isEmpty: Boolean get() = userAgent.isEmpty() && referer.isEmpty() && cookies.isEmpty() && filename.isEmpty()
 }
@@ -56,6 +57,6 @@ class DownloadReceiverActivity : DownloadsActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!uiState.manualDownloadDialogOpen) finish()
+        if (!uiState.manualDownloadDialogOpen && overlayContent == null) finish()
     }
 }

@@ -72,7 +72,8 @@ fun DownloadSettingsScreen(
     onScheduleTimeClick: (isStart: Boolean) -> Unit,
     onIgnoreBatteryOptClick: () -> Unit,
     onGrantAllFilesAccessClick: () -> Unit,
-    onCustomizeClick: () -> Unit
+    onCustomizeClick: () -> Unit,
+    onTorrentsClick: () -> Unit
 ) {
     val colors = LocalClintColors.current
     val context = LocalContext.current
@@ -137,6 +138,10 @@ fun DownloadSettingsScreen(
     ) {
         SettingsGroup(DownloadSettings.APPEARANCE_SECTION) {
             SettingsRow(DownloadSettings.APPEARANCE, onClick = onCustomizeClick)
+        }
+
+        SettingsGroup(DownloadSettings.TORRENTS_SECTION) {
+            SettingsRow(DownloadSettings.TORRENTS, onClick = onTorrentsClick)
         }
 
         SettingsGroup(DownloadSettings.LOCATION) {
@@ -514,7 +519,7 @@ private fun DownloadLocationDropdown(mode: String, colors: ClintColors, onModeSe
 }
 
 @Composable
-private fun SliderSettingsCard(
+internal fun SliderSettingsCard(
     spec: SettingSpec,
     value: Int,
     valueRange: IntRange,

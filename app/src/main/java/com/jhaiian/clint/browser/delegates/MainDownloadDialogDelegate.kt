@@ -16,6 +16,8 @@ import com.jhaiian.clint.downloads.checkStorageAvailable
 import com.jhaiian.clint.downloads.resolveSpeedLimitBytesPerSec
 import com.jhaiian.clint.downloads.ClintDownloadManager
 import com.jhaiian.clint.downloads.DownloadsActivity
+import com.jhaiian.clint.downloads.torrent.TorrentLinks
+import com.jhaiian.clint.downloads.torrent.TorrentOrigin
 import com.jhaiian.clint.mediacapture.VideoPreviewActivity
 import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
 import com.jhaiian.clint.ui.OverlayHostActivity
@@ -54,8 +56,15 @@ internal fun MainActivity.showDownloadDialog(
     referer: String,
     cookies: String,
     forceQuick: Boolean = false,
-    pageUrl: String = referer
+    pageUrl: String = referer,
+    saveTorrentFile: Boolean = false
 ) {
+    if (!saveTorrentFile && TorrentLinks.isTorrentFile(filename) && TorrentLinks.opensInClint(this)) {
+        showTorrentDownload(TorrentOrigin.Link(url, userAgent, referer, cookies)) {
+            showDownloadDialog(url, filename, userAgent, referer, cookies, forceQuick, pageUrl, saveTorrentFile = true)
+        }
+        return
+    }
     if (handsOffToExternalDownloadManager(url, filename, userAgent, referer, cookies)) return
     MegaLink.parse(url)?.let { link ->
         showMegaDownload(link, userAgent)
@@ -116,8 +125,15 @@ internal fun <T> T.showDownloadDialogForBlob(
     blob: File,
     filename: String,
     mimeType: String,
-    forceQuick: Boolean = false
+    forceQuick: Boolean = false,
+    saveTorrentFile: Boolean = false
 ) where T : ClintActivity, T : DownloadFolderPickerHost, T : SnackbarHostActivity {
+    if (!saveTorrentFile && TorrentLinks.isTorrentFile(filename, mimeType) && TorrentLinks.opensInClint(this)) {
+        showTorrentDownload(TorrentOrigin.LocalFile(blob)) {
+            showDownloadDialogForBlob(blob, filename, mimeType, forceQuick, saveTorrentFile = true)
+        }
+        return
+    }
     val blobLabel = getString(R.string.download_dialog_blob_label)
     mountDownloadRequestDialog(
         forceQuick = forceQuick,

@@ -11,6 +11,7 @@ import com.jhaiian.clint.browser.delegates.mountLinkDownloadDialog
 import com.jhaiian.clint.browser.delegates.showDownloadAddedSnackbar
 import com.jhaiian.clint.browser.delegates.showDownloadDialogForBlob
 import com.jhaiian.clint.browser.delegates.showDownloadStartedSnackbar
+import com.jhaiian.clint.browser.delegates.showTorrentDownload
 import com.jhaiian.clint.browser.webview.ClintDownloadListener
 import com.jhaiian.clint.browser.webview.ClintGecko
 import com.jhaiian.clint.browser.webview.ClintWebView
@@ -18,6 +19,8 @@ import com.jhaiian.clint.downloads.ClintDownloadManager
 import com.jhaiian.clint.downloads.DownloadBlobStore
 import com.jhaiian.clint.downloads.DownloadFilenameResolver
 import com.jhaiian.clint.downloads.DownloadRequestSubmission
+import com.jhaiian.clint.downloads.torrent.TorrentLinks
+import com.jhaiian.clint.downloads.torrent.TorrentOrigin
 import com.jhaiian.clint.profiles.WebProfiles
 
 private class CustomTabBlobBridge(private val activity: CustomTabActivity) {
@@ -61,8 +64,21 @@ internal fun CustomTabActivity.bindDownloads(view: ClintWebView) {
     }
 }
 
-private fun CustomTabActivity.requestDownload(url: String, filename: String, userAgent: String, referer: String, cookies: String) {
+private fun CustomTabActivity.requestDownload(
+    url: String,
+    filename: String,
+    userAgent: String,
+    referer: String,
+    cookies: String,
+    saveTorrentFile: Boolean = false
+) {
     if (isFinishing || isDestroyed) return
+    if (!saveTorrentFile && TorrentLinks.isTorrentFile(filename) && TorrentLinks.opensInClint(this)) {
+        showTorrentDownload(TorrentOrigin.Link(url, userAgent, referer, cookies)) {
+            requestDownload(url, filename, userAgent, referer, cookies, saveTorrentFile = true)
+        }
+        return
+    }
     if (handsOffToExternalDownloadManager(url, filename, userAgent, referer, cookies)) return
     mountLinkDownloadDialog(url, filename, userAgent, referer, cookies, forceQuick = false) { submission, dismiss, _ ->
         enqueueWithStorageAccess {

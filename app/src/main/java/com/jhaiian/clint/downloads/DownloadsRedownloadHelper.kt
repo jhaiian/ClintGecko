@@ -3,6 +3,8 @@ package com.jhaiian.clint.downloads
 import android.net.Uri
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
+import com.jhaiian.clint.downloads.torrent.TorrentLinks
+import com.jhaiian.clint.downloads.torrent.TorrentOrigin
 import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
 import com.jhaiian.clint.ui.showClintSnackbar
 import com.jhaiian.clint.ui.theme.ClintComposeTheme
@@ -10,6 +12,10 @@ import com.jhaiian.clint.util.get
 import com.jhaiian.clint.util.copyToClipboard
 
 internal fun DownloadsActivity.showRedownloadDialog(item: DownloadItem) {
+    if (item.isTorrent) {
+        TorrentLinks.findMagnet(item.url)?.let { openTorrent(TorrentOrigin.Magnet(it), replaces = item) }
+        return
+    }
     val prefs = PreferenceManager.getDefaultSharedPreferences(this)
     val (initialSpeedLimitAmount, initialSpeedLimitUnit) = speedLimitBytesToAmountAndUnit(this, item.speedLimitBytesPerSec)
 

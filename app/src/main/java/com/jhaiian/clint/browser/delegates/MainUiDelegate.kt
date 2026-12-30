@@ -3,6 +3,7 @@ import com.jhaiian.clint.browser.find.findSuggestionFor
 import com.jhaiian.clint.browser.webview.ClintWebView
 import com.jhaiian.clint.browser.home.isClintHomeUrl
 import com.jhaiian.clint.browser.longshot.LongShot
+import com.jhaiian.clint.downloads.torrent.TorrentLinks
 import com.jhaiian.clint.ui.theme.ThemeMode
 import com.jhaiian.clint.browser.*
 import com.jhaiian.clint.browser.suggestions.PREF_SUGGESTIONS_SHOW_BOOKMARKS
@@ -258,9 +259,17 @@ internal fun MainActivity.onSuggestionTabChosen(tabId: String) {
     focusTabById(tabId)
 }
 
+private fun MainActivity.opensTypedMagnet(input: String): Boolean {
+    if (!TorrentLinks.isMagnet(input)) return false
+    closeSearchOverlay()
+    hideKeyboardOnly()
+    openMagnet(input)
+    return true
+}
+
 internal fun MainActivity.onSearchSubmitted(input: String, engine: String? = null) {
     val trimmed = input.trim()
-    if (trimmed.isEmpty()) return
+    if (trimmed.isEmpty() || opensTypedMagnet(trimmed)) return
     val target = if (engine != null && formatUrl(trimmed) == getSearchQueryUrl(trimmed)) getSearchQueryUrl(trimmed, engine = engine) else trimmed
     val formatted = formatUrl(target)
     setAddressBarText(formatted, isBottom = uiState.searchOverlayIsBottom)
@@ -275,6 +284,7 @@ internal fun MainActivity.onSearchSubmitted(input: String, engine: String? = nul
 }
 
 internal fun MainActivity.onSuggestionChosen(query: String) {
+    if (opensTypedMagnet(query)) return
     val formatted = formatUrl(query)
     setAddressBarText(formatted, isBottom = uiState.searchOverlayIsBottom)
     uiState.searchOverlayOpen = false

@@ -279,6 +279,11 @@ internal fun MainActivity.switchProfile(profileId: String) {
 }
 
 internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHomepageUrl(isIncognito), openerTabId: String? = null, shortcutId: String? = null, previousTabId: String? = null, profileId: String? = null, groupId: String? = null, popupWindow: ClintPopupWindow? = null, openedExternally: Boolean = false, afterTabId: String? = openerTabId) {
+    if (opensAsMagnet(url)) {
+        popupWindow?.decline()
+        if (tabManager.activeTab == null) openNewTab(isIncognito)
+        return
+    }
     withIncognitoAccess(isIncognito) {
         captureActiveTabThumbnail()
         val opener = tabManager.find(openerTabId)
@@ -421,7 +426,8 @@ private fun MainActivity.bindTab(tab: BrowserTab, onCloseWindow: () -> Unit = {}
         onHttpAuthRequest = { request -> onHttpAuthRequest(request) },
         onHttpsOnlyBlocked = { request -> onHttpsOnlyBlockedRequest(request) },
         onLeaveLinkScope = { url -> isActive() && openOutsideLinkScope(url, tab.webView.profileId) },
-        bypassWebsiteBlocker = { isActive() && shortcutBypassesWebsiteBlocker() }
+        bypassWebsiteBlocker = { isActive() && shortcutBypassesWebsiteBlocker() },
+        onMagnetLink = { link -> openMagnet(link) }
     )
     tab.webView.webChromeClient = ClintWebChromeClient(
         isActive = isActive,

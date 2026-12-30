@@ -23,6 +23,8 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.ui.glass.GlassCard
 import com.jhaiian.clint.ui.glass.GlassPage
 import com.jhaiian.clint.ui.glass.GlassSurface
+import com.jhaiian.clint.ui.glass.glassCard
 import com.jhaiian.clint.ui.rememberMaxContentWidth
 import kotlinx.coroutines.delay
 import com.jhaiian.clint.ui.theme.ClintColors
@@ -149,6 +152,33 @@ fun SettingsSection(background: Color, modifier: Modifier = Modifier, elevation:
         elevation = elevation,
         content = content
     )
+}
+
+@Composable
+fun SettingsInfoCard(text: String) {
+    val colors = LocalClintColors.current
+    Row(
+        verticalAlignment = Alignment.Top,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 20.dp)
+            .glassCard(GlassSurface.SETTINGS_CARDS, RoundedCornerShape(24.dp), lerp(colors.cardBackground, colors.primary, 0.12f))
+            .padding(16.dp)
+    ) {
+        Icon(
+            Icons.Filled.Info,
+            contentDescription = null,
+            tint = colors.primary,
+            modifier = Modifier.size(22.dp)
+        )
+        Text(
+            text,
+            color = colors.onSurface,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            modifier = Modifier.padding(start = 14.dp)
+        )
+    }
 }
 
 @Composable

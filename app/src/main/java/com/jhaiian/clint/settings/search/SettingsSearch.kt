@@ -55,6 +55,7 @@ import com.jhaiian.clint.settings.datasaver.DataSaverSettings
 import com.jhaiian.clint.settings.devtools.DevToolsSettings
 import com.jhaiian.clint.settings.downloads.DownloadAppearanceSettings
 import com.jhaiian.clint.settings.downloads.DownloadSettings
+import com.jhaiian.clint.settings.downloads.TorrentSettings
 import com.jhaiian.clint.settings.find.FindSettings
 import com.jhaiian.clint.settings.lookandfeel.LiquidGlassSettings
 import com.jhaiian.clint.settings.lookandfeel.LookAndFeelSettings
@@ -142,6 +143,8 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
     page(context, SettingsDestination.DOWNLOADS, DownloadSettings.groups)
 
     page(context, SettingsDestination.DOWNLOAD_APPEARANCE, DownloadAppearanceSettings.groups)
+
+    page(context, SettingsDestination.TORRENTS, TorrentSettings.groups)
 
     page(context, SettingsDestination.BACKUP_RESTORE, BackupRestoreSettings.groups)
 

@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
+import com.jhaiian.clint.downloads.torrent.TorrentDetailsDialog
 import com.jhaiian.clint.ui.ClintCheckbox
 import com.jhaiian.clint.ui.ClintDialog
 import com.jhaiian.clint.ui.glass.GlassPage
@@ -226,6 +227,7 @@ fun DownloadsScreen(
                         onItemLongClick = onItemLongClick,
                         onShowSheet = { state.sheetItemId = it.id },
                         onChangeSettings = { itemActions.onChangeSettings(it) },
+                        onTorrentDetails = { itemActions.onTorrentDetails(it) },
                         onRemove = { itemActions.onRemove(it) }
                     )
                 } else {
@@ -308,6 +310,8 @@ fun DownloadsScreen(
         )
     }
 
+    TorrentDetailsHost(state, allItems, onOpenFile = itemActions.onOpen)
+
     val pendingDelete = state.deleteConfirmItems
     if (pendingDelete != null) {
         DownloadsDeleteConfirmDialog(
@@ -353,11 +357,22 @@ fun DownloadsScreen(
             DownloadManualDialog(
                 prefillUrl = state.manualDownloadPrefillUrl,
                 session = state.manualDownloadSession,
-                onDismiss = { state.manualDownloadDialogOpen = false; state.manualDownloadPrefillUrl = null; state.manualDownloadSession = null },
+                onDismiss = { state.closeManualDownload() },
                 onSubmit = onSubmitManualDownload
             )
         }
     }
+}
+
+@Composable
+private fun TorrentDetailsHost(state: DownloadsUiState, allItems: List<DownloadItem>, onOpenFile: (DownloadItem) -> Unit) {
+    val id = state.torrentDetailsId ?: return
+    val item = allItems.firstOrNull { it.id == id }
+    if (item == null) {
+        LaunchedEffect(id) { state.torrentDetailsId = null }
+        return
+    }
+    TorrentDetailsDialog(item, onOpenFile, onDismiss = { state.torrentDetailsId = null })
 }
 
 @Composable

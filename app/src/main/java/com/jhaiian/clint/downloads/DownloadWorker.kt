@@ -42,14 +42,14 @@ import java.io.InputStream
 internal object DownloadWorker {
 
     private const val MIN_PART_BYTES = 512 * 1024L
-    private const val SPACE_MARGIN_BYTES = 16L * 1024L * 1024L
+    const val SPACE_MARGIN_BYTES = 16L * 1024L * 1024L
     private const val MONITOR_TICK_MS = 200L
     private const val PROGRESS_CHECKPOINT_INTERVAL_MS = 2000L
     private const val PUBLISH_INTERVAL_MS = 250L
     private const val SPEED_WINDOW_MS = 1000L
     private const val RANGE_CHECK_TIMEOUT_SEC = 15L
     private const val COPY_BUFFER_BYTES = 256 * 1024
-    private const val SAF_COPY_BUFFER_BYTES = 256 * 1024
+    const val SAF_COPY_BUFFER_BYTES = 256 * 1024
     private const val MAX_PARALLEL_RESTARTS = 2
     private const val NON_RESUMABLE_READ_TIMEOUT_SEC = 3600L
     private const val NON_RESUMABLE_STALL_MS = 45_000L
@@ -60,7 +60,7 @@ internal object DownloadWorker {
 
     private val rangeRetryIds: MutableSet<Int> = ConcurrentHashMap.newKeySet()
 
-    private class SafAccessException(message: String) : IOException(message)
+    class SafAccessException(message: String) : IOException(message)
 
     private class ConnectionStalledException(message: String) : IOException(message)
 
@@ -186,7 +186,7 @@ internal object DownloadWorker {
         return totalBytes <= 0L || total == totalBytes
     }
 
-    private fun safFailureKind(e: Throwable): FailureKind = when {
+    fun safFailureKind(e: Throwable): FailureKind = when {
         e is SafAccessException || e is SecurityException -> FailureKind.NEEDS_USER_ACTION
         else -> DownloadRetryPolicy.kindOfMessage(e.message.orEmpty())
     }

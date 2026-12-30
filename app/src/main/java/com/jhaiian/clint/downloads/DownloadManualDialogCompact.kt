@@ -34,6 +34,7 @@ internal fun CompactManualDownloadContent(
     url: String,
     onUrlChange: (String) -> Unit,
     urlError: String?,
+    onOpenTorrentFile: () -> Unit,
     isFetching: Boolean,
     filename: String,
     onFilenameChange: (String) -> Unit,
@@ -91,6 +92,7 @@ internal fun CompactManualDownloadContent(
         urlError?.let {
             Text(it, color = colors.colorError, fontSize = 11.sp, modifier = Modifier.padding(start = 2.dp, top = 3.dp))
         }
+        if (url.isEmpty()) OpenTorrentFileRow(compact = true, onClick = onOpenTorrentFile)
 
         CompactDivider()
 

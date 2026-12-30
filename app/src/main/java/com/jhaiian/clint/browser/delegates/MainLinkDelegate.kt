@@ -153,12 +153,12 @@ internal fun MainActivity.handleLinkOpenInNormalTab(url: String) {
 }
 
 internal fun MainActivity.handleLinkOpenNewTabBackground(url: String) {
-    if (openInWebApp(url)) return
+    if (openInWebApp(url) || opensAsMagnet(url)) return
     openNewTabInBackground(url)
 }
 
 internal fun MainActivity.handleLinkOpenInNewTabInGroup(url: String) {
-    if (openInWebApp(url)) return
+    if (openInWebApp(url) || opensAsMagnet(url)) return
     val sourceTab = tabManager.activeTab
     val tab = openNewTabInBackground(url)
     if (sourceTab != null && tab.groupId == null) {
@@ -173,7 +173,7 @@ internal fun MainActivity.handleLinkOpenInNewTabInGroup(url: String) {
 }
 
 internal fun MainActivity.handleLinkPreviewPage(url: String) {
-    if (uiState.contentPreviewRequest != null) return
+    if (uiState.contentPreviewRequest != null || opensAsMagnet(url)) return
     uiState.contentPreviewRequest = ContentPreviewRequest.forPage(url, desktopMode.enabled)
 }
 

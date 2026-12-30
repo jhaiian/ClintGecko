@@ -1,0 +1,50 @@
+package com.jhaiian.clint.downloads.torrent
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import androidx.preference.PreferenceManager
+import com.jhaiian.clint.browser.webview.LocalNetworkAccess
+import com.jhaiian.clint.downloads.ClintDownloadManager
+import com.jhaiian.clint.downloads.DownloadLifecycle
+import com.jhaiian.clint.downloads.DownloadStatus
+import com.jhaiian.clint.downloads.DownloadWait
+import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
+import com.jhaiian.clint.util.get
+
+internal class TorrentVpn(val network: Network, val addresses: List<String>)
+
+internal object TorrentNetwork {
+
+    fun isVpnOnly(context: Context): Boolean =
+        PreferenceManager.getDefaultSharedPreferences(context)[DownloadSettingsKeys.TORRENT_VPN_ONLY]
+
+    fun usesLocalDiscovery(context: Context): Boolean =
+        PreferenceManager.getDefaultSharedPreferences(context)[DownloadSettingsKeys.TORRENT_LOCAL_DISCOVERY] &&
+            !LocalNetworkAccess.isBlocked(context)
+
+    fun vpn(context: Context): TorrentVpn? {
+        val cm = context.getSystemService(ConnectivityManager::class.java)
+        val network = cm.activeNetwork ?: return null
+        val isVpn = cm.getNetworkCapabilities(network)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
+        if (!isVpn) return null
+        val addresses = cm.getLinkProperties(network)?.linkAddresses.orEmpty()
+            .map { it.address }
+            .filterNot { it.isLinkLocalAddress || it.isLoopbackAddress }
+            .mapNotNull { it.hostAddress?.substringBefore('%') }
+        return TorrentVpn(network, addresses)
+    }
+
+    fun lacksVpn(context: Context): Boolean = isVpnOnly(context) && vpn(context) == null
+
+    fun reconcile(context: Context) {
+        if (!lacksVpn(context)) {
+            DownloadLifecycle.resumeWaiting(context, DownloadWait.VPN)
+            return
+        }
+        ClintDownloadManager.downloadsFlow.value
+            .filter { it.isTorrent && it.status in DownloadStatus.TRANSFER_PHASE }
+            .forEach { DownloadLifecycle.pause(context, it.id, DownloadWait.VPN) }
+    }
+}

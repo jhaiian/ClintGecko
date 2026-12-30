@@ -11,6 +11,7 @@ import androidx.core.app.NotificationCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import com.jhaiian.clint.R
+import com.jhaiian.clint.downloads.torrent.TorrentSeeding
 import com.jhaiian.clint.util.LocaleHelper
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -28,7 +29,7 @@ class DownloadForegroundService : LifecycleService() {
         private const val LONG_RETRY_WAIT_SEC = 60
 
         private fun needsWakeLock(item: DownloadItem): Boolean =
-            item.status in DownloadStatus.ACTIVELY_WORKING &&
+            item.isSeeding || item.status in DownloadStatus.ACTIVELY_WORKING &&
                 !(item.status == DownloadStatus.RETRYING && item.retryDelaySec >= LONG_RETRY_WAIT_SEC)
 
         fun start(context: Context) {
@@ -80,6 +81,7 @@ class DownloadForegroundService : LifecycleService() {
         items.filter { it.status in DownloadStatus.TRANSFER_PHASE && it.resumable }.forEach {
             DownloadLifecycle.pause(applicationContext, it.id, DownloadWait.SYSTEM)
         }
+        TorrentSeeding.suspendAll()
         val keepProcessing = items.any { it.status in DownloadStatus.PROCESSING_PHASE } &&
             fgsType and ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC != 0
         stopSelf()
@@ -104,8 +106,9 @@ class DownloadForegroundService : LifecycleService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
-        val notification = DownloadNotificationHelper.buildSummaryNotification(this, ClintDownloadManager.activeCount())
-        val initialType = typeFor(ClintDownloadManager.downloadsFlow.value)
+        val items = ClintDownloadManager.downloadsFlow.value
+        val notification = DownloadNotificationHelper.buildSummaryNotification(this, DownloadWorkload.of(items))
+        val initialType = typeFor(items)
         if (!promote(notification, initialType) && !promote(notification, typeFor(emptyList()))) {
             DownloadBackgroundJobService.schedule(applicationContext)
             stopSelf()
@@ -120,17 +123,17 @@ class DownloadForegroundService : LifecycleService() {
             ClintDownloadManager.init(applicationContext).join()
             ClintDownloadManager.downloadsFlow
                 .map { list ->
-                    Triple(list.count { it.status in DownloadStatus.ACTIVELY_WORKING }, typeFor(list), list.any { needsWakeLock(it) })
+                    Triple(DownloadWorkload.of(list), typeFor(list), list.any { needsWakeLock(it) })
                 }
                 .distinctUntilChanged()
-                .collectLatest { (activeCount, type, holdWakeLock) ->
-                    if (activeCount > 0) {
+                .collectLatest { (workload, type, holdWakeLock) ->
+                    if (!workload.isEmpty) {
                         val lock = wakeLock
                         if (lock != null) {
                             if (holdWakeLock && !lock.isHeld) lock.acquire(WAKE_LOCK_TIMEOUT_MS)
                             if (!holdWakeLock && lock.isHeld) lock.release()
                         }
-                        val summary = DownloadNotificationHelper.buildSummaryNotification(this@DownloadForegroundService, activeCount)
+                        val summary = DownloadNotificationHelper.buildSummaryNotification(this@DownloadForegroundService, workload)
                         if (type != currentType) promote(summary, type)
                         nm.notify(FOREGROUND_ID, summary)
                     } else {

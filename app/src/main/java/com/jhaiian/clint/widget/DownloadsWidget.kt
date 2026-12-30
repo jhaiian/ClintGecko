@@ -49,6 +49,7 @@ import com.jhaiian.clint.downloads.formatScheduledDateTime
 import com.jhaiian.clint.downloads.muxProgressFraction
 import com.jhaiian.clint.downloads.muxStatusLabel
 import com.jhaiian.clint.downloads.sourceHost
+import com.jhaiian.clint.downloads.torrentStageLabel
 import com.jhaiian.clint.profiles.ActiveProfile
 import com.jhaiian.clint.util.LocaleHelper
 import com.jhaiian.clint.util.formatFileSize
@@ -153,12 +154,12 @@ private fun progressFraction(item: DownloadItem): Float? = when (item.status) {
     DownloadStatus.ALLOCATING -> item.allocationProgress / 100f
     DownloadStatus.CONNECTING, DownloadStatus.DELETING_TEMP -> null
     DownloadStatus.QUEUED -> 0f
-    else -> item.progressPercent.takeIf { it >= 0 }?.let { it / 100f } ?: if (item.status == DownloadStatus.PAUSED) 0f else null
+    else -> item.shownPercent.takeIf { it >= 0 }?.let { it / 100f } ?: if (item.status == DownloadStatus.PAUSED) 0f else null
 }
 
 private fun statusLine(context: Context, item: DownloadItem): String? = when (item.status) {
-    DownloadStatus.DOWNLOADING -> speedLine(context, item) ?: sourceHost(item)
-    DownloadStatus.CONNECTING -> context.getString(R.string.download_status_connecting)
+    DownloadStatus.DOWNLOADING -> torrentStageLabel(context, item) ?: speedLine(context, item) ?: sourceHost(item)
+    DownloadStatus.CONNECTING -> torrentStageLabel(context, item) ?: context.getString(R.string.download_status_connecting)
     DownloadStatus.ALLOCATING -> context.getString(R.string.download_status_allocating, item.allocationProgress)
     DownloadStatus.RETRYING ->
         if (item.retryDelaySec > 0) context.getString(R.string.download_status_retrying_in, item.retryDelaySec)
@@ -172,6 +173,7 @@ private fun statusLine(context: Context, item: DownloadItem): String? = when (it
     DownloadStatus.PAUSED -> when (item.wait) {
         DownloadWait.NETWORK -> context.getString(R.string.download_paused_waiting_network)
         DownloadWait.UNMETERED -> context.getString(R.string.download_paused_waiting_unmetered)
+        DownloadWait.VPN -> context.getString(R.string.torrent_status_waiting_vpn)
         DownloadWait.SCHEDULE -> context.getString(R.string.download_paused_waiting_schedule)
         DownloadWait.CUSTOM_SCHEDULE ->
             context.getString(R.string.download_paused_waiting_custom_schedule, formatScheduledDateTime(context, item.scheduledStartAtMillis))

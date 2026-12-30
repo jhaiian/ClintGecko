@@ -23,7 +23,7 @@ internal object DownloadWifiLock {
         }.getOrNull() ?: return
         ClintDownloadManager.applicationScope.launch {
             ClintDownloadManager.downloadsFlow
-                .map { list -> list.any { it.status in DownloadStatus.ON_NETWORK && it.status != DownloadStatus.RETRYING } }
+                .map { list -> list.any { it.isSeeding || it.status in DownloadStatus.ON_NETWORK && it.status != DownloadStatus.RETRYING } }
                 .distinctUntilChanged()
                 .collect { transferring ->
                     ignoreErrors {

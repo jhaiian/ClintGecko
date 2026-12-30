@@ -4,6 +4,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.media.MediaScannerConnection
 import android.net.Uri
+import android.os.Build
 import android.os.Environment
 import android.provider.DocumentsContract
 import androidx.documentfile.provider.DocumentFile
@@ -12,6 +13,14 @@ import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
 import com.jhaiian.clint.downloads.mega.MegaPaths
 import com.jhaiian.clint.downloads.mega.MegaSource
+import com.jhaiian.clint.downloads.torrent.TorrentDownloadJob
+import com.jhaiian.clint.downloads.torrent.TorrentIntents
+import com.jhaiian.clint.downloads.torrent.TorrentMetadata
+import com.jhaiian.clint.downloads.torrent.TorrentNetwork
+import com.jhaiian.clint.downloads.torrent.TorrentSeeding
+import com.jhaiian.clint.downloads.torrent.TorrentSource
+import com.jhaiian.clint.downloads.torrent.TorrentStorage
+import com.jhaiian.clint.downloads.torrent.TorrentStore
 import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
 import com.jhaiian.clint.util.ignoreErrors
 import java.io.File
@@ -87,6 +96,7 @@ object ClintDownloadManager {
     private const val PROGRESS_FLUSH_MS = 250L
     private const val CONCURRENT_LIMIT_DEBOUNCE_MS = 400L
     private const val SUPERSEDE_WAIT_ATTEMPTS = 50
+    private const val MAX_SCANNED_FILES = 2000
 
     private val launchGenerations: MutableMap<Int, Long> = ConcurrentHashMap()
     private val generationCounter = AtomicLong(0L)
@@ -148,7 +158,9 @@ object ClintDownloadManager {
             allocationProgress = after.allocationProgress,
             activeElapsedMs = after.activeElapsedMs,
             activeStartedAt = after.activeStartedAt,
-            activeConnections = after.activeConnections
+            activeConnections = after.activeConnections,
+            torrent = after.torrent,
+            torrentLive = after.torrentLive
         ) == after
 
     private fun flushProgress() {
@@ -259,6 +271,10 @@ object ClintDownloadManager {
 
     fun findItem(id: Int): DownloadItem? = downloadsFlow.value.find { it.id == id } ?: unrecordedItems[id]
 
+    internal fun findActiveTorrent(infoHash: String, exceptId: Int? = null): DownloadItem? = downloadsFlow.value.firstOrNull {
+        it.id != exceptId && it.torrent?.infoHash == infoHash && (it.status in DownloadStatus.NOT_FINISHED || it.torrent?.seeding == true)
+    }
+
     private fun scanCompletedFile(context: Context, item: DownloadItem) {
         val path = item.file?.absolutePath ?: run {
             val uriStr = item.contentUri ?: return
@@ -269,13 +285,23 @@ object ClintDownloadManager {
             if (parts.size != 2 || parts[0] != "primary") return
             File(Environment.getExternalStorageDirectory(), parts[1]).absolutePath
         }
-        ignoreErrors { MediaScannerConnection.scanFile(context, arrayOf(path), null, null) }
+        val scansFolders = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+        val paths = if (item.isTorrentFolder && !scansFolders) {
+            File(path).walkTopDown().filter { it.isFile }.take(MAX_SCANNED_FILES).map { it.path }.toList().toTypedArray()
+        } else {
+            arrayOf(path)
+        }
+        ignoreErrors { MediaScannerConnection.scanFile(context, paths, null, null) }
     }
 
     internal fun onDownloadCompleted(context: Context, item: DownloadItem) {
         scanCompletedFile(context, item)
         DownloadNotificationHelper.showCompleteNotification(context, item)
-        if (recordsHistory(context, item.isIncognito)) return
+        dropUnrecorded(context, item)
+    }
+
+    internal fun dropUnrecorded(context: Context, item: DownloadItem) {
+        if (item.torrent?.seeding == true || recordsHistory(context, item.isIncognito)) return
         DownloadLog.i(item.id, "HISTORY") { "Finished download not kept in the list" }
         unrecordedItems[item.id] = item
         removedIds.add(item.id)
@@ -323,18 +349,22 @@ object ClintDownloadManager {
     }
 
     private fun applyConcurrentLimitNow(context: Context) {
-        val limit = concurrentLimit(context)
-        val items = downloadsFlow.value
-        val excess = items.count { it.status in DownloadStatus.ACTIVELY_WORKING } - limit
-        if (excess > 0) {
-            items.filter {
-                it.status in DownloadStatus.ON_NETWORK && !DownloadLifecycle.isStopping(it.id) && (it.resumable || it.bytesDownloaded == 0L)
-            }
-                .sortedWith(compareByDescending<DownloadItem> { it.queueOrder }.thenByDescending { it.id })
-                .take(excess)
-                .forEach { requeue(context, it) }
-        }
+        requeueExcess(context, torrents = false)
+        requeueExcess(context, torrents = true)
         tryDequeueNext(context)
+    }
+
+    private fun requeueExcess(context: Context, torrents: Boolean) {
+        val excess = activeCount(torrents) - concurrentLimit(context, torrents)
+        if (excess <= 0) return
+        downloadsFlow.value
+            .filter {
+                it.isTorrent == torrents && it.status in DownloadStatus.ON_NETWORK && !DownloadLifecycle.isStopping(it.id) &&
+                    (it.resumable || it.bytesDownloaded == 0L)
+            }
+            .sortedWith(compareByDescending<DownloadItem> { it.queueOrder }.thenByDescending { it.id })
+            .take(excess)
+            .forEach { requeue(context, it) }
     }
 
     private fun requeue(context: Context, item: DownloadItem) {
@@ -438,6 +468,8 @@ object ClintDownloadManager {
                 DownloadWifiLock.register(appCtx)
                 DownloadSpeedHistory.start(applicationScope, downloadsFlow)
                 tryDequeueNext(appCtx)
+                TorrentSeeding.resumeAll(appCtx)
+                TorrentIntents.syncAlias(appCtx)
             }
             initJob = job
             return job
@@ -454,7 +486,7 @@ object ClintDownloadManager {
 
     private suspend fun loadDownloads(context: Context) {
         val (unrecorded, kept) = DownloadPersistence.loadDownloads(context)
-            .partition { it.status == DownloadStatus.COMPLETE && !recordsHistory(context, it.isIncognito) }
+            .partition { it.status == DownloadStatus.COMPLETE && it.torrent?.seeding != true && !recordsHistory(context, it.isIncognito) }
         unrecorded.forEach {
             unrecordedItems[it.id] = it
             deletePersistedDownload(it.id)
@@ -483,7 +515,15 @@ object ClintDownloadManager {
         withContext(Dispatchers.IO) {
             sweepStreamWorkDirs(context, keepIds, maxLoadedId)
             sweepTempFiles(context)
+            sweepTorrents(context)
         }
+    }
+
+    private fun sweepTorrents(context: Context) {
+        val items = downloadsFlow.value.filter { it.isTorrent }
+        val ids = items.filter { it.status != DownloadStatus.COMPLETE || it.torrent?.seeding == true }.mapTo(HashSet()) { it.id }
+        TorrentStorage.sweepTempDirs(context, ids, initStartedAt)
+        TorrentStore.sweep(context, items.mapNotNullTo(HashSet()) { it.torrent?.infoHash }, ids, initStartedAt)
     }
 
     private fun sweepTempFiles(context: Context) {
@@ -503,31 +543,38 @@ object ClintDownloadManager {
         }
     }
 
-    internal fun concurrentLimit(context: Context): Int {
+    internal fun concurrentLimit(context: Context, torrents: Boolean): Int {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        return prefs[DownloadSettingsKeys.CONCURRENT_DOWNLOADS]
+        return prefs[if (torrents) DownloadSettingsKeys.TORRENT_CONCURRENT else DownloadSettingsKeys.CONCURRENT_DOWNLOADS]
     }
 
-    internal fun activeCount(): Int =
-        downloadsFlow.value.count { it.status in DownloadStatus.ACTIVELY_WORKING }
+    internal fun activeCount(torrents: Boolean): Int =
+        downloadsFlow.value.count { it.isTorrent == torrents && it.status in DownloadStatus.ACTIVELY_WORKING }
 
     fun findActiveDownloadForUrl(url: String): DownloadItem? =
         downloadsFlow.value.firstOrNull { it.url == url && it.status in DownloadStatus.NOT_FINISHED }
 
     internal fun tryDequeueNext(context: Context) {
-        val limit = concurrentLimit(context)
+        dequeueNext(context, torrents = false)
+        dequeueNext(context, torrents = true)
+    }
+
+    private fun dequeueNext(context: Context, torrents: Boolean) {
+        val limit = concurrentLimit(context, torrents)
         val isMetered = !DownloadNetworkMonitor.isNetworkUnmetered(context)
+        val lacksVpn = torrents && TorrentNetwork.lacksVpn(context)
         val globalWindowOpen = DownloadScheduleMonitor.isWithinWindow(context)
         var dequeued: List<DownloadItem> = emptyList()
         synchronized(slotLock) {
             _downloads.update { list ->
-                var active = list.count { it.status in DownloadStatus.ACTIVELY_WORKING }
+                var active = list.count { it.isTorrent == torrents && it.status in DownloadStatus.ACTIVELY_WORKING }
                 val result = list.toMutableList()
                 val picked = mutableListOf<DownloadItem>()
                 while (active < limit) {
                     val idx = result.withIndex()
                         .filter { (_, candidate) ->
-                            candidate.status == DownloadStatus.QUEUED && !DownloadLifecycle.isStopping(candidate.id) && (!candidate.unmeteredOnly || !isMetered) &&
+                            candidate.isTorrent == torrents && candidate.status == DownloadStatus.QUEUED && !DownloadLifecycle.isStopping(candidate.id) &&
+                                (candidate.torrent?.downloaded == true || !lacksVpn && (!candidate.unmeteredOnly || !isMetered)) &&
                                 (globalWindowOpen || candidate.scheduledStartAtMillis > 0L)
                         }
                         .minWithOrNull(compareBy<IndexedValue<DownloadItem>>({ it.value.queueOrder }, { it.value.id }))
@@ -566,7 +613,12 @@ object ClintDownloadManager {
             persistDownload(owned)
             var attempt: DownloadItem? = owned
             while (attempt != null) {
-                if (attempt.isStream) StreamDownloadJob.run(appContext, attempt) else DownloadWorker.run(appContext, attempt)
+                val torrent = attempt.torrent
+                when {
+                    torrent != null -> TorrentDownloadJob.run(appContext, attempt, torrent)
+                    attempt.isStream -> StreamDownloadJob.run(appContext, attempt)
+                    else -> DownloadWorker.run(appContext, attempt)
+                }
                 attempt = pendingAttempts.remove(item.id)?.takeIf { it.generation == generation && !isStale(it) }
             }
         }
@@ -653,8 +705,23 @@ object ClintDownloadManager {
 
     fun redownloadItem(context: Context, item: DownloadItem) {
         DownloadLog.i(item.id, "USER") { "Redownload requested for ${item.filename}" }
+        val removal = remove(context, item.id, deleteFile = true)
         if (item.isStream) {
             enqueueStreamFromItem(context, item)
+            return
+        }
+        val torrent = item.torrent
+        if (torrent != null) {
+            enqueueTorrent(
+                context, torrent.unplaced(), item.filename, item.totalBytes, metadata = null,
+                retryEnabled = item.retryEnabled,
+                unmeteredOnly = item.unmeteredOnly,
+                speedLimitBytesPerSec = item.speedLimitBytesPerSec,
+                locationMode = item.locationMode,
+                customLocationUri = item.customLocationUri,
+                categorizeEnabled = item.categorizeEnabled,
+                startAfter = removal
+            )
             return
         }
         val mega = item.mega
@@ -1001,6 +1068,50 @@ object ClintDownloadManager {
         }
     }
 
+    internal fun enqueueTorrent(
+        context: Context,
+        source: TorrentSource,
+        name: String,
+        totalBytes: Long,
+        metadata: TorrentMetadata?,
+        retryEnabled: Boolean,
+        unmeteredOnly: Boolean,
+        speedLimitBytesPerSec: Long,
+        locationMode: String,
+        customLocationUri: String?,
+        categorizeEnabled: Boolean,
+        startPaused: Boolean = false,
+        startAfter: Job? = null
+    ) {
+        if (DownloadDestinationGate.blocks(context, locationMode, customLocationUri) { mode, uri ->
+                enqueueTorrent(
+                    context, source, name, totalBytes, metadata, retryEnabled, unmeteredOnly, speedLimitBytesPerSec,
+                    mode, uri, categorizeEnabled, startPaused, startAfter
+                )
+            }
+        ) return
+        val appCtx = context.applicationContext
+        val item = DownloadItem(
+            id = nextId(context), isIncognito = startedInIncognito(), profileId = startedInProfile(), url = source.magnet, filename = name, userAgent = "",
+            totalBytes = totalBytes, resumable = true, retryEnabled = retryEnabled, unmeteredOnly = unmeteredOnly,
+            speedLimitBytesPerSec = speedLimitBytesPerSec,
+            locationMode = locationMode, customLocationUri = customLocationUri, categorizeEnabled = categorizeEnabled,
+            startedAt = System.currentTimeMillis(), torrent = source
+        )
+        applicationScope.launch {
+            startAfter?.join()
+            if (metadata != null) ignoreErrors { TorrentStore.writeMetadata(appCtx, metadata) }
+            if (startPaused) {
+                val paused = item.copy(status = DownloadStatus.PAUSED)
+                DownloadLog.i(paused.id, "USER") { "Added to the list paused" }
+                addNew(paused)
+                persistLater(paused)
+            } else {
+                DownloadLifecycle.dispatch(appCtx, item, ::addNew)
+            }
+        }
+    }
+
     internal fun updateResolvedUrl(id: Int, url: String) {
         updateItem(id) { it.copy(url = url) }
         persistCurrent(id)
@@ -1047,7 +1158,7 @@ object ClintDownloadManager {
 
     fun resume(context: Context, id: Int) = DownloadLifecycle.resume(context, id)
 
-    fun remove(context: Context, id: Int, deleteFile: Boolean = false) {
+    fun remove(context: Context, id: Int, deleteFile: Boolean = false): Job {
         DownloadLog.i(id, "USER") { "Removed from list" + if (deleteFile) " and file deleted" else "" }
         DownloadLog.deleteItemLog(id)
         removedIds.add(id)
@@ -1066,7 +1177,7 @@ object ClintDownloadManager {
         DownloadNotificationHelper.cancelCompleteNotification(context, id)
         _downloads.update { list -> list.filterNot { it.id == id } }
         val appCtx = appContext
-        applicationScope.launch {
+        return applicationScope.launch {
             jobs.forEach { j ->
                 var attempts = 0
                 while (!j.isCompleted && attempts < 50) {
@@ -1077,34 +1188,42 @@ object ClintDownloadManager {
             }
             nm.cancel(id)
             DownloadNotificationHelper.cancelCompleteNotification(context, id)
-            if (deleteFile) {
-                item?.file?.delete()
-                item?.contentUri?.let { uriStr ->
-                    ignoreErrors {
-                        val ctx = appCtx ?: return@ignoreErrors
-                        val docFile = DocumentFile.fromSingleUri(ctx, Uri.parse(uriStr))
-                        docFile?.delete()
-                    }
-                }
+            if (item?.isTorrent == true) {
+                appCtx?.let { TorrentStorage.remove(it, item, deleteFile) }
+            } else {
+                deleteStoredFile(appCtx, item, deleteFile)
             }
-            val leftover = item?.file
-            if (leftover != null && appCtx != null &&
-                (DownloadFileHelper.isInTempDir(appCtx, leftover) || DownloadFileHelper.isPartFile(leftover) || DownloadBlobStore.isPausedBlob(appCtx, leftover))
-            ) {
-                ignoreErrors { leftover.delete() }
-            }
-            val partialDocument = item?.takeIf { it.file == null && it.status != DownloadStatus.COMPLETE }?.contentUri
-            if (partialDocument != null && appCtx != null) SafDirectWriter.deleteIfPart(appCtx, Uri.parse(partialDocument))
             appCtx?.let { File(it.filesDir, "stream_downloads/$id").deleteRecursively() }
             deletePersistedDownload(id)
             removedIds.remove(id)
         }
     }
 
+    private fun deleteStoredFile(appCtx: Context?, item: DownloadItem?, deleteFile: Boolean) {
+        if (deleteFile) {
+            item?.file?.delete()
+            item?.contentUri?.let { uriStr ->
+                ignoreErrors {
+                    val ctx = appCtx ?: return@ignoreErrors
+                    val docFile = DocumentFile.fromSingleUri(ctx, Uri.parse(uriStr))
+                    docFile?.delete()
+                }
+            }
+        }
+        val leftover = item?.file
+        if (leftover != null && appCtx != null &&
+            (DownloadFileHelper.isInTempDir(appCtx, leftover) || DownloadFileHelper.isPartFile(leftover) || DownloadBlobStore.isPausedBlob(appCtx, leftover))
+        ) {
+            ignoreErrors { leftover.delete() }
+        }
+        val partialDocument = item?.takeIf { it.file == null && it.status != DownloadStatus.COMPLETE }?.contentUri
+        if (partialDocument != null && appCtx != null) SafDirectWriter.deleteIfPart(appCtx, Uri.parse(partialDocument))
+    }
+
     fun clearCompleted() {
         var cleared: List<DownloadItem> = emptyList()
         _downloads.update { list ->
-            val (keep, remove) = list.partition { it.status in DownloadStatus.NOT_FINISHED }
+            val (keep, remove) = list.partition { it.status in DownloadStatus.NOT_FINISHED || it.torrent?.seeding == true }
             cleared = remove
             keep
         }
@@ -1112,6 +1231,10 @@ object ClintDownloadManager {
             val ctx = appContext
             cleared.forEach { item ->
                 deletePersistedDownload(item.id)
+                if (item.isTorrent) {
+                    ctx?.let { TorrentStorage.remove(it, item, deleteFiles = false) }
+                    return@forEach
+                }
                 ctx?.let { File(it.filesDir, "stream_downloads/${item.id}").deleteRecursively() }
                 val leftover = item.file
                 if (item.status == DownloadStatus.FAILED && leftover != null && ctx != null &&
@@ -1150,7 +1273,9 @@ object ClintDownloadManager {
                 item.file != null -> {
                     val target = File(item.file.parentFile, name)
                     if (target.exists() && target.absolutePath != item.file.absolutePath) return@withContext RenameResult.EXISTS
-                    if (item.file.renameTo(target)) item.copy(filename = name, file = target) else null
+                    if (item.file.renameTo(target)) {
+                        item.copy(filename = name, file = target, torrent = item.torrent?.copy(rootName = target.name))
+                    } else null
                 }
                 item.contentUri != null -> {
                     val newUri = DocumentsContract.renameDocument(context.contentResolver, Uri.parse(item.contentUri), name)

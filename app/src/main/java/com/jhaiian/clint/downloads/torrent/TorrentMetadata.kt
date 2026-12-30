@@ -1,0 +1,105 @@
+package com.jhaiian.clint.downloads.torrent
+
+import com.jhaiian.clint.downloads.DownloadCategories
+import org.libtorrent4j.TorrentInfo
+import org.libtorrent4j.Vectors
+import org.libtorrent4j.swig.add_torrent_params
+import org.libtorrent4j.swig.bitfield
+import org.libtorrent4j.swig.error_code
+import org.libtorrent4j.swig.file_storage
+import org.libtorrent4j.swig.libtorrent
+
+internal class TorrentFile(val index: Int, val path: String, val size: Long, val offset: Long)
+
+internal class TorrentMetadata private constructor(
+    val bytes: ByteArray,
+    val infoHash: String,
+    val name: String,
+    val magnet: String,
+    val entryCount: Int,
+    val files: List<TorrentFile>,
+    private val pieceLength: Long
+) {
+    val multiFile: Boolean = '/' in files.first().path
+
+    fun selected(selection: String): List<TorrentFile> {
+        val chosen = TorrentSelection.decode(selection, files.size)
+        return files.filterIndexed { position, _ -> chosen[position] }
+    }
+
+    fun source(selected: BooleanArray = BooleanArray(files.size) { true }): TorrentSource {
+        val chosen = files.filterIndexed { position, _ -> selected[position] }
+        return TorrentSource(
+            infoHash = infoHash,
+            magnet = magnet,
+            hasMetadata = true,
+            multiFile = multiFile,
+            fileCount = files.size,
+            selectedCount = chosen.size,
+            selection = TorrentSelection.encode(selected),
+            category = category(chosen)
+        )
+    }
+
+    private fun category(chosen: List<TorrentFile>): String =
+        chosen.groupBy { DownloadCategories.categoryForFilename(it.path) }
+            .maxByOrNull { (_, group) -> group.sumOf { it.size } }
+            ?.key
+            ?: DownloadCategories.CATEGORY_OTHERS
+
+    fun savedProgress(resume: ByteArray): Map<Int, Long> {
+        val error = error_code()
+        val params = libtorrent.read_resume_data_ex(Vectors.bytes2byte_vector(resume), error)
+        val pieces = params.get_have_pieces()
+        val progress = files.associate { it.index to savedBytes(it, pieces) }
+        params.delete()
+        return progress
+    }
+
+    private fun savedBytes(file: TorrentFile, pieces: bitfield): Long {
+        if (file.size == 0L) return 0L
+        val end = file.offset + file.size
+        val first = file.offset / pieceLength
+        val last = minOf((end - 1) / pieceLength, pieces.size() - 1L)
+        return (first..last)
+            .filter { pieces.get_bit(it.toInt()) }
+            .sumOf { minOf(end, (it + 1) * pieceLength) - maxOf(file.offset, it * pieceLength) }
+    }
+
+    companion object {
+
+        fun parse(bytes: ByteArray): TorrentMetadata? = runCatching { load(bytes) }.getOrNull()
+
+        fun readParams(bytes: ByteArray): add_torrent_params? {
+            val buffer = Vectors.bytes2byte_vector(bytes)
+            val resumeError = error_code()
+            val resumed = libtorrent.read_resume_data_ex(buffer, resumeError)
+            if (!resumeError.failed() && resumed.ti_ptr() != null) return resumed
+            val torrentError = error_code()
+            val loaded = add_torrent_params.load_torrent_buffer(buffer, torrentError)
+            return loaded.takeIf { !torrentError.failed() && it.ti_ptr() != null }
+        }
+
+        private fun load(bytes: ByteArray): TorrentMetadata? {
+            val params = readParams(bytes) ?: return null
+            val info = TorrentInfo(params.ti_ptr())
+            if (!info.isValid) return null
+            val storage = info.files()
+            val entryCount = storage.numFiles()
+            val pieceLength = storage.pieceLength().toLong()
+            val files = (0 until entryCount)
+                .filterNot { storage.padFileAt(it) || storage.fileFlags(it).and_(file_storage.flag_symlink).non_zero() }
+                .map { TorrentFile(it, storage.filePath(it), storage.fileSize(it), storage.fileOffset(it)) }
+            if (files.isEmpty()) return null
+            return TorrentMetadata(
+                bytes = bytes,
+                infoHash = info.infoHashes().best.toHex(),
+                name = info.name(),
+                magnet = libtorrent.make_magnet_uri(params),
+                entryCount = entryCount,
+                files = files,
+                pieceLength = pieceLength
+            )
+        }
+    }
+}

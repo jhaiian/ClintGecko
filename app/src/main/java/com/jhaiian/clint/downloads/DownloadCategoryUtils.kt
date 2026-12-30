@@ -74,9 +74,10 @@ internal object DownloadCategories {
         return File(baseDir, categoryForFilename(filename))
     }
 
-    fun resolveSafDir(categorize: Boolean, docDir: DocumentFile, filename: String): DocumentFile {
-        if (!categorize) return docDir
-        val name = categoryForFilename(filename)
+    fun resolveSafDir(categorize: Boolean, docDir: DocumentFile, filename: String): DocumentFile =
+        if (categorize) resolveSafCategoryDir(docDir, categoryForFilename(filename)) else docDir
+
+    fun resolveSafCategoryDir(docDir: DocumentFile, name: String): DocumentFile {
         val existing = docDir.findFile(name)
         if (existing != null && existing.isDirectory) return existing
         return docDir.createDirectory(name) ?: docDir

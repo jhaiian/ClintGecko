@@ -15,6 +15,9 @@ internal class DownloadPlacement private constructor(
         if (viaTemp) baseDir
         else MegaPaths.localDir(DownloadCategories.resolveDir(item.categorizeEnabled, baseDir, filename), item)
 
+    fun directoryForCategory(category: String): File =
+        if (viaTemp || !item.categorizeEnabled || category.isEmpty()) baseDir else File(baseDir, category)
+
     fun previewName(filename: String): String {
         val dir = directoryFor(filename)
         dir.mkdirs()

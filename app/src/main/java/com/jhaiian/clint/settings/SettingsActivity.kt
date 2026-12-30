@@ -78,6 +78,7 @@ import com.jhaiian.clint.settings.browser.HomepageSettingsPane
 import com.jhaiian.clint.settings.browser.SuggestionsSettingsPane
 import com.jhaiian.clint.settings.browser.VideoPlayerSettingsPane
 import com.jhaiian.clint.settings.downloads.DownloadAppearancePane
+import com.jhaiian.clint.settings.downloads.TorrentSettingsPane
 import com.jhaiian.clint.settings.find.FindSettingsPane
 import com.jhaiian.clint.settings.parental.ParentalControlsPane
 import com.jhaiian.clint.settings.devtools.DevToolsPane
@@ -387,8 +388,13 @@ private fun SettingsDetailPane(
                 SettingsDestination.SITE_SETTINGS -> SiteSettingsPane(activity)
                 SettingsDestination.PARENTAL_CONTROLS -> ParentalControlsPane(activity)
                 SettingsDestination.DATA_SAVER -> DataSaverPane(activity)
-                SettingsDestination.DOWNLOADS -> DownloadSettingsPane(activity, onCustomizeClick = { onNavigate(SettingsDestination.DOWNLOAD_APPEARANCE) })
+                SettingsDestination.DOWNLOADS -> DownloadSettingsPane(
+                    activity,
+                    onCustomizeClick = { onNavigate(SettingsDestination.DOWNLOAD_APPEARANCE) },
+                    onTorrentsClick = { onNavigate(SettingsDestination.TORRENTS) }
+                )
                 SettingsDestination.DOWNLOAD_APPEARANCE -> DownloadAppearancePane(activity)
+                SettingsDestination.TORRENTS -> TorrentSettingsPane(activity)
                 SettingsDestination.BACKUP_RESTORE -> BackupRestorePane(activity)
                 SettingsDestination.UPDATES -> UpdateSettingsPane(activity)
                 SettingsDestination.PERFORMANCE -> PerformanceBoostPane(activity)

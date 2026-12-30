@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.HourglassBottom
 import androidx.compose.material.icons.filled.HourglassEmpty
+import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.KeyboardDoubleArrowDown
 import androidx.compose.material.icons.filled.Numbers
@@ -35,6 +36,7 @@ import com.jhaiian.clint.settings.common.SettingsGroupSpec
 
 object DownloadSettings {
     val APPEARANCE = SettingSpec(R.string.download_appearance_title, Icons.Filled.Palette, R.string.download_appearance_summary)
+    val TORRENTS = SettingSpec(R.string.torrent_settings_title, Icons.Filled.Hub, R.string.torrent_settings_summary)
     val SAVED_LOCATIONS = SettingSpec(R.string.download_saved_locations_title, Icons.Filled.Folder, R.string.download_saved_locations_summary)
     val CATEGORIZE = SettingSpec(R.string.download_categorize_title, Icons.Filled.Category, R.string.download_categorize_summary)
     val DUPLICATE_HANDLING = SettingSpec(R.string.download_duplicate_handling_title, Icons.Filled.FileCopy)
@@ -69,6 +71,7 @@ object DownloadSettings {
     val MANAGER = SettingSpec(R.string.download_manager_title, Icons.Filled.Apps)
 
     val APPEARANCE_SECTION = SettingsGroupSpec(R.string.download_appearance_section, APPEARANCE)
+    val TORRENTS_SECTION = SettingsGroupSpec(null, TORRENTS)
     val LOCATION = SettingsGroupSpec(R.string.download_section_location, SAVED_LOCATIONS, CATEGORIZE)
     val GENERAL = SettingsGroupSpec(R.string.download_section_general, DUPLICATE_HANDLING, QUICK_DOWNLOAD, QUICK_DOWNLOAD_IMAGES, DETECT_MEGA, KEEP_SCREEN_ON, LOG)
     val DIALOG_UI_SECTION = SettingsGroupSpec(R.string.download_section_dialog_ui, DIALOG_UI)
@@ -86,7 +89,7 @@ object DownloadSettings {
     val MANAGER_SECTION = SettingsGroupSpec(R.string.download_section_manager, MANAGER)
 
     val groups = listOf(
-        APPEARANCE_SECTION, LOCATION, GENERAL, DIALOG_UI_SECTION, HISTORY, NETWORK, SCHEDULING, CONCURRENT_SECTION, SPLIT_PARTS_SECTION,
-        MULTITHREADING_SECTION, STREAM_SEGMENTS, SPEED_LIMIT_SECTION, RETRY, MEASUREMENT, PERMISSIONS, MANAGER_SECTION
+        APPEARANCE_SECTION, TORRENTS_SECTION, LOCATION, GENERAL, DIALOG_UI_SECTION, HISTORY, NETWORK, SCHEDULING, CONCURRENT_SECTION,
+        SPLIT_PARTS_SECTION, MULTITHREADING_SECTION, STREAM_SEGMENTS, SPEED_LIMIT_SECTION, RETRY, MEASUREMENT, PERMISSIONS, MANAGER_SECTION
     )
 }

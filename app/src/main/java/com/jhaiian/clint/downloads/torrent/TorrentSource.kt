@@ -1,0 +1,117 @@
+package com.jhaiian.clint.downloads.torrent
+
+import org.json.JSONObject
+import java.io.File
+
+data class TorrentSource(
+    val infoHash: String,
+    val magnet: String,
+    val hasMetadata: Boolean = false,
+    val multiFile: Boolean = false,
+    val fileCount: Int = 0,
+    val selectedCount: Int = 0,
+    val selection: String = "",
+    val category: String = "",
+    val rootName: String = "",
+    val savePath: String = "",
+    val reuseExisting: Boolean = false,
+    val uploadedBytes: Long = 0L,
+    val downloaded: Boolean = false,
+    val moveTarget: String = "",
+    val seeding: Boolean = false
+) {
+    val isPlaced: Boolean get() = savePath.isNotEmpty()
+
+    val root: File? get() = if (isPlaced) File(savePath, rootName) else null
+
+    fun unplaced(): TorrentSource = copy(
+        rootName = "", savePath = "", reuseExisting = false, uploadedBytes = 0L, downloaded = false, moveTarget = "", seeding = false
+    )
+
+    fun toJson(): String = JSONObject()
+        .put("infoHash", infoHash)
+        .put("magnet", magnet)
+        .put("hasMetadata", hasMetadata)
+        .put("multiFile", multiFile)
+        .put("fileCount", fileCount)
+        .put("selectedCount", selectedCount)
+        .put("selection", selection)
+        .put("category", category)
+        .put("rootName", rootName)
+        .put("savePath", savePath)
+        .put("reuseExisting", reuseExisting)
+        .put("uploadedBytes", uploadedBytes)
+        .put("downloaded", downloaded)
+        .put("moveTarget", moveTarget)
+        .put("seeding", seeding)
+        .toString()
+
+    companion object {
+        fun fromJson(json: String?): TorrentSource? {
+            if (json.isNullOrBlank()) return null
+            val o = runCatching { JSONObject(json) }.getOrNull() ?: return null
+            val infoHash = o.optString("infoHash")
+            if (infoHash.isBlank()) return null
+            return TorrentSource(
+                infoHash = infoHash,
+                magnet = o.optString("magnet"),
+                hasMetadata = o.optBoolean("hasMetadata"),
+                multiFile = o.optBoolean("multiFile"),
+                fileCount = o.optInt("fileCount"),
+                selectedCount = o.optInt("selectedCount"),
+                selection = o.optString("selection"),
+                category = o.optString("category"),
+                rootName = o.optString("rootName"),
+                savePath = o.optString("savePath"),
+                reuseExisting = o.optBoolean("reuseExisting"),
+                uploadedBytes = o.optLong("uploadedBytes"),
+                downloaded = o.optBoolean("downloaded"),
+                moveTarget = o.optString("moveTarget"),
+                seeding = o.optBoolean("seeding")
+            )
+        }
+    }
+}
+
+enum class TorrentStage { METADATA, CHECKING, DOWNLOADING, SEEDING }
+
+data class TorrentLive(
+    val stage: TorrentStage,
+    val peers: Int = 0,
+    val seeds: Int = 0,
+    val uploadBytesPerSec: Long = 0L,
+    val checkedPercent: Int = 0
+)
+
+internal object TorrentSelection {
+
+    fun encode(selected: BooleanArray): String {
+        if (selected.all { it }) return ""
+        val ranges = mutableListOf<String>()
+        var index = 0
+        while (index < selected.size) {
+            if (!selected[index]) {
+                index++
+                continue
+            }
+            val start = index
+            while (index + 1 < selected.size && selected[index + 1]) index++
+            ranges += if (start == index) "$start" else "$start-$index"
+            index++
+        }
+        return ranges.joinToString(",").ifEmpty { NOTHING }
+    }
+
+    fun decode(encoded: String, size: Int): BooleanArray {
+        if (encoded.isEmpty()) return BooleanArray(size) { true }
+        val selected = BooleanArray(size)
+        for (range in encoded.split(',')) {
+            val start = range.substringBefore('-').toIntOrNull() ?: continue
+            val end = range.substringAfter('-').toIntOrNull() ?: continue
+            for (index in start.coerceAtLeast(0)..end.coerceAtMost(size - 1)) selected[index] = true
+        }
+        return selected
+    }
+
+    private const val NOTHING = "none"
+}

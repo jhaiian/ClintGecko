@@ -7,6 +7,7 @@ import com.jhaiian.clint.blocker.engine.WebsiteBlockerPaths
 import com.jhaiian.clint.bookmarks.BookmarkDatabase
 import com.jhaiian.clint.browser.home.homepageImageDir
 import com.jhaiian.clint.downloads.DownloadDatabase
+import com.jhaiian.clint.downloads.torrent.TorrentStore
 import com.jhaiian.clint.history.SearchHistoryDatabase
 import com.jhaiian.clint.profiles.ProfileDatabase
 import com.jhaiian.clint.settings.sitepermissions.SitePermissionDatabase
@@ -48,6 +49,7 @@ object BackupTargets {
 
         BackupEntryTarget("downloads_db", BackupCategory.DOWNLOADS, BackupEntryType.DATABASE, "downloads/${DownloadDatabase.DB_NAME}") { it.getDatabasePath(DownloadDatabase.DB_NAME) },
         BackupEntryTarget("downloads_legacy_prefs", BackupCategory.DOWNLOADS, BackupEntryType.PREFS, "downloads/legacy_prefs.xml") { it.prefsFile(LEGACY_DOWNLOAD_PREFS_NAME) },
+        BackupEntryTarget("downloads_torrents", BackupCategory.DOWNLOADS, BackupEntryType.DIRECTORY, "downloads/torrents") { TorrentStore.folder(it) },
 
         BackupEntryTarget("website_blocker_categories_db", BackupCategory.WEBSITE_BLOCKER, BackupEntryType.DATABASE, "website_blocker/${WebsiteBlockerCategoryDatabase.DB_NAME}") { it.getDatabasePath(WebsiteBlockerCategoryDatabase.DB_NAME) },
         BackupEntryTarget("website_blocker_additional_websites_db", BackupCategory.WEBSITE_BLOCKER, BackupEntryType.DATABASE, "website_blocker/${AdditionalWebsitesDatabase.DB_NAME}") { it.getDatabasePath(AdditionalWebsitesDatabase.DB_NAME) },

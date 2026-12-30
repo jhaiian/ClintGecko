@@ -13,6 +13,7 @@ import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.home.CLINT_HOME_URL
 import com.jhaiian.clint.browser.home.isClintHomeUrl
 import com.jhaiian.clint.browser.longshot.LongShot
+import com.jhaiian.clint.downloads.torrent.TorrentLinks
 import com.jhaiian.clint.media.MediaPlaybackController
 import com.jhaiian.clint.media.TabAudioState
 import com.jhaiian.clint.util.get
@@ -171,6 +172,7 @@ class ClintWebView(
     private var currentTitle: String? = null
     private var lastFailedUrl: String? = null
     private var awaitingRealLoad = false
+    private var loadStartedByUser = true
     private var homeShown = false
     val pageState = PageState()
     val progress: Int get() = pageState.progress
@@ -943,6 +945,11 @@ class ClintWebView(
             if (ClintExtensions.isXpiUrl(request.uri) &&
                 ClintExtensions.installFromWeb(request.uri)
             ) {
+                return GeckoResult.fromValue(AllowOrDeny.DENY)
+            }
+            if (!request.isRedirect) loadStartedByUser = request.hasUserGesture || request.isDirectNavigation
+            if (TorrentLinks.isMagnet(request.uri) && TorrentLinks.opensInClint(context)) {
+                if (loadStartedByUser) webViewClient?.openMagnet(request.uri)
                 return GeckoResult.fromValue(AllowOrDeny.DENY)
             }
             if (!request.isRedirect && request.hasUserGesture && webViewClient?.leavesLinkScope(request.uri) == true) {

@@ -113,15 +113,20 @@ internal object DownloadNotificationHelper {
         nm.createNotificationChannel(eventChannel)
     }
 
-    fun buildSummaryNotification(context: Context, activeCount: Int): Notification {
+    private fun summaryText(context: Context, workload: DownloadWorkload): String {
+        if (workload.isEmpty) return context.getString(R.string.download_foreground_notification_text)
+        return listOf(
+            R.plurals.download_notification_group_summary to workload.downloading,
+            R.plurals.torrent_notification_seeding to workload.seeding
+        ).filter { (_, count) -> count > 0 }
+            .joinToString("  \u2022  ") { (text, count) -> context.resources.getQuantityString(text, count, count) }
+    }
+
+    fun buildSummaryNotification(context: Context, workload: DownloadWorkload): Notification {
         val downloadsPi = downloadsListPendingIntent(context)
-        val text = if (activeCount > 0)
-            context.resources.getQuantityString(R.plurals.download_notification_group_summary, activeCount, activeCount)
-        else
-            context.getString(R.string.download_foreground_notification_text)
         return NotificationCompat.Builder(context, ClintDownloadManager.CHANNEL_ID)
             .setContentTitle(context.getString(R.string.download_foreground_notification_title))
-            .setContentText(text)
+            .setContentText(summaryText(context, workload))
             .setSmallIcon(R.drawable.ic_notification_24)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -172,8 +177,9 @@ internal object DownloadNotificationHelper {
         when (item.status) {
             DownloadStatus.CONNECTING -> {
                 val sizeStr = if (item.totalBytes > 0) formatFileSize(item.totalBytes) else null
-                statusText = sizeStr ?: context.getString(R.string.download_status_connecting)
-                metaText = if (sizeStr != null) context.getString(R.string.download_status_connecting) else null
+                val connecting = torrentStageLabel(context, item) ?: context.getString(R.string.download_status_connecting)
+                statusText = sizeStr ?: connecting
+                metaText = if (sizeStr != null) connecting else null
                 indeterminate = true
                 progress = 0
                 showPause = true
@@ -225,9 +231,9 @@ internal object DownloadNotificationHelper {
                 showPause = false
             }
             else -> {
-                val pct = item.progressPercent
+                val pct = item.shownPercent
                 val downloaded = formatFileSize(item.bytesDownloaded)
-                statusText = if (pct >= 0) {
+                statusText = torrentStageLabel(context, item) ?: if (pct >= 0) {
                     if (item.totalBytes > 0)
                         context.getString(R.string.download_status_progress, pct, downloaded, formatFileSize(item.totalBytes))
                     else
@@ -352,6 +358,7 @@ internal object DownloadNotificationHelper {
             else -> when (item.wait) {
                 DownloadWait.NETWORK -> showWaitingNetworkNotification(context, item)
                 DownloadWait.UNMETERED -> showWaitingUnmeteredNotification(context, item)
+                DownloadWait.VPN -> showWaitingVpnNotification(context, item)
                 DownloadWait.SCHEDULE -> showWaitingScheduleNotification(context, item)
                 DownloadWait.CUSTOM_SCHEDULE -> showWaitingCustomScheduleNotification(context, item)
                 DownloadWait.NONE, DownloadWait.SYSTEM -> showPausedNotification(context, item)
@@ -373,6 +380,16 @@ internal object DownloadNotificationHelper {
         showWaitingStateNotification(
             context, item,
             label = context.getString(R.string.download_notification_waiting_unmetered),
+            includeElapsed = true,
+            actionLabel = context.getString(R.string.action_pause),
+            actionPendingIntent = pausePendingIntent(context, item.id)
+        )
+    }
+
+    private fun showWaitingVpnNotification(context: Context, item: DownloadItem) {
+        showWaitingStateNotification(
+            context, item,
+            label = context.getString(R.string.torrent_status_waiting_vpn),
             includeElapsed = true,
             actionLabel = context.getString(R.string.action_pause),
             actionPendingIntent = pausePendingIntent(context, item.id)

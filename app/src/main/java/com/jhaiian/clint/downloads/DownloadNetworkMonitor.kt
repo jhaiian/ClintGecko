@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import com.jhaiian.clint.downloads.torrent.TorrentNetwork
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -70,6 +71,7 @@ internal object DownloadNetworkMonitor {
                     }
                     is NetworkEvent.Lost -> pauseActiveForMetered(appContext)
                 }
+                TorrentNetwork.reconcile(appContext)
             }
         }
     }
@@ -99,6 +101,13 @@ internal object DownloadNetworkMonitor {
         val cm = context.getSystemService(ConnectivityManager::class.java)
         val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
         return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+    }
+
+    fun waitFor(context: Context, item: DownloadItem): DownloadWait = when {
+        item.torrent?.downloaded == true && item.status != DownloadStatus.COMPLETE -> DownloadWait.NONE
+        item.unmeteredOnly && !isNetworkUnmetered(context) -> DownloadWait.UNMETERED
+        item.isTorrent && TorrentNetwork.lacksVpn(context) -> DownloadWait.VPN
+        else -> DownloadWait.NONE
     }
 
     fun pauseActiveForMetered(context: Context) {

@@ -1,7 +1,5 @@
 package com.jhaiian.clint.downloads.mega
 
-import com.jhaiian.clint.ui.ClintDropdownTextItem
-import com.jhaiian.clint.ui.ClintDropdownMenu
 import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,12 +11,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material3.CircularProgressIndicator
@@ -35,9 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -47,17 +41,17 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.jhaiian.clint.R
 import com.jhaiian.clint.downloads.ClintDownloadManager
+import com.jhaiian.clint.downloads.DownloadDialogLabel
+import com.jhaiian.clint.downloads.DownloadDialogToggle
+import com.jhaiian.clint.downloads.DownloadLocationPicker
 import com.jhaiian.clint.downloads.DownloadSavedLocations
 import com.jhaiian.clint.downloads.DownloadStatus
-import com.jhaiian.clint.downloads.SavedLocationFolderRow
 import com.jhaiian.clint.downloads.MegaDownloadEntry
-import com.jhaiian.clint.downloads.resolveStorageInfoText
 import com.jhaiian.clint.settings.common.SettingsSection
 import com.jhaiian.clint.settings.common.dialogSectionBackground
 import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
 import com.jhaiian.clint.ui.ClintCheckbox
 import com.jhaiian.clint.ui.ClintDialogStatusBarEffect
-import com.jhaiian.clint.ui.ClintSwitch
 import com.jhaiian.clint.ui.glass.GlassDialog
 import com.jhaiian.clint.ui.glass.GlassDialogPanel
 import com.jhaiian.clint.ui.theme.LocalClintColors
@@ -155,14 +149,12 @@ internal fun MegaDownloadDialog(
 
     var locationMode by remember { mutableStateOf(initialLocationMode) }
     var customUri by remember { mutableStateOf(initialCustomUri) }
-    var locationMenuOpen by remember { mutableStateOf(false) }
     var keepStructure by remember { mutableStateOf(true) }
     var skipExisting by remember { mutableStateOf(true) }
     var unmeteredOnly by remember { mutableStateOf(initialUnmeteredOnly) }
     val ready = state as? MegaDialogState.Ready
     val allFiles = remember(ready) { ready?.rows?.firstOrNull()?.files.orEmpty() }
     var selected by remember(ready) { mutableStateOf(allFiles.mapTo(HashSet()) { it.handle }.toSet()) }
-    val storageInfoText = remember(locationMode, customUri) { resolveStorageInfoText(context, locationMode, customUri) }
 
     fun pickCustomFolder() {
         onLaunchFolderPicker { uri ->
@@ -254,63 +246,30 @@ internal fun MegaDownloadDialog(
                             }
                             item(key = "options") {
                                 Column(Modifier.padding(horizontal = 6.dp, vertical = 6.dp)) {
-                                    SectionLabel(stringResource(R.string.download_dialog_section_location))
+                                    DownloadDialogLabel(stringResource(R.string.download_dialog_section_location))
                                     SettingsSection(colors.dialogSectionBackground, bottomSpacing = 8.dp) {
                                         Column(Modifier.padding(12.dp)) {
-                                            var anchorWidthPx by remember { mutableIntStateOf(0) }
-                                            val density = LocalDensity.current
-                                            Box(Modifier.onGloballyPositioned { anchorWidthPx = it.size.width }) {
-                                                Row(
-                                                    Modifier.fillMaxWidth().clickable { locationMenuOpen = true }.padding(vertical = 8.dp),
-                                                    verticalAlignment = Alignment.CenterVertically
-                                                ) {
-                                                    Column(Modifier.weight(1f)) {
-                                                        Text(stringResource(R.string.download_location_label), color = colors.secondaryText, fontSize = 11.sp)
-                                                        Text(
-                                                            if (locationMode == DownloadSettingsKeys.MODE_CUSTOM) stringResource(R.string.download_location_option_custom)
-                                                            else stringResource(R.string.download_location_option_default),
-                                                            color = colors.onSurface, fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp)
-                                                        )
-                                                    }
-                                                    Icon(Icons.Filled.ArrowDownward, contentDescription = null, tint = colors.iconTint)
-                                                }
-                                                ClintDropdownMenu(
-                                                    expanded = locationMenuOpen,
-                                                    onDismissRequest = { locationMenuOpen = false },
-                                                    modifier = Modifier.width(with(density) { anchorWidthPx.toDp() })
-                                                ) {
-                                                    ClintDropdownTextItem(stringResource(R.string.download_location_option_default)) { locationMode = DownloadSettingsKeys.MODE_DEFAULT; locationMenuOpen = false }
-                                                    ClintDropdownTextItem(stringResource(R.string.download_location_option_custom)) {
-                                                        locationMode = DownloadSettingsKeys.MODE_CUSTOM; locationMenuOpen = false
-                                                        if (customUri == null) pickCustomFolder()
-                                                    }
-                                                }
-                                            }
-                                            if (locationMode == DownloadSettingsKeys.MODE_CUSTOM) {
-                                                SavedLocationFolderRow(
-                                                    customUri = customUri, compact = false,
-                                                    onSelect = { customUri = it }, onAddNew = { pickCustomFolder() }
-                                                )
-                                            }
-                                            if (storageInfoText.isNotEmpty()) {
-                                                Text(storageInfoText, color = colors.secondaryText, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
-                                            }
+                                            DownloadLocationPicker(
+                                                locationMode = locationMode, customUri = customUri,
+                                                onLocationModeChange = { locationMode = it }, onCustomUriChange = { customUri = it },
+                                                onPickFolder = { pickCustomFolder() }
+                                            )
                                         }
                                     }
-                                    SectionLabel(stringResource(R.string.download_dialog_section_options))
+                                    DownloadDialogLabel(stringResource(R.string.download_dialog_section_options))
                                     SettingsSection(colors.dialogSectionBackground, bottomSpacing = 8.dp) {
                                         Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
-                                            ToggleRow(
+                                            DownloadDialogToggle(
                                                 stringResource(R.string.mega_keep_structure_title),
                                                 stringResource(R.string.mega_keep_structure_summary),
                                                 keepStructure
                                             ) { keepStructure = !keepStructure }
-                                            ToggleRow(
+                                            DownloadDialogToggle(
                                                 stringResource(R.string.mega_skip_existing_title),
                                                 stringResource(R.string.mega_skip_existing_summary),
                                                 skipExisting
                                             ) { skipExisting = !skipExisting }
-                                            ToggleRow(
+                                            DownloadDialogToggle(
                                                 stringResource(R.string.download_unmetered_only_title),
                                                 stringResource(R.string.download_dialog_unmetered_summary),
                                                 unmeteredOnly
@@ -418,26 +377,5 @@ internal fun MegaDownloadDialog(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun SectionLabel(text: String) {
-    val colors = LocalClintColors.current
-    Text(text, color = colors.primary, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 6.dp, bottom = 4.dp))
-}
-
-@Composable
-private fun ToggleRow(title: String, summary: String, checked: Boolean, onToggle: () -> Unit) {
-    val colors = LocalClintColors.current
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f).padding(end = 8.dp)) {
-            Text(title, color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-            Text(summary, color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
-        }
-        ClintSwitch(checked = checked)
     }
 }

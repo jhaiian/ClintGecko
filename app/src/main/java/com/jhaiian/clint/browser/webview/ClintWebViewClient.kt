@@ -42,10 +42,13 @@ class ClintWebViewClient(
     private val isIncognito: () -> Boolean = { false },
     private val onHttpsOnlyBlocked: (HttpsOnlyRequest) -> Unit = {},
     private val onLeaveLinkScope: (String) -> Boolean = { false },
-    private val bypassWebsiteBlocker: () -> Boolean = { false }
+    private val bypassWebsiteBlocker: () -> Boolean = { false },
+    private val onMagnetLink: (String) -> Unit = {}
 ) {
 
     fun leavesLinkScope(url: String): Boolean = onLeaveLinkScope(url)
+
+    fun openMagnet(link: String) = onMagnetLink(link)
 
     @Volatile private var cachedPageUrl: String? = null
 

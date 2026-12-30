@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.FontDownload
 import androidx.compose.material.icons.filled.Image
@@ -214,7 +215,7 @@ internal fun DownloadThumb(
             Image(bitmap = bitmap, contentDescription = stringResource(R.string.download_icon_desc), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         } else {
             Icon(
-                fileTypePainter(item.filename),
+                downloadPainter(item),
                 contentDescription = stringResource(R.string.download_icon_desc),
                 tint = if (item.status == DownloadStatus.FAILED) colors.colorError else colors.primary,
                 modifier = Modifier.size(iconSize)
@@ -404,6 +405,16 @@ internal fun downloadKindIcon(kind: DownloadFileKind): ImageVector = when (kind)
     DownloadFileKind.ARCHIVE -> Icons.Filled.FolderZip
     DownloadFileKind.APP -> Icons.Filled.Apps
     DownloadFileKind.OTHER -> Icons.AutoMirrored.Filled.InsertDriveFile
+}
+
+internal fun extensionOf(item: DownloadItem): String =
+    if (item.isTorrentFolder || item.torrent?.hasMetadata == false) "" else item.filename.substringAfterLast('.', "")
+
+@Composable
+private fun downloadPainter(item: DownloadItem): Painter = when {
+    item.isTorrentFolder -> rememberVectorPainter(Icons.Filled.Folder)
+    item.torrent?.hasMetadata == false -> rememberVectorPainter(Icons.Filled.CloudDownload)
+    else -> fileTypePainter(item.filename)
 }
 
 @Composable

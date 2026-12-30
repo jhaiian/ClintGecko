@@ -1,0 +1,60 @@
+package com.jhaiian.clint.downloads.torrent
+
+import android.content.Context
+import android.net.Uri
+import com.jhaiian.clint.downloads.DownloadItem
+import com.jhaiian.clint.downloads.DownloadStatus
+import java.io.File
+
+internal class TorrentFileProgress(val path: String, val size: Long, val savedBytes: Long, val file: File) {
+    val name: String get() = path.substringAfterLast('/')
+    val folder: String get() = TorrentStorage.insideRoot(path).substringBeforeLast('/', "")
+    val isDone: Boolean get() = savedBytes >= size
+}
+
+internal class TorrentSnapshot(val files: List<TorrentFileProgress>, val peers: List<TorrentPeer>)
+
+internal class TorrentInspector(private val context: Context) {
+
+    private var metadata: TorrentMetadata? = null
+
+    fun inspect(download: DownloadItem): TorrentSnapshot {
+        val source = download.torrent ?: return TorrentSnapshot(emptyList(), emptyList())
+        val known = metadata ?: TorrentStore.readMetadata(context, source.infoHash).also { metadata = it }
+        val live = TorrentEngine.details(source.infoHash)
+        return TorrentSnapshot(
+            files = known?.let { files(download, source, it, live?.fileProgress) }.orEmpty(),
+            peers = live?.peers.orEmpty().sortedByDescending { it.downloadBytesPerSec + it.uploadBytesPerSec }
+        )
+    }
+
+    fun openable(download: DownloadItem, file: TorrentFileProgress): DownloadItem {
+        val finished = download.copy(status = DownloadStatus.COMPLETE, filename = file.name, torrent = null, torrentLive = null)
+        val moved = download.contentUri ?: return finished.copy(file = file.file)
+        if (download.torrent?.multiFile != true) return finished
+        val document = runCatching { SafFolder(context, Uri.parse(moved)).find(TorrentStorage.insideRoot(file.path)) }.getOrNull()
+        return finished.copy(file = null, contentUri = document?.toString())
+    }
+
+    private fun files(download: DownloadItem, source: TorrentSource, metadata: TorrentMetadata, live: LongArray?): List<TorrentFileProgress> {
+        val isDownloaded = download.status == DownloadStatus.COMPLETE || source.downloaded
+        val saved = if (isDownloaded || live != null) emptyMap() else savedProgress(download.id, metadata)
+        return TorrentStorage.files(source.copy(rootName = rootName(download, source, metadata)), metadata).map { stored ->
+            val bytes = when {
+                isDownloaded -> stored.size
+                live != null -> live.getOrElse(stored.index) { 0L }
+                else -> saved[stored.index] ?: 0L
+            }
+            TorrentFileProgress(stored.path, stored.size, bytes, stored.file)
+        }
+    }
+
+    private fun savedProgress(id: Int, metadata: TorrentMetadata): Map<Int, Long> =
+        TorrentStore.readResume(context, id)?.let { metadata.savedProgress(it) }.orEmpty()
+
+    private fun rootName(download: DownloadItem, source: TorrentSource, metadata: TorrentMetadata): String = when {
+        !source.multiFile -> download.filename
+        source.isPlaced -> source.rootName
+        else -> TorrentPaths.rootName(metadata)
+    }
+}

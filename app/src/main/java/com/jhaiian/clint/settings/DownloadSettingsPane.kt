@@ -19,7 +19,7 @@ import com.jhaiian.clint.ui.ClintTimePickerDialog
 import com.jhaiian.clint.util.ignoreErrors
 
 @Composable
-fun DownloadSettingsPane(activity: SettingsActivity, onCustomizeClick: () -> Unit) {
+fun DownloadSettingsPane(activity: SettingsActivity, onCustomizeClick: () -> Unit, onTorrentsClick: () -> Unit) {
     val uiState = remember { DownloadSettingsUiState(activity) }
 
     val folderPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -73,6 +73,7 @@ fun DownloadSettingsPane(activity: SettingsActivity, onCustomizeClick: () -> Uni
         onScheduleTimeClick = { isStart -> timePickerTarget = isStart },
         onIgnoreBatteryOptClick = { openAppSettings(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS) },
         onGrantAllFilesAccessClick = { openAppSettings(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION) },
-        onCustomizeClick = onCustomizeClick
+        onCustomizeClick = onCustomizeClick,
+        onTorrentsClick = onTorrentsClick
     )
 }

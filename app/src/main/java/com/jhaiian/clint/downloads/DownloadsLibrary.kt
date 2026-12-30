@@ -86,7 +86,7 @@ internal fun libraryTimestamp(item: DownloadItem): Long = item.completedAt.takeI
 
 @Composable
 internal fun DownloadsLibraryFilters(state: DownloadsUiState, items: List<DownloadItem>) {
-    val kindCounts = remember(items) { items.groupingBy { downloadFileKind(it.filename) }.eachCount() }
+    val kindCounts = remember(items) { items.groupingBy { downloadFileKind(it) }.eachCount() }
     LibraryFilterRow(
         kindCounts = kindCounts,
         total = items.size,
@@ -115,7 +115,7 @@ internal fun DownloadsLibraryContent(
     val scope = rememberCoroutineScope()
     val morph = remember(scope) { ViewModeMorphState<DownloadItem>(scope) }
     val kind = state.libraryKind
-    val visible = remember(items, kind) { if (kind == null) items else items.filter { downloadFileKind(it.filename) == kind } }
+    val visible = remember(items, kind) { if (kind == null) items else items.filter { downloadFileKind(it) == kind } }
     val grouped = remember(visible, state.sortKey) {
         if (state.sortKey != DownloadSortKey.DATE) listOf<Pair<LibraryBucket?, List<DownloadItem>>>(null to visible)
         else {
@@ -273,7 +273,8 @@ private fun LibraryMorphList(
                             SwipeActionsBox(
                                 enabled = !state.isInSelectionMode,
                                 shape = RectangleShape,
-                                startAction = SwipeAction(stringResource(R.string.download_menu_share), Icons.Filled.Share, colors.primary, colors.onPrimary) { onShare(item) },
+                                startAction = if (item.isTorrentFolder) null
+                                else SwipeAction(stringResource(R.string.download_menu_share), Icons.Filled.Share, colors.primary, colors.onPrimary) { onShare(item) },
                                 endAction = SwipeAction(stringResource(R.string.action_delete), Icons.Filled.Delete, colors.colorErrorContainer, colors.colorOnErrorContainer) { onRemove(item) },
                                 modifier = Modifier.exactSize(geometry.rowWidth, geometry.rowHeight)
                             ) {
@@ -458,9 +459,12 @@ internal fun FilterChipPill(label: String, count: Int?, icon: ImageVector?, sele
 
 @Composable
 internal fun libraryMetaParts(item: DownloadItem, thumbnail: DownloadThumbnail?, includeSize: Boolean = true): List<String> {
-    val kind = downloadFileKind(item.filename)
+    val kind = downloadFileKind(item)
     val details = mutableListOf<String>()
     if (includeSize) details += formatFileSize(item.bytesDownloaded)
+    item.torrent?.takeIf { it.multiFile }?.let {
+        details += pluralStringResource(R.plurals.torrent_file_count, it.selectedCount, it.selectedCount)
+    }
     if (thumbnail != null) {
         when (kind) {
             DownloadFileKind.VIDEO -> {

@@ -12,6 +12,7 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import com.jhaiian.clint.downloads.mega.MegaSource
+import com.jhaiian.clint.downloads.torrent.TorrentSource
 
 internal object DownloadPersistence {
 
@@ -194,8 +195,10 @@ internal object DownloadPersistence {
                 val streamJson = if (streamJsonIdx >= 0) it.getString(streamJsonIdx) else null
                 val megaJsonIdx = it.getColumnIndex(DownloadDatabase.COL_MEGA_JSON)
                 val mega = if (megaJsonIdx >= 0) MegaSource.fromJson(it.getString(megaJsonIdx)) else null
+                val torrentJsonIdx = it.getColumnIndex(DownloadDatabase.COL_TORRENT_JSON)
+                val torrent = if (torrentJsonIdx >= 0) TorrentSource.fromJson(it.getString(torrentJsonIdx)) else null
                 val restored = if (streamJson != null) applyStreamState(item, streamJson) else item
-                loaded.add(if (mega != null) restored.copy(mega = mega) else restored)
+                loaded.add(if (mega != null || torrent != null) restored.copy(mega = mega, torrent = torrent) else restored)
             }
         }
         loaded
@@ -270,6 +273,9 @@ internal object DownloadPersistence {
                 val mega = item.mega
                 if (mega != null) put(DownloadDatabase.COL_MEGA_JSON, mega.toJson())
                 else putNull(DownloadDatabase.COL_MEGA_JSON)
+                val torrent = item.torrent
+                if (torrent != null) put(DownloadDatabase.COL_TORRENT_JSON, torrent.toJson())
+                else putNull(DownloadDatabase.COL_TORRENT_JSON)
             }
             db(context).writableDatabase.insertWithOnConflict(
                 DownloadDatabase.TABLE, null, values, SQLiteDatabase.CONFLICT_REPLACE
@@ -281,6 +287,7 @@ internal object DownloadPersistence {
     private val WAIT_REASONS = mapOf(
         DownloadWait.NETWORK to DownloadDatabase.WAIT_NETWORK,
         DownloadWait.UNMETERED to DownloadDatabase.WAIT_UNMETERED,
+        DownloadWait.VPN to DownloadDatabase.WAIT_VPN,
         DownloadWait.SCHEDULE to DownloadDatabase.WAIT_SCHEDULE,
         DownloadWait.SYSTEM to DownloadDatabase.WAIT_SYSTEM
     )

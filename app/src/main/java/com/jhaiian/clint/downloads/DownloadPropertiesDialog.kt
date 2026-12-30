@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jhaiian.clint.downloads.torrent.TorrentSource
 import com.jhaiian.clint.settings.common.dialogSectionBackground
 import com.jhaiian.clint.settings.common.SettingsSection
 import com.jhaiian.clint.ui.ClintDialog
@@ -85,7 +86,7 @@ fun DownloadPropertiesDialog(
     val dateCompletedStr = if (completedAtResolved > 0L) formatPropTimestamp(completedAtResolved) else dash
     val yes = stringResource(R.string.download_props_yes)
     val no = stringResource(R.string.download_props_no)
-    val canComputeHash = remember(item.file, item.status, tick) { item.file != null && item.file.exists() }
+    val canComputeHash = remember(item.file, item.status, tick) { item.file?.isFile == true }
     val isComplete = item.status == DownloadStatus.COMPLETE
 
     fun copy(value: String) {
@@ -116,7 +117,9 @@ fun DownloadPropertiesDialog(
                 if (isComplete) {
                     ClintDialogButton(stringResource(R.string.action_open)) { onDismiss(); onOpen(item) }
                 }
-                ClintDialogButton(stringResource(R.string.download_menu_share)) { onDismiss(); onShare(item) }
+                if (!item.isTorrentFolder) {
+                    ClintDialogButton(stringResource(R.string.download_menu_share)) { onDismiss(); onShare(item) }
+                }
                 ClintDialogButton(stringResource(R.string.action_cancel), onClick = onDismiss)
             }
         }
@@ -129,6 +132,7 @@ fun DownloadPropertiesDialog(
                     PropRow(stringResource(R.string.download_props_label_path), resolvedPath) { copy(resolvedPath) }
                     PropRow(stringResource(R.string.download_props_label_size), totalBytesStr) { copy(totalBytesStr) }
                     PropRow(stringResource(R.string.download_props_label_downloaded), downloadedStr) { copy(downloadedStr) }
+                    item.torrent?.let { TorrentPropRows(it, ::copy) }
                 }
             }
 
@@ -178,28 +182,40 @@ fun DownloadPropertiesDialog(
                 }
             }
 
-            PropSection(stringResource(R.string.download_props_section_checksums))
-            SettingsSection(colors.dialogSectionBackground) {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    PropHashRow(
-                        label = stringResource(R.string.download_props_label_md5),
-                        value = md5,
-                        computing = md5Computing,
-                        canCompute = canComputeHash,
-                        onCompute = { md5Computing = true; computeHash("MD5") { md5Computing = false; md5 = it ?: checksumNa } },
-                        onCopy = { md5?.let { copy(it) } }
-                    )
-                    PropHashRow(
-                        label = stringResource(R.string.download_props_label_sha256),
-                        value = sha256,
-                        computing = sha256Computing,
-                        canCompute = canComputeHash,
-                        onCompute = { sha256Computing = true; computeHash("SHA-256") { sha256Computing = false; sha256 = it ?: checksumNa } },
-                        onCopy = { sha256?.let { copy(it) } }
-                    )
+            if (!item.isTorrentFolder) {
+                PropSection(stringResource(R.string.download_props_section_checksums))
+                SettingsSection(colors.dialogSectionBackground) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        PropHashRow(
+                            label = stringResource(R.string.download_props_label_md5),
+                            value = md5,
+                            computing = md5Computing,
+                            canCompute = canComputeHash,
+                            onCompute = { md5Computing = true; computeHash("MD5") { md5Computing = false; md5 = it ?: checksumNa } },
+                            onCopy = { md5?.let { copy(it) } }
+                        )
+                        PropHashRow(
+                            label = stringResource(R.string.download_props_label_sha256),
+                            value = sha256,
+                            computing = sha256Computing,
+                            canCompute = canComputeHash,
+                            onCompute = { sha256Computing = true; computeHash("SHA-256") { sha256Computing = false; sha256 = it ?: checksumNa } },
+                            onCopy = { sha256?.let { copy(it) } }
+                        )
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun TorrentPropRows(source: TorrentSource, copy: (String) -> Unit) {
+    val uploaded = formatFileSize(source.uploadedBytes)
+    PropRow(stringResource(R.string.torrent_props_label_uploaded), uploaded) { copy(uploaded) }
+    if (source.multiFile) {
+        val files = stringResource(R.string.torrent_props_files_value, source.selectedCount, source.fileCount)
+        PropRow(stringResource(R.string.torrent_props_label_files), files) { copy(files) }
     }
 }
 

@@ -6,6 +6,7 @@ import android.app.job.JobScheduler
 import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
+import com.jhaiian.clint.downloads.torrent.TorrentSeeding
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -33,8 +34,6 @@ class DownloadBackgroundJobService : JobService() {
             }
         }
 
-        private fun hasActiveDownloads(): Boolean =
-            ClintDownloadManager.downloadsFlow.value.any { it.status in DownloadStatus.ACTIVELY_WORKING }
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -44,9 +43,9 @@ class DownloadBackgroundJobService : JobService() {
             DownloadLifecycle.resumeSystemPaused(applicationContext)
             ClintDownloadManager.tryDequeueNext(applicationContext)
             while (true) {
-                ClintDownloadManager.downloadsFlow.first { list -> list.none { it.status in DownloadStatus.ACTIVELY_WORKING } }
+                ClintDownloadManager.downloadsFlow.first { DownloadWorkload.of(it).isEmpty }
                 delay(IDLE_GRACE_MS)
-                if (!hasActiveDownloads()) break
+                if (DownloadWorkload.of(ClintDownloadManager.downloadsFlow.value).isEmpty) break
             }
             jobFinished(params, false)
         }
@@ -59,6 +58,7 @@ class DownloadBackgroundJobService : JobService() {
             .filter { it.status in DownloadStatus.ACTIVELY_WORKING && it.resumable }
         DownloadLog.w(DownloadLog.GLOBAL_ID, "SYSTEM") { "Background download job stopped by the system; pausing ${paused.size} download(s) until it runs again" }
         paused.forEach { DownloadLifecycle.pause(applicationContext, it.id, DownloadWait.SYSTEM) }
+        TorrentSeeding.suspendAll()
         val unresumableLeft = DownloadForegroundService.hasUnresumableTransfer() &&
             !DownloadForegroundService.startService(applicationContext)
         return paused.isNotEmpty() || unresumableLeft

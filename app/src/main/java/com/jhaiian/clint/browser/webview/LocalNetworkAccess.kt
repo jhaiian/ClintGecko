@@ -12,6 +12,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.annotation.RequiresApi
+import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.jhaiian.clint.R
@@ -39,35 +40,55 @@ internal object LocalNetworkAccess {
         if (!isBlocked(activity)) return
         activity.lifecycleScope.launch {
             if (withContext(Dispatchers.IO) { isLocalHost(activity, host) }) {
-                ask(activity, activity.getString(R.string.local_network_permission_message, host), reload)
+                showForPage(activity, host, reload)
             }
         }
     }
 
+    fun askForTorrents(activity: ClintActivity, showDialog: (ConfirmDialogConfig) -> Unit, onGranted: () -> Unit) {
+        if (!isBlocked(activity)) {
+            onGranted()
+            return
+        }
+        ask(activity, activity.getString(R.string.torrent_local_network_message), R.string.torrent_local_network_denied_message, showDialog, onGranted)
+    }
+
     @RequiresApi(Build.VERSION_CODES.CINNAMON_BUN)
-    private fun ask(activity: ClintActivity, message: String, onGranted: () -> Unit) {
+    private fun showForPage(activity: ClintActivity, host: String, onGranted: () -> Unit) {
         val dialogHost = activity as? ConfirmDialogHostActivity
         if (dialogHost == null) {
             activity.requestSystemPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) { granted -> if (granted) onGranted() }
             return
         }
         if (dialogHost.confirmDialogConfig != null) return
-        dialogHost.confirmDialogConfig = ConfirmDialogConfig(
+        val message = activity.getString(R.string.local_network_permission_message, host)
+        ask(activity, message, R.string.local_network_permission_denied_message, { dialogHost.confirmDialogConfig = it }, onGranted)
+    }
+
+    @RequiresApi(Build.VERSION_CODES.CINNAMON_BUN)
+    private fun ask(
+        activity: ClintActivity,
+        message: String,
+        @StringRes deniedMessage: Int,
+        showDialog: (ConfirmDialogConfig) -> Unit,
+        onGranted: () -> Unit
+    ) = showDialog(
+        ConfirmDialogConfig(
             title = activity.getString(R.string.local_network_permission_title),
             message = message,
             positiveLabel = activity.getString(R.string.action_allow),
             onPositive = {
                 activity.requestSystemPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) { granted ->
-                    if (granted) onGranted() else dialogHost.confirmDialogConfig = deniedDialog(activity)
+                    if (granted) onGranted() else showDialog(deniedDialog(activity, deniedMessage))
                 }
             },
             negativeLabel = activity.getString(R.string.action_not_now)
         )
-    }
+    )
 
-    private fun deniedDialog(activity: ClintActivity) = ConfirmDialogConfig(
+    private fun deniedDialog(activity: ClintActivity, @StringRes message: Int) = ConfirmDialogConfig(
         title = activity.getString(R.string.local_network_permission_title),
-        message = activity.getString(R.string.local_network_permission_denied_message),
+        message = activity.getString(message),
         positiveLabel = activity.getString(R.string.action_open_settings),
         onPositive = {
             activity.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${activity.packageName}")))

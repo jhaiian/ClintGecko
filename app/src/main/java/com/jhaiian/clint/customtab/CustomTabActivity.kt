@@ -1,5 +1,6 @@
 package com.jhaiian.clint.customtab
 
+import com.jhaiian.clint.browser.delegates.openMagnet
 import com.jhaiian.clint.browser.glass.PageCopy
 import com.jhaiian.clint.browser.glass.barSurface
 import com.jhaiian.clint.browser.glass.rememberPageGlass
@@ -136,7 +137,8 @@ class CustomTabActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
             prefs = prefs,
             onPageStartedCallback = { url -> onPageStarted(view, url) },
             onTabUrlUpdatedCallback = { _, url -> pageUrl = url },
-            getTabId = { "custom_tab" }
+            getTabId = { "custom_tab" },
+            onMagnetLink = { link -> openMagnet(link) }
         )
         view.webChromeClient = ClintWebChromeClient(
             onTitleChanged = { pageTitle = it },

@@ -52,6 +52,18 @@ class SpeedLimiter(initialLimitBytesPerSec: Long) {
         }
     }
 
+    fun charge(bytes: Long) {
+        synchronized(lock) {
+            val limit = limitBytesPerSec
+            if (limit <= 0L) return
+            val now = System.nanoTime()
+            val elapsedSeconds = (now - lastRefillNanos) / 1_000_000_000.0
+            lastRefillNanos = now
+            val refilled = minOf(limit.toDouble(), availableTokens + elapsedSeconds * limit)
+            availableTokens = maxOf(-limit.toDouble(), refilled - bytes)
+        }
+    }
+
     private companion object {
         const val MIN_BATCH_BYTES = 16L * 1024L
         const val BATCHES_PER_SECOND = 4L

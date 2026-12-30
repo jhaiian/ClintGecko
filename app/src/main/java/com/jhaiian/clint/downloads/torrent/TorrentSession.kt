@@ -1,0 +1,300 @@
+package com.jhaiian.clint.downloads.torrent
+
+import android.content.Context
+import android.net.wifi.WifiManager
+import com.jhaiian.clint.R
+import com.jhaiian.clint.util.ignoreErrors
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import org.libtorrent4j.AlertListener
+import org.libtorrent4j.Priority
+import org.libtorrent4j.SessionHandle
+import org.libtorrent4j.SessionManager
+import org.libtorrent4j.SessionParams
+import org.libtorrent4j.SettingsPack
+import org.libtorrent4j.Sha1Hash
+import org.libtorrent4j.TorrentFlags
+import org.libtorrent4j.TorrentHandle
+import org.libtorrent4j.TorrentStatus
+import org.libtorrent4j.Vectors
+import org.libtorrent4j.alerts.Alert
+import org.libtorrent4j.alerts.AlertType
+import org.libtorrent4j.alerts.FileErrorAlert
+import org.libtorrent4j.swig.add_torrent_params
+import org.libtorrent4j.swig.byte_vector
+import org.libtorrent4j.swig.error_code
+import org.libtorrent4j.swig.int_string_map
+import org.libtorrent4j.swig.int_vector
+import org.libtorrent4j.swig.libtorrent
+import org.libtorrent4j.swig.settings_pack
+import org.libtorrent4j.swig.string_vector
+import org.libtorrent4j.swig.torrent_handle
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.random.Random
+
+internal class TorrentPeer(
+    val address: String,
+    val client: String,
+    val progressPercent: Int,
+    val downloadBytesPerSec: Long,
+    val uploadBytesPerSec: Long
+)
+
+internal class TorrentDetails(val peers: List<TorrentPeer>, val fileProgress: LongArray)
+
+internal val TorrentStatus.isChecking: Boolean
+    get() = state() == TorrentStatus.State.CHECKING_FILES || state() == TorrentStatus.State.CHECKING_RESUME_DATA
+
+internal class TorrentSession private constructor(private val context: Context) {
+
+    private class MetadataFetch(val handle: TorrentHandle, val folder: File?) {
+        var users = 0
+    }
+
+    private val manager = SessionManager(false)
+    private val port = Random.nextInt(FIRST_PORT, LAST_PORT)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val multicastLock = context.getSystemService(WifiManager::class.java)
+        ?.createMulticastLock("clint:torrents")
+        ?.apply { setReferenceCounted(false) }
+    private val fileErrors = ConcurrentHashMap<String, String>()
+    private val fetches = HashMap<String, MetadataFetch>()
+    private val fetchLock = Mutex()
+    private var applied = TorrentEngineSettings.read(context, port)
+    private val relay = TorrentTrackerRelay(context)
+
+    private val fileErrorListener = object : AlertListener {
+        override fun types(): IntArray = intArrayOf(AlertType.FILE_ERROR.swig())
+
+        override fun alert(alert: Alert<*>) {
+            val fileError = alert as FileErrorAlert
+            fileErrors[fileError.handle().infoHash().toHex()] = fileError.error().message
+        }
+    }
+
+    private fun open() {
+        val params = savedParams()
+        params.setPosixDiskIO()
+        params.settings = applied.toPack()
+        manager.addListener(fileErrorListener)
+        manager.start(params)
+        manager.applySettings(SettingsPack().setInteger(settings_pack.int_types.alert_mask.swigValue(), ALERTS.to_int()))
+        updateMulticastLock()
+        scope.launch { followSettings() }
+    }
+
+    private fun savedParams(): SessionParams {
+        val state = TorrentStore.readState(context) ?: return SessionParams()
+        return try {
+            SessionParams(state)
+        } catch (_: IllegalArgumentException) {
+            SessionParams()
+        }
+    }
+
+    suspend fun stop() {
+        scope.coroutineContext.job.cancelAndJoin()
+        ignoreErrors { manager.saveState()?.let { TorrentStore.writeState(context, it) } }
+        manager.stop()
+        relay.close()
+        multicastLock?.release()
+    }
+
+    private suspend fun followSettings() {
+        while (true) {
+            delay(SETTINGS_CHECK_MS)
+            val current = TorrentEngineSettings.read(context, port)
+            if (current == applied) continue
+            val moved = current.networkEpoch != applied.networkEpoch || current.listenInterfaces != applied.listenInterfaces
+            applied = current
+            manager.applySettings(current.toPack())
+            updateMulticastLock()
+            if (moved) reconnect()
+        }
+    }
+
+    private fun updateMulticastLock() {
+        if (applied.localDiscovery) multicastLock?.acquire() else multicastLock?.release()
+    }
+
+    private fun reconnect() {
+        manager.reopenNetworkSockets()
+        SessionHandle(manager.swig()).torrents().forEach {
+            it.forceReannounce()
+            it.forceDHTAnnounce()
+        }
+    }
+
+    suspend fun fetchMetadata(magnet: TorrentMagnet, onPeers: (Int) -> Unit): TorrentMetadata {
+        val fetch = fetchLock.withLock { fetches.getOrPut(magnet.infoHash) { startFetch(magnet) }.also { it.users++ } }
+        try {
+            while (true) {
+                val status = fetch.handle.status(true)
+                if (status.hasMetadata()) return exportMetadata(fetch.handle, magnet)
+                val error = status.errorCode()
+                if (error.isError) throw IOException(error.message)
+                onPeers(status.numPeers())
+                delay(METADATA_CHECK_MS)
+            }
+        } finally {
+            withContext(NonCancellable) { endFetch(magnet.infoHash, fetch) }
+        }
+    }
+
+    private fun startFetch(magnet: TorrentMagnet): MetadataFetch {
+        manager.find(Sha1Hash.parseHex(magnet.infoHash))?.let { return MetadataFetch(it, null) }
+        val folder = File(context.cacheDir, "torrent_metadata/${magnet.infoHash}")
+        val params = parseMagnet(magnet)
+        params.save_path = folder.absolutePath
+        params.flags = METADATA_FLAGS
+        relayTrackers(params, params)
+        return MetadataFetch(addNow(params), folder)
+    }
+
+    private suspend fun endFetch(infoHash: String, fetch: MetadataFetch) = fetchLock.withLock {
+        fetch.users--
+        if (fetch.users == 0) {
+            fetches.remove(infoHash)
+            if (fetch.folder != null) {
+                remove(fetch.handle)
+                fetch.folder.deleteRecursively()
+            }
+        }
+    }
+
+    private fun exportMetadata(handle: TorrentHandle, magnet: TorrentMagnet): TorrentMetadata {
+        val received = handle.swig().get_resume_data(torrent_handle.save_info_dict)
+        val params = parseMagnet(magnet)
+        params.info_hashes = received.info_hashes
+        params.set_ti(received.ti_ptr())
+        received.delete()
+        val bytes = Vectors.byte_vector2bytes(libtorrent.write_resume_data_buf_ex(params))
+        return TorrentMetadata.parse(bytes) ?: throw TorrentException(context, R.string.torrent_error_invalid_magnet)
+    }
+
+    private fun parseMagnet(magnet: TorrentMagnet): add_torrent_params {
+        val error = error_code()
+        val params = libtorrent.parse_magnet_uri(magnet.link, error)
+        if (error.failed()) throw TorrentException(context, R.string.torrent_error_invalid_magnet)
+        return params
+    }
+
+    suspend fun add(source: TorrentSource, metadata: TorrentMetadata, resume: ByteArray?, seedOnly: Boolean = false): TorrentHandle {
+        val original = TorrentMetadata.readParams(metadata.bytes) ?: throw TorrentException(context, R.string.torrent_error_invalid_file)
+        val params = resume?.let { readResume(it, metadata.infoHash) } ?: original
+        relayTrackers(params, original)
+        params.url_seeds = original.url_seeds
+        params.save_path = source.savePath
+        params.flags = if (seedOnly) TRANSFER_FLAGS.or_(TorrentFlags.UPLOAD_MODE) else TRANSFER_FLAGS
+        params.upload_limit = NO_LIMIT
+        params.download_limit = NO_LIMIT
+        params.set_file_priorities(filePriorities(source, metadata))
+        params.set_renamed_files(renamedFiles(source, metadata))
+        params.set_ti(original.ti_ptr())
+        if (params !== original) original.delete()
+        waitUntilGone(metadata.infoHash)
+        fileErrors.remove(metadata.infoHash)
+        return addNow(params)
+    }
+
+    private fun readResume(bytes: ByteArray, infoHash: String): add_torrent_params? {
+        val error = error_code()
+        val params = libtorrent.read_resume_data_ex(Vectors.bytes2byte_vector(bytes), error)
+        return params.takeIf { !error.failed() && it.info_hashes.get_best().to_hex() == infoHash }
+    }
+
+    private fun relayTrackers(params: add_torrent_params, original: add_torrent_params) {
+        val tiers = Vectors.int_vector2ints(original.tracker_tiers)
+        val trackers = original.trackers
+            .mapIndexed { index, url -> url to (tiers.getOrNull(index) ?: tiers.lastOrNull() ?: 0) }
+            .filterNot { (url, _) -> url.startsWith("ws", ignoreCase = true) }
+        params.trackers = string_vector(trackers.map { (url, _) -> relay.wrap(url) })
+        params.tracker_tiers = int_vector(trackers.map { (_, tier) -> tier }.toIntArray())
+    }
+
+    private fun filePriorities(source: TorrentSource, metadata: TorrentMetadata): byte_vector {
+        val priorities = ByteArray(metadata.entryCount)
+        metadata.selected(source.selection).forEach { priorities[it.index] = Priority.DEFAULT.swig() }
+        return byte_vector(priorities)
+    }
+
+    private fun renamedFiles(source: TorrentSource, metadata: TorrentMetadata): int_string_map {
+        val renamed = int_string_map()
+        val paths = TorrentPaths.relativePaths(metadata, source.rootName)
+        metadata.files.forEach { file ->
+            val path = paths.getValue(file.index)
+            if (path != file.path) renamed.put(file.index, path)
+        }
+        return renamed
+    }
+
+    private fun addNow(params: add_torrent_params): TorrentHandle {
+        val error = error_code()
+        val handle = manager.swig().add_torrent(params, error)
+        if (error.failed()) throw IOException(error.message())
+        return TorrentHandle(handle)
+    }
+
+    suspend fun remove(handle: TorrentHandle) {
+        val infoHash = handle.infoHash().toHex()
+        manager.remove(handle)
+        waitUntilGone(infoHash)
+    }
+
+    private suspend fun waitUntilGone(infoHash: String) {
+        val hash = Sha1Hash.parseHex(infoHash)
+        withTimeoutOrNull(REMOVAL_TIMEOUT_MS) {
+            while (manager.find(hash) != null) delay(REMOVAL_CHECK_MS)
+        }
+    }
+
+    fun resumeData(handle: TorrentHandle): ByteArray =
+        Vectors.byte_vector2bytes(libtorrent.write_resume_data_buf_ex(handle.swig().get_resume_data()))
+
+    fun takeFileError(infoHash: String): String? = fileErrors.remove(infoHash)
+
+    fun details(infoHash: String): TorrentDetails? {
+        val handle = manager.find(Sha1Hash.parseHex(infoHash)) ?: return null
+        val peers = handle.peerInfo().map {
+            TorrentPeer(it.ip(), it.client(), (it.progress() * 100).toInt(), it.downSpeed().toLong(), it.upSpeed().toLong())
+        }
+        return TorrentDetails(peers, handle.fileProgress(TorrentHandle.PIECE_GRANULARITY))
+    }
+
+    companion object {
+        private const val FIRST_PORT = 49_152
+        private const val LAST_PORT = 65_000
+        private const val NO_LIMIT = -1
+        private const val SETTINGS_CHECK_MS = 2_000L
+        private const val METADATA_CHECK_MS = 500L
+        private const val REMOVAL_CHECK_MS = 50L
+        private const val REMOVAL_TIMEOUT_MS = 15_000L
+        private val ALERTS = Alert.ERROR_NOTIFICATION.or_(Alert.STATUS_NOTIFICATION).or_(Alert.STORAGE_NOTIFICATION)
+        private val ACTIVE_FLAGS = TorrentFlags.UPDATE_SUBSCRIBE.or_(TorrentFlags.APPLY_IP_FILTER).or_(TorrentFlags.DUPLICATE_IS_ERROR)
+        private val TRANSFER_FLAGS = ACTIVE_FLAGS.or_(TorrentFlags.NEED_SAVE_RESUME)
+        private val METADATA_FLAGS = ACTIVE_FLAGS.or_(TorrentFlags.UPLOAD_MODE).or_(TorrentFlags.STOP_WHEN_READY)
+
+        fun start(context: Context): TorrentSession {
+            val session = TorrentSession(context)
+            try {
+                session.open()
+            } catch (e: Throwable) {
+                session.relay.close()
+                throw e
+            }
+            return session
+        }
+    }
+}

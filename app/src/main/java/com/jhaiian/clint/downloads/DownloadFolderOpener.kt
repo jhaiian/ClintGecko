@@ -35,20 +35,22 @@ internal object DownloadFolderOpener {
         )
 
     private fun openLocal(context: Context, file: File): String? {
-        val parent = file.parentFile ?: return null
+        val folder = (if (file.isDirectory) file else file.parentFile) ?: return null
         val standardDownloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-        val isStandardDownloads = runCatching { parent.canonicalPath == standardDownloads.canonicalPath }.getOrDefault(false)
+        val isStandardDownloads = runCatching { folder.canonicalPath == standardDownloads.canonicalPath }.getOrDefault(false)
         if (isStandardDownloads && viewDownloads(context)) return null
         val externalRoot = Environment.getExternalStorageDirectory().absolutePath
-        val relative = parent.absolutePath.removePrefix(externalRoot).trimStart('/')
+        val relative = folder.absolutePath.removePrefix(externalRoot).trimStart('/')
         val docUri = Uri.parse("content://com.android.externalstorage.documents/document/primary:" + Uri.encode(relative, "/"))
-        return if (viewDirectory(context, docUri) || viewDownloads(context)) null else parent.absolutePath
+        return if (viewDirectory(context, docUri) || viewDownloads(context)) null else folder.absolutePath
     }
 
-    private fun openDocument(context: Context, treeUri: Uri): String? {
+    private fun openDocument(context: Context, uri: Uri): String? {
         val opened = runCatching {
-            viewDirectory(context, DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri)))
+            val isFolder = context.contentResolver.getType(uri) == DocumentsContract.Document.MIME_TYPE_DIR
+            val folder = if (isFolder) uri else DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri))
+            viewDirectory(context, folder)
         }.getOrDefault(false)
-        return if (opened || viewDownloads(context)) null else treeUri.path ?: treeUri.toString()
+        return if (opened || viewDownloads(context)) null else uri.path ?: uri.toString()
     }
 }

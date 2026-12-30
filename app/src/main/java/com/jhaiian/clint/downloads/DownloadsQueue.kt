@@ -1,5 +1,6 @@
 package com.jhaiian.clint.downloads
 
+import android.content.Context
 import android.os.Environment
 import android.os.StatFs
 import androidx.compose.animation.AnimatedVisibility
@@ -36,18 +37,21 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -71,6 +75,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
+import com.jhaiian.clint.downloads.torrent.TorrentStage
 import com.jhaiian.clint.ui.AdaptiveWidthContainer
 import com.jhaiian.clint.ui.glass.GlassSurface
 import com.jhaiian.clint.ui.glass.glassCard
@@ -100,6 +105,22 @@ internal class StatusInfo(
 
 private const val DOT = "  •  "
 
+internal fun torrentChips(context: Context, item: DownloadItem): List<ChipSpec> {
+    val live = item.torrentLive?.takeIf { it.stage != TorrentStage.CHECKING } ?: return emptyList()
+    val upload = live.uploadBytesPerSec.takeIf { it > 0L }
+    return listOfNotNull(
+        ChipSpec(context.resources.getQuantityString(R.plurals.torrent_peers, live.peers, live.peers), Icons.Filled.People),
+        upload?.let { ChipSpec(context.getString(R.string.download_speed_only, formatFileSize(it)), Icons.Filled.Upload) }
+    )
+}
+
+internal fun seedingChips(context: Context, item: DownloadItem): List<ChipSpec> {
+    val source = item.torrent?.takeIf { it.seeding } ?: return emptyList()
+    val status = if (item.isSeeding) R.string.torrent_status_seeding else R.string.torrent_status_seeding_waiting
+    val uploaded = context.getString(R.string.torrent_uploaded_amount, formatFileSize(source.uploadedBytes))
+    return listOf(ChipSpec(context.getString(status), Icons.Filled.Upload, emphasized = true)) + torrentChips(context, item) + ChipSpec(uploaded, null)
+}
+
 @Composable
 internal fun downloadStatusInfo(
     item: DownloadItem,
@@ -119,8 +140,11 @@ internal fun downloadStatusInfo(
     } else formatFileSize(item.bytesDownloaded)
     val elapsedMs = item.activeElapsedMs + if (item.activeStartedAt > 0L) System.currentTimeMillis() - item.activeStartedAt else 0L
     val elapsedChip = if (elapsedMs >= 1000L) ChipSpec(formatElapsed(elapsedMs / 1000L), Icons.Filled.Timer) else null
-    val resumableChip = if (item.resumable) ChipSpec(context.getString(R.string.downloads_chip_resumable), Icons.Filled.Autorenew)
-    else ChipSpec(context.getString(R.string.downloads_chip_not_resumable), Icons.Filled.Block)
+    val resumableChip = when {
+        item.isTorrent -> null
+        item.resumable -> ChipSpec(context.getString(R.string.downloads_chip_resumable), Icons.Filled.Autorenew)
+        else -> ChipSpec(context.getString(R.string.downloads_chip_not_resumable), Icons.Filled.Block)
+    }
     val pause = { onPause(item.id) }
 
     fun info(
@@ -162,9 +186,9 @@ internal fun downloadStatusInfo(
             )
         }
         DownloadStatus.CONNECTING -> info(
-            headline = context.getString(R.string.download_status_connecting),
+            headline = torrentStageLabel(context, item) ?: context.getString(R.string.download_status_connecting),
             progress = DownloadRowProgress.Indeterminate,
-            chips = listOfNotNull(sizeText?.let { ChipSpec(it, Icons.Filled.Download) }),
+            chips = listOfNotNull(sizeText?.let { ChipSpec(it, Icons.Filled.Download) }) + torrentChips(context, item),
             actionIcon = Icons.Filled.Pause, actionLabel = pauseLabel, action = pause
         )
         DownloadStatus.ALLOCATING -> info(
@@ -184,21 +208,20 @@ internal fun downloadStatusInfo(
         )
         DownloadStatus.DOWNLOADING -> {
             val isSegmented = item.segmentsTotal > 0
-            val pct = if (isSegmented) item.segmentsCompleted * 100 / item.segmentsTotal else item.progressPercent
+            val pct = if (isSegmented) item.segmentsCompleted * 100 / item.segmentsTotal else item.shownPercent
+            val stage = torrentStageLabel(context, item)
             val speed = item.speedBytesPerSec
             val chips = listOfNotNull(
                 if (appearance.showSpeed && speed > 0L) ChipSpec(context.getString(R.string.download_speed_only, formatFileSize(speed)), Icons.Filled.Bolt, emphasized = true) else null,
                 if (appearance.showEta && etaSeconds != null)
                     ChipSpec(context.getString(R.string.downloads_eta_left, formatEta(context, etaSeconds)), Icons.Filled.Schedule, emphasized = true) else null,
-                streamStageLabel(context, item)?.let { ChipSpec(it, Icons.Filled.Layers) },
-                elapsedChip,
-                resumableChip
-            )
+                streamStageLabel(context, item)?.let { ChipSpec(it, Icons.Filled.Layers) }
+            ) + torrentChips(context, item) + listOfNotNull(elapsedChip, resumableChip)
             info(
-                headline = bytesText,
+                headline = stage ?: bytesText,
                 progress = if (pct >= 0) DownloadRowProgress.Determinate(pct / 100f) else DownloadRowProgress.Indeterminate,
                 chips = chips,
-                percent = pct.takeIf { it >= 0 },
+                percent = pct.takeIf { it >= 0 && stage == null },
                 actionIcon = if (item.resumable) Icons.Filled.Pause else null, actionLabel = pauseLabel,
                 action = if (item.resumable) pause else null
             )
@@ -236,6 +259,7 @@ internal fun downloadStatusInfo(
             val label = when (item.wait) {
                 DownloadWait.NETWORK -> context.getString(R.string.download_paused_waiting_network)
                 DownloadWait.UNMETERED -> context.getString(R.string.download_paused_waiting_unmetered)
+                DownloadWait.VPN -> context.getString(R.string.torrent_status_waiting_vpn)
                 DownloadWait.SCHEDULE -> context.getString(R.string.download_paused_waiting_schedule)
                 DownloadWait.CUSTOM_SCHEDULE -> context.getString(R.string.download_paused_waiting_custom_schedule, formatScheduledDateTime(context, item.scheduledStartAtMillis))
                 DownloadWait.NONE, DownloadWait.SYSTEM -> context.getString(R.string.download_paused)
@@ -294,6 +318,7 @@ internal fun DownloadsQueueContent(
     onItemLongClick: (DownloadItem) -> Unit,
     onShowSheet: (DownloadItem) -> Unit,
     onChangeSettings: (DownloadItem) -> Unit,
+    onTorrentDetails: (DownloadItem) -> Unit,
     onRemove: (DownloadItem) -> Unit
 ) {
     val working = items.filter { it.status in DownloadStatus.ACTIVELY_WORKING }
@@ -326,7 +351,8 @@ internal fun DownloadsQueueContent(
             onPause = onPause, onResume = onResume, onRetry = onRetry,
             onMore = { onShowSheet(item) },
             onChangeSettings = { onChangeSettings(item) },
-            onRemove = { onRemove(item) }
+            onRemove = { onRemove(item) },
+            onTorrentDetails = if (item.isTorrent) ({ onTorrentDetails(item) }) else null
         )
     }
 
@@ -586,6 +612,7 @@ internal fun DownloadCard(
     onMore: () -> Unit,
     onChangeSettings: () -> Unit,
     onRemove: () -> Unit,
+    onTorrentDetails: (() -> Unit)? = null,
     etaSeconds: Long? = DownloadEta.secondsLeft(item)
 ) {
     val colors = LocalClintColors.current
@@ -721,7 +748,10 @@ internal fun DownloadCard(
                 )
             }
             AnimatedVisibility(visible = expanded) {
-                ExpandedDetails(item = item, info = info, parts = parts, history = history, accent = accent, onMore = onMore, onChangeSettings = onChangeSettings, onRemove = onRemove)
+                ExpandedDetails(
+                    item = item, info = info, parts = parts, history = history, accent = accent,
+                    onMore = onMore, onChangeSettings = onChangeSettings, onRemove = onRemove, onTorrentDetails = onTorrentDetails
+                )
             }
         }
     }
@@ -737,7 +767,8 @@ private fun ExpandedDetails(
     accent: Color,
     onMore: () -> Unit,
     onChangeSettings: () -> Unit,
-    onRemove: () -> Unit
+    onRemove: () -> Unit,
+    onTorrentDetails: (() -> Unit)?
 ) {
     val colors = LocalClintColors.current
     val context = LocalContext.current
@@ -784,6 +815,12 @@ private fun ExpandedDetails(
                 }
             }
         }
+        if (onTorrentDetails != null) {
+            PillButton(
+                label = stringResource(R.string.torrent_details_action), icon = Icons.Filled.FolderOpen,
+                filled = false, onClick = onTorrentDetails, modifier = Modifier.fillMaxWidth()
+            )
+        }
         val host = sourceHost(item)
         if (host != null) {
             Text(host, color = colors.secondaryText, fontSize = 12.sp)
@@ -799,7 +836,7 @@ private fun ExpandedDetails(
                     text = stringResource(R.string.downloads_setting_wifi_only),
                     icon = Icons.Filled.Wifi, active = item.unmeteredOnly, onClick = onChangeSettings
                 )
-                if (!item.isStream) {
+                if (!item.isStream && !item.isTorrent) {
                     SettingChip(
                         text = when {
                             !DownloadAutoTuner.isAuto(item.multithreadingParts) ->
@@ -835,7 +872,7 @@ private fun ExpandedDetails(
 }
 
 @Composable
-private fun DownloadProgressBar(progress: DownloadRowProgress, color: Color) {
+internal fun DownloadProgressBar(progress: DownloadRowProgress, color: Color) {
     val track = LocalClintColors.current.primary.copy(alpha = 0.14f)
     val modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape)
     when (progress) {

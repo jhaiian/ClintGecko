@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,6 +47,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 val ClintDialogContentMaxHeight = 440.dp
+private val ClintLazyDialogContentMaxHeight = 560.dp
 
 @Composable
 internal fun ClintDialogStatusBarEffect() {
@@ -165,6 +168,40 @@ fun ClintDialog(
                             .verticalScroll(scrollState)
                             .padding(horizontal = 8.dp)
                     ) { content() }
+                    footer()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ClintLazyDialog(
+    title: String,
+    onDismiss: () -> Unit,
+    footer: @Composable () -> Unit = { ClintDialogCancelFooter(onDismiss) },
+    content: LazyListScope.() -> Unit
+) {
+    val colors = LocalClintColors.current
+    GlassDialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = true)) {
+        ClintDialogStatusBarEffect()
+        Box {
+            GlassDialogPanel(RoundedCornerShape(24.dp), colors.popupBackground) {
+                Column {
+                    Text(
+                        title,
+                        color = colors.onSurface,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 8.dp)
+                    )
+                    LazyColumn(
+                        Modifier
+                            .weight(1f, fill = false)
+                            .heightIn(max = ClintLazyDialogContentMaxHeight)
+                            .padding(horizontal = 8.dp),
+                        content = content
+                    )
                     footer()
                 }
             }

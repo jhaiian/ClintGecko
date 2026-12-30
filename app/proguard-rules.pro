@@ -13,5 +13,6 @@
 -keep class okio.** { *; }
 -keep public class com.caverock.androidsvg.** { *; }
 -keep class com.google.flatbuffers.** { *; }
+-keep class org.libtorrent4j.** { *; }
 -dontwarn com.google.flatbuffers.**
 -dontwarn pl.droidsonroids.gif.**
