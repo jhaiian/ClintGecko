@@ -33,7 +33,6 @@ class DownloadBackgroundJobService : JobService() {
                 if (scheduled) "Downloads will continue in a background job" else "Could not schedule a background download job"
             }
         }
-
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
