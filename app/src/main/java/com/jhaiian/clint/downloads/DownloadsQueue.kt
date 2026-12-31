@@ -116,7 +116,7 @@ private fun torrentSpeedChips(context: Context, item: DownloadItem): List<ChipSp
     val live = item.torrentLive ?: return emptyList()
     val upload = chip(R.string.torrent_speed_upload, live.uploadBytesPerSec, Icons.Filled.Upload)
     return when (live.stage) {
-        TorrentStage.DOWNLOADING -> listOf(chip(R.string.torrent_speed_download, item.speedBytesPerSec, Icons.Filled.Download), upload)
+        TorrentStage.DOWNLOADING -> listOf(chip(R.string.torrent_speed_download, item.speedBytesPerSec, Icons.Filled.Bolt), upload)
         TorrentStage.SEEDING -> listOf(upload)
         TorrentStage.METADATA, TorrentStage.CHECKING -> emptyList()
     }
