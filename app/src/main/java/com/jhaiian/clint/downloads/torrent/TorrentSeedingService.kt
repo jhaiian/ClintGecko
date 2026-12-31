@@ -13,7 +13,6 @@ import androidx.lifecycle.lifecycleScope
 import com.jhaiian.clint.downloads.ClintDownloadManager
 import com.jhaiian.clint.downloads.DownloadForegroundService
 import com.jhaiian.clint.downloads.DownloadItem
-import com.jhaiian.clint.downloads.DownloadNotificationHelper
 import com.jhaiian.clint.util.LocaleHelper
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -21,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -40,6 +40,7 @@ class TorrentSeedingService : LifecycleService() {
         private const val WAKE_LOCK_MS = 60 * 60 * 1000L
         private const val WAKE_LOCK_RENEW_MS = WAKE_LOCK_MS / 2
         private const val IDLE_GRACE_MS = 1000L
+        private const val NOTIFY_INTERVAL_MS = 1000L
 
         private val runningState = MutableStateFlow(false)
         internal val running: StateFlow<Boolean> = runningState
@@ -55,6 +56,7 @@ class TorrentSeedingService : LifecycleService() {
         }
     }
 
+    private val startedAt = System.currentTimeMillis()
     private lateinit var wakeLock: PowerManager.WakeLock
     private var followJob: Job? = null
 
@@ -79,7 +81,11 @@ class TorrentSeedingService : LifecycleService() {
         }
         runningState.value = true
         followJob?.cancel()
-        followJob = lifecycleScope.launch { follow(startId) }
+        followJob = lifecycleScope.launch {
+            ClintDownloadManager.init(applicationContext).join()
+            launch { showChanges() }
+            follow(startId)
+        }
         return START_STICKY
     }
 
@@ -90,14 +96,23 @@ class TorrentSeedingService : LifecycleService() {
     }
 
     private fun promote(): Boolean = runCatching {
-        val active = SeedingCount.of(ClintDownloadManager.downloadsFlow.value).active
-        ServiceCompat.startForeground(
-            this, NOTIFICATION_ID, DownloadNotificationHelper.buildSeedingSummaryNotification(this, active), serviceType()
-        )
+        val notice = TorrentSeedingNotice.of(this, ClintDownloadManager.downloadsFlow.value)
+        ServiceCompat.startForeground(this, NOTIFICATION_ID, notice.build(this, startedAt), serviceType())
     }.isSuccess
 
+    private suspend fun showChanges() {
+        val manager = getSystemService(NotificationManager::class.java)
+        ClintDownloadManager.downloadsFlow
+            .filter { items -> items.any { it.torrent?.seeding == true } }
+            .map { TorrentSeedingNotice.of(this, it) }
+            .distinctUntilChanged()
+            .collect { notice ->
+                manager.notify(NOTIFICATION_ID, notice.build(this, startedAt))
+                delay(NOTIFY_INTERVAL_MS)
+            }
+    }
+
     private suspend fun follow(startId: Int) {
-        ClintDownloadManager.init(applicationContext).join()
         ClintDownloadManager.downloadsFlow
             .map { SeedingCount.of(it) }
             .distinctUntilChanged()
@@ -108,8 +123,6 @@ class TorrentSeedingService : LifecycleService() {
                     stopSelf(startId)
                     return@collectLatest
                 }
-                getSystemService(NotificationManager::class.java)
-                    .notify(NOTIFICATION_ID, DownloadNotificationHelper.buildSeedingSummaryNotification(this, count.active))
                 if (count.active == 0) releaseWakeLock() else keepAwake()
             }
     }

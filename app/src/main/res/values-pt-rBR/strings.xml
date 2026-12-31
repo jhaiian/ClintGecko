@@ -3177,9 +3177,12 @@
     <string name="torrent_label">Torrent</string>
     <string name="torrent_seeding_explanation">Ao semear, este torrent é enviado para outras pessoas. Isso consome seus dados e bateria.</string>
     <string name="torrent_seeding_suspended">Pausado em segundo plano. Retome para continuar enviando.</string>
+    <string name="torrent_seeding_paused">Pausado. Retome para continuar enviando.</string>
     <string name="torrent_notification_complete_seeding">Download concluído, agora semeando para outras pessoas</string>
     <string name="torrent_notification_channel_name">Semeadura de torrents</string>
     <string name="torrent_notification_channel_desc">Mostra os torrents que você está enviando para outras pessoas</string>
+    <string name="torrent_notification_speeds">%1$s/s ↓  %2$s/s ↑</string>
+    <string name="torrent_notification_seeding_count">Semeando: %1$d</string>
     <plurals name="torrent_notification_seeding">
         <item quantity="one">%1$d torrent semeando</item>
         <item quantity="many">%1$d torrents semeando</item>

@@ -3179,9 +3179,12 @@
     <string name="torrent_label">Torrent</string>
     <string name="torrent_seeding_explanation">Kapag nagse-seed, ina-upload ang torrent na ito para sa iba. Gumagamit ito ng data at baterya mo.</string>
     <string name="torrent_seeding_suspended">Naka-pause sa background. Ituloy para patuloy na makapag-upload.</string>
+    <string name="torrent_seeding_paused">Naka-pause. Ituloy para patuloy na makapag-upload.</string>
     <string name="torrent_notification_complete_seeding">Kumpleto na ang download, nagse-seed na para sa iba</string>
     <string name="torrent_notification_channel_name">Pag-seed ng torrent</string>
     <string name="torrent_notification_channel_desc">Ipinapakita ang mga torrent na ina-upload mo para sa iba</string>
+    <string name="torrent_notification_speeds">%1$s/s ↓  %2$s/s ↑</string>
+    <string name="torrent_notification_seeding_count">Nagse-seed: %1$d</string>
     <plurals name="torrent_notification_seeding">
         <item quantity="one">%1$d torrent ang nagse-seed</item>
         <item quantity="other">%1$d torrent ang nagse-seed</item>

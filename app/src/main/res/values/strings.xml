@@ -3201,9 +3201,12 @@
     <string name="torrent_label">Torrent</string>
     <string name="torrent_seeding_explanation">Seeding uploads this torrent to other people. It uses your data and battery.</string>
     <string name="torrent_seeding_suspended">Paused in the background. Resume to keep uploading.</string>
+    <string name="torrent_seeding_paused">Paused. Resume to keep uploading.</string>
     <string name="torrent_notification_complete_seeding">Download complete, now seeding to other people</string>
     <string name="torrent_notification_channel_name">Torrent seeding</string>
     <string name="torrent_notification_channel_desc">Shows the torrents you\'re uploading to other people</string>
+    <string name="torrent_notification_speeds">%1$s/s ↓  %2$s/s ↑</string>
+    <string name="torrent_notification_seeding_count">Seeding: %1$d</string>
     <plurals name="torrent_notification_seeding">
         <item quantity="one">%1$d torrent seeding</item>
         <item quantity="other">%1$d torrents seeding</item>

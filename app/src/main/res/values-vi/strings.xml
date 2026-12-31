@@ -3073,9 +3073,12 @@
     <string name="torrent_label">Torrent</string>
     <string name="torrent_seeding_explanation">Khi seed, torrent này được tải lên cho người khác. Việc này tốn dữ liệu và pin của bạn.</string>
     <string name="torrent_seeding_suspended">Đã tạm dừng khi chạy nền. Hãy tiếp tục để tải lên tiếp.</string>
+    <string name="torrent_seeding_paused">Đã tạm dừng. Hãy tiếp tục để tải lên tiếp.</string>
     <string name="torrent_notification_complete_seeding">Tải xuống hoàn tất, đang seed cho người khác</string>
     <string name="torrent_notification_channel_name">Seed torrent</string>
     <string name="torrent_notification_channel_desc">Hiển thị các torrent bạn đang tải lên cho người khác</string>
+    <string name="torrent_notification_speeds">%1$s/s ↓  %2$s/s ↑</string>
+    <string name="torrent_notification_seeding_count">Đang seed: %1$d</string>
     <plurals name="torrent_notification_seeding">
         <item quantity="other">%1$d torrent đang seed</item>
     </plurals>

@@ -3108,9 +3108,12 @@
     <string name="torrent_label">Torrent</string>
     <string name="torrent_seeding_explanation">Pendant le partage, ce torrent est envoyé à d\'autres personnes. Cela consomme vos données et votre batterie.</string>
     <string name="torrent_seeding_suspended">En pause en arrière-plan. Reprenez pour continuer l\'envoi.</string>
+    <string name="torrent_seeding_paused">En pause. Reprenez pour continuer l\'envoi.</string>
     <string name="torrent_notification_complete_seeding">Téléchargement terminé, partage en cours</string>
     <string name="torrent_notification_channel_name">Partage de torrents</string>
     <string name="torrent_notification_channel_desc">Affiche les torrents que vous envoyez à d\'autres personnes</string>
+    <string name="torrent_notification_speeds">%1$s/s ↓  %2$s/s ↑</string>
+    <string name="torrent_notification_seeding_count">En partage : %1$d</string>
     <plurals name="torrent_notification_seeding">
         <item quantity="one">%1$d torrent en partage</item>
         <item quantity="other">%1$d torrents en partage</item>

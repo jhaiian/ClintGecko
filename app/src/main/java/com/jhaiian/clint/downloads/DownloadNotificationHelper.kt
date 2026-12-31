@@ -27,8 +27,6 @@ internal object DownloadNotificationHelper {
 
     const val DOWNLOAD_GROUP_KEY = "com.jhaiian.clint.downloads.GROUP"
     private const val COMPLETE_TAG = "com.jhaiian.clint.downloads.COMPLETE"
-    private const val SEEDING_GROUP_KEY = "com.jhaiian.clint.downloads.SEEDING_GROUP"
-    private const val SEEDING_TAG = "com.jhaiian.clint.downloads.SEEDING"
     private const val ACTION_OPEN_DOWNLOAD = "com.jhaiian.clint.downloads.OPEN"
     private const val EXTRA_REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing"
     private const val PROGRESS_NOTIFY_INTERVAL_MS = 1000L
@@ -37,7 +35,6 @@ internal object DownloadNotificationHelper {
     private const val REPOST_DELAY_MS = 1500L
 
     private val lastProgressPostAt = ConcurrentHashMap<Int, Long>()
-    private val seedingTexts = ConcurrentHashMap<Int, String>()
     private val recentPosts = ArrayDeque<Long>()
 
     private fun recordPost(enforceLimit: Boolean): Boolean = synchronized(recentPosts) {
@@ -147,22 +144,6 @@ internal object DownloadNotificationHelper {
             .setSilent(true)
             .setContentIntent(downloadsPi)
             .setGroup(DOWNLOAD_GROUP_KEY)
-            .setGroupSummary(true)
-            .build()
-    }
-
-    fun buildSeedingSummaryNotification(context: Context, seeding: Int): Notification {
-        val text = if (seeding == 0) context.getString(R.string.torrent_status_seeding_waiting)
-        else context.resources.getQuantityString(R.plurals.torrent_notification_seeding, seeding, seeding)
-        return NotificationCompat.Builder(context, ClintDownloadManager.SEEDING_CHANNEL_ID)
-            .setContentTitle(context.getString(R.string.download_foreground_notification_title))
-            .setContentText(text)
-            .setSmallIcon(R.drawable.ic_notification_24)
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .setContentIntent(downloadsListPendingIntent(context))
-            .setGroup(SEEDING_GROUP_KEY)
             .setGroupSummary(true)
             .build()
     }
@@ -544,40 +525,6 @@ internal object DownloadNotificationHelper {
         nm.notify(COMPLETE_TAG, item.id, builder.build())
     }
 
-    fun showSeedingNotification(context: Context, item: DownloadItem) {
-        val source = item.torrent ?: return
-        val live = item.torrentLive ?: return
-        if (ClintDownloadManager.isRemoved(item.id)) return
-        val appearance = appearance(context)
-        val text = listOfNotNull(
-            torrentStageLabel(context, item) ?: context.getString(R.string.torrent_status_seeding),
-            if (appearance.notifSpeed) context.getString(R.string.torrent_speed_upload, formatFileSize(live.uploadBytesPerSec)) else null,
-            context.getString(R.string.torrent_uploaded_amount, formatFileSize(source.uploadedBytes))
-        ).joinToString("  \u2022  ")
-        val shownText = seedingTexts[item.id]
-        if (shownText == text) return
-        if (!takeGlobalSlot(force = shownText == null) && shownText != null) return
-        seedingTexts[item.id] = text
-        val builder = NotificationCompat.Builder(context, ClintDownloadManager.SEEDING_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification_24)
-            .setContentTitle(item.filename)
-            .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .setGroup(SEEDING_GROUP_KEY)
-            .setContentIntent(downloadsListPendingIntent(context))
-        if (appearance.notifActions) {
-            builder.addAction(0, context.getString(R.string.torrent_stop_seeding), stopSeedingPendingIntent(context, item.id))
-        }
-        context.getSystemService(NotificationManager::class.java).notify(SEEDING_TAG, item.id, builder.build())
-    }
-
-    fun cancelSeedingNotification(context: Context, id: Int) {
-        seedingTexts.remove(id)
-        context.getSystemService(NotificationManager::class.java).cancel(SEEDING_TAG, id)
-    }
-
     fun showFailedNotification(context: Context, item: DownloadItem) {
         lastProgressPostAt.remove(item.id)
         val nm = context.getSystemService(NotificationManager::class.java)
@@ -682,13 +629,13 @@ internal object DownloadNotificationHelper {
     private fun liveAction(context: Context, iconRes: Int, labelRes: Int, intent: PendingIntent): Notification.Action =
         Notification.Action.Builder(Icon.createWithResource(context, iconRes), context.getString(labelRes), intent).build()
 
-    private fun appearance(context: Context): DownloadAppearance =
+    fun appearance(context: Context): DownloadAppearance =
         DownloadAppearance.read(PreferenceManager.getDefaultSharedPreferences(context))
 
     private fun isPushEnabled(context: Context): Boolean =
         PreferenceManager.getDefaultSharedPreferences(context)[DownloadSettingsKeys.PUSH_NOTIFICATIONS]
 
-    private fun downloadsListPendingIntent(context: Context): PendingIntent =
+    fun downloadsListPendingIntent(context: Context): PendingIntent =
         PendingIntent.getActivity(
             context, 0,
             Intent(context, DownloadsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
@@ -710,16 +657,6 @@ internal object DownloadNotificationHelper {
             context, id,
             Intent(context, DownloadActionReceiver::class.java).apply {
                 action = DownloadActionReceiver.ACTION_RESUME
-                putExtra(DownloadActionReceiver.EXTRA_ID, id)
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-    private fun stopSeedingPendingIntent(context: Context, id: Int): PendingIntent =
-        PendingIntent.getBroadcast(
-            context, id,
-            Intent(context, DownloadActionReceiver::class.java).apply {
-                action = DownloadActionReceiver.ACTION_STOP_SEEDING
                 putExtra(DownloadActionReceiver.EXTRA_ID, id)
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

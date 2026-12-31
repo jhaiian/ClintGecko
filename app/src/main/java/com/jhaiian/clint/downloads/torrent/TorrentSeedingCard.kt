@@ -50,12 +50,12 @@ internal fun torrentLibraryLabel(item: DownloadItem): Int? = when {
 }
 
 @StringRes
-private fun waitReason(wait: DownloadWait): Int? = when (wait) {
+private fun waitReason(wait: DownloadWait, isPaused: Boolean): Int? = when (wait) {
     DownloadWait.NETWORK -> R.string.download_paused_waiting_network
     DownloadWait.UNMETERED -> R.string.download_paused_waiting_unmetered
     DownloadWait.VPN -> R.string.torrent_status_waiting_vpn
     DownloadWait.SCHEDULE -> R.string.download_paused_waiting_schedule
-    DownloadWait.SYSTEM -> R.string.torrent_seeding_suspended
+    DownloadWait.SYSTEM -> if (isPaused) R.string.torrent_seeding_paused else R.string.torrent_seeding_suspended
     DownloadWait.NONE, DownloadWait.CUSTOM_SCHEDULE -> null
 }
 
@@ -83,7 +83,7 @@ internal fun TorrentSeedingCard(item: DownloadItem, modifier: Modifier = Modifie
                         ?: stringResource(if (item.isSeeding) R.string.torrent_status_seeding else R.string.torrent_status_seeding_waiting),
                     color = colors.onSurface, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold
                 )
-                waitReason(wait)?.let {
+                waitReason(wait, TorrentSeeding.isPaused(context))?.let {
                     Text(stringResource(it), color = colors.onSurface, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium)
                 }
                 Text(stringResource(R.string.torrent_seeding_explanation), color = colors.secondaryText, fontSize = 13.sp, lineHeight = 18.sp)
@@ -95,12 +95,12 @@ internal fun TorrentSeedingCard(item: DownloadItem, modifier: Modifier = Modifie
         if (wait == DownloadWait.SYSTEM) {
             PillButton(
                 stringResource(R.string.downloads_action_resume), Icons.Filled.PlayArrow, filled = true,
-                onClick = { TorrentSeeding.resumeAll(context) }, modifier = Modifier.fillMaxWidth()
+                onClick = { TorrentSeeding.resumeByUser(context) }, modifier = Modifier.fillMaxWidth()
             )
         }
         PillButton(
             stringResource(R.string.torrent_stop_seeding), Icons.Filled.Stop, filled = false,
-            onClick = { TorrentSeeding.stop(context, item.id) }, modifier = Modifier.fillMaxWidth()
+            onClick = { TorrentSeeding.stop(item.id) }, modifier = Modifier.fillMaxWidth()
         )
     }
 }

@@ -3136,9 +3136,12 @@
     <string name="torrent_label">Torrent</string>
     <string name="torrent_seeding_explanation">Saat seeding, torrent ini diupload ke orang lain. Proses ini memakai kuota data dan baterai Anda.</string>
     <string name="torrent_seeding_suspended">Dijeda di latar belakang. Lanjutkan untuk terus mengupload.</string>
+    <string name="torrent_seeding_paused">Dijeda. Lanjutkan untuk terus mengupload.</string>
     <string name="torrent_notification_complete_seeding">Download selesai, sekarang seeding untuk orang lain</string>
     <string name="torrent_notification_channel_name">Seeding torrent</string>
     <string name="torrent_notification_channel_desc">Menampilkan torrent yang sedang Anda upload untuk orang lain</string>
+    <string name="torrent_notification_speeds">%1$s/dtk ↓  %2$s/dtk ↑</string>
+    <string name="torrent_notification_seeding_count">Seeding: %1$d</string>
     <plurals name="torrent_notification_seeding">
         <item quantity="other">%1$d torrent sedang di-seed</item>
     </plurals>

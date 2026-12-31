@@ -3170,9 +3170,12 @@
     <string name="torrent_label">टोरेंट</string>
     <string name="torrent_seeding_explanation">सीडिंग के दौरान यह टोरेंट दूसरों के लिए अपलोड होता है. इसमें आपका डेटा और बैटरी खर्च होती है.</string>
     <string name="torrent_seeding_suspended">बैकग्राउंड में रुक गई है. अपलोड जारी रखने के लिए फिर से शुरू करें.</string>
+    <string name="torrent_seeding_paused">रुकी हुई है. अपलोड जारी रखने के लिए फिर से शुरू करें.</string>
     <string name="torrent_notification_complete_seeding">डाउनलोड पूरा हुआ, अब दूसरों के लिए सीडिंग हो रही है</string>
     <string name="torrent_notification_channel_name">टोरेंट सीडिंग</string>
     <string name="torrent_notification_channel_desc">वे टोरेंट दिखाता है जो आप दूसरों के लिए अपलोड कर रहे हैं</string>
+    <string name="torrent_notification_speeds">%1$s/s ↓  %2$s/s ↑</string>
+    <string name="torrent_notification_seeding_count">सीडिंग: %1$d</string>
     <plurals name="torrent_notification_seeding">
         <item quantity="one">%1$d टोरेंट सीड हो रहा है</item>
         <item quantity="other">%1$d टोरेंट सीड हो रहे हैं</item>

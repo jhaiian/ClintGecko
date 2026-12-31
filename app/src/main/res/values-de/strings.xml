@@ -3107,9 +3107,12 @@
     <string name="torrent_label">Torrent</string>
     <string name="torrent_seeding_explanation">Beim Seeden wird dieser Torrent für andere hochgeladen. Das verbraucht Datenvolumen und Akku.</string>
     <string name="torrent_seeding_suspended">Im Hintergrund pausiert. Setze das Seeding fort, um weiter hochzuladen.</string>
+    <string name="torrent_seeding_paused">Pausiert. Setze das Seeding fort, um weiter hochzuladen.</string>
     <string name="torrent_notification_complete_seeding">Download abgeschlossen, wird jetzt für andere geseedet</string>
     <string name="torrent_notification_channel_name">Torrent-Seeding</string>
     <string name="torrent_notification_channel_desc">Zeigt Torrents an, die du für andere hochlädst</string>
+    <string name="torrent_notification_speeds">%1$s/s ↓  %2$s/s ↑</string>
+    <string name="torrent_notification_seeding_count">Seeding: %1$d</string>
     <plurals name="torrent_notification_seeding">
         <item quantity="one">%1$d Torrent wird geseedet</item>
         <item quantity="other">%1$d Torrents werden geseedet</item>

@@ -3206,9 +3206,12 @@
     <string name="torrent_label">Torrent</string>
     <string name="torrent_seeding_explanation">Al sembrar, este torrent se sube para otras personas. Esto consume datos y batería.</string>
     <string name="torrent_seeding_suspended">En pausa en segundo plano. Reanuda para seguir subiendo.</string>
+    <string name="torrent_seeding_paused">En pausa. Reanuda para seguir subiendo.</string>
     <string name="torrent_notification_complete_seeding">Descarga completa, ahora se está sembrando</string>
     <string name="torrent_notification_channel_name">Siembra de torrents</string>
     <string name="torrent_notification_channel_desc">Muestra los torrents que estás subiendo para otras personas</string>
+    <string name="torrent_notification_speeds">%1$s/s ↓  %2$s/s ↑</string>
+    <string name="torrent_notification_seeding_count">Sembrando: %1$d</string>
     <plurals name="torrent_notification_seeding">
         <item quantity="one">%1$d torrent sembrando</item>
         <item quantity="many">%1$d torrents sembrando</item>

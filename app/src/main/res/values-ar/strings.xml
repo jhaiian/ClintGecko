@@ -3243,9 +3243,12 @@
     <string name="torrent_label">تورنت</string>
     <string name="torrent_seeding_explanation">أثناء البذر، يُرفع هذا التورنت إلى أشخاص آخرين، ويستهلك ذلك بياناتك وبطاريتك.</string>
     <string name="torrent_seeding_suspended">توقّف البذر مؤقتًا في الخلفية. استأنفه لمواصلة الرفع.</string>
+    <string name="torrent_seeding_paused">توقّف البذر مؤقتًا. استأنفه لمواصلة الرفع.</string>
     <string name="torrent_notification_complete_seeding">اكتمل التنزيل وبدأ البذر للآخرين</string>
     <string name="torrent_notification_channel_name">بذر التورنت</string>
     <string name="torrent_notification_channel_desc">يعرض ملفات التورنت التي ترفعها إلى الآخرين</string>
+    <string name="torrent_notification_speeds">%1$s/ث ↓  %2$s/ث ↑</string>
+    <string name="torrent_notification_seeding_count">قيد البذر: %1$d</string>
     <plurals name="torrent_notification_seeding">
         <item quantity="zero">%1$d ملف تورنت قيد البذر</item>
         <item quantity="one">ملف تورنت واحد قيد البذر</item>

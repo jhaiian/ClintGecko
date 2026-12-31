@@ -682,6 +682,8 @@
             <intent-filter>
                 <action android:name="com.jhaiian.clint.DOWNLOAD_PAUSE" />
                 <action android:name="com.jhaiian.clint.DOWNLOAD_RESUME" />
+                <action android:name="com.jhaiian.clint.TORRENT_PAUSE_SEEDING" />
+                <action android:name="com.jhaiian.clint.TORRENT_RESUME_SEEDING" />
                 <action android:name="com.jhaiian.clint.TORRENT_STOP_SEEDING" />
             </intent-filter>
         </receiver>

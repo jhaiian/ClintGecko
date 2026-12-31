@@ -3073,9 +3073,12 @@
     <string name="torrent_label">BT</string>
     <string name="torrent_seeding_explanation">做种时会将此任务的内容上传给其他用户，会消耗流量和电量。</string>
     <string name="torrent_seeding_suspended">已在后台暂停，继续后可恢复上传。</string>
+    <string name="torrent_seeding_paused">已暂停，继续后可恢复上传。</string>
     <string name="torrent_notification_complete_seeding">下载完成，正在为其他用户做种</string>
     <string name="torrent_notification_channel_name">BT 做种</string>
     <string name="torrent_notification_channel_desc">显示正在为其他用户上传的任务</string>
+    <string name="torrent_notification_speeds">%1$s/s ↓  %2$s/s ↑</string>
+    <string name="torrent_notification_seeding_count">正在做种：%1$d</string>
     <plurals name="torrent_notification_seeding">
         <item quantity="other">%1$d 个任务正在做种</item>
     </plurals>

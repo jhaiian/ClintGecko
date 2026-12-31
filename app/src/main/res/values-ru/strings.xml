@@ -3256,9 +3256,12 @@
     <string name="torrent_label">Торрент</string>
     <string name="torrent_seeding_explanation">Во время раздачи этот торрент отправляется другим пользователям. На это расходуются трафик и заряд батареи.</string>
     <string name="torrent_seeding_suspended">Раздача приостановлена в фоновом режиме. Возобновите её, чтобы продолжить.</string>
+    <string name="torrent_seeding_paused">Раздача приостановлена. Возобновите её, чтобы продолжить.</string>
     <string name="torrent_notification_complete_seeding">Загрузка завершена, торрент раздаётся</string>
     <string name="torrent_notification_channel_name">Раздача торрентов</string>
     <string name="torrent_notification_channel_desc">Показывает торренты, которые вы раздаёте другим</string>
+    <string name="torrent_notification_speeds">%1$s/с ↓  %2$s/с ↑</string>
+    <string name="torrent_notification_seeding_count">Раздаётся: %1$d</string>
     <plurals name="torrent_notification_seeding">
         <item quantity="one">%1$d торрент раздаётся</item>
         <item quantity="few">%1$d торрента раздаются</item>
