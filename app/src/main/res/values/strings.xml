@@ -3197,6 +3197,8 @@
         <item quantity="one">%1$d torrent seeding</item>
         <item quantity="other">%1$d torrents seeding</item>
     </plurals>
+    <string name="torrent_speed_download">Download %1$s/s</string>
+    <string name="torrent_speed_upload">Upload %1$s/s</string>
     <string name="torrent_swarm_peers">Peers %1$d/%2$d</string>
     <string name="torrent_swarm_seeders">Seeders %1$d/%2$d</string>
     <string name="torrent_swarm_leechers">Leechers %1$d/%2$d</string>

@@ -3068,6 +3068,8 @@
     <plurals name="torrent_notification_seeding">
         <item quantity="other">%1$d torrent đang seed</item>
     </plurals>
+    <string name="torrent_speed_download">Tải xuống %1$s/s</string>
+    <string name="torrent_speed_upload">Tải lên %1$s/s</string>
     <string name="torrent_swarm_peers">Peer %1$d/%2$d</string>
     <string name="torrent_swarm_seeders">Seeder %1$d/%2$d</string>
     <string name="torrent_swarm_leechers">Leecher %1$d/%2$d</string>

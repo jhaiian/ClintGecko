@@ -3175,6 +3175,8 @@
         <item quantity="one">%1$d torrent ang nagse-seed</item>
         <item quantity="other">%1$d torrent ang nagse-seed</item>
     </plurals>
+    <string name="torrent_speed_download">Download %1$s/s</string>
+    <string name="torrent_speed_upload">Upload %1$s/s</string>
     <string name="torrent_swarm_peers">Mga peer %1$d/%2$d</string>
     <string name="torrent_swarm_seeders">Mga seeder %1$d/%2$d</string>
     <string name="torrent_swarm_leechers">Mga leecher %1$d/%2$d</string>

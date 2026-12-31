@@ -3203,6 +3203,8 @@
         <item quantity="many">%1$d torrents sembrando</item>
         <item quantity="other">%1$d torrents sembrando</item>
     </plurals>
+    <string name="torrent_speed_download">Descarga %1$s/s</string>
+    <string name="torrent_speed_upload">Subida %1$s/s</string>
     <string name="torrent_swarm_peers">Pares %1$d/%2$d</string>
     <string name="torrent_swarm_seeders">Semillas %1$d/%2$d</string>
     <string name="torrent_swarm_leechers">Leechers %1$d/%2$d</string>

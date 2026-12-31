@@ -3243,6 +3243,8 @@
         <item quantity="many">%1$d ملف تورنت قيد البذر</item>
         <item quantity="other">%1$d ملف تورنت قيد البذر</item>
     </plurals>
+    <string name="torrent_speed_download">التنزيل %1$s/ث</string>
+    <string name="torrent_speed_upload">الرفع %1$s/ث</string>
     <string name="torrent_swarm_peers">الأقران %1$d/%2$d</string>
     <string name="torrent_swarm_seeders">الباذرون %1$d/%2$d</string>
     <string name="torrent_swarm_leechers">المنزّلون %1$d/%2$d</string>

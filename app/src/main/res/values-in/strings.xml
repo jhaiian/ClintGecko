@@ -3131,6 +3131,8 @@
     <plurals name="torrent_notification_seeding">
         <item quantity="other">%1$d torrent sedang di-seed</item>
     </plurals>
+    <string name="torrent_speed_download">Download %1$s/dtk</string>
+    <string name="torrent_speed_upload">Upload %1$s/dtk</string>
     <string name="torrent_swarm_peers">Peer %1$d/%2$d</string>
     <string name="torrent_swarm_seeders">Seeder %1$d/%2$d</string>
     <string name="torrent_swarm_leechers">Leecher %1$d/%2$d</string>

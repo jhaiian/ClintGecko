@@ -79,7 +79,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
 import com.jhaiian.clint.downloads.torrent.SwarmCount
-import com.jhaiian.clint.downloads.torrent.TorrentLive
 import com.jhaiian.clint.downloads.torrent.TorrentStage
 import com.jhaiian.clint.ui.AdaptiveWidthContainer
 import com.jhaiian.clint.ui.glass.GlassSurface
@@ -110,18 +109,24 @@ internal class StatusInfo(
 
 private const val DOT = "  •  "
 
-internal fun torrentChips(context: Context, item: DownloadItem): List<ChipSpec> {
-    val live = item.torrentLive?.takeIf { it.stage != TorrentStage.CHECKING } ?: return emptyList()
-    val upload = live.uploadBytesPerSec.takeIf { it > 0L }
-    return swarmChips(context, live) + listOfNotNull(
-        upload?.let { ChipSpec(context.getString(R.string.download_speed_only, formatFileSize(it)), Icons.Filled.Upload) }
-    )
+private fun torrentSpeedChips(context: Context, item: DownloadItem): List<ChipSpec> {
+    fun chip(@StringRes label: Int, bytesPerSec: Long, icon: ImageVector) =
+        ChipSpec(context.getString(label, formatFileSize(bytesPerSec)), icon, emphasized = true)
+
+    val live = item.torrentLive ?: return emptyList()
+    val upload = chip(R.string.torrent_speed_upload, live.uploadBytesPerSec, Icons.Filled.Upload)
+    return when (live.stage) {
+        TorrentStage.DOWNLOADING -> listOf(chip(R.string.torrent_speed_download, item.speedBytesPerSec, Icons.Filled.Download), upload)
+        TorrentStage.SEEDING -> listOf(upload)
+        TorrentStage.METADATA, TorrentStage.CHECKING -> emptyList()
+    }
 }
 
-private fun swarmChips(context: Context, live: TorrentLive): List<ChipSpec> {
+private fun swarmChips(context: Context, item: DownloadItem): List<ChipSpec> {
     fun chip(@StringRes label: Int, count: SwarmCount, icon: ImageVector) =
         ChipSpec(context.getString(label, count.connected, count.known), icon)
 
+    val live = item.torrentLive?.takeIf { it.stage != TorrentStage.CHECKING } ?: return emptyList()
     val swarm = live.swarm
     val peers = chip(R.string.torrent_swarm_peers, swarm.peers, Icons.Filled.People)
     if (live.stage == TorrentStage.METADATA) return listOf(peers)
@@ -136,7 +141,8 @@ internal fun seedingChips(context: Context, item: DownloadItem): List<ChipSpec> 
     val source = item.torrent?.takeIf { it.seeding } ?: return emptyList()
     val status = if (item.isSeeding) R.string.torrent_status_seeding else R.string.torrent_status_seeding_waiting
     val uploaded = context.getString(R.string.torrent_uploaded_amount, formatFileSize(source.uploadedBytes))
-    return listOf(ChipSpec(context.getString(status), Icons.Filled.Upload, emphasized = true)) + torrentChips(context, item) + ChipSpec(uploaded, null)
+    return listOf(ChipSpec(context.getString(status), Icons.Filled.Upload, emphasized = true)) +
+        torrentSpeedChips(context, item) + swarmChips(context, item) + ChipSpec(uploaded, null)
 }
 
 @Composable
@@ -206,7 +212,7 @@ internal fun downloadStatusInfo(
         DownloadStatus.CONNECTING -> info(
             headline = torrentStageLabel(context, item) ?: context.getString(R.string.download_status_connecting),
             progress = DownloadRowProgress.Indeterminate,
-            chips = listOfNotNull(sizeText?.let { ChipSpec(it, Icons.Filled.Download) }) + torrentChips(context, item),
+            chips = listOfNotNull(sizeText?.let { ChipSpec(it, Icons.Filled.Download) }) + swarmChips(context, item),
             actionIcon = Icons.Filled.Pause, actionLabel = pauseLabel, action = pause
         )
         DownloadStatus.ALLOCATING -> info(
@@ -229,12 +235,17 @@ internal fun downloadStatusInfo(
             val pct = if (isSegmented) item.segmentsCompleted * 100 / item.segmentsTotal else item.shownPercent
             val stage = torrentStageLabel(context, item)
             val speed = item.speedBytesPerSec
-            val chips = listOfNotNull(
-                if (appearance.showSpeed && speed > 0L) ChipSpec(context.getString(R.string.download_speed_only, formatFileSize(speed)), Icons.Filled.Bolt, emphasized = true) else null,
+            val speedChips = when {
+                !appearance.showSpeed -> emptyList()
+                item.isTorrent -> torrentSpeedChips(context, item)
+                speed > 0L -> listOf(ChipSpec(context.getString(R.string.download_speed_only, formatFileSize(speed)), Icons.Filled.Bolt, emphasized = true))
+                else -> emptyList()
+            }
+            val chips = speedChips + listOfNotNull(
                 if (appearance.showEta && etaSeconds != null)
                     ChipSpec(context.getString(R.string.downloads_eta_left, formatEta(context, etaSeconds)), Icons.Filled.Schedule, emphasized = true) else null,
                 streamStageLabel(context, item)?.let { ChipSpec(it, Icons.Filled.Layers) }
-            ) + torrentChips(context, item) + listOfNotNull(elapsedChip, resumableChip)
+            ) + swarmChips(context, item) + listOfNotNull(elapsedChip, resumableChip)
             info(
                 headline = stage ?: bytesText,
                 progress = if (pct >= 0) DownloadRowProgress.Determinate(pct / 100f) else DownloadRowProgress.Indeterminate,

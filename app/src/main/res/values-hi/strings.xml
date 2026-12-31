@@ -3166,6 +3166,8 @@
         <item quantity="one">%1$d टोरेंट सीड हो रहा है</item>
         <item quantity="other">%1$d टोरेंट सीड हो रहे हैं</item>
     </plurals>
+    <string name="torrent_speed_download">डाउनलोड %1$s/s</string>
+    <string name="torrent_speed_upload">अपलोड %1$s/s</string>
     <string name="torrent_swarm_peers">पीयर %1$d/%2$d</string>
     <string name="torrent_swarm_seeders">सीडर %1$d/%2$d</string>
     <string name="torrent_swarm_leechers">लीचर %1$d/%2$d</string>

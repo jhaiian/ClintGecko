@@ -3068,6 +3068,8 @@
     <plurals name="torrent_notification_seeding">
         <item quantity="other">%1$d 个任务正在做种</item>
     </plurals>
+    <string name="torrent_speed_download">下载 %1$s/s</string>
+    <string name="torrent_speed_upload">上传 %1$s/s</string>
     <string name="torrent_swarm_peers">用户 %1$d/%2$d</string>
     <string name="torrent_swarm_seeders">做种者 %1$d/%2$d</string>
     <string name="torrent_swarm_leechers">下载者 %1$d/%2$d</string>

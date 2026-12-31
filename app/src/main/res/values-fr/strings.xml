@@ -3104,6 +3104,8 @@
         <item quantity="one">%1$d torrent en partage</item>
         <item quantity="other">%1$d torrents en partage</item>
     </plurals>
+    <string name="torrent_speed_download">Réception %1$s/s</string>
+    <string name="torrent_speed_upload">Envoi %1$s/s</string>
     <string name="torrent_swarm_peers">Pairs %1$d/%2$d</string>
     <string name="torrent_swarm_seeders">Seeders %1$d/%2$d</string>
     <string name="torrent_swarm_leechers">Leechers %1$d/%2$d</string>
