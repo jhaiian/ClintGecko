@@ -17,8 +17,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class DownloadTransferJobService : JobService() {
@@ -85,9 +83,7 @@ class DownloadTransferJobService : JobService() {
             if (DownloadNetworkMonitor.isNetworkAvailable(applicationContext)) {
                 DownloadLifecycle.resumeWaiting(applicationContext, DownloadWait.NETWORK)
             }
-            ClintDownloadManager.downloadsFlow
-                .map { DownloadWorkload.of(it) }
-                .distinctUntilChanged()
+            DownloadWorkload.changes()
                 .collectLatest { workload ->
                     if (!workload.isEmpty) {
                         nm?.notify(DownloadForegroundService.FOREGROUND_ID, DownloadNotificationHelper.buildSummaryNotification(this@DownloadTransferJobService, workload))
@@ -147,7 +143,7 @@ class DownloadTransferJobService : JobService() {
             }
             if (!handedOff) DownloadBackgroundJobService.schedule(applicationContext)
         }
-        if (!stoppedByUser && (paused.isNotEmpty() || TorrentSeeding.hasTorrents())) DownloadBackgroundJobService.schedule(applicationContext)
+        if (!stoppedByUser && (paused.isNotEmpty() || TorrentSeeding.needsBackgroundJob())) DownloadBackgroundJobService.schedule(applicationContext)
         return false
     }
 

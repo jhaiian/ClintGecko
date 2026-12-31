@@ -33,6 +33,7 @@ import com.jhaiian.clint.downloads.DownloadWait
 import com.jhaiian.clint.downloads.PillButton
 import com.jhaiian.clint.downloads.StatChip
 import com.jhaiian.clint.downloads.seedingChips
+import com.jhaiian.clint.downloads.torrentStageLabel
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -78,7 +79,8 @@ internal fun TorrentSeedingCard(item: DownloadItem, modifier: Modifier = Modifie
             Icon(Icons.Filled.Upload, contentDescription = null, tint = colors.primary, modifier = Modifier.size(22.dp))
             Column(Modifier.weight(1f).padding(start = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    stringResource(if (item.isSeeding) R.string.torrent_status_seeding else R.string.torrent_status_seeding_waiting),
+                    torrentStageLabel(context, item)
+                        ?: stringResource(if (item.isSeeding) R.string.torrent_status_seeding else R.string.torrent_status_seeding_waiting),
                     color = colors.onSurface, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold
                 )
                 waitReason(wait)?.let {
@@ -101,4 +103,13 @@ internal fun TorrentSeedingCard(item: DownloadItem, modifier: Modifier = Modifie
             onClick = { TorrentSeeding.stop(context, item.id) }, modifier = Modifier.fillMaxWidth()
         )
     }
+}
+
+@Composable
+internal fun TorrentStartSeedingButton(item: DownloadItem, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    PillButton(
+        stringResource(R.string.torrent_start_seeding), Icons.Filled.Upload, filled = false,
+        onClick = { TorrentSeeding.startAgain(context, item.id) }, modifier = modifier.fillMaxWidth()
+    )
 }

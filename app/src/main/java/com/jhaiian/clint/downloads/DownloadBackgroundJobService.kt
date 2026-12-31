@@ -42,7 +42,7 @@ class DownloadBackgroundJobService : JobService() {
             DownloadLifecycle.resumeSystemPaused(applicationContext)
             ClintDownloadManager.tryDequeueNext(applicationContext)
             while (true) {
-                ClintDownloadManager.downloadsFlow.first { DownloadWorkload.of(it).isEmpty }
+                DownloadWorkload.changes().first { it.isEmpty }
                 delay(IDLE_GRACE_MS)
                 if (DownloadWorkload.of(ClintDownloadManager.downloadsFlow.value).isEmpty) break
             }
@@ -60,7 +60,7 @@ class DownloadBackgroundJobService : JobService() {
         TorrentSeeding.suspendAll()
         val unresumableLeft = DownloadForegroundService.hasUnresumableTransfer() &&
             !DownloadForegroundService.startService(applicationContext)
-        return paused.isNotEmpty() || unresumableLeft || TorrentSeeding.hasTorrents()
+        return paused.isNotEmpty() || unresumableLeft || TorrentSeeding.needsBackgroundJob()
     }
 
     override fun onDestroy() {

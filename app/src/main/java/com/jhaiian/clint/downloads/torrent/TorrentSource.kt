@@ -23,6 +23,8 @@ data class TorrentSource(
     val downloaded: Boolean = false,
     val moveTarget: String = "",
     val seeding: Boolean = false,
+    val startedByUser: Boolean = false,
+    val uploadedBefore: Long = 0L,
     val pieceCount: Int = 0,
     val piecesDone: Int = 0,
     val order: TorrentPieceOrder = TorrentPieceOrder()
@@ -44,7 +46,7 @@ data class TorrentSource(
 
     fun unplaced(): TorrentSource = copy(
         rootName = "", savePath = "", reuseExisting = false, uploadedBytes = 0L, downloaded = false, moveTarget = "", seeding = false,
-        pieceCount = 0, piecesDone = 0
+        startedByUser = false, uploadedBefore = 0L, pieceCount = 0, piecesDone = 0
     )
 
     fun toJson(): String = JSONObject()
@@ -65,6 +67,8 @@ data class TorrentSource(
         .put("downloaded", downloaded)
         .put("moveTarget", moveTarget)
         .put("seeding", seeding)
+        .put("startedByUser", startedByUser)
+        .put("uploadedBefore", uploadedBefore)
         .put("pieceCount", pieceCount)
         .put("piecesDone", piecesDone)
         .put("sequential", order.sequential)
@@ -95,6 +99,8 @@ data class TorrentSource(
                 downloaded = o.optBoolean("downloaded"),
                 moveTarget = o.optString("moveTarget"),
                 seeding = o.optBoolean("seeding"),
+                startedByUser = o.optBoolean("startedByUser"),
+                uploadedBefore = o.optLong("uploadedBefore"),
                 pieceCount = o.optInt("pieceCount"),
                 piecesDone = o.optInt("piecesDone"),
                 order = TorrentPieceOrder(sequential = o.optBoolean("sequential"), edgesFirst = o.optBoolean("edgesFirst"))

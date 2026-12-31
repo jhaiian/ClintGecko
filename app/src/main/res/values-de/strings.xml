@@ -3094,6 +3094,7 @@
     <string name="torrent_reannounce">Neue Anfrage erzwingen</string>
     <string name="torrent_reannounce_started">Tracker werden nach weiteren Peers gefragt. Manche antworten nur alle paar Minuten.</string>
     <string name="torrent_stop_seeding">Seeden beenden</string>
+    <string name="torrent_start_seeding">Seeden starten</string>
     <string name="torrent_uploaded_amount">%1$s hochgeladen</string>
     <string name="torrent_props_label_uploaded">Hochgeladen</string>
     <string name="torrent_props_label_files">Dateien</string>
@@ -3107,6 +3108,8 @@
     <string name="torrent_seeding_explanation">Beim Seeden wird dieser Torrent für andere hochgeladen. Das verbraucht Datenvolumen und Akku.</string>
     <string name="torrent_seeding_suspended">Im Hintergrund pausiert. Setze das Seeding fort, um weiter hochzuladen.</string>
     <string name="torrent_notification_complete_seeding">Download abgeschlossen, wird jetzt für andere geseedet</string>
+    <string name="torrent_notification_channel_name">Torrent-Seeding</string>
+    <string name="torrent_notification_channel_desc">Zeigt Torrents an, die du für andere hochlädst</string>
     <plurals name="torrent_notification_seeding">
         <item quantity="one">%1$d Torrent wird geseedet</item>
         <item quantity="other">%1$d Torrents werden geseedet</item>
@@ -3124,6 +3127,7 @@
     <string name="torrent_error_invalid_file">Clint kann diese .torrent-Datei nicht lesen. Lade sie noch einmal herunter.</string>
     <string name="torrent_error_already_added">Dieser Torrent ist bereits in deinen Downloads.</string>
     <string name="torrent_error_storage">Clint kann in diesem Ordner keine Dateien speichern. Wähle einen anderen Ordner und versuche es erneut.</string>
+    <string name="torrent_error_seed_files">Clint kann diesen Torrent nicht seeden, weil seine Dateien verschoben, geändert oder gelöscht wurden.</string>
     <string name="torrent_error_existing_files">Clint darf die bereits vorhandenen Dateien nicht ändern. Speichere stattdessen eine zweite Kopie.</string>
     <string name="torrent_error_file_too_large">Dieser Speicher unterstützt keine Dateien über 4 GB. Wähle einen anderen Ordner und versuche es erneut.</string>
     <string name="torrent_error_engine">Torrents funktionieren auf diesem Gerät nicht, weil ein Teil der App fehlt. Installiere Clint neu und versuche es noch einmal.</string>

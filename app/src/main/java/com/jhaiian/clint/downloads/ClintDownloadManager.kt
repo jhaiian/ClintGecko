@@ -58,6 +58,7 @@ object ClintDownloadManager {
 
     internal const val CHANNEL_ID = "clint_downloads"
     internal const val EVENT_CHANNEL_ID = "clint_download_events_v2"
+    internal const val SEEDING_CHANNEL_ID = "clint_torrent_seeding"
 
     internal val httpClient: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(30, TimeUnit.SECONDS)

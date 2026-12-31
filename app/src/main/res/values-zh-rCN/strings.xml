@@ -3060,6 +3060,7 @@
     <string name="torrent_reannounce">强制重新汇报</string>
     <string name="torrent_reannounce_started">正在向 Tracker 请求更多用户。部分 Tracker 每隔几分钟才会响应一次。</string>
     <string name="torrent_stop_seeding">停止做种</string>
+    <string name="torrent_start_seeding">开始做种</string>
     <string name="torrent_uploaded_amount">已上传 %1$s</string>
     <string name="torrent_props_label_uploaded">已上传</string>
     <string name="torrent_props_label_files">文件</string>
@@ -3073,6 +3074,8 @@
     <string name="torrent_seeding_explanation">做种时会将此任务的内容上传给其他用户，会消耗流量和电量。</string>
     <string name="torrent_seeding_suspended">已在后台暂停，继续后可恢复上传。</string>
     <string name="torrent_notification_complete_seeding">下载完成，正在为其他用户做种</string>
+    <string name="torrent_notification_channel_name">BT 做种</string>
+    <string name="torrent_notification_channel_desc">显示正在为其他用户上传的任务</string>
     <plurals name="torrent_notification_seeding">
         <item quantity="other">%1$d 个任务正在做种</item>
     </plurals>
@@ -3088,6 +3091,7 @@
     <string name="torrent_error_invalid_file">Clint 无法读取此 .torrent 文件，请重新下载后再试。</string>
     <string name="torrent_error_already_added">此种子已在下载列表中。</string>
     <string name="torrent_error_storage">Clint 无法将文件保存到此文件夹，请选择其他文件夹后重试。</string>
+    <string name="torrent_error_seed_files">Clint 无法为此任务做种，因为其文件已被移动、更改或删除。</string>
     <string name="torrent_error_existing_files">Clint 无权修改那里已有的文件，请另存一份。</string>
     <string name="torrent_error_file_too_large">此存储设备不支持大于 4 GB 的文件，请选择其他文件夹后重试。</string>
     <string name="torrent_error_engine">应用缺少部分组件，此设备无法使用 BT 下载。请重新安装 Clint 后重试。</string>

@@ -241,6 +241,7 @@ internal class TorrentSession private constructor(private val context: Context) 
     suspend fun add(source: TorrentSource, metadata: TorrentMetadata, resume: ByteArray?, seedOnly: Boolean = false): TorrentHandle {
         val original = TorrentMetadata.readParams(metadata.bytes) ?: throw TorrentException(context, R.string.torrent_error_invalid_file)
         val params = resume?.let { readResume(it, metadata.infoHash) } ?: original
+        if (params === original) params.total_uploaded = source.uploadedBytes
         relayTrackers(params, original)
         params.url_seeds = original.url_seeds
         params.save_path = source.savePath

@@ -3243,6 +3243,7 @@
     <string name="torrent_reannounce">Повторить анонс принудительно</string>
     <string name="torrent_reannounce_started">Запрашиваем у трекеров новых пиров. Некоторые отвечают лишь раз в несколько минут.</string>
     <string name="torrent_stop_seeding">Остановить раздачу</string>
+    <string name="torrent_start_seeding">Начать раздачу</string>
     <string name="torrent_uploaded_amount">Отдано %1$s</string>
     <string name="torrent_props_label_uploaded">Отдано</string>
     <string name="torrent_props_label_files">Файлы</string>
@@ -3256,6 +3257,8 @@
     <string name="torrent_seeding_explanation">Во время раздачи этот торрент отправляется другим пользователям. На это расходуются трафик и заряд батареи.</string>
     <string name="torrent_seeding_suspended">Раздача приостановлена в фоновом режиме. Возобновите её, чтобы продолжить.</string>
     <string name="torrent_notification_complete_seeding">Загрузка завершена, торрент раздаётся</string>
+    <string name="torrent_notification_channel_name">Раздача торрентов</string>
+    <string name="torrent_notification_channel_desc">Показывает торренты, которые вы раздаёте другим</string>
     <plurals name="torrent_notification_seeding">
         <item quantity="one">%1$d торрент раздаётся</item>
         <item quantity="few">%1$d торрента раздаются</item>
@@ -3277,6 +3280,7 @@
     <string name="torrent_error_invalid_file">Clint не может прочитать этот файл .torrent. Попробуйте загрузить его ещё раз.</string>
     <string name="torrent_error_already_added">Этот торрент уже есть в загрузках.</string>
     <string name="torrent_error_storage">Clint не может сохранять файлы в эту папку. Выберите другую папку и попробуйте снова.</string>
+    <string name="torrent_error_seed_files">Clint не может раздавать этот торрент: его файлы перемещены, изменены или удалены.</string>
     <string name="torrent_error_existing_files">Clint не может изменить файлы, которые там уже есть. Сохраните вторую копию.</string>
     <string name="torrent_error_file_too_large">Это хранилище не поддерживает файлы больше 4 ГБ. Выберите другую папку и попробуйте снова.</string>
     <string name="torrent_error_engine">Торренты не работают на этом устройстве, потому что в приложении не хватает одного из компонентов. Переустановите Clint и попробуйте снова.</string>

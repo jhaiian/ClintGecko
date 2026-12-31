@@ -27,6 +27,7 @@ internal object DownloadNotificationHelper {
 
     const val DOWNLOAD_GROUP_KEY = "com.jhaiian.clint.downloads.GROUP"
     private const val COMPLETE_TAG = "com.jhaiian.clint.downloads.COMPLETE"
+    private const val SEEDING_GROUP_KEY = "com.jhaiian.clint.downloads.SEEDING_GROUP"
     private const val SEEDING_TAG = "com.jhaiian.clint.downloads.SEEDING"
     private const val ACTION_OPEN_DOWNLOAD = "com.jhaiian.clint.downloads.OPEN"
     private const val EXTRA_REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing"
@@ -113,6 +114,17 @@ internal object DownloadNotificationHelper {
             description = context.getString(R.string.download_event_notification_channel_desc)
         }
         nm.createNotificationChannel(eventChannel)
+        val seedingChannel = NotificationChannel(
+            ClintDownloadManager.SEEDING_CHANNEL_ID,
+            context.getString(R.string.torrent_notification_channel_name),
+            NotificationManager.IMPORTANCE_DEFAULT
+        ).apply {
+            description = context.getString(R.string.torrent_notification_channel_desc)
+            setSound(null, null)
+            enableVibration(false)
+            setShowBadge(false)
+        }
+        nm.createNotificationChannel(seedingChannel)
     }
 
     private fun summaryText(context: Context, workload: DownloadWorkload): String {
@@ -135,6 +147,22 @@ internal object DownloadNotificationHelper {
             .setSilent(true)
             .setContentIntent(downloadsPi)
             .setGroup(DOWNLOAD_GROUP_KEY)
+            .setGroupSummary(true)
+            .build()
+    }
+
+    fun buildSeedingSummaryNotification(context: Context, seeding: Int): Notification {
+        val text = if (seeding == 0) context.getString(R.string.torrent_status_seeding_waiting)
+        else context.resources.getQuantityString(R.plurals.torrent_notification_seeding, seeding, seeding)
+        return NotificationCompat.Builder(context, ClintDownloadManager.SEEDING_CHANNEL_ID)
+            .setContentTitle(context.getString(R.string.download_foreground_notification_title))
+            .setContentText(text)
+            .setSmallIcon(R.drawable.ic_notification_24)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .setContentIntent(downloadsListPendingIntent(context))
+            .setGroup(SEEDING_GROUP_KEY)
             .setGroupSummary(true)
             .build()
     }
@@ -522,7 +550,7 @@ internal object DownloadNotificationHelper {
         if (ClintDownloadManager.isRemoved(item.id)) return
         val appearance = appearance(context)
         val text = listOfNotNull(
-            context.getString(R.string.torrent_status_seeding),
+            torrentStageLabel(context, item) ?: context.getString(R.string.torrent_status_seeding),
             if (appearance.notifSpeed) context.getString(R.string.torrent_speed_upload, formatFileSize(live.uploadBytesPerSec)) else null,
             context.getString(R.string.torrent_uploaded_amount, formatFileSize(source.uploadedBytes))
         ).joinToString("  \u2022  ")
@@ -530,15 +558,14 @@ internal object DownloadNotificationHelper {
         if (shownText == text) return
         if (!takeGlobalSlot(force = shownText == null) && shownText != null) return
         seedingTexts[item.id] = text
-        val builder = NotificationCompat.Builder(context, ClintDownloadManager.CHANNEL_ID)
+        val builder = NotificationCompat.Builder(context, ClintDownloadManager.SEEDING_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_24)
             .setContentTitle(item.filename)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setSilent(true)
-            .setGroup(DOWNLOAD_GROUP_KEY)
+            .setGroup(SEEDING_GROUP_KEY)
             .setContentIntent(downloadsListPendingIntent(context))
         if (appearance.notifActions) {
             builder.addAction(0, context.getString(R.string.torrent_stop_seeding), stopSeedingPendingIntent(context, item.id))

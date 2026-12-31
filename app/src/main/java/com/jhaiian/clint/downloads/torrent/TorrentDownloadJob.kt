@@ -221,7 +221,7 @@ internal class TorrentDownloadJob private constructor(
         item = item.copy(torrent = source, bytesDownloaded = item.totalBytes)
         ClintDownloadManager.persistDownload(item)
         val needsMove = DownloadFileHelper.isInTempDir(context, item.file)
-        val keepSeeding = !needsMove && TorrentSeeding.isWanted(context)
+        val keepSeeding = !needsMove && TorrentSeeding.isWanted(context, source)
         if (!keepSeeding) withContext(Dispatchers.IO) { TorrentStorage.settle(context, id, source, metadata) }
         if (needsMove) {
             TorrentSafMove.run(context, item, source, metadata)

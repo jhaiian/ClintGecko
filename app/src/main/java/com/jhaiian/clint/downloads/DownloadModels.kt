@@ -2,11 +2,15 @@ package com.jhaiian.clint.downloads
 
 import com.jhaiian.clint.downloads.mega.MegaSource
 import com.jhaiian.clint.downloads.torrent.TorrentLive
+import com.jhaiian.clint.downloads.torrent.TorrentSeedingService
 import com.jhaiian.clint.downloads.torrent.TorrentSource
 import com.jhaiian.clint.downloads.torrent.TorrentStage
 import java.io.File
 import android.content.Context
 import com.jhaiian.clint.R
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 enum class DownloadStatus {
     QUEUED, CONNECTING, ALLOCATING, DOWNLOADING, RETRYING, DECRYPTING, MUXING, CONVERTING, COPYING_TEMP, DELETING_TEMP, PAUSED, FAILED, COMPLETE;
@@ -28,8 +32,11 @@ internal data class DownloadWorkload(val downloading: Int, val seeding: Int) {
     companion object {
         fun of(items: List<DownloadItem>) = DownloadWorkload(
             downloading = items.count { it.status in DownloadStatus.ACTIVELY_WORKING },
-            seeding = items.count { it.isSeeding }
+            seeding = if (TorrentSeedingService.running.value) 0 else items.count { it.isSeeding }
         )
+
+        fun changes(): Flow<DownloadWorkload> =
+            combine(ClintDownloadManager.downloadsFlow, TorrentSeedingService.running) { items, _ -> of(items) }.distinctUntilChanged()
     }
 }
 
@@ -166,6 +173,9 @@ data class DownloadItem(
 
     val isSeeding: Boolean
         get() = status == DownloadStatus.COMPLETE && torrentLive != null
+
+    val canStartSeeding: Boolean
+        get() = status == DownloadStatus.COMPLETE && torrent != null && torrent.isPlaced && !torrent.seeding
 
     fun averageSpeedBytesPerSec(): Long {
         val activeMs = activeElapsedMs + (if (activeStartedAt > 0L) System.currentTimeMillis() - activeStartedAt else 0L)

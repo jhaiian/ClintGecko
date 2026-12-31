@@ -12,12 +12,13 @@ import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import com.jhaiian.clint.R
 import com.jhaiian.clint.downloads.torrent.TorrentSeeding
+import com.jhaiian.clint.downloads.torrent.TorrentSeedingService
 import com.jhaiian.clint.util.LocaleHelper
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import androidx.core.content.ContextCompat
 
@@ -29,7 +30,7 @@ class DownloadForegroundService : LifecycleService() {
         private const val LONG_RETRY_WAIT_SEC = 60
 
         private fun needsWakeLock(item: DownloadItem): Boolean =
-            item.isSeeding || item.status in DownloadStatus.ACTIVELY_WORKING &&
+            item.isSeeding && !TorrentSeedingService.running.value || item.status in DownloadStatus.ACTIVELY_WORKING &&
                 !(item.status == DownloadStatus.RETRYING && item.retryDelaySec >= LONG_RETRY_WAIT_SEC)
 
         fun start(context: Context) {
@@ -86,7 +87,7 @@ class DownloadForegroundService : LifecycleService() {
             fgsType and ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC != 0
         stopSelf()
         if (keepProcessing) start(applicationContext)
-        if (DownloadLifecycle.hasWaiting(DownloadWait.SYSTEM) || TorrentSeeding.hasTorrents()) DownloadBackgroundJobService.schedule(applicationContext)
+        if (DownloadLifecycle.hasWaiting(DownloadWait.SYSTEM) || TorrentSeeding.needsBackgroundJob()) DownloadBackgroundJobService.schedule(applicationContext)
     }
 
     override fun onCreate() {
@@ -121,10 +122,9 @@ class DownloadForegroundService : LifecycleService() {
         if (stateJob?.isActive == true) return START_STICKY
         stateJob = lifecycleScope.launch {
             ClintDownloadManager.init(applicationContext).join()
-            ClintDownloadManager.downloadsFlow
-                .map { list ->
-                    Triple(DownloadWorkload.of(list), typeFor(list), list.any { needsWakeLock(it) })
-                }
+            combine(ClintDownloadManager.downloadsFlow, TorrentSeedingService.running) { list, _ ->
+                Triple(DownloadWorkload.of(list), typeFor(list), list.any { needsWakeLock(it) })
+            }
                 .distinctUntilChanged()
                 .collectLatest { (workload, type, holdWakeLock) ->
                     if (!workload.isEmpty) {

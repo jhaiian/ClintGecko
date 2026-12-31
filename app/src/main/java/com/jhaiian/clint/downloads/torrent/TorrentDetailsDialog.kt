@@ -158,6 +158,7 @@ private fun TorrentDetailsSummary(download: DownloadItem) {
             }
         }
         if (download.torrent?.seeding == true) TorrentSeedingCard(download, Modifier.padding(top = 12.dp))
+        if (download.canStartSeeding) TorrentStartSeedingButton(download, Modifier.padding(top = 12.dp))
     }
 }
 

@@ -3060,6 +3060,7 @@
     <string name="torrent_reannounce">Buộc thông báo lại</string>
     <string name="torrent_reannounce_started">Đang yêu cầu tracker tìm thêm peer. Một số tracker chỉ phản hồi vài phút một lần.</string>
     <string name="torrent_stop_seeding">Dừng seed</string>
+    <string name="torrent_start_seeding">Bắt đầu seed</string>
     <string name="torrent_uploaded_amount">Đã tải lên %1$s</string>
     <string name="torrent_props_label_uploaded">Đã tải lên</string>
     <string name="torrent_props_label_files">Tệp</string>
@@ -3073,6 +3074,8 @@
     <string name="torrent_seeding_explanation">Khi seed, torrent này được tải lên cho người khác. Việc này tốn dữ liệu và pin của bạn.</string>
     <string name="torrent_seeding_suspended">Đã tạm dừng khi chạy nền. Hãy tiếp tục để tải lên tiếp.</string>
     <string name="torrent_notification_complete_seeding">Tải xuống hoàn tất, đang seed cho người khác</string>
+    <string name="torrent_notification_channel_name">Seed torrent</string>
+    <string name="torrent_notification_channel_desc">Hiển thị các torrent bạn đang tải lên cho người khác</string>
     <plurals name="torrent_notification_seeding">
         <item quantity="other">%1$d torrent đang seed</item>
     </plurals>
@@ -3088,6 +3091,7 @@
     <string name="torrent_error_invalid_file">Clint không đọc được tệp .torrent này. Hãy thử tải lại tệp.</string>
     <string name="torrent_error_already_added">Torrent này đã có trong danh sách tải xuống của bạn.</string>
     <string name="torrent_error_storage">Clint không thể lưu tệp vào thư mục này. Hãy chọn thư mục khác rồi thử lại.</string>
+    <string name="torrent_error_seed_files">Clint không thể seed torrent này vì các tệp đã bị di chuyển, thay đổi hoặc xóa.</string>
     <string name="torrent_error_existing_files">Clint không được phép thay đổi các tệp đã có ở đó. Hãy lưu thêm một bản sao.</string>
     <string name="torrent_error_file_too_large">Bộ nhớ này không hỗ trợ tệp lớn hơn 4 GB. Hãy chọn thư mục khác rồi thử lại.</string>
     <string name="torrent_error_engine">Torrent không hoạt động trên thiết bị này vì ứng dụng bị thiếu một thành phần. Hãy cài đặt lại Clint rồi thử lại.</string>

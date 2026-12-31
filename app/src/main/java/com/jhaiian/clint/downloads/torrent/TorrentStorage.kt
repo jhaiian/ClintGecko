@@ -97,9 +97,16 @@ internal object TorrentStorage {
             source.reuseExisting -> files(source, metadata).forEach(::trim)
             source.selectedCount < source.fileCount -> deleteSkipped(context, id, source, metadata)
         }
+        forgetProgress(context, id, source)
+    }
+
+    fun forgetProgress(context: Context, id: Int, source: TorrentSource) {
         partsFile(source).delete()
         TorrentStore.deleteResume(context, id)
     }
+
+    fun hasAllFiles(source: TorrentSource, metadata: TorrentMetadata): Boolean =
+        files(source, metadata).all { it.file.length() == it.size }
 
     private fun deleteSkipped(context: Context, id: Int, source: TorrentSource, metadata: TorrentMetadata) {
         val saved = TorrentStore.readResume(context, id)?.let { metadata.savedProgress(it) } ?: return

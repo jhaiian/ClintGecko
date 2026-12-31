@@ -3095,6 +3095,7 @@
     <string name="torrent_reannounce">Forcer la réannonce</string>
     <string name="torrent_reannounce_started">Recherche d\'autres pairs auprès des trackers. Certains ne répondent que toutes les quelques minutes.</string>
     <string name="torrent_stop_seeding">Arrêter le partage</string>
+    <string name="torrent_start_seeding">Démarrer le partage</string>
     <string name="torrent_uploaded_amount">%1$s envoyés</string>
     <string name="torrent_props_label_uploaded">Envoyé</string>
     <string name="torrent_props_label_files">Fichiers</string>
@@ -3108,6 +3109,8 @@
     <string name="torrent_seeding_explanation">Pendant le partage, ce torrent est envoyé à d\'autres personnes. Cela consomme vos données et votre batterie.</string>
     <string name="torrent_seeding_suspended">En pause en arrière-plan. Reprenez pour continuer l\'envoi.</string>
     <string name="torrent_notification_complete_seeding">Téléchargement terminé, partage en cours</string>
+    <string name="torrent_notification_channel_name">Partage de torrents</string>
+    <string name="torrent_notification_channel_desc">Affiche les torrents que vous envoyez à d\'autres personnes</string>
     <plurals name="torrent_notification_seeding">
         <item quantity="one">%1$d torrent en partage</item>
         <item quantity="other">%1$d torrents en partage</item>
@@ -3125,6 +3128,7 @@
     <string name="torrent_error_invalid_file">Clint ne peut pas lire ce fichier .torrent. Essayez de le télécharger à nouveau.</string>
     <string name="torrent_error_already_added">Ce torrent est déjà dans vos téléchargements.</string>
     <string name="torrent_error_storage">Clint ne peut pas enregistrer de fichiers dans ce dossier. Choisissez un autre dossier et réessayez.</string>
+    <string name="torrent_error_seed_files">Clint ne peut pas partager ce torrent, car ses fichiers ont été déplacés, modifiés ou supprimés.</string>
     <string name="torrent_error_existing_files">Clint n\'est pas autorisé à modifier les fichiers déjà présents. Enregistrez plutôt une deuxième copie.</string>
     <string name="torrent_error_file_too_large">Ce stockage n\'accepte pas les fichiers de plus de 4 Go. Choisissez un autre dossier et réessayez.</string>
     <string name="torrent_error_engine">Les torrents ne fonctionnent pas sur cet appareil, car une partie de l\'application est manquante. Réinstallez Clint et réessayez.</string>

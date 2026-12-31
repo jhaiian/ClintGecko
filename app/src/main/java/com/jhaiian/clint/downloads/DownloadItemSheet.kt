@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
 import com.jhaiian.clint.downloads.torrent.TorrentSeedingCard
 import com.jhaiian.clint.downloads.torrent.TorrentSource
+import com.jhaiian.clint.downloads.torrent.TorrentStartSeedingButton
 import com.jhaiian.clint.ui.ClintBottomSheet
 import com.jhaiian.clint.ui.rememberClintSheetState
 import com.jhaiian.clint.ui.rememberSheetFlingConnection
@@ -254,6 +255,7 @@ internal fun DownloadItemSheet(
 @Composable
 private fun TorrentSheetSection(item: DownloadItem, source: TorrentSource, onDetails: () -> Unit) {
     if (source.seeding) TorrentSeedingCard(item)
+    if (item.canStartSeeding) TorrentStartSeedingButton(item)
     if (source.seeding || item.status != DownloadStatus.COMPLETE) {
         PillButton(
             stringResource(R.string.torrent_details_action), Icons.Filled.FolderOpen, filled = false,

@@ -3188,6 +3188,7 @@
     <string name="torrent_reannounce">Force reannounce</string>
     <string name="torrent_reannounce_started">Asking trackers for more peers. Some only answer every few minutes.</string>
     <string name="torrent_stop_seeding">Stop seeding</string>
+    <string name="torrent_start_seeding">Start seeding</string>
     <string name="torrent_uploaded_amount">%1$s uploaded</string>
     <string name="torrent_props_label_uploaded">Uploaded</string>
     <string name="torrent_props_label_files">Files</string>
@@ -3201,6 +3202,8 @@
     <string name="torrent_seeding_explanation">Seeding uploads this torrent to other people. It uses your data and battery.</string>
     <string name="torrent_seeding_suspended">Paused in the background. Resume to keep uploading.</string>
     <string name="torrent_notification_complete_seeding">Download complete, now seeding to other people</string>
+    <string name="torrent_notification_channel_name">Torrent seeding</string>
+    <string name="torrent_notification_channel_desc">Shows the torrents you\'re uploading to other people</string>
     <plurals name="torrent_notification_seeding">
         <item quantity="one">%1$d torrent seeding</item>
         <item quantity="other">%1$d torrents seeding</item>
@@ -3218,6 +3221,7 @@
     <string name="torrent_error_invalid_file">Clint can\'t read this .torrent file. Try downloading it again.</string>
     <string name="torrent_error_already_added">This torrent is already in your downloads.</string>
     <string name="torrent_error_storage">Clint can\'t save files in this folder. Choose another folder and try again.</string>
+    <string name="torrent_error_seed_files">Clint can\'t seed this torrent because its files were moved, changed or deleted.</string>
     <string name="torrent_error_existing_files">Clint isn\'t allowed to change the files that are already there. Save a second copy instead.</string>
     <string name="torrent_error_file_too_large">This storage can\'t hold files over 4 GB. Choose another folder and try again.</string>
     <string name="torrent_error_engine">Torrents don\'t work on this device because part of the app is missing. Reinstall Clint and try again.</string>

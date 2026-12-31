@@ -3230,6 +3230,7 @@
     <string name="torrent_reannounce">فرض إعادة الإعلان</string>
     <string name="torrent_reannounce_started">جارٍ طلب المزيد من الأقران من المتتبعات. بعضها لا يستجيب إلا كل بضع دقائق.</string>
     <string name="torrent_stop_seeding">إيقاف البذر</string>
+    <string name="torrent_start_seeding">بدء البذر</string>
     <string name="torrent_uploaded_amount">تم رفع %1$s</string>
     <string name="torrent_props_label_uploaded">تم رفعه</string>
     <string name="torrent_props_label_files">الملفات</string>
@@ -3243,6 +3244,8 @@
     <string name="torrent_seeding_explanation">أثناء البذر، يُرفع هذا التورنت إلى أشخاص آخرين، ويستهلك ذلك بياناتك وبطاريتك.</string>
     <string name="torrent_seeding_suspended">توقّف البذر مؤقتًا في الخلفية. استأنفه لمواصلة الرفع.</string>
     <string name="torrent_notification_complete_seeding">اكتمل التنزيل وبدأ البذر للآخرين</string>
+    <string name="torrent_notification_channel_name">بذر التورنت</string>
+    <string name="torrent_notification_channel_desc">يعرض ملفات التورنت التي ترفعها إلى الآخرين</string>
     <plurals name="torrent_notification_seeding">
         <item quantity="zero">%1$d ملف تورنت قيد البذر</item>
         <item quantity="one">ملف تورنت واحد قيد البذر</item>
@@ -3268,6 +3271,7 @@
     <string name="torrent_error_invalid_file">يتعذّر على Clint قراءة ملف \u200E.torrent هذا. جرّب تنزيله مرة أخرى.</string>
     <string name="torrent_error_already_added">هذا التورنت موجود بالفعل في تنزيلاتك.</string>
     <string name="torrent_error_storage">لا يستطيع Clint حفظ الملفات في هذا المجلد. اختر مجلدًا آخر وحاول مرة أخرى.</string>
+    <string name="torrent_error_seed_files">لا يستطيع Clint بذر هذا التورنت لأن ملفاته نُقلت أو تغيّرت أو حُذفت.</string>
     <string name="torrent_error_existing_files">لا يُسمح لتطبيق Clint بتغيير الملفات الموجودة هناك. احفظ نسخة ثانية بدلًا من ذلك.</string>
     <string name="torrent_error_file_too_large">لا تدعم وحدة التخزين هذه الملفات التي يزيد حجمها عن 4 GB. اختر مجلدًا آخر وحاول مرة أخرى.</string>
     <string name="torrent_error_engine">لا يعمل التورنت على هذا الجهاز لأن جزءًا من التطبيق مفقود. أعد تثبيت Clint وحاول مرة أخرى.</string>

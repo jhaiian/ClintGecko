@@ -3157,6 +3157,7 @@
     <string name="torrent_reannounce">अभी फिर से अनाउंस करें</string>
     <string name="torrent_reannounce_started">ट्रैकर से और पीयर मांगे जा रहे हैं. कुछ ट्रैकर हर कुछ मिनट में ही जवाब देते हैं.</string>
     <string name="torrent_stop_seeding">सीडिंग रोकें</string>
+    <string name="torrent_start_seeding">सीडिंग शुरू करें</string>
     <string name="torrent_uploaded_amount">%1$s अपलोड हुआ</string>
     <string name="torrent_props_label_uploaded">अपलोड हुआ</string>
     <string name="torrent_props_label_files">फ़ाइलें</string>
@@ -3170,6 +3171,8 @@
     <string name="torrent_seeding_explanation">सीडिंग के दौरान यह टोरेंट दूसरों के लिए अपलोड होता है. इसमें आपका डेटा और बैटरी खर्च होती है.</string>
     <string name="torrent_seeding_suspended">बैकग्राउंड में रुक गई है. अपलोड जारी रखने के लिए फिर से शुरू करें.</string>
     <string name="torrent_notification_complete_seeding">डाउनलोड पूरा हुआ, अब दूसरों के लिए सीडिंग हो रही है</string>
+    <string name="torrent_notification_channel_name">टोरेंट सीडिंग</string>
+    <string name="torrent_notification_channel_desc">वे टोरेंट दिखाता है जो आप दूसरों के लिए अपलोड कर रहे हैं</string>
     <plurals name="torrent_notification_seeding">
         <item quantity="one">%1$d टोरेंट सीड हो रहा है</item>
         <item quantity="other">%1$d टोरेंट सीड हो रहे हैं</item>
@@ -3187,6 +3190,7 @@
     <string name="torrent_error_invalid_file">Clint इस .torrent फ़ाइल को नहीं पढ़ सकता. इसे फिर से डाउनलोड करके देखें.</string>
     <string name="torrent_error_already_added">यह टोरेंट पहले से आपके डाउनलोड में है.</string>
     <string name="torrent_error_storage">Clint इस फ़ोल्डर में फ़ाइलें सेव नहीं कर सकता. कोई दूसरा फ़ोल्डर चुनें और फिर से कोशिश करें.</string>
+    <string name="torrent_error_seed_files">Clint इस टोरेंट की सीडिंग नहीं कर सकता, क्योंकि इसकी फ़ाइलें कहीं और ले जाई गई हैं, बदल गई हैं या मिटा दी गई हैं.</string>
     <string name="torrent_error_existing_files">Clint को पहले से मौजूद फ़ाइलें बदलने की अनुमति नहीं है. इसके बजाय दूसरी कॉपी सेव करें.</string>
     <string name="torrent_error_file_too_large">इस स्टोरेज में 4 GB से बड़ी फ़ाइलें सेव नहीं हो सकतीं. कोई दूसरा फ़ोल्डर चुनें और फिर से कोशिश करें.</string>
     <string name="torrent_error_engine">इस डिवाइस पर टोरेंट काम नहीं करते, क्योंकि ऐप का एक हिस्सा मौजूद नहीं है. Clint को फिर से इंस्टॉल करें और दोबारा कोशिश करें.</string>

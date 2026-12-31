@@ -3123,6 +3123,7 @@
     <string name="torrent_reannounce">Paksa umumkan ulang</string>
     <string name="torrent_reannounce_started">Meminta lebih banyak peer dari tracker. Beberapa tracker hanya merespons setiap beberapa menit.</string>
     <string name="torrent_stop_seeding">Hentikan seeding</string>
+    <string name="torrent_start_seeding">Mulai seeding</string>
     <string name="torrent_uploaded_amount">%1$s diupload</string>
     <string name="torrent_props_label_uploaded">Terupload</string>
     <string name="torrent_props_label_files">File</string>
@@ -3136,6 +3137,8 @@
     <string name="torrent_seeding_explanation">Saat seeding, torrent ini diupload ke orang lain. Proses ini memakai kuota data dan baterai Anda.</string>
     <string name="torrent_seeding_suspended">Dijeda di latar belakang. Lanjutkan untuk terus mengupload.</string>
     <string name="torrent_notification_complete_seeding">Download selesai, sekarang seeding untuk orang lain</string>
+    <string name="torrent_notification_channel_name">Seeding torrent</string>
+    <string name="torrent_notification_channel_desc">Menampilkan torrent yang sedang Anda upload untuk orang lain</string>
     <plurals name="torrent_notification_seeding">
         <item quantity="other">%1$d torrent sedang di-seed</item>
     </plurals>
@@ -3151,6 +3154,7 @@
     <string name="torrent_error_invalid_file">Clint tidak bisa membaca file .torrent ini. Coba download lagi.</string>
     <string name="torrent_error_already_added">Torrent ini sudah ada di daftar download.</string>
     <string name="torrent_error_storage">Clint tidak bisa menyimpan file di folder ini. Pilih folder lain, lalu coba lagi.</string>
+    <string name="torrent_error_seed_files">Clint tidak bisa melakukan seeding torrent ini karena filenya sudah dipindahkan, diubah, atau dihapus.</string>
     <string name="torrent_error_existing_files">Clint tidak diizinkan mengubah file yang sudah ada di sana. Simpan salinan kedua saja.</string>
     <string name="torrent_error_file_too_large">Penyimpanan ini tidak mendukung file di atas 4 GB. Pilih folder lain, lalu coba lagi.</string>
     <string name="torrent_error_engine">Torrent tidak berfungsi di perangkat ini karena ada bagian aplikasi yang hilang. Instal ulang Clint, lalu coba lagi.</string>

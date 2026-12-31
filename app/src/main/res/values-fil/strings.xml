@@ -3166,6 +3166,7 @@
     <string name="torrent_reannounce">Puwersahang mag-reannounce</string>
     <string name="torrent_reannounce_started">Humihingi ng dagdag na peer sa mga tracker. May ilang sumasagot lang kada ilang minuto.</string>
     <string name="torrent_stop_seeding">Itigil ang pag-seed</string>
+    <string name="torrent_start_seeding">Simulan ang pag-seed</string>
     <string name="torrent_uploaded_amount">%1$s ang na-upload</string>
     <string name="torrent_props_label_uploaded">Na-upload</string>
     <string name="torrent_props_label_files">Mga file</string>
@@ -3179,6 +3180,8 @@
     <string name="torrent_seeding_explanation">Kapag nagse-seed, ina-upload ang torrent na ito para sa iba. Gumagamit ito ng data at baterya mo.</string>
     <string name="torrent_seeding_suspended">Naka-pause sa background. Ituloy para patuloy na makapag-upload.</string>
     <string name="torrent_notification_complete_seeding">Kumpleto na ang download, nagse-seed na para sa iba</string>
+    <string name="torrent_notification_channel_name">Pag-seed ng torrent</string>
+    <string name="torrent_notification_channel_desc">Ipinapakita ang mga torrent na ina-upload mo para sa iba</string>
     <plurals name="torrent_notification_seeding">
         <item quantity="one">%1$d torrent ang nagse-seed</item>
         <item quantity="other">%1$d torrent ang nagse-seed</item>
@@ -3196,6 +3199,7 @@
     <string name="torrent_error_invalid_file">Hindi mabasa ng Clint ang .torrent file na ito. Subukang i-download ulit.</string>
     <string name="torrent_error_already_added">Nasa mga download mo na ang torrent na ito.</string>
     <string name="torrent_error_storage">Hindi makapag-save ng mga file ang Clint sa folder na ito. Pumili ng ibang folder at subukan ulit.</string>
+    <string name="torrent_error_seed_files">Hindi ma-seed ng Clint ang torrent na ito dahil nailipat, nabago, o na-delete ang mga file nito.</string>
     <string name="torrent_error_existing_files">Hindi pinapayagan ang Clint na baguhin ang mga file na nandoon na. Mag-save na lang ng pangalawang kopya.</string>
     <string name="torrent_error_file_too_large">Hindi tumatanggap ang storage na ito ng mga file na lampas sa 4 GB. Pumili ng ibang folder at subukan ulit.</string>
     <string name="torrent_error_engine">Hindi gumagana ang mga torrent sa device na ito dahil may kulang na bahagi ang app. I-install ulit ang Clint at subukan muli.</string>
