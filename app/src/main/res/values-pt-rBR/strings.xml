@@ -3071,7 +3071,7 @@
     <string name="torrent_section_trackers">RASTREADORES</string>
     <string name="torrent_add_trackers_title">Usar rastreadores extras</string>
     <string name="torrent_add_trackers_summary">Os rastreadores conectam você a quem tem os mesmos arquivos. O Clint adiciona outros a todos os torrents, menos aos privados.</string>
-    <string name="torrent_tracker_list_title">Lista de rastreadores</string>
+    <string name="torrent_tracker_list_title">Rastreadores padrão</string>
     <plurals name="torrent_tracker_count">
         <item quantity="one">%1$d rastreador</item>
         <item quantity="many">%1$d rastreadores</item>
@@ -3079,6 +3079,19 @@
     </plurals>
     <string name="torrent_tracker_list_message">Digite um endereço por linha. Limpe a lista para voltar aos rastreadores integrados.</string>
     <string name="torrent_tracker_list_invalid">Os endereços começam com udp://, http:// ou https://. Confira \"%1$s\".</string>
+    <string name="torrent_load_list_title">Carregar rastreadores de uma lista</string>
+    <string name="torrent_load_list_summary">Baixa uma lista de rastreadores de um URL uma vez por dia e adiciona todos eles aos torrents, junto com os rastreadores padrão. Torrents privados ficam de fora.</string>
+    <string name="torrent_list_url_title">URL da lista de rastreadores</string>
+    <string name="torrent_list_url_message">O Clint baixa a lista de novo quando você salva. Apague o endereço para voltar à lista integrada.</string>
+    <string name="torrent_list_url_invalid">Digite um endereço que comece com http:// ou https://.</string>
+    <string name="torrent_list_loading">Baixando a lista…</string>
+    <string name="torrent_list_failed">Não foi possível baixar a lista. Verifique o endereço e sua conexão.</string>
+    <string name="torrent_list_never_loaded">Ainda não foi baixada</string>
+    <plurals name="torrent_list_status">
+        <item quantity="one">%1$d rastreador, atualizado %2$s</item>
+        <item quantity="many">%1$d rastreadores, atualizados %2$s</item>
+        <item quantity="other">%1$d rastreadores, atualizados %2$s</item>
+    </plurals>
     <string name="torrent_concurrent_title">Torrents simultâneos</string>
     <string name="torrent_concurrent_summary">Quantos torrents podem ser baixados ao mesmo tempo. Os demais ficam na fila e começam quando uma vaga é liberada.</string>
     <plurals name="torrent_concurrent_value">

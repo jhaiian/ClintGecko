@@ -3005,13 +3005,25 @@
     <string name="torrent_section_trackers">TRACKERS</string>
     <string name="torrent_add_trackers_title">Utiliser des trackers supplémentaires</string>
     <string name="torrent_add_trackers_summary">Les trackers vous mettent en relation avec les personnes qui ont les mêmes fichiers. Clint en ajoute à tous les torrents, sauf aux torrents privés.</string>
-    <string name="torrent_tracker_list_title">Liste des trackers</string>
+    <string name="torrent_tracker_list_title">Trackers par défaut</string>
     <plurals name="torrent_tracker_count">
         <item quantity="one">%1$d tracker</item>
         <item quantity="other">%1$d trackers</item>
     </plurals>
     <string name="torrent_tracker_list_message">Saisissez une adresse par ligne. Videz la liste pour revenir aux trackers intégrés.</string>
     <string name="torrent_tracker_list_invalid">Les adresses commencent par udp://, http:// ou https://. Vérifiez « %1$s ».</string>
+    <string name="torrent_load_list_title">Charger des trackers depuis une liste</string>
+    <string name="torrent_load_list_summary">Télécharge une liste de trackers depuis une URL une fois par jour et les ajoute à tous les torrents, en plus des trackers par défaut. Les torrents privés sont ignorés.</string>
+    <string name="torrent_list_url_title">URL de la liste de trackers</string>
+    <string name="torrent_list_url_message">Clint télécharge à nouveau la liste lorsque vous enregistrez. Effacez l\u2019adresse pour revenir à la liste intégrée.</string>
+    <string name="torrent_list_url_invalid">Saisissez une adresse qui commence par http:// ou https://.</string>
+    <string name="torrent_list_loading">Téléchargement de la liste…</string>
+    <string name="torrent_list_failed">Impossible de télécharger la liste. Vérifiez l\u2019adresse et votre connexion.</string>
+    <string name="torrent_list_never_loaded">Pas encore téléchargée</string>
+    <plurals name="torrent_list_status">
+        <item quantity="one">%1$d tracker, mis à jour %2$s</item>
+        <item quantity="other">%1$d trackers, mis à jour %2$s</item>
+    </plurals>
     <string name="torrent_concurrent_title">Torrents simultanés</string>
     <string name="torrent_concurrent_summary">Nombre de torrents pouvant être téléchargés en même temps. Les autres restent en file d\'attente et démarrent dès qu\'une place se libère.</string>
     <plurals name="torrent_concurrent_value">

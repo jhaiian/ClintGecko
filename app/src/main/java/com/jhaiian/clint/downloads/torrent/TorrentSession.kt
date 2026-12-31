@@ -99,6 +99,7 @@ internal class TorrentSession private constructor(private val context: Context) 
         manager.applySettings(SettingsPack().setInteger(settings_pack.int_types.alert_mask.swigValue(), ALERTS.to_int()))
         updateMulticastLock()
         scope.launch { followSettings() }
+        scope.launch { followTrackerList() }
     }
 
     private fun savedParams(): SessionParams {
@@ -129,6 +130,13 @@ internal class TorrentSession private constructor(private val context: Context) 
             manager.applySettings(current.toPack())
             updateMulticastLock()
             if (moved) reconnect()
+        }
+    }
+
+    private suspend fun followTrackerList() {
+        while (true) {
+            TorrentTrackerList.refresh(context)
+            delay(TRACKER_LIST_CHECK_MS)
         }
     }
 
@@ -332,6 +340,7 @@ internal class TorrentSession private constructor(private val context: Context) 
         private const val LAST_PORT = 65_000
         private const val NO_LIMIT = -1
         private const val SETTINGS_CHECK_MS = 2_000L
+        private const val TRACKER_LIST_CHECK_MS = 15 * 60_000L
         private const val METADATA_CHECK_MS = 500L
         private const val REMOVAL_CHECK_MS = 50L
         private const val REMOVAL_TIMEOUT_MS = 15_000L

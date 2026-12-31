@@ -1,8 +1,10 @@
 package com.jhaiian.clint.util
 
+import android.icu.text.RelativeDateTimeFormatter
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import java.util.concurrent.TimeUnit
 
 fun formatRelativeTimestamp(millis: Long): String {
     val itemCal = Calendar.getInstance().apply { timeInMillis = millis }
@@ -25,4 +27,16 @@ fun formatRelativeTimestamp(millis: Long): String {
         else ->
             SimpleDateFormat("MMM d yyyy, h:mm a", Locale.getDefault()).format(itemCal.time)
     }
+}
+
+fun formatTimeAgo(millis: Long, locale: Locale): String {
+    val minutes = TimeUnit.MILLISECONDS.toMinutes(System.currentTimeMillis() - millis).coerceAtLeast(1L)
+    val hours = TimeUnit.MINUTES.toHours(minutes)
+    val days = TimeUnit.HOURS.toDays(hours)
+    val (amount, unit) = when {
+        days > 0L -> days to RelativeDateTimeFormatter.RelativeUnit.DAYS
+        hours > 0L -> hours to RelativeDateTimeFormatter.RelativeUnit.HOURS
+        else -> minutes to RelativeDateTimeFormatter.RelativeUnit.MINUTES
+    }
+    return RelativeDateTimeFormatter.getInstance(locale).format(amount.toDouble(), RelativeDateTimeFormatter.Direction.LAST, unit)
 }

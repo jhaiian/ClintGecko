@@ -4,6 +4,7 @@ import com.jhaiian.clint.downloads.DEFAULT_SPEED_LIMIT_UNIT
 import com.jhaiian.clint.downloads.DownloadManagerAppIds
 import com.jhaiian.clint.util.BoolPref
 import com.jhaiian.clint.util.IntPref
+import com.jhaiian.clint.util.LongPref
 import com.jhaiian.clint.util.StringPref
 
 object DownloadSettingsKeys {
@@ -63,5 +64,10 @@ object DownloadSettingsKeys {
     val TORRENT_LOCAL_DISCOVERY = BoolPref("torrent_local_discovery", false)
     val TORRENT_ADD_TRACKERS = BoolPref("torrent_add_trackers", true)
     val TORRENT_TRACKERS = StringPref("torrent_trackers", "")
+    val TORRENT_LOAD_LIST = BoolPref("torrent_load_list", true)
+    val TORRENT_LIST_URL =
+        StringPref("torrent_list_url", "https://raw.githubusercontent.com/ngosang/trackerslist/refs/heads/master/trackers_all.txt")
+    val TORRENT_LOADED_TRACKERS = StringPref("torrent_loaded_trackers", "")
+    val TORRENT_LIST_UPDATED_AT = LongPref("torrent_list_updated_at", 0L)
     val TORRENT_NOTICE_SHOWN = BoolPref("torrent_notice_shown", false)
 }

@@ -3004,13 +3004,25 @@
     <string name="torrent_section_trackers">TRACKER</string>
     <string name="torrent_add_trackers_title">Zusätzliche Tracker verwenden</string>
     <string name="torrent_add_trackers_summary">Tracker verbinden dich mit Leuten, die dieselben Dateien haben. Clint fügt jedem Torrent weitere hinzu, außer privaten.</string>
-    <string name="torrent_tracker_list_title">Tracker-Liste</string>
+    <string name="torrent_tracker_list_title">Standard-Tracker</string>
     <plurals name="torrent_tracker_count">
         <item quantity="one">%1$d Tracker</item>
         <item quantity="other">%1$d Tracker</item>
     </plurals>
     <string name="torrent_tracker_list_message">Gib eine Adresse pro Zeile ein. Leere die Liste, um wieder die integrierten Tracker zu verwenden.</string>
     <string name="torrent_tracker_list_invalid">Adressen beginnen mit udp://, http:// oder https://. Prüfe „%1$s“.</string>
+    <string name="torrent_load_list_title">Tracker aus einer Liste laden</string>
+    <string name="torrent_load_list_summary">Lädt einmal am Tag eine Tracker-Liste von einer URL herunter und fügt ihre Tracker zusammen mit den Standard-Trackern jedem Torrent hinzu. Private Torrents sind ausgenommen.</string>
+    <string name="torrent_list_url_title">URL der Tracker-Liste</string>
+    <string name="torrent_list_url_message">Beim Speichern lädt Clint die Liste neu herunter. Leere das Feld, um wieder die integrierte Liste zu verwenden.</string>
+    <string name="torrent_list_url_invalid">Gib eine Adresse ein, die mit http:// oder https:// beginnt.</string>
+    <string name="torrent_list_loading">Liste wird heruntergeladen…</string>
+    <string name="torrent_list_failed">Die Liste konnte nicht heruntergeladen werden. Prüfe die Adresse und deine Verbindung.</string>
+    <string name="torrent_list_never_loaded">Noch nicht heruntergeladen</string>
+    <plurals name="torrent_list_status">
+        <item quantity="one">%1$d Tracker, %2$s aktualisiert</item>
+        <item quantity="other">%1$d Tracker, %2$s aktualisiert</item>
+    </plurals>
     <string name="torrent_concurrent_title">Gleichzeitige Torrents</string>
     <string name="torrent_concurrent_summary">Wie viele Torrents gleichzeitig heruntergeladen werden. Die übrigen bleiben in der Warteschlange und starten, sobald ein Platz frei wird.</string>
     <plurals name="torrent_concurrent_value">

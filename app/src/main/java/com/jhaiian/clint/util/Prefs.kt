@@ -36,3 +36,11 @@ operator fun SharedPreferences.get(pref: IntPref): Int = getInt(pref.key, pref.d
 operator fun SharedPreferences.set(pref: IntPref, value: Int) {
     edit().putInt(pref.key, value).apply()
 }
+
+class LongPref(val key: String, val default: Long)
+
+operator fun SharedPreferences.get(pref: LongPref): Long = getLong(pref.key, pref.default)
+
+operator fun SharedPreferences.set(pref: LongPref, value: Long) {
+    edit().putLong(pref.key, value).apply()
+}

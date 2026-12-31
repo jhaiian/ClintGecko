@@ -2973,12 +2973,23 @@
     <string name="torrent_section_trackers">TRACKER</string>
     <string name="torrent_add_trackers_title">使用更多 Tracker</string>
     <string name="torrent_add_trackers_summary">Tracker 能帮你找到拥有相同文件的用户。Clint 会为每个种子添加更多 Tracker，私有种子除外。</string>
-    <string name="torrent_tracker_list_title">Tracker 列表</string>
+    <string name="torrent_tracker_list_title">默认 Tracker</string>
     <plurals name="torrent_tracker_count">
         <item quantity="other">%1$d 个 Tracker</item>
     </plurals>
     <string name="torrent_tracker_list_message">每行输入一个地址。清空列表即可恢复内置的 Tracker。</string>
     <string name="torrent_tracker_list_invalid">地址应以 udp://、http:// 或 https:// 开头。请检查“%1$s”。</string>
+    <string name="torrent_load_list_title">从列表加载 Tracker</string>
+    <string name="torrent_load_list_summary">每天从指定网址下载一次 Tracker 列表，并与默认 Tracker 一起添加到每个种子。私有种子除外。</string>
+    <string name="torrent_list_url_title">Tracker 列表网址</string>
+    <string name="torrent_list_url_message">保存后，Clint 会重新下载列表。清空地址即可恢复内置列表。</string>
+    <string name="torrent_list_url_invalid">请输入以 http:// 或 https:// 开头的地址。</string>
+    <string name="torrent_list_loading">正在下载列表…</string>
+    <string name="torrent_list_failed">无法下载列表，请检查地址和网络连接。</string>
+    <string name="torrent_list_never_loaded">尚未下载</string>
+    <plurals name="torrent_list_status">
+        <item quantity="other">%1$d 个 Tracker，%2$s更新</item>
+    </plurals>
     <string name="torrent_concurrent_title">同时下载的 BT 任务数</string>
     <string name="torrent_concurrent_summary">允许同时下载的 BT 任务数。超出上限的任务会排队，空出名额后自动开始。</string>
     <plurals name="torrent_concurrent_value">

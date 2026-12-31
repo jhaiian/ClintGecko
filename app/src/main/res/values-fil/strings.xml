@@ -3076,13 +3076,25 @@
     <string name="torrent_section_trackers">MGA TRACKER</string>
     <string name="torrent_add_trackers_title">Gumamit ng dagdag na tracker</string>
     <string name="torrent_add_trackers_summary">Ikinokonekta ka ng mga tracker sa mga taong may parehong file. Nagdadagdag ang Clint ng iba pang tracker sa bawat torrent, maliban sa mga pribado.</string>
-    <string name="torrent_tracker_list_title">Listahan ng tracker</string>
+    <string name="torrent_tracker_list_title">Mga default na tracker</string>
     <plurals name="torrent_tracker_count">
         <item quantity="one">%1$d tracker</item>
         <item quantity="other">%1$d na tracker</item>
     </plurals>
     <string name="torrent_tracker_list_message">Maglagay ng isang address sa bawat linya. Burahin ang listahan para bumalik sa mga built-in na tracker.</string>
     <string name="torrent_tracker_list_invalid">Nagsisimula ang address sa udp://, http://, o https://. Tingnan ang \"%1$s\".</string>
+    <string name="torrent_load_list_title">Kumuha ng mga tracker mula sa listahan</string>
+    <string name="torrent_load_list_summary">Dina-download ang listahan ng tracker mula sa isang URL isang beses sa isang araw at idinadagdag ang mga ito sa bawat torrent, kasama ng mga default. Hindi kasama ang mga pribadong torrent.</string>
+    <string name="torrent_list_url_title">URL ng listahan ng tracker</string>
+    <string name="torrent_list_url_message">Ida-download ulit ng Clint ang listahan kapag nag-save ka. Burahin ang address para bumalik sa built-in na listahan.</string>
+    <string name="torrent_list_url_invalid">Maglagay ng address na nagsisimula sa http:// o https://.</string>
+    <string name="torrent_list_loading">Dina-download ang listahan…</string>
+    <string name="torrent_list_failed">Hindi na-download ang listahan. Tingnan ang address at ang koneksyon mo.</string>
+    <string name="torrent_list_never_loaded">Hindi pa nada-download</string>
+    <plurals name="torrent_list_status">
+        <item quantity="one">%1$d tracker, na-update %2$s</item>
+        <item quantity="other">%1$d na tracker, na-update %2$s</item>
+    </plurals>
     <string name="torrent_concurrent_title">Sabay-sabay na torrent</string>
     <string name="torrent_concurrent_summary">Ilang torrent ang puwedeng i-download nang sabay. Ang iba ay maghihintay sa queue at magsisimula kapag may bakanteng slot.</string>
     <plurals name="torrent_concurrent_value">

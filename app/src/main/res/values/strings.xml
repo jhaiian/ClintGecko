@@ -3098,13 +3098,25 @@
     <string name="torrent_section_trackers">TRACKERS</string>
     <string name="torrent_add_trackers_title">Use extra trackers</string>
     <string name="torrent_add_trackers_summary">Trackers connect you to people who have the same files. Clint adds extra ones to every torrent except private ones.</string>
-    <string name="torrent_tracker_list_title">Tracker list</string>
+    <string name="torrent_tracker_list_title">Default trackers</string>
     <plurals name="torrent_tracker_count">
         <item quantity="one">%1$d tracker</item>
         <item quantity="other">%1$d trackers</item>
     </plurals>
     <string name="torrent_tracker_list_message">Enter one address per line. Clear the list to go back to the built-in trackers.</string>
     <string name="torrent_tracker_list_invalid">Addresses start with udp://, http:// or https://. Check \"%1$s\".</string>
+    <string name="torrent_load_list_title">Load trackers from a list</string>
+    <string name="torrent_load_list_summary">Downloads a tracker list from a URL once a day and adds its trackers to every torrent, along with the default ones. Private torrents are skipped.</string>
+    <string name="torrent_list_url_title">Tracker list URL</string>
+    <string name="torrent_list_url_message">Clint downloads the list again when you save. Clear the address to go back to the built-in list.</string>
+    <string name="torrent_list_url_invalid">Enter an address that starts with http:// or https://.</string>
+    <string name="torrent_list_loading">Downloading the list…</string>
+    <string name="torrent_list_failed">Couldn\'t download the list. Check the address and your connection.</string>
+    <string name="torrent_list_never_loaded">Not downloaded yet</string>
+    <plurals name="torrent_list_status">
+        <item quantity="one">%1$d tracker, updated %2$s</item>
+        <item quantity="other">%1$d trackers, updated %2$s</item>
+    </plurals>
     <string name="torrent_concurrent_title">Concurrent torrents</string>
     <string name="torrent_concurrent_summary">How many torrents can download at once. Others wait in the queue and start when a slot opens up.</string>
     <plurals name="torrent_concurrent_value">

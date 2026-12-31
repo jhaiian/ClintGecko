@@ -45,7 +45,8 @@ internal object TorrentTrackers {
     }
 
     fun extras(context: Context): List<String> =
-        if (PreferenceManager.getDefaultSharedPreferences(context)[DownloadSettingsKeys.TORRENT_ADD_TRACKERS]) list(context) else emptyList()
+        if (!PreferenceManager.getDefaultSharedPreferences(context)[DownloadSettingsKeys.TORRENT_ADD_TRACKERS]) emptyList()
+        else (list(context) + TorrentTrackerList.trackers(context)).distinct()
 
     fun parse(text: String): List<String> =
         text.split(SEPARATORS).filter(::isTracker).distinct()

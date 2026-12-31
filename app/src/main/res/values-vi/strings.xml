@@ -2973,12 +2973,23 @@
     <string name="torrent_section_trackers">TRACKER</string>
     <string name="torrent_add_trackers_title">Dùng thêm tracker</string>
     <string name="torrent_add_trackers_summary">Tracker kết nối bạn với những người có cùng tệp. Clint thêm các tracker khác vào mọi torrent, trừ torrent riêng tư.</string>
-    <string name="torrent_tracker_list_title">Danh sách tracker</string>
+    <string name="torrent_tracker_list_title">Tracker mặc định</string>
     <plurals name="torrent_tracker_count">
         <item quantity="other">%1$d tracker</item>
     </plurals>
     <string name="torrent_tracker_list_message">Nhập mỗi dòng một địa chỉ. Xóa hết danh sách để quay lại các tracker có sẵn.</string>
     <string name="torrent_tracker_list_invalid">Địa chỉ phải bắt đầu bằng udp://, http:// hoặc https://. Hãy kiểm tra \"%1$s\".</string>
+    <string name="torrent_load_list_title">Tải tracker từ danh sách</string>
+    <string name="torrent_load_list_summary">Mỗi ngày một lần, tải danh sách tracker từ một URL rồi thêm vào mọi torrent cùng với các tracker mặc định. Torrent riêng tư được bỏ qua.</string>
+    <string name="torrent_list_url_title">URL danh sách tracker</string>
+    <string name="torrent_list_url_message">Clint sẽ tải lại danh sách khi bạn lưu. Xóa địa chỉ để quay lại danh sách có sẵn.</string>
+    <string name="torrent_list_url_invalid">Nhập địa chỉ bắt đầu bằng http:// hoặc https://.</string>
+    <string name="torrent_list_loading">Đang tải danh sách…</string>
+    <string name="torrent_list_failed">Không tải được danh sách. Hãy kiểm tra địa chỉ và kết nối của bạn.</string>
+    <string name="torrent_list_never_loaded">Chưa tải xuống</string>
+    <plurals name="torrent_list_status">
+        <item quantity="other">%1$d tracker, cập nhật %2$s</item>
+    </plurals>
     <string name="torrent_concurrent_title">Torrent đồng thời</string>
     <string name="torrent_concurrent_summary">Số torrent có thể tải cùng lúc. Các torrent còn lại được xếp hàng và bắt đầu khi có chỗ trống.</string>
     <plurals name="torrent_concurrent_value">

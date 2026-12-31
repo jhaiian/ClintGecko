@@ -3067,13 +3067,25 @@
     <string name="torrent_section_trackers">ट्रैकर</string>
     <string name="torrent_add_trackers_title">अतिरिक्त ट्रैकर इस्तेमाल करें</string>
     <string name="torrent_add_trackers_summary">ट्रैकर आपको उन लोगों से जोड़ते हैं जिनके पास वही फ़ाइलें हैं. Clint निजी टोरेंट को छोड़कर हर टोरेंट में और ट्रैकर जोड़ता है.</string>
-    <string name="torrent_tracker_list_title">ट्रैकर की सूची</string>
+    <string name="torrent_tracker_list_title">डिफ़ॉल्ट ट्रैकर</string>
     <plurals name="torrent_tracker_count">
         <item quantity="one">%1$d ट्रैकर</item>
         <item quantity="other">%1$d ट्रैकर</item>
     </plurals>
     <string name="torrent_tracker_list_message">हर लाइन में एक पता डालें. पहले से मौजूद ट्रैकर वापस लाने के लिए सूची खाली करें.</string>
     <string name="torrent_tracker_list_invalid">पता udp://, http:// या https:// से शुरू होना चाहिए. \"%1$s\" देखें.</string>
+    <string name="torrent_load_list_title">सूची से ट्रैकर लोड करें</string>
+    <string name="torrent_load_list_summary">दिन में एक बार URL से ट्रैकर की सूची डाउनलोड करके, डिफ़ॉल्ट ट्रैकर के साथ हर टोरेंट में जोड़ता है. निजी टोरेंट में ये नहीं जोड़े जाते.</string>
+    <string name="torrent_list_url_title">ट्रैकर सूची का URL</string>
+    <string name="torrent_list_url_message">सेव करने पर Clint सूची फिर से डाउनलोड करता है. पहले से मौजूद सूची वापस लाने के लिए पता मिटाएं.</string>
+    <string name="torrent_list_url_invalid">ऐसा पता डालें जो http:// या https:// से शुरू हो.</string>
+    <string name="torrent_list_loading">सूची डाउनलोड हो रही है…</string>
+    <string name="torrent_list_failed">सूची डाउनलोड नहीं हो सकी. पता और अपना कनेक्शन देखें.</string>
+    <string name="torrent_list_never_loaded">अभी तक डाउनलोड नहीं हुई</string>
+    <plurals name="torrent_list_status">
+        <item quantity="one">%1$d ट्रैकर, %2$s अपडेट किया गया</item>
+        <item quantity="other">%1$d ट्रैकर, %2$s अपडेट किए गए</item>
+    </plurals>
     <string name="torrent_concurrent_title">एक साथ टोरेंट</string>
     <string name="torrent_concurrent_summary">एक बार में कितने टोरेंट डाउनलोड हो सकते हैं. बाकी कतार में रहते हैं और जगह खाली होते ही शुरू हो जाते हैं.</string>
     <plurals name="torrent_concurrent_value">

@@ -3128,7 +3128,7 @@
     <string name="torrent_section_trackers">المتتبعات</string>
     <string name="torrent_add_trackers_title">استخدام متتبعات إضافية</string>
     <string name="torrent_add_trackers_summary">تصلك المتتبعات بمن لديهم الملفات نفسها. يضيف Clint متتبعات أخرى إلى كل تورنت ما عدا التورنت الخاص.</string>
-    <string name="torrent_tracker_list_title">قائمة المتتبعات</string>
+    <string name="torrent_tracker_list_title">المتتبعات الافتراضية</string>
     <plurals name="torrent_tracker_count">
         <item quantity="zero">%1$d متتبع</item>
         <item quantity="one">متتبع واحد</item>
@@ -3139,6 +3139,22 @@
     </plurals>
     <string name="torrent_tracker_list_message">أدخل عنوانًا واحدًا في كل سطر. امسح القائمة للعودة إلى المتتبعات المضمّنة.</string>
     <string name="torrent_tracker_list_invalid">يجب أن يبدأ العنوان بـ udp://\u200E أو http://\u200E أو https://\u200E. تحقق من \"%1$s\".</string>
+    <string name="torrent_load_list_title">تحميل المتتبعات من قائمة</string>
+    <string name="torrent_load_list_summary">ينزّل Clint قائمة متتبعات من رابط مرة كل يوم ويضيفها إلى كل تورنت مع المتتبعات الافتراضية. لا يشمل ذلك التورنت الخاص.</string>
+    <string name="torrent_list_url_title">رابط قائمة المتتبعات</string>
+    <string name="torrent_list_url_message">ينزّل Clint القائمة من جديد عند الحفظ. امسح العنوان للعودة إلى القائمة المضمّنة.</string>
+    <string name="torrent_list_url_invalid">أدخل عنوانًا يبدأ بـ http://\u200E أو https://\u200E.</string>
+    <string name="torrent_list_loading">جارٍ تنزيل القائمة…</string>
+    <string name="torrent_list_failed">تعذّر تنزيل القائمة. تحقق من العنوان ومن اتصالك.</string>
+    <string name="torrent_list_never_loaded">لم يتم تنزيلها بعد</string>
+    <plurals name="torrent_list_status">
+        <item quantity="zero">%1$d متتبع، آخر تحديث %2$s</item>
+        <item quantity="one">متتبع واحد، آخر تحديث %2$s</item>
+        <item quantity="two">متتبعان، آخر تحديث %2$s</item>
+        <item quantity="few">%1$d متتبعات، آخر تحديث %2$s</item>
+        <item quantity="many">%1$d متتبعًا، آخر تحديث %2$s</item>
+        <item quantity="other">%1$d متتبع، آخر تحديث %2$s</item>
+    </plurals>
     <string name="torrent_concurrent_title">ملفات التورنت المتزامنة</string>
     <string name="torrent_concurrent_summary">عدد ملفات التورنت التي يمكن تنزيلها في وقت واحد. توضع البقية في قائمة الانتظار وتبدأ عند توفر مكان.</string>
     <plurals name="torrent_concurrent_value">

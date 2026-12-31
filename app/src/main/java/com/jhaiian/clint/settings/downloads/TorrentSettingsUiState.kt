@@ -9,12 +9,14 @@ import com.jhaiian.clint.browser.webview.LocalNetworkAccess
 import com.jhaiian.clint.downloads.ClintDownloadManager
 import com.jhaiian.clint.downloads.torrent.TorrentIntents
 import com.jhaiian.clint.downloads.torrent.TorrentNetwork
+import com.jhaiian.clint.downloads.torrent.TorrentTrackerList
 import com.jhaiian.clint.downloads.torrent.TorrentTrackers
 import com.jhaiian.clint.settings.common.stored
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
+import com.jhaiian.clint.util.get
 import com.jhaiian.clint.util.set
 
-enum class TorrentSettingsDialog { TRACKERS, SEED_LIMIT, UPLOAD_LIMIT }
+enum class TorrentSettingsDialog { TRACKERS, LIST_URL, SEED_LIMIT, UPLOAD_LIMIT }
 
 class TorrentSettingsUiState(private val activity: ClintActivity) {
     private val prefs = PreferenceManager.getDefaultSharedPreferences(activity)
@@ -25,6 +27,7 @@ class TorrentSettingsUiState(private val activity: ClintActivity) {
     var edgesFirst by prefs.stored(DownloadSettingsKeys.TORRENT_EDGES_FIRST)
     var vpnOnly by prefs.stored(DownloadSettingsKeys.TORRENT_VPN_ONLY) { TorrentNetwork.reconcile(activity.applicationContext) }
     var addTrackers by prefs.stored(DownloadSettingsKeys.TORRENT_ADD_TRACKERS)
+    var loadTrackerList by prefs.stored(DownloadSettingsKeys.TORRENT_LOAD_LIST)
     var concurrentTorrents by prefs.stored(DownloadSettingsKeys.TORRENT_CONCURRENT) { ClintDownloadManager.applyConcurrentLimit(activity) }
     var keepSeeding by prefs.stored(DownloadSettingsKeys.TORRENT_KEEP_SEEDING)
     var seedLimitPercent by prefs.stored(DownloadSettingsKeys.TORRENT_SEED_LIMIT_PERCENT)
@@ -36,6 +39,13 @@ class TorrentSettingsUiState(private val activity: ClintActivity) {
     var trackers by mutableStateOf(TorrentTrackers.list(activity))
         private set
 
+    var trackerListUrl by mutableStateOf(prefs[DownloadSettingsKeys.TORRENT_LIST_URL])
+        private set
+
+    val usesTrackerList: Boolean get() = addTrackers && loadTrackerList
+    val trackerListUpdatedAt: Long get() = prefs[DownloadSettingsKeys.TORRENT_LIST_UPDATED_AT]
+    val loadedTrackerCount: Int get() = TorrentTrackers.parse(prefs[DownloadSettingsKeys.TORRENT_LOADED_TRACKERS]).size
+
     var openDialog by mutableStateOf<TorrentSettingsDialog?>(null)
     var permissionDialog by mutableStateOf<ConfirmDialogConfig?>(null)
 
@@ -46,6 +56,13 @@ class TorrentSettingsUiState(private val activity: ClintActivity) {
     fun saveTrackers(entries: List<String>) {
         TorrentTrackers.save(activity, entries)
         trackers = TorrentTrackers.list(activity)
+    }
+
+    fun refreshTrackerList() = TorrentTrackerList.refresh(activity)
+
+    fun saveTrackerListUrl(url: String) {
+        TorrentTrackerList.useUrl(activity, url)
+        trackerListUrl = prefs[DownloadSettingsKeys.TORRENT_LIST_URL]
     }
 
     fun toggleLocalDiscovery() {

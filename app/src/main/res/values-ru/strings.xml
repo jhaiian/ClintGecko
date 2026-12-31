@@ -3147,7 +3147,7 @@
     <string name="torrent_section_trackers">ТРЕКЕРЫ</string>
     <string name="torrent_add_trackers_title">Дополнительные трекеры</string>
     <string name="torrent_add_trackers_summary">Трекеры помогают найти тех, у кого есть те же файлы. Clint добавляет их ко всем торрентам, кроме приватных.</string>
-    <string name="torrent_tracker_list_title">Список трекеров</string>
+    <string name="torrent_tracker_list_title">Трекеры по умолчанию</string>
     <plurals name="torrent_tracker_count">
         <item quantity="one">%1$d трекер</item>
         <item quantity="few">%1$d трекера</item>
@@ -3156,6 +3156,20 @@
     </plurals>
     <string name="torrent_tracker_list_message">Введите по одному адресу в строке. Очистите список, чтобы вернуть встроенные трекеры.</string>
     <string name="torrent_tracker_list_invalid">Адрес должен начинаться с udp://, http:// или https://. Проверьте «%1$s».</string>
+    <string name="torrent_load_list_title">Загружать трекеры из списка</string>
+    <string name="torrent_load_list_summary">Раз в день загружает список трекеров по URL и добавляет их ко всем торрентам вместе с трекерами по умолчанию. Приватные торренты пропускаются.</string>
+    <string name="torrent_list_url_title">URL списка трекеров</string>
+    <string name="torrent_list_url_message">При сохранении Clint загрузит список заново. Очистите поле, чтобы вернуть встроенный список.</string>
+    <string name="torrent_list_url_invalid">Введите адрес, который начинается с http:// или https://.</string>
+    <string name="torrent_list_loading">Загрузка списка…</string>
+    <string name="torrent_list_failed">Не удалось загрузить список. Проверьте адрес и подключение к интернету.</string>
+    <string name="torrent_list_never_loaded">Ещё не загружен</string>
+    <plurals name="torrent_list_status">
+        <item quantity="one">%1$d трекер, обновлено %2$s</item>
+        <item quantity="few">%1$d трекера, обновлено %2$s</item>
+        <item quantity="many">%1$d трекеров, обновлено %2$s</item>
+        <item quantity="other">%1$d трекера, обновлено %2$s</item>
+    </plurals>
     <string name="torrent_concurrent_title">Одновременные торренты</string>
     <string name="torrent_concurrent_summary">Сколько торрентов может загружаться одновременно. Остальные ждут в очереди и запускаются при освобождении слота.</string>
     <plurals name="torrent_concurrent_value">

@@ -3036,12 +3036,23 @@
     <string name="torrent_section_trackers">TRACKER</string>
     <string name="torrent_add_trackers_title">Gunakan tracker tambahan</string>
     <string name="torrent_add_trackers_summary">Tracker menghubungkan Anda dengan orang yang punya file yang sama. Clint menambahkan tracker lain ke semua torrent, kecuali yang privat.</string>
-    <string name="torrent_tracker_list_title">Daftar tracker</string>
+    <string name="torrent_tracker_list_title">Tracker default</string>
     <plurals name="torrent_tracker_count">
         <item quantity="other">%1$d tracker</item>
     </plurals>
     <string name="torrent_tracker_list_message">Masukkan satu alamat per baris. Kosongkan daftar untuk kembali ke tracker bawaan.</string>
     <string name="torrent_tracker_list_invalid">Alamat harus diawali udp://, http://, atau https://. Periksa \"%1$s\".</string>
+    <string name="torrent_load_list_title">Muat tracker dari daftar</string>
+    <string name="torrent_load_list_summary">Mendownload daftar tracker dari URL sekali sehari dan menambahkannya ke semua torrent, bersama tracker default. Torrent privat dilewati.</string>
+    <string name="torrent_list_url_title">URL daftar tracker</string>
+    <string name="torrent_list_url_message">Clint mendownload ulang daftar saat Anda menyimpan. Kosongkan alamat untuk kembali ke daftar bawaan.</string>
+    <string name="torrent_list_url_invalid">Masukkan alamat yang diawali http:// atau https://.</string>
+    <string name="torrent_list_loading">Mendownload daftar…</string>
+    <string name="torrent_list_failed">Daftar tidak dapat didownload. Periksa alamat dan koneksi Anda.</string>
+    <string name="torrent_list_never_loaded">Belum didownload</string>
+    <plurals name="torrent_list_status">
+        <item quantity="other">%1$d tracker, diperbarui %2$s</item>
+    </plurals>
     <string name="torrent_concurrent_title">Torrent bersamaan</string>
     <string name="torrent_concurrent_summary">Berapa banyak torrent yang bisa didownload bersamaan. Sisanya masuk antrean dan dimulai saat ada slot kosong.</string>
     <plurals name="torrent_concurrent_value">
