@@ -155,16 +155,26 @@ private fun UploadRows(state: TorrentSettingsUiState) {
         enabled = state.keepSeeding
     )
     RowDivider(colors.divider)
-    val unit = stringResource(if (state.uploadLimitUnit == SPEED_LIMIT_UNIT_MB) R.string.speed_limit_unit_mb else R.string.speed_limit_unit_kb)
+    SettingsRow(
+        TorrentSettings.SEED_SPEED_LIMIT,
+        onClick = { if (state.keepSeeding) state.openDialog = TorrentSettingsDialog.SEED_SPEED_LIMIT },
+        summary = speedLimitLabel(state.seedSpeedLimitAmount, state.seedSpeedLimitUnit) + "\n" +
+            stringResource(R.string.torrent_seed_speed_limit_summary),
+        enabled = state.keepSeeding
+    )
+    RowDivider(colors.divider)
     SettingsRow(
         TorrentSettings.UPLOAD_LIMIT,
         onClick = { state.openDialog = TorrentSettingsDialog.UPLOAD_LIMIT },
-        summary = if (state.uploadLimitAmount <= 0) {
-            stringResource(R.string.download_speed_limit_unlimited)
-        } else {
-            stringResource(R.string.download_speed_limit_value, state.uploadLimitAmount, unit)
-        }
+        summary = speedLimitLabel(state.uploadLimitAmount, state.uploadLimitUnit)
     )
+}
+
+@Composable
+private fun speedLimitLabel(amount: Int, unit: String): String {
+    if (amount <= 0) return stringResource(R.string.download_speed_limit_unlimited)
+    val unitLabel = stringResource(if (unit == SPEED_LIMIT_UNIT_MB) R.string.speed_limit_unit_mb else R.string.speed_limit_unit_kb)
+    return stringResource(R.string.download_speed_limit_value, amount, unitLabel)
 }
 
 @Composable
@@ -257,7 +267,19 @@ private fun TorrentSettingsDialogs(state: TorrentSettingsUiState) {
             onConfirm = { state.seedLimitPercent = it.toInt(); state.openDialog = null },
             onDismiss = { state.openDialog = null }
         )
+        TorrentSettingsDialog.SEED_SPEED_LIMIT -> SpeedLimitDialog(
+            title = stringResource(R.string.torrent_seed_speed_limit_title),
+            currentAmount = state.seedSpeedLimitAmount,
+            currentUnit = state.seedSpeedLimitUnit,
+            onConfirm = { amount, unit ->
+                state.seedSpeedLimitAmount = amount
+                state.seedSpeedLimitUnit = unit
+                state.openDialog = null
+            },
+            onDismiss = { state.openDialog = null }
+        )
         TorrentSettingsDialog.UPLOAD_LIMIT -> SpeedLimitDialog(
+            title = stringResource(R.string.torrent_upload_limit_title),
             currentAmount = state.uploadLimitAmount,
             currentUnit = state.uploadLimitUnit,
             onConfirm = { amount, unit ->

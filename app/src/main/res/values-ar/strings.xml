@@ -3171,6 +3171,8 @@
     <string name="torrent_seed_limit_title">حد البذر</string>
     <string name="torrent_seed_limit_value">%1$d%% من حجم التنزيل</string>
     <string name="torrent_seed_limit_none">بلا حد</string>
+    <string name="torrent_seed_speed_limit_title">حد سرعة الرفع أثناء البذر</string>
+    <string name="torrent_seed_speed_limit_summary">حد مشترك بين كل ملفات التورنت قيد البذر، ولا يؤثر في الملفات التي ما زالت قيد التنزيل.</string>
     <string name="torrent_upload_limit_title">حد سرعة الرفع</string>
     <string name="torrent_add_title">تنزيل تورنت</string>
     <string name="torrent_add_reading">جارٍ قراءة ملف التورنت…</string>

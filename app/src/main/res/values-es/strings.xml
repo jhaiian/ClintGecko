@@ -3134,6 +3134,8 @@
     <string name="torrent_seed_limit_title">Límite de siembra</string>
     <string name="torrent_seed_limit_value">%1$d\u00A0%% del tamaño de la descarga</string>
     <string name="torrent_seed_limit_none">Sin límite</string>
+    <string name="torrent_seed_speed_limit_title">Límite de velocidad de subida al sembrar</string>
+    <string name="torrent_seed_speed_limit_summary">Se reparte entre todos los torrents que se están sembrando. No afecta a los que aún se están descargando.</string>
     <string name="torrent_upload_limit_title">Límite de velocidad de subida</string>
     <string name="torrent_add_title">Descargar torrent</string>
     <string name="torrent_add_reading">Leyendo el torrent…</string>

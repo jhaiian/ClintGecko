@@ -3001,6 +3001,8 @@
     <string name="torrent_seed_limit_title">做种上限</string>
     <string name="torrent_seed_limit_value">下载大小的 %1$d%%</string>
     <string name="torrent_seed_limit_none">不限</string>
+    <string name="torrent_seed_speed_limit_title">做种时的上传速度限制</string>
+    <string name="torrent_seed_speed_limit_summary">由所有正在做种的任务共用，不影响仍在下载的任务。</string>
     <string name="torrent_upload_limit_title">上传速度限制</string>
     <string name="torrent_add_title">新建 BT 任务</string>
     <string name="torrent_add_reading">正在读取种子…</string>

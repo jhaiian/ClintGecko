@@ -10,6 +10,7 @@ import com.jhaiian.clint.downloads.DownloadNetworkMonitor
 import com.jhaiian.clint.downloads.DownloadNotificationHelper
 import com.jhaiian.clint.downloads.DownloadScheduleMonitor
 import com.jhaiian.clint.downloads.DownloadWait
+import com.jhaiian.clint.downloads.resolveSpeedLimitBytesPerSec
 import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
 import com.jhaiian.clint.util.get
 import com.jhaiian.clint.util.ignoreErrors
@@ -28,6 +29,7 @@ internal object TorrentSeeding {
     private const val TICK_MS = 2_000L
     private const val WAIT_CHECK_MS = 5_000L
     private const val RESUME_TICKS = 30
+    private const val NO_UPLOAD_LIMIT = 0
 
     private val running: MutableSet<Int> = ConcurrentHashMap.newKeySet()
     @Volatile private var suspended = false
@@ -117,6 +119,7 @@ internal object TorrentSeeding {
     private suspend fun follow(context: Context, session: TorrentSession, handle: TorrentHandle, item: DownloadItem): Boolean {
         var ticks = 0
         while (true) {
+            handle.setUploadLimit(uploadLimitShare(context, item.id))
             delay(TICK_MS)
             if (seedingItem(item.id) == null || !isWanted(context)) return true
             if (waitFor(context, item) != DownloadWait.NONE) return false
@@ -127,6 +130,20 @@ internal object TorrentSeeding {
             ticks++
             if (ticks % RESUME_TICKS == 0) withContext(Dispatchers.IO) { saveResume(context, item.id, session, handle) }
         }
+    }
+
+    private fun uploadLimitShare(context: Context, id: Int): Int {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val total = resolveSpeedLimitBytesPerSec(
+            context,
+            prefs[DownloadSettingsKeys.TORRENT_SEED_SPEED_LIMIT_AMOUNT],
+            prefs[DownloadSettingsKeys.TORRENT_SEED_SPEED_LIMIT_UNIT]
+        )
+        if (total <= 0L) return NO_UPLOAD_LIMIT
+        val othersUploading = ClintDownloadManager.downloadsFlow.value.count {
+            it.id != id && it.isSeeding && (it.torrentLive?.uploadBytesPerSec ?: 0L) > 0L
+        }
+        return (total / (othersUploading + 1)).coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
     }
 
     private fun uploadGoal(context: Context, item: DownloadItem): Long {

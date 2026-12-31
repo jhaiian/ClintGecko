@@ -3001,6 +3001,8 @@
     <string name="torrent_seed_limit_title">Giới hạn seed</string>
     <string name="torrent_seed_limit_value">%1$d%% kích thước tải xuống</string>
     <string name="torrent_seed_limit_none">Không giới hạn</string>
+    <string name="torrent_seed_speed_limit_title">Giới hạn tốc độ tải lên khi seed</string>
+    <string name="torrent_seed_speed_limit_summary">Dùng chung cho mọi torrent đang seed. Không ảnh hưởng đến torrent còn đang tải xuống.</string>
     <string name="torrent_upload_limit_title">Giới hạn tốc độ tải lên</string>
     <string name="torrent_add_title">Tải torrent</string>
     <string name="torrent_add_reading">Đang đọc torrent…</string>

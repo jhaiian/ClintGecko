@@ -406,7 +406,8 @@ fun SpeedLimitDialog(
     currentAmount: Int,
     currentUnit: String,
     onConfirm: (amount: Int, unit: String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    title: String = stringResource(R.string.download_speed_limit_dialog_title)
 ) {
     val colors = LocalClintColors.current
     var amountText by remember { mutableStateOf(if (currentAmount > 0) currentAmount.toString() else "") }
@@ -414,7 +415,7 @@ fun SpeedLimitDialog(
     var unitMenuExpanded by remember { mutableStateOf(false) }
 
     ClintDialog(
-        title = stringResource(R.string.download_speed_limit_dialog_title),
+        title = title,
         onDismiss = onDismiss,
         footer = {
             ClintDialogFooter {

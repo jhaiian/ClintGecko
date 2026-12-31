@@ -3129,6 +3129,8 @@
     <string name="torrent_seed_limit_title">Seeding limit</string>
     <string name="torrent_seed_limit_value">%1$d%% of the download size</string>
     <string name="torrent_seed_limit_none">No limit</string>
+    <string name="torrent_seed_speed_limit_title">Seeding upload speed limit</string>
+    <string name="torrent_seed_speed_limit_summary">Shared by all seeding torrents. Torrents still downloading aren\'t affected.</string>
     <string name="torrent_upload_limit_title">Upload speed limit</string>
     <string name="torrent_add_title">Download torrent</string>
     <string name="torrent_add_reading">Reading the torrent…</string>

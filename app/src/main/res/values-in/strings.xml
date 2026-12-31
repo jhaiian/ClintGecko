@@ -3064,6 +3064,8 @@
     <string name="torrent_seed_limit_title">Batas seeding</string>
     <string name="torrent_seed_limit_value">%1$d%% dari ukuran download</string>
     <string name="torrent_seed_limit_none">Tanpa batas</string>
+    <string name="torrent_seed_speed_limit_title">Batas kecepatan upload saat seeding</string>
+    <string name="torrent_seed_speed_limit_summary">Dibagi untuk semua torrent yang sedang seeding. Torrent yang masih didownload tidak terpengaruh.</string>
     <string name="torrent_upload_limit_title">Batas kecepatan upload</string>
     <string name="torrent_add_title">Download torrent</string>
     <string name="torrent_add_reading">Membaca torrent…</string>

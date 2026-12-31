@@ -3036,6 +3036,8 @@
     <string name="torrent_seed_limit_title">Limite de partage</string>
     <string name="torrent_seed_limit_value">%1$d\u00A0%% de la taille du téléchargement</string>
     <string name="torrent_seed_limit_none">Aucune limite</string>
+    <string name="torrent_seed_speed_limit_title">Limite de débit d\'envoi pendant le partage</string>
+    <string name="torrent_seed_speed_limit_summary">Répartie entre tous les torrents en partage. Les torrents encore en téléchargement ne sont pas concernés.</string>
     <string name="torrent_upload_limit_title">Limite de débit d\'envoi</string>
     <string name="torrent_add_title">Télécharger un torrent</string>
     <string name="torrent_add_reading">Lecture du torrent…</string>

@@ -3107,6 +3107,8 @@
     <string name="torrent_seed_limit_title">Limit sa pag-seed</string>
     <string name="torrent_seed_limit_value">%1$d%% ng laki ng download</string>
     <string name="torrent_seed_limit_none">Walang limit</string>
+    <string name="torrent_seed_speed_limit_title">Limit sa bilis ng upload habang nagse-seed</string>
+    <string name="torrent_seed_speed_limit_summary">Pinaghahatian ito ng lahat ng torrent na nagse-seed. Hindi apektado ang mga dina-download pa.</string>
     <string name="torrent_upload_limit_title">Limit sa bilis ng upload</string>
     <string name="torrent_add_title">Mag-download ng torrent</string>
     <string name="torrent_add_reading">Binabasa ang torrent…</string>
