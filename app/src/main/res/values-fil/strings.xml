@@ -3161,6 +3161,8 @@
     <string name="torrent_tracker_waiting">Hindi pa nakokontak</string>
     <string name="torrent_tracker_failed">Hindi sumasagot</string>
     <string name="torrent_view_files">Tingnan ang mga file</string>
+    <string name="torrent_reannounce">Puwersahang mag-reannounce</string>
+    <string name="torrent_reannounce_started">Humihingi ng dagdag na peer sa mga tracker. May ilang sumasagot lang kada ilang minuto.</string>
     <string name="torrent_stop_seeding">Itigil ang pag-seed</string>
     <string name="torrent_uploaded_amount">%1$s ang na-upload</string>
     <string name="torrent_props_label_uploaded">Na-upload</string>

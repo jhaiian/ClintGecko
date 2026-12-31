@@ -3055,6 +3055,8 @@
     <string name="torrent_tracker_waiting">Chưa liên hệ</string>
     <string name="torrent_tracker_failed">Không phản hồi</string>
     <string name="torrent_view_files">Xem các tệp</string>
+    <string name="torrent_reannounce">Buộc thông báo lại</string>
+    <string name="torrent_reannounce_started">Đang yêu cầu tracker tìm thêm peer. Một số tracker chỉ phản hồi vài phút một lần.</string>
     <string name="torrent_stop_seeding">Dừng seed</string>
     <string name="torrent_uploaded_amount">Đã tải lên %1$s</string>
     <string name="torrent_props_label_uploaded">Đã tải lên</string>

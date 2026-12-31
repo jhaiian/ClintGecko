@@ -1,5 +1,6 @@
 package com.jhaiian.clint.downloads.torrent
 
+import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Upload
@@ -50,6 +52,7 @@ import com.jhaiian.clint.downloads.DownloadProgressBar
 import com.jhaiian.clint.downloads.DownloadRowProgress
 import com.jhaiian.clint.downloads.DownloadStatus
 import com.jhaiian.clint.downloads.FilterChipPill
+import com.jhaiian.clint.downloads.PillButton
 import com.jhaiian.clint.downloads.StatChip
 import com.jhaiian.clint.downloads.downloadFileKind
 import com.jhaiian.clint.downloads.downloadKindIcon
@@ -84,6 +87,12 @@ internal fun TorrentDetailsDialog(download: DownloadItem, onOpenFile: (DownloadI
     fun prioritize(files: List<TorrentFileProgress>, file: TorrentFileProgress, priority: TorrentFilePriority) =
         ClintDownloadManager.updateTorrentFiles(download.id) { it.withFilePriority(files, file, priority) }
 
+    fun reannounce() {
+        val source = download.torrent ?: return
+        scope.launch(Dispatchers.IO) { TorrentEngine.reannounce(source.infoHash) }
+        Toast.makeText(context, R.string.torrent_reannounce_started, Toast.LENGTH_LONG).show()
+    }
+
     ClintLazyDialog(
         title = stringResource(R.string.torrent_details_action),
         onDismiss = onDismiss,
@@ -92,6 +101,9 @@ internal fun TorrentDetailsDialog(download: DownloadItem, onOpenFile: (DownloadI
         item(key = "summary") { TorrentDetailsSummary(download) }
         item(key = "tabs") { TorrentDetailsTabs(snapshot, tab, onChange = { tab = it }) }
         if (snapshot != null) {
+            if (snapshot.isRunning && (tab == TorrentDetailsTab.PEERS || tab == TorrentDetailsTab.TRACKERS)) {
+                item(key = "reannounce") { TorrentReannounceButton(::reannounce) }
+            }
             when (tab) {
                 TorrentDetailsTab.INFO -> download.torrent?.let { source -> item(key = "info") { TorrentInfoTab(download, source, snapshot) } }
                 TorrentDetailsTab.FILES -> {
@@ -166,6 +178,13 @@ private fun TorrentDetailsTabs(snapshot: TorrentSnapshot?, tab: TorrentDetailsTa
 @Composable
 private fun TorrentDetailsTabChip(@StringRes label: Int, count: Int?, icon: ImageVector, selected: Boolean, onClick: () -> Unit) =
     FilterChipPill(stringResource(label), count, icon, selected = selected, onClick = onClick)
+
+@Composable
+private fun TorrentReannounceButton(onClick: () -> Unit) =
+    PillButton(
+        stringResource(R.string.torrent_reannounce), Icons.Filled.Refresh, filled = false, onClick = onClick,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+    )
 
 @Composable
 private fun TorrentDetailsHint(text: String) {

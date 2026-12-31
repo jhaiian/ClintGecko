@@ -342,6 +342,13 @@ internal class TorrentSession private constructor(private val context: Context) 
         return TorrentDetails(peers, handle.trackers().map(::tracker), handle.fileProgress(), stats(handle))
     }
 
+    fun reannounce(infoHash: String) {
+        val handle = manager.find(Sha1Hash.parseHex(infoHash)) ?: return
+        handle.forceReannounce()
+        handle.forceDHTAnnounce()
+        handle.forceLSDAnnounce()
+    }
+
     private fun stats(handle: TorrentHandle): TorrentStats {
         val status = handle.status(STATS_FLAGS)
         return TorrentStats(
@@ -354,8 +361,8 @@ internal class TorrentSession private constructor(private val context: Context) 
     private fun tracker(entry: AnnounceEntry): TorrentTracker {
         val announces = entry.endpoints().flatMap { listOf(it.infohashV1(), it.infohashV2()) }
         val state = when {
-            announces.any { it.swig().start_sent && it.isWorking } -> TorrentTrackerState.WORKING
             announces.any { it.updating() } -> TorrentTrackerState.CONTACTING
+            announces.any { it.swig().start_sent && it.isWorking } -> TorrentTrackerState.WORKING
             announces.any { it.fails() > 0 } -> TorrentTrackerState.FAILED
             else -> TorrentTrackerState.WAITING
         }

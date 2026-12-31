@@ -3055,6 +3055,8 @@
     <string name="torrent_tracker_waiting">尚未连接</string>
     <string name="torrent_tracker_failed">无响应</string>
     <string name="torrent_view_files">查看文件</string>
+    <string name="torrent_reannounce">强制重新汇报</string>
+    <string name="torrent_reannounce_started">正在向 Tracker 请求更多用户。部分 Tracker 每隔几分钟才会响应一次。</string>
     <string name="torrent_stop_seeding">停止做种</string>
     <string name="torrent_uploaded_amount">已上传 %1$s</string>
     <string name="torrent_props_label_uploaded">已上传</string>

@@ -3225,6 +3225,8 @@
     <string name="torrent_tracker_waiting">لم يتم الاتصال به بعد</string>
     <string name="torrent_tracker_failed">لا يستجيب</string>
     <string name="torrent_view_files">عرض الملفات</string>
+    <string name="torrent_reannounce">فرض إعادة الإعلان</string>
+    <string name="torrent_reannounce_started">جارٍ طلب المزيد من الأقران من المتتبعات. بعضها لا يستجيب إلا كل بضع دقائق.</string>
     <string name="torrent_stop_seeding">إيقاف البذر</string>
     <string name="torrent_uploaded_amount">تم رفع %1$s</string>
     <string name="torrent_props_label_uploaded">تم رفعه</string>

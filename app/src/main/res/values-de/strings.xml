@@ -3089,6 +3089,8 @@
     <string name="torrent_tracker_waiting">Noch nicht kontaktiert</string>
     <string name="torrent_tracker_failed">Antwortet nicht</string>
     <string name="torrent_view_files">Dateien anzeigen</string>
+    <string name="torrent_reannounce">Neue Anfrage erzwingen</string>
+    <string name="torrent_reannounce_started">Tracker werden nach weiteren Peers gefragt. Manche antworten nur alle paar Minuten.</string>
     <string name="torrent_stop_seeding">Seeden beenden</string>
     <string name="torrent_uploaded_amount">%1$s hochgeladen</string>
     <string name="torrent_props_label_uploaded">Hochgeladen</string>

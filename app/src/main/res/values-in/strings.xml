@@ -3118,6 +3118,8 @@
     <string name="torrent_tracker_waiting">Belum dihubungi</string>
     <string name="torrent_tracker_failed">Tidak merespons</string>
     <string name="torrent_view_files">Lihat file</string>
+    <string name="torrent_reannounce">Paksa umumkan ulang</string>
+    <string name="torrent_reannounce_started">Meminta lebih banyak peer dari tracker. Beberapa tracker hanya merespons setiap beberapa menit.</string>
     <string name="torrent_stop_seeding">Hentikan seeding</string>
     <string name="torrent_uploaded_amount">%1$s diupload</string>
     <string name="torrent_props_label_uploaded">Terupload</string>

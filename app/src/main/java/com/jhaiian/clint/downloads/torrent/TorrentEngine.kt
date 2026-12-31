@@ -3,6 +3,7 @@ package com.jhaiian.clint.downloads.torrent
 import android.content.Context
 import android.os.Build
 import com.jhaiian.clint.downloads.ClintDownloadManager
+import com.jhaiian.clint.util.ignoreErrors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -38,6 +39,8 @@ internal object TorrentEngine {
         }
 
     fun details(infoHash: String): TorrentDetails? = runCatching { session?.details(infoHash) }.getOrNull()
+
+    fun reannounce(infoHash: String) = ignoreErrors { session?.reannounce(infoHash) }
 
     private suspend fun acquire(context: Context): TorrentSession = lock.withLock {
         idleStop?.cancel()

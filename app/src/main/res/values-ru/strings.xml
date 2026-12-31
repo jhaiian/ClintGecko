@@ -3238,6 +3238,8 @@
     <string name="torrent_tracker_waiting">Ещё не опрошен</string>
     <string name="torrent_tracker_failed">Не отвечает</string>
     <string name="torrent_view_files">Показать файлы</string>
+    <string name="torrent_reannounce">Повторить анонс принудительно</string>
+    <string name="torrent_reannounce_started">Запрашиваем у трекеров новых пиров. Некоторые отвечают лишь раз в несколько минут.</string>
     <string name="torrent_stop_seeding">Остановить раздачу</string>
     <string name="torrent_uploaded_amount">Отдано %1$s</string>
     <string name="torrent_props_label_uploaded">Отдано</string>

@@ -3090,6 +3090,8 @@
     <string name="torrent_tracker_waiting">Pas encore contacté</string>
     <string name="torrent_tracker_failed">Ne répond pas</string>
     <string name="torrent_view_files">Voir les fichiers</string>
+    <string name="torrent_reannounce">Forcer la réannonce</string>
+    <string name="torrent_reannounce_started">Recherche d\'autres pairs auprès des trackers. Certains ne répondent que toutes les quelques minutes.</string>
     <string name="torrent_stop_seeding">Arrêter le partage</string>
     <string name="torrent_uploaded_amount">%1$s envoyés</string>
     <string name="torrent_props_label_uploaded">Envoyé</string>

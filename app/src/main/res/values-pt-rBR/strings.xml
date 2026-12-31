@@ -3159,6 +3159,8 @@
     <string name="torrent_tracker_waiting">Ainda não contatado</string>
     <string name="torrent_tracker_failed">Sem resposta</string>
     <string name="torrent_view_files">Ver arquivos</string>
+    <string name="torrent_reannounce">Forçar reanúncio</string>
+    <string name="torrent_reannounce_started">Pedindo mais pares aos rastreadores. Alguns só respondem a cada poucos minutos.</string>
     <string name="torrent_stop_seeding">Parar de semear</string>
     <string name="torrent_uploaded_amount">%1$s enviados</string>
     <string name="torrent_props_label_uploaded">Enviado</string>

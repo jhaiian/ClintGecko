@@ -24,7 +24,9 @@ internal class TorrentSnapshot(
     val trackers: List<TorrentTracker> = emptyList(),
     val about: TorrentAbout? = null,
     val stats: TorrentStats? = null
-)
+) {
+    val isRunning: Boolean get() = stats != null
+}
 
 internal class TorrentInspector(private val context: Context) {
 

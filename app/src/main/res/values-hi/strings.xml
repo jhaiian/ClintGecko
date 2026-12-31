@@ -3152,6 +3152,8 @@
     <string name="torrent_tracker_waiting">अभी तक संपर्क नहीं हुआ</string>
     <string name="torrent_tracker_failed">जवाब नहीं दे रहा</string>
     <string name="torrent_view_files">फ़ाइलें देखें</string>
+    <string name="torrent_reannounce">अभी फिर से अनाउंस करें</string>
+    <string name="torrent_reannounce_started">ट्रैकर से और पीयर मांगे जा रहे हैं. कुछ ट्रैकर हर कुछ मिनट में ही जवाब देते हैं.</string>
     <string name="torrent_stop_seeding">सीडिंग रोकें</string>
     <string name="torrent_uploaded_amount">%1$s अपलोड हुआ</string>
     <string name="torrent_props_label_uploaded">अपलोड हुआ</string>

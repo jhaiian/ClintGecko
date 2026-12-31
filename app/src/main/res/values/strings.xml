@@ -3183,6 +3183,8 @@
     <string name="torrent_tracker_waiting">Not contacted yet</string>
     <string name="torrent_tracker_failed">Not responding</string>
     <string name="torrent_view_files">View files</string>
+    <string name="torrent_reannounce">Force reannounce</string>
+    <string name="torrent_reannounce_started">Asking trackers for more peers. Some only answer every few minutes.</string>
     <string name="torrent_stop_seeding">Stop seeding</string>
     <string name="torrent_uploaded_amount">%1$s uploaded</string>
     <string name="torrent_props_label_uploaded">Uploaded</string>
