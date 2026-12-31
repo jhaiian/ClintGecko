@@ -67,6 +67,11 @@ internal class TorrentTrackerRelay(private val context: Context) : Closeable {
         return "http://127.0.0.1:${server.localPort}/announce?$PARAMETER=$token.$encoded"
     }
 
+    fun original(url: String): String {
+        val encoded = url.substringAfter("?$PARAMETER=$token.", "")
+        return if (encoded.isEmpty()) url else String(Base64.decode(encoded, BASE64_FLAGS))
+    }
+
     override fun close() {
         ignoreErrors { server.close() }
         scope.cancel()

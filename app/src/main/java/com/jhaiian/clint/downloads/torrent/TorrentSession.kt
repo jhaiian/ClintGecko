@@ -17,6 +17,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.libtorrent4j.AlertListener
+import org.libtorrent4j.AnnounceEntry
 import org.libtorrent4j.Priority
 import org.libtorrent4j.SessionHandle
 import org.libtorrent4j.SessionManager
@@ -52,7 +53,11 @@ internal class TorrentPeer(
     val uploadBytesPerSec: Long
 )
 
-internal class TorrentDetails(val peers: List<TorrentPeer>, val fileProgress: LongArray)
+internal enum class TorrentTrackerState { WORKING, CONTACTING, WAITING, FAILED }
+
+internal class TorrentTracker(val url: String, val state: TorrentTrackerState)
+
+internal class TorrentDetails(val peers: List<TorrentPeer>, val trackers: List<TorrentTracker>, val fileProgress: LongArray)
 
 internal val TorrentStatus.isChecking: Boolean
     get() = state() == TorrentStatus.State.CHECKING_FILES || state() == TorrentStatus.State.CHECKING_RESUME_DATA
@@ -73,6 +78,7 @@ internal class TorrentSession private constructor(private val context: Context) 
     private val fetches = HashMap<String, MetadataFetch>()
     private val fetchLock = Mutex()
     private var applied = TorrentEngineSettings.read(context, port)
+    private var extraTrackers = TorrentTrackers.extras(context)
     private val relay = TorrentTrackerRelay(context)
 
     private val fileErrorListener = object : AlertListener {
@@ -115,6 +121,7 @@ internal class TorrentSession private constructor(private val context: Context) 
     private suspend fun followSettings() {
         while (true) {
             delay(SETTINGS_CHECK_MS)
+            shareNewTrackers()
             val current = TorrentEngineSettings.read(context, port)
             if (current == applied) continue
             val moved = current.networkEpoch != applied.networkEpoch || current.listenInterfaces != applied.listenInterfaces
@@ -122,6 +129,19 @@ internal class TorrentSession private constructor(private val context: Context) 
             manager.applySettings(current.toPack())
             updateMulticastLock()
             if (moved) reconnect()
+        }
+    }
+
+    private fun shareNewTrackers() {
+        val current = TorrentTrackers.extras(context)
+        val added = current - extraTrackers.toSet()
+        extraTrackers = current
+        if (added.isEmpty()) return
+        SessionHandle(manager.swig()).torrents().filterNot { it.torrentFile()?.isPrivate == true }.forEach { torrent ->
+            val firstFreeTier = (torrent.trackers().maxOfOrNull { it.tier() } ?: -1) + 1
+            added.forEachIndexed { index, url ->
+                torrent.addTracker(AnnounceEntry(relay.wrap(url)).apply { tier((firstFreeTier + index).toShort()) })
+            }
         }
     }
 
@@ -217,9 +237,12 @@ internal class TorrentSession private constructor(private val context: Context) 
 
     private fun relayTrackers(params: add_torrent_params, original: add_torrent_params) {
         val tiers = Vectors.int_vector2ints(original.tracker_tiers)
-        val trackers = original.trackers
+        val own = original.trackers
             .mapIndexed { index, url -> url to (tiers.getOrNull(index) ?: tiers.lastOrNull() ?: 0) }
             .filterNot { (url, _) -> url.startsWith("ws", ignoreCase = true) }
+        val firstFreeTier = (own.maxOfOrNull { (_, tier) -> tier } ?: -1) + 1
+        val extras = if (original.ti_ptr()?.priv() == true) emptyList() else TorrentTrackers.extras(context) - own.map { (url, _) -> url }.toSet()
+        val trackers = own + extras.mapIndexed { index, url -> url to firstFreeTier + index }
         params.trackers = string_vector(trackers.map { (url, _) -> relay.wrap(url) })
         params.tracker_tiers = int_vector(trackers.map { (_, tier) -> tier }.toIntArray())
     }
@@ -270,7 +293,18 @@ internal class TorrentSession private constructor(private val context: Context) 
         val peers = handle.peerInfo().map {
             TorrentPeer(it.ip(), it.client(), (it.progress() * 100).toInt(), it.downSpeed().toLong(), it.upSpeed().toLong())
         }
-        return TorrentDetails(peers, handle.fileProgress(TorrentHandle.PIECE_GRANULARITY))
+        return TorrentDetails(peers, handle.trackers().map(::tracker), handle.fileProgress(TorrentHandle.PIECE_GRANULARITY))
+    }
+
+    private fun tracker(entry: AnnounceEntry): TorrentTracker {
+        val announces = entry.endpoints().flatMap { listOf(it.infohashV1(), it.infohashV2()) }
+        val state = when {
+            announces.any { it.updating() } -> TorrentTrackerState.CONTACTING
+            announces.any { it.fails() > 0 } && announces.none { it.isWorking } -> TorrentTrackerState.FAILED
+            entry.isVerified -> TorrentTrackerState.WORKING
+            else -> TorrentTrackerState.WAITING
+        }
+        return TorrentTracker(relay.original(entry.url()), state)
     }
 
     companion object {
@@ -284,7 +318,7 @@ internal class TorrentSession private constructor(private val context: Context) 
         private val ALERTS = Alert.ERROR_NOTIFICATION.or_(Alert.STATUS_NOTIFICATION).or_(Alert.STORAGE_NOTIFICATION)
         private val ACTIVE_FLAGS = TorrentFlags.UPDATE_SUBSCRIBE.or_(TorrentFlags.APPLY_IP_FILTER).or_(TorrentFlags.DUPLICATE_IS_ERROR)
         private val TRANSFER_FLAGS = ACTIVE_FLAGS.or_(TorrentFlags.NEED_SAVE_RESUME)
-        private val METADATA_FLAGS = ACTIVE_FLAGS.or_(TorrentFlags.UPLOAD_MODE).or_(TorrentFlags.STOP_WHEN_READY)
+        private val METADATA_FLAGS = ACTIVE_FLAGS.or_(TorrentFlags.UPLOAD_MODE)
 
         fun start(context: Context): TorrentSession {
             val session = TorrentSession(context)

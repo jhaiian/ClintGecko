@@ -59,5 +59,7 @@ object DownloadSettingsKeys {
     val TORRENT_KEEP_SEEDING = BoolPref("torrent_keep_seeding", false)
     val TORRENT_SEED_LIMIT_PERCENT = IntPref("torrent_seed_limit_percent", 100)
     val TORRENT_LOCAL_DISCOVERY = BoolPref("torrent_local_discovery", false)
+    val TORRENT_ADD_TRACKERS = BoolPref("torrent_add_trackers", true)
+    val TORRENT_TRACKERS = StringPref("torrent_trackers", "")
     val TORRENT_NOTICE_SHOWN = BoolPref("torrent_notice_shown", false)
 }
