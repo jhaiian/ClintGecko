@@ -3078,6 +3078,13 @@
     <string name="torrent_details_no_peers">Belum ada peer yang terhubung saat ini.</string>
     <string name="torrent_details_trackers">Tracker</string>
     <string name="torrent_details_no_trackers">Tidak ada tracker yang dipakai saat ini.</string>
+    <string name="torrent_priority_action">Ubah prioritas file</string>
+    <string name="torrent_priority_skip">Jangan download</string>
+    <string name="torrent_priority_normal">Normal</string>
+    <string name="torrent_priority_high">Tinggi</string>
+    <string name="torrent_priority_maximum">Tertinggi</string>
+    <string name="torrent_priority_mixed">Beragam</string>
+    <string name="torrent_file_size_priority">%1$s · %2$s</string>
     <string name="torrent_tracker_working">Berfungsi</string>
     <string name="torrent_tracker_contacting">Menghubungi…</string>
     <string name="torrent_tracker_waiting">Belum dihubungi</string>

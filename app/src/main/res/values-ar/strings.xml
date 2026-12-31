@@ -3180,6 +3180,13 @@
     <string name="torrent_details_no_peers">لا يوجد أقران متصلون حاليًا.</string>
     <string name="torrent_details_trackers">المتتبعات</string>
     <string name="torrent_details_no_trackers">لا تُستخدم أي متتبعات حاليًا.</string>
+    <string name="torrent_priority_action">تغيير أولوية الملف</string>
+    <string name="torrent_priority_skip">عدم التنزيل</string>
+    <string name="torrent_priority_normal">عادية</string>
+    <string name="torrent_priority_high">عالية</string>
+    <string name="torrent_priority_maximum">قصوى</string>
+    <string name="torrent_priority_mixed">متفاوتة</string>
+    <string name="torrent_file_size_priority">%1$s · %2$s</string>
     <string name="torrent_tracker_working">يعمل</string>
     <string name="torrent_tracker_contacting">جارٍ الاتصال…</string>
     <string name="torrent_tracker_waiting">لم يتم الاتصال به بعد</string>

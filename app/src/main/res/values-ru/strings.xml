@@ -3195,6 +3195,13 @@
     <string name="torrent_details_no_peers">Сейчас нет подключённых пиров.</string>
     <string name="torrent_details_trackers">Трекеры</string>
     <string name="torrent_details_no_trackers">Сейчас трекеры не используются.</string>
+    <string name="torrent_priority_action">Изменить приоритет файла</string>
+    <string name="torrent_priority_skip">Не загружать</string>
+    <string name="torrent_priority_normal">Обычный</string>
+    <string name="torrent_priority_high">Высокий</string>
+    <string name="torrent_priority_maximum">Максимальный</string>
+    <string name="torrent_priority_mixed">Разный</string>
+    <string name="torrent_file_size_priority">%1$s · %2$s</string>
     <string name="torrent_tracker_working">Работает</string>
     <string name="torrent_tracker_contacting">Подключение…</string>
     <string name="torrent_tracker_waiting">Ещё не опрошен</string>

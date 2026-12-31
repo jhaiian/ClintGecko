@@ -2,6 +2,7 @@ package com.jhaiian.clint.downloads.torrent
 
 import android.net.Uri
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -53,8 +54,11 @@ internal class TorrentAddState(
         private set
     var noticeAccepted by mutableStateOf(prefs[DownloadSettingsKeys.TORRENT_NOTICE_SHOWN])
         private set
-    var selected by mutableStateOf(emptySet<Int>())
+    var priorities by mutableStateOf(emptyList<TorrentFilePriority>())
         private set
+    val selected: Set<Int> by derivedStateOf {
+        priorities.indices.filterTo(HashSet()) { priorities[it] != TorrentFilePriority.SKIP }
+    }
     var submitting by mutableStateOf(false)
         private set
 
@@ -114,7 +118,11 @@ internal class TorrentAddState(
     }
 
     fun select(positions: Iterable<Int>, value: Boolean) {
-        selected = if (value) selected + positions else selected - positions.toSet()
+        prioritize(if (value) positions - selected else positions, if (value) TorrentFilePriority.NORMAL else TorrentFilePriority.SKIP)
+    }
+
+    fun prioritize(positions: Iterable<Int>, priority: TorrentFilePriority) {
+        priorities = priorities.toMutableList().apply { positions.forEach { this[it] = priority } }
     }
 
     fun placement(): DownloadPlacement = DownloadPlacement.of(
@@ -128,9 +136,8 @@ internal class TorrentAddState(
     fun request(): TorrentRequest? {
         val metadata = ready?.metadata
         if (metadata != null) {
-            val chosen = BooleanArray(metadata.files.size) { it in selected }
-            val sizes = metadata.files.filterIndexed { position, _ -> chosen[position] }.map { it.size }
-            return TorrentRequest(metadata.source(chosen).copy(order = order), TorrentPaths.rootName(metadata), sizes.sum(), sizes.max(), metadata)
+            val sizes = metadata.files.filterIndexed { position, _ -> position in selected }.map { it.size }
+            return TorrentRequest(metadata.source(priorities).copy(order = order), TorrentPaths.rootName(metadata), sizes.sum(), sizes.max(), metadata)
         }
         val link = magnet?.takeIf { canAddUnseen } ?: return null
         return TorrentRequest(
@@ -162,7 +169,7 @@ internal class TorrentAddState(
     private suspend fun read(): TorrentAddPhase {
         val metadata = TorrentOriginReader.read(activity, origin, ::showPeers)
         addedAlready(metadata.infoHash)?.let { return it }
-        selected = initialSelection(metadata)
+        priorities = initialPriorities(metadata)
         return TorrentAddPhase.Ready(metadata, withContext(Dispatchers.Default) { TorrentTree.rows(metadata) })
     }
 
@@ -170,10 +177,8 @@ internal class TorrentAddState(
         phase = if (TorrentNetwork.lacksVpn(activity)) TorrentAddPhase.WaitingForVpn else TorrentAddPhase.Loading(peers)
     }
 
-    private fun initialSelection(metadata: TorrentMetadata): Set<Int> {
+    private fun initialPriorities(metadata: TorrentMetadata): List<TorrentFilePriority> {
         val count = metadata.files.size
-        val previous = replaces?.torrent?.takeIf { it.fileCount == count }?.selection.orEmpty()
-        val chosen = TorrentSelection.decode(previous, count)
-        return metadata.files.indices.filterTo(HashSet()) { chosen[it] }
+        return replaces?.torrent?.takeIf { it.fileCount == count }?.filePriorities(count) ?: List(count) { TorrentFilePriority.NORMAL }
     }
 }

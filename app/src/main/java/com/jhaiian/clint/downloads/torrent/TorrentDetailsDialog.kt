@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
+import com.jhaiian.clint.downloads.ClintDownloadManager
 import com.jhaiian.clint.downloads.DownloadItem
 import com.jhaiian.clint.downloads.DownloadProgressBar
 import com.jhaiian.clint.downloads.DownloadRowProgress
@@ -79,6 +80,9 @@ internal fun TorrentDetailsDialog(download: DownloadItem, onOpenFile: (DownloadI
         scope.launch { onOpenFile(withContext(Dispatchers.IO) { inspector.openable(download, file) }) }
     }
 
+    fun prioritize(files: List<TorrentFileProgress>, file: TorrentFileProgress, priority: TorrentFilePriority) =
+        ClintDownloadManager.updateTorrentFiles(download.id) { it.withFilePriority(files, file, priority) }
+
     ClintLazyDialog(
         title = stringResource(R.string.torrent_details_action),
         onDismiss = onDismiss,
@@ -88,7 +92,17 @@ internal fun TorrentDetailsDialog(download: DownloadItem, onOpenFile: (DownloadI
         item(key = "tabs") { TorrentDetailsTabs(snapshot, tab, onChange = { tab = it }) }
         if (snapshot != null) {
             when (tab) {
-                TorrentDetailsTab.FILES -> rows(snapshot.files, R.string.torrent_details_no_files) { file -> TorrentFileRow(file, onOpen = { open(file) }) }
+                TorrentDetailsTab.FILES -> {
+                    val canSkip = snapshot.files.count { it.priority != TorrentFilePriority.SKIP } > 1
+                    rows(snapshot.files, R.string.torrent_details_no_files) { file ->
+                        TorrentFileRow(
+                            file,
+                            canSkip = canSkip || file.priority == TorrentFilePriority.SKIP,
+                            onOpen = { open(file) },
+                            onPriorityChange = { prioritize(snapshot.files, file, it) }
+                        )
+                    }
+                }
                 TorrentDetailsTab.PEERS -> rows(snapshot.peers, R.string.torrent_details_no_peers) { TorrentPeerRow(it) }
                 TorrentDetailsTab.TRACKERS -> rows(snapshot.trackers, R.string.torrent_details_no_trackers) { TorrentTrackerRow(it) }
             }
@@ -105,7 +119,7 @@ private fun <T> LazyListScope.rows(entries: List<T>, @StringRes emptyText: Int, 
 private fun rememberTorrentSnapshot(inspector: TorrentInspector, download: DownloadItem): TorrentSnapshot? {
     val latest by rememberUpdatedState(download)
     val isFinished = download.status == DownloadStatus.COMPLETE && download.torrent?.seeding != true
-    return produceState<TorrentSnapshot?>(null, inspector, download.status, isFinished) {
+    return produceState<TorrentSnapshot?>(null, inspector, download.status, isFinished, download.torrent?.fileChoices) {
         do {
             value = withContext(Dispatchers.IO) { inspector.inspect(latest) }
             delay(REFRESH_MS)
@@ -156,8 +170,16 @@ private fun TorrentDetailsHint(text: String) {
 }
 
 @Composable
-private fun TorrentFileRow(file: TorrentFileProgress, onOpen: () -> Unit) {
+private fun TorrentFileRow(
+    file: TorrentFileProgress,
+    canSkip: Boolean,
+    onOpen: () -> Unit,
+    onPriorityChange: (TorrentFilePriority) -> Unit
+) {
     val colors = LocalClintColors.current
+    val isSkipped = file.priority == TorrentFilePriority.SKIP
+    val size = if (file.isDone || isSkipped) formatFileSize(file.size)
+    else stringResource(R.string.downloads_bytes_of, formatFileSize(file.savedBytes), formatFileSize(file.size))
     Row(
         Modifier.fillMaxWidth().clickable(enabled = file.isDone, onClick = onOpen).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -168,21 +190,18 @@ private fun TorrentFileRow(file: TorrentFileProgress, onOpen: () -> Unit) {
             if (file.folder.isNotEmpty()) {
                 Text(file.folder, color = colors.secondaryText, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            if (file.isDone) {
-                Text(formatFileSize(file.size), color = colors.secondaryText, fontSize = 12.sp)
-            } else {
-                Text(
-                    stringResource(R.string.downloads_bytes_of, formatFileSize(file.savedBytes), formatFileSize(file.size)),
-                    color = colors.secondaryText, fontSize = 12.sp
-                )
+            Text(torrentFileNote(size, file.priority.takeIf { isSkipped || !file.isDone }), color = colors.secondaryText, fontSize = 12.sp)
+            if (!file.isDone && !isSkipped) {
                 DownloadProgressBar(DownloadRowProgress.Determinate(file.savedBytes.toFloat() / file.size), colors.primary)
             }
         }
-        if (file.isDone) {
+        if (file.isDone && !isSkipped) {
             Icon(
                 Icons.Filled.CheckCircle, contentDescription = stringResource(R.string.download_status_complete_label),
                 tint = colors.primary, modifier = Modifier.size(20.dp)
             )
+        } else if (file.priority != null) {
+            TorrentPriorityButton(file.priority, onPriorityChange, canSkip)
         }
     }
 }

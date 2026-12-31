@@ -3015,6 +3015,13 @@
     <string name="torrent_details_no_peers">Hiện chưa có peer nào kết nối.</string>
     <string name="torrent_details_trackers">Tracker</string>
     <string name="torrent_details_no_trackers">Hiện không có tracker nào được dùng.</string>
+    <string name="torrent_priority_action">Thay đổi mức ưu tiên của tệp</string>
+    <string name="torrent_priority_skip">Không tải xuống</string>
+    <string name="torrent_priority_normal">Bình thường</string>
+    <string name="torrent_priority_high">Cao</string>
+    <string name="torrent_priority_maximum">Cao nhất</string>
+    <string name="torrent_priority_mixed">Không đồng nhất</string>
+    <string name="torrent_file_size_priority">%1$s · %2$s</string>
     <string name="torrent_tracker_working">Đang hoạt động</string>
     <string name="torrent_tracker_contacting">Đang liên hệ…</string>
     <string name="torrent_tracker_waiting">Chưa liên hệ</string>

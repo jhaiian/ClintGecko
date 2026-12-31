@@ -30,6 +30,8 @@ internal class TorrentDownloadJob private constructor(
     private val id = item.id
     private var receivedBytes = 0L
     private var offlineTicks = 0
+    private var wantedPieces = IntArray(0)
+    private var choicesSettled = true
 
     private suspend fun run() {
         try {
@@ -113,7 +115,7 @@ internal class TorrentDownloadJob private constructor(
     }
 
     private suspend fun follow(session: TorrentSession, handle: TorrentHandle, metadata: TorrentMetadata): Boolean {
-        val wantedPieces = metadata.pieces(source.selection)
+        wantedPieces = metadata.pieces(source.selection)
         item = item.withClockStarted().copy(
             status = DownloadStatus.DOWNLOADING, errorMessage = null, torrentLive = TorrentLive(TorrentStage.DOWNLOADING)
         )
@@ -126,14 +128,14 @@ internal class TorrentDownloadJob private constructor(
                 if (DownloadLifecycle.isStopping(id)) return false
                 delay(STOP_CHECK_MS)
             }
+            applyChoices(session, handle, metadata)
             val progress = TorrentPieceMap.read(handle, wantedPieces)
             val status = progress.status
             val failure = session.takeFileError(source.infoHash) ?: status.errorCode().takeIf { it.isError }?.message
             if (failure != null) throw IOException(failure)
             show(progress)
             applySpeedLimits(handle, status)
-            applyOrder(session, handle, metadata)
-            if (status.isFinished && !status.isChecking) return true
+            if (choicesSettled && status.isFinished && !status.isChecking) return true
             pauseWithoutNetwork()
             ticks++
             if (ticks % PERSIST_TICKS == 0) ClintDownloadManager.persistDownload(item)
@@ -189,11 +191,17 @@ internal class TorrentDownloadJob private constructor(
         if (handle.downloadLimit.coerceAtLeast(0) != wanted) handle.downloadLimit = wanted
     }
 
-    private fun applyOrder(session: TorrentSession, handle: TorrentHandle, metadata: TorrentMetadata) {
-        val order = ClintDownloadManager.latestItem(id)?.torrent?.order ?: return
-        if (order == source.order) return
-        source = source.copy(order = order)
-        session.applyOrder(handle, source, metadata)
+    private fun applyChoices(session: TorrentSession, handle: TorrentHandle, metadata: TorrentMetadata) {
+        val chosen = source.withChoicesOf(ClintDownloadManager.latestItem(id)?.torrent)
+        if (chosen == source) {
+            if (!choicesSettled) choicesSettled = session.settleChoices(handle, source, metadata)
+            return
+        }
+        source = chosen
+        item = item.copy(totalBytes = metadata.selected(source.selection).sumOf { it.size })
+        wantedPieces = metadata.pieces(source.selection)
+        session.applyChoices(handle, source, metadata)
+        choicesSettled = false
     }
 
     private fun pauseWithoutNetwork() {
@@ -214,7 +222,7 @@ internal class TorrentDownloadJob private constructor(
         ClintDownloadManager.persistDownload(item)
         val needsMove = DownloadFileHelper.isInTempDir(context, item.file)
         val keepSeeding = !needsMove && TorrentSeeding.isWanted(context)
-        if (!keepSeeding) withContext(Dispatchers.IO) { TorrentStorage.settle(context, id, source, TorrentStorage.files(source, metadata)) }
+        if (!keepSeeding) withContext(Dispatchers.IO) { TorrentStorage.settle(context, id, source, metadata) }
         if (needsMove) {
             TorrentSafMove.run(context, item, source, metadata)
             return

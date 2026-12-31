@@ -244,13 +244,30 @@ private fun LazyListScope.torrentFiles(state: TorrentAddState, ready: TorrentAdd
         HorizontalDivider(color = colors.divider)
     }
     items(ready.rows, key = { it.key }) { row ->
-        TorrentTreeItem(row, checked = state.selected.containsAll(row.positions), onCheckedChange = { state.select(row.positions, it) })
+        TorrentTreeItem(
+            row,
+            checked = state.selected.containsAll(row.positions),
+            priority = row.positions.mapTo(HashSet()) { state.priorities[it] }.singleOrNull(),
+            onCheckedChange = { state.select(row.positions, it) },
+            onPriorityChange = { state.prioritize(row.positions, it) }
+        )
     }
 }
 
 @Composable
-private fun TorrentTreeItem(row: TorrentTreeRow, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+private fun TorrentTreeItem(
+    row: TorrentTreeRow,
+    checked: Boolean,
+    priority: TorrentFilePriority?,
+    onCheckedChange: (Boolean) -> Unit,
+    onPriorityChange: (TorrentFilePriority) -> Unit
+) {
     val colors = LocalClintColors.current
+    val size = if (row.isFolder) {
+        pluralStringResource(R.plurals.mega_folder_file_count, row.positions.size, row.positions.size, formatFileSize(row.size))
+    } else {
+        formatFileSize(row.size)
+    }
     Row(
         Modifier.fillMaxWidth()
             .clickable { onCheckedChange(!checked) }
@@ -264,11 +281,11 @@ private fun TorrentTreeItem(row: TorrentTreeRow, checked: Boolean, onCheckedChan
         Column(Modifier.weight(1f).padding(start = 12.dp, top = 6.dp, bottom = 6.dp)) {
             Text(row.name, color = colors.onSurface, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
-                if (row.isFolder) pluralStringResource(R.plurals.mega_folder_file_count, row.positions.size, row.positions.size, formatFileSize(row.size))
-                else formatFileSize(row.size),
+                torrentFileNote(size, priority?.takeIf { checked }),
                 color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp)
             )
         }
+        TorrentPriorityButton(priority, onPriorityChange)
         ClintCheckbox(checked = checked, onCheckedChange = onCheckedChange)
     }
 }

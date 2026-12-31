@@ -3015,6 +3015,13 @@
     <string name="torrent_details_no_peers">目前没有已连接的用户。</string>
     <string name="torrent_details_trackers">Tracker</string>
     <string name="torrent_details_no_trackers">目前没有使用任何 Tracker。</string>
+    <string name="torrent_priority_action">更改文件优先级</string>
+    <string name="torrent_priority_skip">不下载</string>
+    <string name="torrent_priority_normal">普通</string>
+    <string name="torrent_priority_high">高</string>
+    <string name="torrent_priority_maximum">最高</string>
+    <string name="torrent_priority_mixed">混合</string>
+    <string name="torrent_file_size_priority">%1$s · %2$s</string>
     <string name="torrent_tracker_working">正常</string>
     <string name="torrent_tracker_contacting">正在连接…</string>
     <string name="torrent_tracker_waiting">尚未连接</string>

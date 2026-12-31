@@ -1,7 +1,6 @@
 package com.jhaiian.clint.downloads.torrent
 
 import com.jhaiian.clint.downloads.DownloadCategories
-import org.libtorrent4j.Priority
 import org.libtorrent4j.TorrentInfo
 import org.libtorrent4j.Vectors
 import org.libtorrent4j.swig.add_torrent_params
@@ -30,19 +29,14 @@ internal class TorrentMetadata private constructor(
         return files.filterIndexed { position, _ -> chosen[position] }
     }
 
-    fun source(selected: BooleanArray = BooleanArray(files.size) { true }): TorrentSource {
-        val chosen = files.filterIndexed { position, _ -> selected[position] }
-        return TorrentSource(
-            infoHash = infoHash,
-            magnet = magnet,
-            hasMetadata = true,
-            multiFile = multiFile,
-            fileCount = files.size,
-            selectedCount = chosen.size,
-            selection = TorrentSelection.encode(selected),
-            category = category(chosen)
-        )
-    }
+    fun source(priorities: List<TorrentFilePriority> = List(files.size) { TorrentFilePriority.NORMAL }): TorrentSource = TorrentSource(
+        infoHash = infoHash,
+        magnet = magnet,
+        hasMetadata = true,
+        multiFile = multiFile,
+        fileCount = files.size,
+        category = category(files.filterIndexed { position, _ -> priorities[position] != TorrentFilePriority.SKIP })
+    ).withFilePriorities(priorities)
 
     fun pieces(selection: String): IntArray = selected(selection).flatMap { pieceRange(it) }.distinct().toIntArray()
 
@@ -51,12 +45,16 @@ internal class TorrentMetadata private constructor(
         return (file.offset / pieceLength).toInt()..((file.offset + file.size - 1) / pieceLength).toInt()
     }
 
-    fun piecePriorities(selection: String, edgesFirst: Boolean): ByteArray {
-        val chosen = selected(selection)
-        val priorities = ByteArray(pieceCount)
-        chosen.forEach { file -> pieceRange(file).forEach { priorities[it] = Priority.DEFAULT.swig() } }
-        if (edgesFirst) chosen.forEach { file -> edgePieces(file).forEach { priorities[it] = Priority.TOP_PRIORITY.swig() } }
-        return priorities
+    fun piecePriorities(source: TorrentSource): ByteArray {
+        val levels = ByteArray(pieceCount)
+        fun raise(pieces: Iterable<Int>, level: Byte) = pieces.forEach { if (levels[it] < level) levels[it] = level }
+        val priorities = source.filePriorities(files.size)
+        files.forEachIndexed { position, file ->
+            val priority = priorities[position]
+            raise(pieceRange(file), priority.level)
+            if (source.order.edgesFirst && priority != TorrentFilePriority.SKIP) raise(edgePieces(file), TorrentFilePriority.MAXIMUM.level)
+        }
+        return levels
     }
 
     private fun edgePieces(file: TorrentFile): List<Int> {

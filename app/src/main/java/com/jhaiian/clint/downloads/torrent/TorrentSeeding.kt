@@ -148,7 +148,7 @@ internal object TorrentSeeding {
         DownloadLog.i(id, "TORRENT") { "Seeding finished \u00B7 uploaded ${DownloadLog.formatBytes(source.uploadedBytes)}" }
         withContext(Dispatchers.IO) {
             val metadata = TorrentStore.readMetadata(context, source.infoHash)
-            TorrentStorage.settle(context, id, source, metadata?.let { TorrentStorage.files(source, it) }.orEmpty())
+            TorrentStorage.settle(context, id, source, metadata)
         }
         stop(id)
         val item = ClintDownloadManager.findItem(id) ?: return

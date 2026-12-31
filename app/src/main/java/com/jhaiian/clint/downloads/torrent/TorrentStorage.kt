@@ -31,9 +31,14 @@ internal object TorrentStorage {
             ?.forEach { it.deleteRecursively() }
     }
 
-    fun files(source: TorrentSource, metadata: TorrentMetadata): List<TorrentStoredFile> {
+    fun files(source: TorrentSource, metadata: TorrentMetadata): List<TorrentStoredFile> =
+        locate(source, metadata, metadata.selected(source.selection))
+
+    fun allFiles(source: TorrentSource, metadata: TorrentMetadata): List<TorrentStoredFile> = locate(source, metadata, metadata.files)
+
+    private fun locate(source: TorrentSource, metadata: TorrentMetadata, files: List<TorrentFile>): List<TorrentStoredFile> {
         val paths = TorrentPaths.relativePaths(metadata, source.rootName)
-        return metadata.selected(source.selection).map {
+        return files.map {
             val path = paths.getValue(it.index)
             TorrentStoredFile(it.index, path, it.size, File(source.savePath, path))
         }
@@ -86,10 +91,22 @@ internal object TorrentStorage {
 
     fun missingBytes(files: List<TorrentStoredFile>): Long = files.sumOf { (it.size - it.file.length()).coerceAtLeast(0L) }
 
-    fun settle(context: Context, id: Int, source: TorrentSource, files: List<TorrentStoredFile>) {
-        if (source.reuseExisting) files.forEach(::trim)
+    fun settle(context: Context, id: Int, source: TorrentSource, metadata: TorrentMetadata?) {
+        when {
+            metadata == null -> Unit
+            source.reuseExisting -> files(source, metadata).forEach(::trim)
+            source.selectedCount < source.fileCount -> deleteSkipped(context, id, source, metadata)
+        }
         partsFile(source).delete()
         TorrentStore.deleteResume(context, id)
+    }
+
+    private fun deleteSkipped(context: Context, id: Int, source: TorrentSource, metadata: TorrentMetadata) {
+        val saved = TorrentStore.readResume(context, id)?.let { metadata.savedProgress(it) } ?: return
+        val chosen = files(source, metadata).mapTo(HashSet()) { it.index }
+        val skipped = allFiles(source, metadata).filter { it.index !in chosen && (saved[it.index] ?: 0L) < it.size }
+        skipped.forEach { it.file.delete() }
+        folders(skipped).forEach { File(source.savePath, it).delete() }
     }
 
     private fun trim(stored: TorrentStoredFile) {
@@ -126,7 +143,7 @@ internal object TorrentStorage {
             if (!source.multiFile) root.delete()
             return
         }
-        val files = files(source, metadata)
+        val files = if (source.reuseExisting) files(source, metadata) else allFiles(source, metadata)
         files.filter(isDoomed).forEach { it.file.delete() }
         if (source.multiFile) folders(files).forEach { File(source.savePath, it).delete() }
     }

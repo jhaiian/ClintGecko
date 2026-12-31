@@ -13,6 +13,8 @@ data class TorrentSource(
     val fileCount: Int = 0,
     val selectedCount: Int = 0,
     val selection: String = "",
+    val highFiles: String = "",
+    val maximumFiles: String = "",
     val category: String = "",
     val rootName: String = "",
     val savePath: String = "",
@@ -29,6 +31,17 @@ data class TorrentSource(
 
     val root: File? get() = if (isPlaced) File(savePath, rootName) else null
 
+    val fileChoices: Triple<String, String, String> get() = Triple(selection, highFiles, maximumFiles)
+
+    fun withChoicesOf(live: TorrentSource?): TorrentSource = when {
+        live == null || downloaded -> this
+        !live.hasMetadata -> copy(order = live.order)
+        else -> copy(
+            order = live.order, selection = live.selection, selectedCount = live.selectedCount,
+            highFiles = live.highFiles, maximumFiles = live.maximumFiles
+        )
+    }
+
     fun unplaced(): TorrentSource = copy(
         rootName = "", savePath = "", reuseExisting = false, uploadedBytes = 0L, downloaded = false, moveTarget = "", seeding = false,
         pieceCount = 0, piecesDone = 0
@@ -42,6 +55,8 @@ data class TorrentSource(
         .put("fileCount", fileCount)
         .put("selectedCount", selectedCount)
         .put("selection", selection)
+        .put("highFiles", highFiles)
+        .put("maximumFiles", maximumFiles)
         .put("category", category)
         .put("rootName", rootName)
         .put("savePath", savePath)
@@ -70,6 +85,8 @@ data class TorrentSource(
                 fileCount = o.optInt("fileCount"),
                 selectedCount = o.optInt("selectedCount"),
                 selection = o.optString("selection"),
+                highFiles = o.optString("highFiles"),
+                maximumFiles = o.optString("maximumFiles"),
                 category = o.optString("category"),
                 rootName = o.optString("rootName"),
                 savePath = o.optString("savePath"),
@@ -98,8 +115,9 @@ data class TorrentLive(
 
 internal object TorrentSelection {
 
-    fun encode(selected: BooleanArray): String {
-        if (selected.all { it }) return ""
+    fun encode(selected: BooleanArray): String = if (selected.all { it }) "" else ranges(selected).ifEmpty { NOTHING }
+
+    fun ranges(selected: BooleanArray): String {
         val ranges = mutableListOf<String>()
         var index = 0
         while (index < selected.size) {
@@ -112,11 +130,12 @@ internal object TorrentSelection {
             ranges += if (start == index) "$start" else "$start-$index"
             index++
         }
-        return ranges.joinToString(",").ifEmpty { NOTHING }
+        return ranges.joinToString(",")
     }
 
-    fun decode(encoded: String, size: Int): BooleanArray {
-        if (encoded.isEmpty()) return BooleanArray(size) { true }
+    fun decode(encoded: String, size: Int): BooleanArray = if (encoded.isEmpty()) BooleanArray(size) { true } else parse(encoded, size)
+
+    fun parse(encoded: String, size: Int): BooleanArray {
         val selected = BooleanArray(size)
         for (range in encoded.split(',')) {
             val start = range.substringBefore('-').toIntOrNull() ?: continue

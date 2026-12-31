@@ -227,8 +227,8 @@ internal class TorrentSession private constructor(private val context: Context) 
         ).fold(TRANSFER_FLAGS) { flags, flag -> flags.or_(flag) }
         params.upload_limit = NO_LIMIT
         params.download_limit = NO_LIMIT
-        params.set_file_priorities(filePriorities(source, metadata))
-        params.set_piece_priorities(piecePriorities(source, metadata))
+        params.set_file_priorities(byte_vector(filePriorities(source, metadata)))
+        params.set_piece_priorities(byte_vector(metadata.piecePriorities(source)))
         params.set_renamed_files(renamedFiles(source, metadata))
         params.set_ti(original.ti_ptr())
         if (params !== original) original.delete()
@@ -255,18 +255,22 @@ internal class TorrentSession private constructor(private val context: Context) 
         params.tracker_tiers = int_vector(trackers.map { (_, tier) -> tier }.toIntArray())
     }
 
-    private fun filePriorities(source: TorrentSource, metadata: TorrentMetadata): byte_vector {
+    private fun filePriorities(source: TorrentSource, metadata: TorrentMetadata): ByteArray {
         val priorities = ByteArray(metadata.entryCount)
         metadata.selected(source.selection).forEach { priorities[it.index] = Priority.DEFAULT.swig() }
-        return byte_vector(priorities)
+        return priorities
     }
 
-    private fun piecePriorities(source: TorrentSource, metadata: TorrentMetadata): byte_vector =
-        byte_vector(metadata.piecePriorities(source.selection, source.order.edgesFirst))
-
-    fun applyOrder(handle: TorrentHandle, source: TorrentSource, metadata: TorrentMetadata) {
+    fun applyChoices(handle: TorrentHandle, source: TorrentSource, metadata: TorrentMetadata) {
         if (source.order.sequential) handle.setFlags(TorrentFlags.SEQUENTIAL_DOWNLOAD) else handle.unsetFlags(TorrentFlags.SEQUENTIAL_DOWNLOAD)
-        handle.swig().prioritize_pieces_ex(piecePriorities(source, metadata))
+        handle.swig().prioritize_files_ex(byte_vector(filePriorities(source, metadata)))
+    }
+
+    fun settleChoices(handle: TorrentHandle, source: TorrentSource, metadata: TorrentMetadata): Boolean {
+        val applied = Vectors.byte_vector2bytes(handle.swig().get_file_priorities_ex())
+        if (!applied.contentEquals(filePriorities(source, metadata))) return false
+        handle.swig().prioritize_pieces_ex(byte_vector(metadata.piecePriorities(source)))
+        return true
     }
 
     private fun renamedFiles(source: TorrentSource, metadata: TorrentMetadata): int_string_map {

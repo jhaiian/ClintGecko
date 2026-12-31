@@ -3120,6 +3120,13 @@
     <string name="torrent_details_no_peers">Walang nakakonektang peer sa ngayon.</string>
     <string name="torrent_details_trackers">Mga tracker</string>
     <string name="torrent_details_no_trackers">Walang ginagamit na tracker sa ngayon.</string>
+    <string name="torrent_priority_action">Baguhin ang priyoridad ng file</string>
+    <string name="torrent_priority_skip">Huwag i-download</string>
+    <string name="torrent_priority_normal">Karaniwan</string>
+    <string name="torrent_priority_high">Mataas</string>
+    <string name="torrent_priority_maximum">Pinakamataas</string>
+    <string name="torrent_priority_mixed">Magkakaiba</string>
+    <string name="torrent_file_size_priority">%1$s · %2$s</string>
     <string name="torrent_tracker_working">Gumagana</string>
     <string name="torrent_tracker_contacting">Kinokontak…</string>
     <string name="torrent_tracker_waiting">Hindi pa nakokontak</string>

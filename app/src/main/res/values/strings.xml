@@ -3142,6 +3142,13 @@
     <string name="torrent_details_no_peers">No peers are connected right now.</string>
     <string name="torrent_details_trackers">Trackers</string>
     <string name="torrent_details_no_trackers">No trackers are in use right now.</string>
+    <string name="torrent_priority_action">Change file priority</string>
+    <string name="torrent_priority_skip">Don\u2019t download</string>
+    <string name="torrent_priority_normal">Normal</string>
+    <string name="torrent_priority_high">High</string>
+    <string name="torrent_priority_maximum">Maximum</string>
+    <string name="torrent_priority_mixed">Mixed</string>
+    <string name="torrent_file_size_priority">%1$s · %2$s</string>
     <string name="torrent_tracker_working">Working</string>
     <string name="torrent_tracker_contacting">Contacting…</string>
     <string name="torrent_tracker_waiting">Not contacted yet</string>

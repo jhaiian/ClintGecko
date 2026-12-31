@@ -3111,6 +3111,13 @@
     <string name="torrent_details_no_peers">अभी कोई पीयर कनेक्ट नहीं है.</string>
     <string name="torrent_details_trackers">ट्रैकर</string>
     <string name="torrent_details_no_trackers">अभी कोई ट्रैकर इस्तेमाल नहीं हो रहा है.</string>
+    <string name="torrent_priority_action">फ़ाइल की प्राथमिकता बदलें</string>
+    <string name="torrent_priority_skip">डाउनलोड न करें</string>
+    <string name="torrent_priority_normal">सामान्य</string>
+    <string name="torrent_priority_high">ज़्यादा</string>
+    <string name="torrent_priority_maximum">सबसे ज़्यादा</string>
+    <string name="torrent_priority_mixed">अलग-अलग</string>
+    <string name="torrent_file_size_priority">%1$s · %2$s</string>
     <string name="torrent_tracker_working">काम कर रहा है</string>
     <string name="torrent_tracker_contacting">संपर्क किया जा रहा है…</string>
     <string name="torrent_tracker_waiting">अभी तक संपर्क नहीं हुआ</string>
