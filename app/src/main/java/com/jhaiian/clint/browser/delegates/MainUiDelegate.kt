@@ -43,6 +43,7 @@ import com.jhaiian.clint.browser.searchSuggestionsApiFor
 import com.jhaiian.clint.browser.toolbar.ToolbarCustomizationStore
 import com.jhaiian.clint.browser.toolbar.ToolbarPrefs
 import com.jhaiian.clint.customtheme.resolveThemeChrome
+import com.jhaiian.clint.downloads.torrent.TorrentEngine
 import com.jhaiian.clint.parental.ParentalControls
 import com.jhaiian.clint.privacy.BrowsingDataCleaner
 import com.jhaiian.clint.privacy.IncognitoNotification
@@ -263,7 +264,7 @@ private fun MainActivity.opensTypedMagnet(input: String): Boolean {
     if (!TorrentLinks.isMagnet(input)) return false
     closeSearchOverlay()
     hideKeyboardOnly()
-    openMagnet(input)
+    if (TorrentEngine.isSupported) openMagnet(input) else opensAsMagnet(input)
     return true
 }
 

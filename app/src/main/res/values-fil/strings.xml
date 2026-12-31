@@ -3173,6 +3173,7 @@
     <string name="torrent_error_existing_files">Hindi pinapayagan ang Clint na baguhin ang mga file na nandoon na. Mag-save na lang ng pangalawang kopya.</string>
     <string name="torrent_error_file_too_large">Hindi tumatanggap ang storage na ito ng mga file na lampas sa 4 GB. Pumili ng ibang folder at subukan ulit.</string>
     <string name="torrent_error_engine">Hindi gumagana ang mga torrent sa device na ito dahil may kulang na bahagi ang app. I-install ulit ang Clint at subukan muli.</string>
+    <string name="torrent_error_android_version">Kailangan ng Android 9 o mas bago para sa mga torrent.</string>
     <string name="torrent_error_move_space">Kulang ang espasyo para i-download ang torrent na ito.\n\nKailangan: %1$s (kasama ang espasyo para sa paglipat ng pinakamalaking file)\nAvailable: %2$s</string>
     <string name="address_bar_copy_link">Kopyahin ang link ng page</string>
     <string name="address_bar_link_copied">Nakopya ang link ng page</string>

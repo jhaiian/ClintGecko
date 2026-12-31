@@ -3256,6 +3256,7 @@
     <string name="torrent_error_existing_files">Clint не может изменить файлы, которые там уже есть. Сохраните вторую копию.</string>
     <string name="torrent_error_file_too_large">Это хранилище не поддерживает файлы больше 4 ГБ. Выберите другую папку и попробуйте снова.</string>
     <string name="torrent_error_engine">Торренты не работают на этом устройстве, потому что в приложении не хватает одного из компонентов. Переустановите Clint и попробуйте снова.</string>
+    <string name="torrent_error_android_version">Для торрентов нужен Android 9 или новее.</string>
     <string name="torrent_error_move_space">Недостаточно места для загрузки этого торрента.\n\nТребуется: %1$s (с учётом места для перемещения самого большого файла)\nДоступно: %2$s</string>
     <string name="address_bar_copy_link">Копировать ссылку на страницу</string>
     <string name="address_bar_link_copied">Ссылка на страницу скопирована</string>

@@ -46,6 +46,7 @@ import com.jhaiian.clint.R
 import com.jhaiian.clint.downloads.DEFAULT_DOWNLOAD_PATH
 import com.jhaiian.clint.downloads.SPEED_LIMIT_UNIT_MB
 import com.jhaiian.clint.downloads.resolveStorageInfoText
+import com.jhaiian.clint.downloads.torrent.TorrentEngine
 import com.jhaiian.clint.downloads.uriToDisplayPath
 import com.jhaiian.clint.settings.common.RowDivider
 import com.jhaiian.clint.settings.common.SettingsRow
@@ -140,8 +141,10 @@ fun DownloadSettingsScreen(
             SettingsRow(DownloadSettings.APPEARANCE, onClick = onCustomizeClick)
         }
 
-        SettingsGroup(DownloadSettings.TORRENTS_SECTION) {
-            SettingsRow(DownloadSettings.TORRENTS, onClick = onTorrentsClick)
+        if (TorrentEngine.isSupported) {
+            SettingsGroup(DownloadSettings.TORRENTS_SECTION) {
+                SettingsRow(DownloadSettings.TORRENTS, onClick = onTorrentsClick)
+            }
         }
 
         SettingsGroup(DownloadSettings.LOCATION) {

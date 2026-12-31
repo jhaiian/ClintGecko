@@ -74,6 +74,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.ui.unit.TextUnit
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.browser.webview.ClintGecko
+import com.jhaiian.clint.downloads.torrent.TorrentEngine
 import okhttp3.Request
 import com.jhaiian.clint.util.get
 import com.jhaiian.clint.mediacapture.MediaCapturePrefs
@@ -315,8 +316,11 @@ fun DownloadManualDialog(
         val typed = url.trim()
         if (TorrentLinks.isMagnet(typed)) {
             val magnet = TorrentLinks.findMagnet(typed)
-            if (magnet != null) activity.openTorrent(TorrentOrigin.Magnet(magnet))
-            else urlError = context.getString(R.string.torrent_error_invalid_magnet)
+            when {
+                !TorrentEngine.isSupported -> urlError = context.getString(R.string.torrent_error_android_version)
+                magnet != null -> activity.openTorrent(TorrentOrigin.Magnet(magnet))
+                else -> urlError = context.getString(R.string.torrent_error_invalid_magnet)
+            }
             return
         }
         if (!URLUtil.isValidUrl(typed)) {
@@ -585,7 +589,7 @@ fun DownloadManualDialog(
                         trailingIcon = if (isFetching) { { CircularProgressIndicator(modifier = Modifier.size(20.dp), color = colors.primary, strokeWidth = 2.dp) } } else null,
                         supportingText = urlError?.let { err -> { Text(err, color = colors.colorError) } }
                     )
-                    if (url.isEmpty()) OpenTorrentFileRow(compact = false, onClick = activity::pickTorrentFile)
+                    if (url.isEmpty() && TorrentEngine.isSupported) OpenTorrentFileRow(compact = false, onClick = activity::pickTorrentFile)
                 }
             }
 

@@ -1,6 +1,7 @@
 package com.jhaiian.clint.downloads.torrent
 
 import android.content.Context
+import android.os.Build
 import com.jhaiian.clint.downloads.ClintDownloadManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -14,6 +15,8 @@ import kotlinx.coroutines.withContext
 internal object TorrentEngine {
 
     private const val IDLE_STOP_MS = 30_000L
+
+    val isSupported: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
 
     private val lock = Mutex()
     private var users = 0

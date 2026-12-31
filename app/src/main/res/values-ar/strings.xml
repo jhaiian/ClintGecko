@@ -3249,6 +3249,7 @@
     <string name="torrent_error_existing_files">لا يُسمح لتطبيق Clint بتغيير الملفات الموجودة هناك. احفظ نسخة ثانية بدلًا من ذلك.</string>
     <string name="torrent_error_file_too_large">لا تدعم وحدة التخزين هذه الملفات التي يزيد حجمها عن 4 GB. اختر مجلدًا آخر وحاول مرة أخرى.</string>
     <string name="torrent_error_engine">لا يعمل التورنت على هذا الجهاز لأن جزءًا من التطبيق مفقود. أعد تثبيت Clint وحاول مرة أخرى.</string>
+    <string name="torrent_error_android_version">يتطلب التورنت إصدار Android 9 أو أحدث.</string>
     <string name="torrent_error_move_space">لا توجد مساحة كافية لتنزيل هذا التورنت.\n\nالمطلوب: %1$s (يشمل مساحة لنقل أكبر ملف)\nالمتاح: %2$s</string>
     <string name="address_bar_copy_link">نسخ رابط الصفحة</string>
     <string name="address_bar_link_copied">تم نسخ رابط الصفحة</string>

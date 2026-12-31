@@ -49,6 +49,7 @@ import kotlinx.coroutines.withContext
 import android.app.Activity
 import android.content.Context
 import com.jhaiian.clint.browser.webview.ClintGecko
+import com.jhaiian.clint.downloads.torrent.TorrentEngine
 import com.jhaiian.clint.lucky.LuckyHandoff
 import com.jhaiian.clint.profiles.ActiveProfile
 import com.jhaiian.clint.settings.SettingsActivity
@@ -118,6 +119,10 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
     }
 
     internal fun openTorrent(origin: TorrentOrigin, replaces: DownloadItem? = null, onSaveFile: (() -> Unit)? = null) {
+        if (!TorrentEngine.isSupported) {
+            Toast.makeText(this, R.string.torrent_error_android_version, Toast.LENGTH_LONG).show()
+            return
+        }
         uiState.closeManualDownload()
         showTorrentDialog(
             origin = origin,

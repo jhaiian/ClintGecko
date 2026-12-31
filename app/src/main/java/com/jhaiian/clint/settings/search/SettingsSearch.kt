@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.BuildConfig
 import com.jhaiian.clint.R
+import com.jhaiian.clint.downloads.torrent.TorrentEngine
 import com.jhaiian.clint.settings.SettingsDestination
 import com.jhaiian.clint.settings.about.AboutSettings
 import com.jhaiian.clint.settings.accessibility.AccessibilitySettings
@@ -144,7 +145,7 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
 
     page(context, SettingsDestination.DOWNLOAD_APPEARANCE, DownloadAppearanceSettings.groups)
 
-    page(context, SettingsDestination.TORRENTS, TorrentSettings.groups)
+    if (TorrentEngine.isSupported) page(context, SettingsDestination.TORRENTS, TorrentSettings.groups)
 
     page(context, SettingsDestination.BACKUP_RESTORE, BackupRestoreSettings.groups)
 

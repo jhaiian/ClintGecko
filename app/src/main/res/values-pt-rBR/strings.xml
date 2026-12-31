@@ -3174,6 +3174,7 @@
     <string name="torrent_error_existing_files">O Clint não tem permissão para alterar os arquivos que já estão lá. Salve uma segunda cópia.</string>
     <string name="torrent_error_file_too_large">Este armazenamento não aceita arquivos com mais de 4 GB. Escolha outra pasta e tente de novo.</string>
     <string name="torrent_error_engine">Os torrents não funcionam neste dispositivo porque falta uma parte do app. Reinstale o Clint e tente de novo.</string>
+    <string name="torrent_error_android_version">Os torrents precisam do Android 9 ou mais recente.</string>
     <string name="torrent_error_move_space">Não há espaço suficiente para baixar este torrent.\n\nNecessário: %1$s (inclui espaço para mover o maior arquivo)\nDisponível: %2$s</string>
     <string name="address_bar_copy_link">Copiar link da página</string>
     <string name="address_bar_link_copied">Link da página copiado</string>

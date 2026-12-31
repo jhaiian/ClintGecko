@@ -31,12 +31,13 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Wifi
 import com.jhaiian.clint.BuildConfig
 import com.jhaiian.clint.R
+import com.jhaiian.clint.downloads.torrent.TorrentEngine
 import com.jhaiian.clint.settings.common.SettingSpec
 import com.jhaiian.clint.settings.common.SettingsGroupSpec
 
 object DownloadSettings {
     val APPEARANCE = SettingSpec(R.string.download_appearance_title, Icons.Filled.Palette, R.string.download_appearance_summary)
-    val TORRENTS = SettingSpec(R.string.torrent_settings_title, Icons.Filled.Hub, R.string.torrent_settings_summary)
+    val TORRENTS = SettingSpec(R.string.torrent_settings_title, Icons.Filled.Hub, R.string.torrent_settings_summary, isAvailable = { TorrentEngine.isSupported })
     val SAVED_LOCATIONS = SettingSpec(R.string.download_saved_locations_title, Icons.Filled.Folder, R.string.download_saved_locations_summary)
     val CATEGORIZE = SettingSpec(R.string.download_categorize_title, Icons.Filled.Category, R.string.download_categorize_summary)
     val DUPLICATE_HANDLING = SettingSpec(R.string.download_duplicate_handling_title, Icons.Filled.FileCopy)

@@ -89,7 +89,7 @@ internal class TorrentMetadata private constructor(
     companion object {
         private const val EDGE_SHARE = 0.01
 
-        fun parse(bytes: ByteArray): TorrentMetadata? = runCatching { load(bytes) }.getOrNull()
+        fun parse(bytes: ByteArray): TorrentMetadata? = if (TorrentEngine.isSupported) runCatching { load(bytes) }.getOrNull() else null
 
         fun readParams(bytes: ByteArray): add_torrent_params? {
             val buffer = Vectors.bytes2byte_vector(bytes)

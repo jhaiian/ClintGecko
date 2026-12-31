@@ -3101,6 +3101,7 @@
     <string name="torrent_error_existing_files">Clint darf die bereits vorhandenen Dateien nicht ändern. Speichere stattdessen eine zweite Kopie.</string>
     <string name="torrent_error_file_too_large">Dieser Speicher unterstützt keine Dateien über 4 GB. Wähle einen anderen Ordner und versuche es erneut.</string>
     <string name="torrent_error_engine">Torrents funktionieren auf diesem Gerät nicht, weil ein Teil der App fehlt. Installiere Clint neu und versuche es noch einmal.</string>
+    <string name="torrent_error_android_version">Torrents erfordern Android 9 oder neuer.</string>
     <string name="torrent_error_move_space">Nicht genug Speicherplatz, um diesen Torrent herunterzuladen.\n\nErforderlich: %1$s (inklusive Platz zum Verschieben der größten Datei)\nVerfügbar: %2$s</string>
     <string name="address_bar_copy_link">Seitenlink kopieren</string>
     <string name="address_bar_link_copied">Seitenlink kopiert</string>

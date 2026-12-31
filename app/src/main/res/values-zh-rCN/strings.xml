@@ -3064,6 +3064,7 @@
     <string name="torrent_error_existing_files">Clint 无权修改那里已有的文件，请另存一份。</string>
     <string name="torrent_error_file_too_large">此存储设备不支持大于 4 GB 的文件，请选择其他文件夹后重试。</string>
     <string name="torrent_error_engine">应用缺少部分组件，此设备无法使用 BT 下载。请重新安装 Clint 后重试。</string>
+    <string name="torrent_error_android_version">BT 下载需要 Android 9 或更高版本。</string>
     <string name="torrent_error_move_space">存储空间不足，无法下载此种子。\n\n所需空间：%1$s（包含移动最大文件所需的空间）\n可用空间：%2$s</string>
     <string name="address_bar_copy_link">复制网页链接</string>
     <string name="address_bar_link_copied">网页链接已复制到剪贴板</string>

@@ -3064,6 +3064,7 @@
     <string name="torrent_error_existing_files">Clint không được phép thay đổi các tệp đã có ở đó. Hãy lưu thêm một bản sao.</string>
     <string name="torrent_error_file_too_large">Bộ nhớ này không hỗ trợ tệp lớn hơn 4 GB. Hãy chọn thư mục khác rồi thử lại.</string>
     <string name="torrent_error_engine">Torrent không hoạt động trên thiết bị này vì ứng dụng bị thiếu một thành phần. Hãy cài đặt lại Clint rồi thử lại.</string>
+    <string name="torrent_error_android_version">Torrent cần Android 9 trở lên.</string>
     <string name="torrent_error_move_space">Không đủ dung lượng để tải torrent này.\n\nCần: %1$s (gồm cả chỗ để chuyển tệp lớn nhất)\nCòn trống: %2$s</string>
     <string name="address_bar_copy_link">Sao chép liên kết trang</string>
     <string name="address_bar_link_copied">Đã sao chép liên kết trang</string>

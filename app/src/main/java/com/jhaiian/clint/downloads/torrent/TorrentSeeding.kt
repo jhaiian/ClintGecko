@@ -32,7 +32,7 @@ internal object TorrentSeeding {
     @Volatile private var suspended = false
 
     fun isWanted(context: Context): Boolean =
-        PreferenceManager.getDefaultSharedPreferences(context)[DownloadSettingsKeys.TORRENT_KEEP_SEEDING]
+        TorrentEngine.isSupported && PreferenceManager.getDefaultSharedPreferences(context)[DownloadSettingsKeys.TORRENT_KEEP_SEEDING]
 
     fun resumeAll(context: Context) {
         suspended = false

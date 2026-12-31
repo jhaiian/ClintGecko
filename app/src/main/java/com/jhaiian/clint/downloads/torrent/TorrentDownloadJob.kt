@@ -35,6 +35,7 @@ internal class TorrentDownloadJob private constructor(
 
     private suspend fun run() {
         try {
+            if (!TorrentEngine.isSupported) throw TorrentException(context, R.string.torrent_error_android_version)
             requireOnlyCopy(source.infoHash)
             if (source.downloaded) finish(loadMetadata()) else download()
         } catch (e: CancellationException) {

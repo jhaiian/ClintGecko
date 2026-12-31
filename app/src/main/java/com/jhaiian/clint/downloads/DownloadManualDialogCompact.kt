@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
+import com.jhaiian.clint.downloads.torrent.TorrentEngine
 import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
 import com.jhaiian.clint.ui.ClintCompactTextField
 import com.jhaiian.clint.ui.ClintScheduleDateTimeRows
@@ -92,7 +93,7 @@ internal fun CompactManualDownloadContent(
         urlError?.let {
             Text(it, color = colors.colorError, fontSize = 11.sp, modifier = Modifier.padding(start = 2.dp, top = 3.dp))
         }
-        if (url.isEmpty()) OpenTorrentFileRow(compact = true, onClick = onOpenTorrentFile)
+        if (url.isEmpty() && TorrentEngine.isSupported) OpenTorrentFileRow(compact = true, onClick = onOpenTorrentFile)
 
         CompactDivider()
 

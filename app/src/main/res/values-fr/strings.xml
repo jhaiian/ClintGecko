@@ -3102,6 +3102,7 @@
     <string name="torrent_error_existing_files">Clint n\'est pas autorisé à modifier les fichiers déjà présents. Enregistrez plutôt une deuxième copie.</string>
     <string name="torrent_error_file_too_large">Ce stockage n\'accepte pas les fichiers de plus de 4 Go. Choisissez un autre dossier et réessayez.</string>
     <string name="torrent_error_engine">Les torrents ne fonctionnent pas sur cet appareil, car une partie de l\'application est manquante. Réinstallez Clint et réessayez.</string>
+    <string name="torrent_error_android_version">Les torrents nécessitent Android 9 ou une version ultérieure.</string>
     <string name="torrent_error_move_space">Espace insuffisant pour télécharger ce torrent.\n\nNécessaire\u00A0: %1$s (avec la place pour déplacer le plus gros fichier)\nDisponible\u00A0: %2$s</string>
     <string name="address_bar_copy_link">Copier le lien de la page</string>
     <string name="address_bar_link_copied">Lien de la page copié</string>

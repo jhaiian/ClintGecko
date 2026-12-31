@@ -528,6 +528,7 @@
 
         <activity-alias
             android:name=".downloads.ClintTorrentAlias"
+            android:enabled="@bool/torrents_supported"
             android:targetActivity=".downloads.DownloadReceiverActivity"
             android:exported="true"
             android:label="@string/clint_downloader_label"

@@ -3164,6 +3164,7 @@
     <string name="torrent_error_existing_files">Clint को पहले से मौजूद फ़ाइलें बदलने की अनुमति नहीं है. इसके बजाय दूसरी कॉपी सेव करें.</string>
     <string name="torrent_error_file_too_large">इस स्टोरेज में 4 GB से बड़ी फ़ाइलें सेव नहीं हो सकतीं. कोई दूसरा फ़ोल्डर चुनें और फिर से कोशिश करें.</string>
     <string name="torrent_error_engine">इस डिवाइस पर टोरेंट काम नहीं करते, क्योंकि ऐप का एक हिस्सा मौजूद नहीं है. Clint को फिर से इंस्टॉल करें और दोबारा कोशिश करें.</string>
+    <string name="torrent_error_android_version">टोरेंट के लिए Android 9 या नया वर्शन चाहिए.</string>
     <string name="torrent_error_move_space">इस टोरेंट को डाउनलोड करने के लिए जगह कम है.\n\nज़रूरी: %1$s (सबसे बड़ी फ़ाइल को ले जाने की जगह मिलाकर)\nउपलब्ध: %2$s</string>
     <string name="address_bar_copy_link">पेज का लिंक कॉपी करें</string>
     <string name="address_bar_link_copied">पेज का लिंक कॉपी हो गया</string>

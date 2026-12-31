@@ -3127,6 +3127,7 @@
     <string name="torrent_error_existing_files">Clint tidak diizinkan mengubah file yang sudah ada di sana. Simpan salinan kedua saja.</string>
     <string name="torrent_error_file_too_large">Penyimpanan ini tidak mendukung file di atas 4 GB. Pilih folder lain, lalu coba lagi.</string>
     <string name="torrent_error_engine">Torrent tidak berfungsi di perangkat ini karena ada bagian aplikasi yang hilang. Instal ulang Clint, lalu coba lagi.</string>
+    <string name="torrent_error_android_version">Torrent memerlukan Android 9 atau yang lebih baru.</string>
     <string name="torrent_error_move_space">Ruang penyimpanan tidak cukup untuk mendownload torrent ini.\n\nDiperlukan: %1$s (termasuk ruang untuk memindahkan file terbesar)\nTersedia: %2$s</string>
     <string name="address_bar_copy_link">Salin link halaman</string>
     <string name="address_bar_link_copied">Link halaman disalin</string>

@@ -29,7 +29,7 @@ internal object TorrentLinks {
             filename.endsWith(FILE_EXTENSION, ignoreCase = true)
 
     fun opensInClint(context: Context): Boolean =
-        PreferenceManager.getDefaultSharedPreferences(context)[DownloadSettingsKeys.TORRENT_OPEN_IN_CLINT]
+        TorrentEngine.isSupported && PreferenceManager.getDefaultSharedPreferences(context)[DownloadSettingsKeys.TORRENT_OPEN_IN_CLINT]
 
     fun findMagnet(text: String): TorrentMagnet? {
         val link = MAGNET_IN_TEXT.find(text)?.value ?: return null
