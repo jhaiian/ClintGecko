@@ -60,7 +60,7 @@ object DownloadSettingsKeys {
     val TORRENT_UPLOAD_LIMIT_AMOUNT = IntPref("torrent_upload_limit_amount", 0)
     val TORRENT_UPLOAD_LIMIT_UNIT = StringPref("torrent_upload_limit_unit", DEFAULT_SPEED_LIMIT_UNIT)
     val TORRENT_KEEP_SEEDING = BoolPref("torrent_keep_seeding", false)
-    val TORRENT_SEED_LIMIT_PERCENT = IntPref("torrent_seed_limit_percent", 100)
+    val TORRENT_SEED_LIMIT_PERCENT = IntPref("torrent_seed_limit_percent", 0)
     val TORRENT_LOCAL_DISCOVERY = BoolPref("torrent_local_discovery", false)
     val TORRENT_ADD_TRACKERS = BoolPref("torrent_add_trackers", true)
     val TORRENT_TRACKERS = StringPref("torrent_trackers", "")
