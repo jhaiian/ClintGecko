@@ -35,7 +35,6 @@ internal object TorrentSeeding {
         TorrentEngine.isSupported && PreferenceManager.getDefaultSharedPreferences(context)[DownloadSettingsKeys.TORRENT_KEEP_SEEDING]
 
     fun resumeAll(context: Context) {
-        suspended = false
         ClintDownloadManager.downloadsFlow.value.filter { it.torrent?.seeding == true }.forEach { start(context, it.id) }
     }
 
@@ -46,6 +45,7 @@ internal object TorrentSeeding {
     fun isWaiting(): Boolean = !suspended && ClintDownloadManager.downloadsFlow.value.any { it.torrent?.seeding == true && !it.isSeeding }
 
     fun start(context: Context, id: Int) {
+        suspended = false
         if (!running.add(id)) return
         val appContext = context.applicationContext
         val job = ClintDownloadManager.applicationScope.launch { run(appContext, id) }
@@ -62,7 +62,7 @@ internal object TorrentSeeding {
             while (true) {
                 val item = seedingItem(id) ?: break
                 if (!isWanted(context)) break
-                if (!mayRun(context, item)) delay(WAIT_CHECK_MS)
+                if (waitFor(context, item) != DownloadWait.NONE) delay(WAIT_CHECK_MS)
                 else if (seed(context, item)) break
             }
         } catch (e: CancellationException) {
@@ -76,9 +76,12 @@ internal object TorrentSeeding {
     private fun seedingItem(id: Int): DownloadItem? =
         ClintDownloadManager.downloadsFlow.value.firstOrNull { it.id == id && it.torrent?.seeding == true }
 
-    private fun mayRun(context: Context, item: DownloadItem): Boolean =
-        !suspended && DownloadNetworkMonitor.isNetworkAvailable(context) && DownloadScheduleMonitor.isWithinWindow(context) &&
-            DownloadNetworkMonitor.waitFor(context, item) == DownloadWait.NONE
+    fun waitFor(context: Context, item: DownloadItem): DownloadWait = when {
+        suspended -> DownloadWait.SYSTEM
+        !DownloadNetworkMonitor.isNetworkAvailable(context) -> DownloadWait.NETWORK
+        !DownloadScheduleMonitor.isWithinWindow(context) -> DownloadWait.SCHEDULE
+        else -> DownloadNetworkMonitor.waitFor(context, item)
+    }
 
     private suspend fun seed(context: Context, item: DownloadItem): Boolean {
         val source = item.torrent ?: return true
@@ -108,7 +111,7 @@ internal object TorrentSeeding {
         while (true) {
             delay(TICK_MS)
             if (seedingItem(item.id) == null || !isWanted(context)) return true
-            if (!mayRun(context, item)) return false
+            if (waitFor(context, item) != DownloadWait.NONE) return false
             val status = handle.status(true)
             if (cannotSeed(session, status, item)) return true
             showLive(item.id, status.allTimeUpload(), live(status))

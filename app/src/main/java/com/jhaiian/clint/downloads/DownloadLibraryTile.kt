@@ -2,13 +2,20 @@ package com.jhaiian.clint.downloads
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Hub
+import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,13 +36,17 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.jhaiian.clint.R
+import com.jhaiian.clint.downloads.torrent.torrentLibraryLabel
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import com.jhaiian.clint.util.formatFileSize
 import com.jhaiian.clint.util.formatRelativeTimestamp
@@ -103,7 +114,8 @@ internal class TileTexts(
     val listSubtitle: String,
     val meta: String,
     val chips: List<String>,
-    val titleLines: Int = 1
+    val titleLines: Int = 1,
+    val listHighlight: String? = null
 )
 
 @Composable
@@ -114,14 +126,35 @@ private fun rememberTileTexts(item: DownloadItem, thumbnail: DownloadThumbnail?)
     val timestamp = libraryTimestamp(item).takeIf { it > 0L }?.let { formatRelativeTimestamp(it) }
     val duration = thumbnail?.durationMs?.takeIf { it > 0L }?.let { formatMediaDuration(it) }
     val extension = extensionOf(item).uppercase()
-    val seeding = if (item.isSeeding) stringResource(R.string.torrent_status_seeding) else null
+    val torrentLabel = torrentLibraryLabel(item)?.let { stringResource(it) }
+    val seedingLabel = torrentLabel?.takeIf { item.torrent?.seeding == true }
     return TileTexts(
         title = thumbnail?.appLabel ?: thumbnail?.title?.takeIf { kind == DownloadFileKind.AUDIO } ?: item.filename,
-        gridSubtitle = listOfNotNull(size, duration).joinToString("  •  "),
-        listSubtitle = (details + listOfNotNull(seeding, sourceHost(item), timestamp)).joinToString("  •  "),
+        gridSubtitle = listOfNotNull(seedingLabel, size, duration).joinToString("  •  "),
+        listSubtitle = (details + listOfNotNull(sourceHost(item), timestamp)).joinToString("  •  "),
         meta = size,
-        chips = if (extension.isNotEmpty() && extension.length <= 5) listOf(extension) else emptyList()
+        chips = if (extension.isNotEmpty() && extension.length <= 5) listOf(extension) else emptyList(),
+        listHighlight = torrentLabel
     )
+}
+
+@Composable
+private fun TorrentBadge(item: DownloadItem, modifier: Modifier = Modifier) {
+    val colors = LocalClintColors.current
+    Box(
+        modifier
+            .size(22.dp)
+            .clip(CircleShape)
+            .background(if (item.isSeeding) colors.primary else Color.Black.copy(alpha = 0.62f)),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            if (item.torrent?.seeding == true) Icons.Filled.Upload else Icons.Filled.Hub,
+            contentDescription = stringResource(R.string.torrent_label),
+            tint = if (item.isSeeding) colors.onPrimary else Color.White,
+            modifier = Modifier.size(14.dp)
+        )
+    }
 }
 
 @Composable
@@ -136,7 +169,7 @@ internal fun LibraryTileView(
     val thumbnailPx = rememberPx(160.dp)
     val thumbnail = rememberDownloadThumbnail(item, thumbnailPx)
     val texts = rememberTileTexts(item, thumbnail)
-    MorphTile(texts, selected, from, to, fraction, modifier) { style, _ ->
+    MorphTile(texts, selected, from, to, fraction, modifier) { style, gridWeight ->
         DownloadThumb(
             item = item,
             modifier = Modifier.fillMaxSize(),
@@ -147,6 +180,9 @@ internal fun LibraryTileView(
             selected = selected,
             thumbnail = thumbnail
         )
+        if (item.isTorrent) {
+            TorrentBadge(item, Modifier.align(Alignment.TopStart).padding(6.dp).graphicsLayer { alpha = gridWeight() })
+        }
     }
 }
 
@@ -158,7 +194,7 @@ internal fun MorphTile(
     to: TileFrame?,
     fraction: () -> Float,
     modifier: Modifier = Modifier,
-    art: @Composable (TileStyle, () -> Float) -> Unit
+    art: @Composable BoxScope.(TileStyle, () -> Float) -> Unit
 ) {
     val colors = LocalClintColors.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -386,7 +422,13 @@ private fun TileText(
         else -> colors.onSurface
     }
     val subtitleColor = if (style.isGrid) Color.White.copy(alpha = 0.78f) else colors.secondaryText
-    val subtitle = if (style.isGrid) texts.gridSubtitle else texts.listSubtitle
+    val subtitle = buildAnnotatedString {
+        if (!style.isGrid && texts.listHighlight != null) {
+            withStyle(SpanStyle(color = colors.primary, fontWeight = FontWeight.SemiBold)) { append(texts.listHighlight) }
+            if (texts.listSubtitle.isNotEmpty()) append("  •  ")
+        }
+        append(if (style.isGrid) texts.gridSubtitle else texts.listSubtitle)
+    }
     Column(modifier = modifier) {
         val multiline = texts.titleLines > 1
         Text(

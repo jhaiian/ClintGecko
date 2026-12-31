@@ -3164,6 +3164,10 @@
     <string name="torrent_status_waiting_vpn">VPN कनेक्शन का इंतज़ार है</string>
     <string name="torrent_status_seeding">सीडिंग हो रही है</string>
     <string name="torrent_status_seeding_waiting">सीडिंग का इंतज़ार है</string>
+    <string name="torrent_label">टोरेंट</string>
+    <string name="torrent_seeding_explanation">सीडिंग के दौरान यह टोरेंट दूसरों के लिए अपलोड होता है. इसमें आपका डेटा और बैटरी खर्च होती है.</string>
+    <string name="torrent_seeding_suspended">बैकग्राउंड में रुक गई है. अपलोड जारी रखने के लिए फिर से शुरू करें.</string>
+    <string name="torrent_notification_complete_seeding">डाउनलोड पूरा हुआ, अब दूसरों के लिए सीडिंग हो रही है</string>
     <plurals name="torrent_notification_seeding">
         <item quantity="one">%1$d टोरेंट सीड हो रहा है</item>
         <item quantity="other">%1$d टोरेंट सीड हो रहे हैं</item>

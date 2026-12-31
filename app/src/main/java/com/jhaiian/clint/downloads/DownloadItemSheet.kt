@@ -27,13 +27,13 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VerticalAlignTop
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -52,7 +52,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
-import com.jhaiian.clint.downloads.torrent.TorrentSeeding
+import com.jhaiian.clint.downloads.torrent.TorrentSeedingCard
 import com.jhaiian.clint.downloads.torrent.TorrentSource
 import com.jhaiian.clint.ui.ClintBottomSheet
 import com.jhaiian.clint.ui.rememberClintSheetState
@@ -178,8 +178,9 @@ internal fun DownloadItemSheet(
                     extensionOf(item).takeIf { it.isNotBlank() && it.length <= 6 }?.let { add(it.uppercase()) }
                     addAll(libraryMetaParts(item, if (isComplete) thumbnail else null, includeSize = isComplete))
                 }
-                if (chips.isNotEmpty() || !isComplete) {
+                if (chips.isNotEmpty() || !isComplete || item.isTorrent) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (item.isTorrent) StatChip(stringResource(R.string.torrent_label), Icons.Filled.Hub)
                         chips.forEach { StatChip(it) }
                         if (!isComplete) info.chips.forEach { StatChip(it.text, it.icon, it.emphasized) }
                     }
@@ -250,19 +251,9 @@ internal fun DownloadItemSheet(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TorrentSheetSection(item: DownloadItem, source: TorrentSource, onDetails: () -> Unit) {
-    val context = LocalContext.current
-    if (source.seeding) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            seedingChips(context, item).forEach { StatChip(it.text, it.icon, it.emphasized) }
-        }
-        PillButton(
-            stringResource(R.string.torrent_stop_seeding), Icons.Filled.Stop, filled = false,
-            onClick = { TorrentSeeding.stop(item.id) }, modifier = Modifier.fillMaxWidth()
-        )
-    }
+    if (source.seeding) TorrentSeedingCard(item)
     if (source.seeding || item.status != DownloadStatus.COMPLETE) {
         PillButton(
             stringResource(R.string.torrent_details_action), Icons.Filled.FolderOpen, filled = false,

@@ -3200,6 +3200,10 @@
     <string name="torrent_status_waiting_vpn">Esperando conexión VPN</string>
     <string name="torrent_status_seeding">Sembrando</string>
     <string name="torrent_status_seeding_waiting">En espera para sembrar</string>
+    <string name="torrent_label">Torrent</string>
+    <string name="torrent_seeding_explanation">Al sembrar, este torrent se sube para otras personas. Esto consume datos y batería.</string>
+    <string name="torrent_seeding_suspended">En pausa en segundo plano. Reanuda para seguir subiendo.</string>
+    <string name="torrent_notification_complete_seeding">Descarga completa, ahora se está sembrando</string>
     <plurals name="torrent_notification_seeding">
         <item quantity="one">%1$d torrent sembrando</item>
         <item quantity="many">%1$d torrents sembrando</item>

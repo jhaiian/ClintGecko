@@ -57,7 +57,6 @@ import com.jhaiian.clint.downloads.StatChip
 import com.jhaiian.clint.downloads.downloadFileKind
 import com.jhaiian.clint.downloads.downloadKindIcon
 import com.jhaiian.clint.downloads.downloadStatusInfo
-import com.jhaiian.clint.downloads.seedingChips
 import com.jhaiian.clint.ui.ClintDialogButton
 import com.jhaiian.clint.ui.ClintDialogFooter
 import com.jhaiian.clint.ui.ClintLazyDialog
@@ -146,17 +145,19 @@ private fun rememberTorrentSnapshot(inspector: TorrentInspector, download: Downl
 private fun TorrentDetailsSummary(download: DownloadItem) {
     val colors = LocalClintColors.current
     val info = downloadStatusInfo(download, onPause = {}, onResume = {}, onRetry = {})
-    val chips = info.chips + seedingChips(LocalContext.current, download)
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
         Text(download.filename, color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium)
         Text(info.headline, color = colors.secondaryText, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
-        FlowRow(
-            Modifier.padding(top = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            chips.forEach { StatChip(it.text, it.icon, it.emphasized) }
+        if (info.chips.isNotEmpty()) {
+            FlowRow(
+                Modifier.padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                info.chips.forEach { StatChip(it.text, it.icon, it.emphasized) }
+            }
         }
+        if (download.torrent?.seeding == true) TorrentSeedingCard(download, Modifier.padding(top = 12.dp))
     }
 }
 

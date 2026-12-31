@@ -86,13 +86,13 @@ internal fun libraryTimestamp(item: DownloadItem): Long = item.completedAt.takeI
 
 @Composable
 internal fun DownloadsLibraryFilters(state: DownloadsUiState, items: List<DownloadItem>) {
-    val kindCounts = remember(items) { items.groupingBy { downloadFileKind(it) }.eachCount() }
+    val counts = remember(items) { LibraryFilter.counts(items) }
     LibraryFilterRow(
-        kindCounts = kindCounts,
+        counts = counts,
         total = items.size,
-        selected = state.libraryKind,
+        selected = state.libraryFilter,
         viewMode = state.libraryViewMode,
-        onSelect = { state.libraryKind = it },
+        onSelect = { state.libraryFilter = it },
         onOpenViewModes = { state.libraryViewModeDialogOpen = true }
     )
 }
@@ -114,8 +114,8 @@ internal fun DownloadsLibraryContent(
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
     val scope = rememberCoroutineScope()
     val morph = remember(scope) { ViewModeMorphState<DownloadItem>(scope) }
-    val kind = state.libraryKind
-    val visible = remember(items, kind) { if (kind == null) items else items.filter { downloadFileKind(it) == kind } }
+    val filter = state.libraryFilter
+    val visible = remember(items, filter) { if (filter == null) items else items.filter(filter::matches) }
     val grouped = remember(visible, state.sortKey) {
         if (state.sortKey != DownloadSortKey.DATE) listOf<Pair<LibraryBucket?, List<DownloadItem>>>(null to visible)
         else {
@@ -394,15 +394,15 @@ internal fun kindLabel(kind: DownloadFileKind): String = stringResource(
 
 @Composable
 private fun LibraryFilterRow(
-    kindCounts: Map<DownloadFileKind, Int>,
+    counts: Map<LibraryFilter, Int>,
     total: Int,
-    selected: DownloadFileKind?,
+    selected: LibraryFilter?,
     viewMode: LibraryViewMode,
-    onSelect: (DownloadFileKind?) -> Unit,
+    onSelect: (LibraryFilter?) -> Unit,
     onOpenViewModes: () -> Unit
 ) {
     val colors = LocalClintColors.current
-    val kinds = DownloadFileKind.values().filter { (kindCounts[it] ?: 0) > 0 || it == selected }
+    val filters = LibraryFilter.all.filter { (counts[it] ?: 0) > 0 || it == selected }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         LazyRow(
             modifier = Modifier.weight(1f),
@@ -412,10 +412,10 @@ private fun LibraryFilterRow(
             item(key = "all") {
                 FilterChipPill(stringResource(R.string.downloads_filter_all), total, null, selected == null) { onSelect(null) }
             }
-            kinds.forEach { kind ->
-                item(key = kind.name) {
-                    FilterChipPill(kindLabel(kind), kindCounts[kind] ?: 0, downloadKindIcon(kind), selected == kind) {
-                        onSelect(if (selected == kind) null else kind)
+            filters.forEach { filter ->
+                item(key = filter.toString()) {
+                    FilterChipPill(libraryFilterLabel(filter), counts[filter] ?: 0, libraryFilterIcon(filter), selected == filter) {
+                        onSelect(if (selected == filter) null else filter)
                     }
                 }
             }

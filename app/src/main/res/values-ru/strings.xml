@@ -3250,6 +3250,10 @@
     <string name="torrent_status_waiting_vpn">Ожидание подключения VPN</string>
     <string name="torrent_status_seeding">Раздаётся</string>
     <string name="torrent_status_seeding_waiting">Ожидание раздачи</string>
+    <string name="torrent_label">Торрент</string>
+    <string name="torrent_seeding_explanation">Во время раздачи этот торрент отправляется другим пользователям. На это расходуются трафик и заряд батареи.</string>
+    <string name="torrent_seeding_suspended">Раздача приостановлена в фоновом режиме. Возобновите её, чтобы продолжить.</string>
+    <string name="torrent_notification_complete_seeding">Загрузка завершена, торрент раздаётся</string>
     <plurals name="torrent_notification_seeding">
         <item quantity="one">%1$d торрент раздаётся</item>
         <item quantity="few">%1$d торрента раздаются</item>

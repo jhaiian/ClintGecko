@@ -497,7 +497,11 @@ internal object DownloadNotificationHelper {
         )
             .setSmallIcon(R.drawable.ic_notification_24)
             .setContentTitle(item.filename)
-            .setContentText(context.getString(R.string.download_notification_complete))
+            .setContentText(
+                context.getString(
+                    if (item.torrent?.seeding == true) R.string.torrent_notification_complete_seeding else R.string.download_notification_complete
+                )
+            )
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(false)
             .setOngoing(false)

@@ -139,10 +139,8 @@ private fun swarmChips(context: Context, item: DownloadItem): List<ChipSpec> {
 
 internal fun seedingChips(context: Context, item: DownloadItem): List<ChipSpec> {
     val source = item.torrent?.takeIf { it.seeding } ?: return emptyList()
-    val status = if (item.isSeeding) R.string.torrent_status_seeding else R.string.torrent_status_seeding_waiting
     val uploaded = context.getString(R.string.torrent_uploaded_amount, formatFileSize(source.uploadedBytes))
-    return listOf(ChipSpec(context.getString(status), Icons.Filled.Upload, emphasized = true)) +
-        torrentSpeedChips(context, item) + swarmChips(context, item) + ChipSpec(uploaded, null)
+    return torrentSpeedChips(context, item) + swarmChips(context, item) + ChipSpec(uploaded, null)
 }
 
 @Composable

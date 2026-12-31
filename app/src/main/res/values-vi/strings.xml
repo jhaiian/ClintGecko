@@ -3067,6 +3067,10 @@
     <string name="torrent_status_waiting_vpn">Đang chờ kết nối VPN</string>
     <string name="torrent_status_seeding">Đang seed</string>
     <string name="torrent_status_seeding_waiting">Đang chờ seed</string>
+    <string name="torrent_label">Torrent</string>
+    <string name="torrent_seeding_explanation">Khi seed, torrent này được tải lên cho người khác. Việc này tốn dữ liệu và pin của bạn.</string>
+    <string name="torrent_seeding_suspended">Đã tạm dừng khi chạy nền. Hãy tiếp tục để tải lên tiếp.</string>
+    <string name="torrent_notification_complete_seeding">Tải xuống hoàn tất, đang seed cho người khác</string>
     <plurals name="torrent_notification_seeding">
         <item quantity="other">%1$d torrent đang seed</item>
     </plurals>

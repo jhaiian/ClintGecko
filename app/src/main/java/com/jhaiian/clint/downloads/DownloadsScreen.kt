@@ -181,6 +181,7 @@ fun DownloadsScreen(
                             queueCount = unfinished.size,
                             libraryCount = allItems.size - unfinished.size,
                             activeCount = allItems.count { it.status in DownloadStatus.ACTIVELY_WORKING },
+                            isSeeding = allItems.any { it.isSeeding },
                             onSelect = { state.section = it }
                         )
                         if (state.section == DownloadsSection.LIBRARY && libraryItems.isNotEmpty()) {
@@ -494,6 +495,7 @@ private fun SectionSwitch(
     queueCount: Int,
     libraryCount: Int,
     activeCount: Int,
+    isSeeding: Boolean,
     onSelect: (DownloadsSection) -> Unit
 ) {
     val colors = LocalClintColors.current
@@ -518,7 +520,7 @@ private fun SectionSwitch(
         SectionTab(
             label = stringResource(R.string.downloads_section_library),
             count = libraryCount,
-            live = false,
+            live = isSeeding,
             selected = section == DownloadsSection.LIBRARY,
             onClick = { onSelect(DownloadsSection.LIBRARY) },
             modifier = Modifier.weight(1f)

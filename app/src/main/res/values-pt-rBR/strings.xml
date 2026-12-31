@@ -3171,6 +3171,10 @@
     <string name="torrent_status_waiting_vpn">Aguardando conexão VPN</string>
     <string name="torrent_status_seeding">Semeando</string>
     <string name="torrent_status_seeding_waiting">Aguardando para semear</string>
+    <string name="torrent_label">Torrent</string>
+    <string name="torrent_seeding_explanation">Ao semear, este torrent é enviado para outras pessoas. Isso consome seus dados e bateria.</string>
+    <string name="torrent_seeding_suspended">Pausado em segundo plano. Retome para continuar enviando.</string>
+    <string name="torrent_notification_complete_seeding">Download concluído, agora semeando para outras pessoas</string>
     <plurals name="torrent_notification_seeding">
         <item quantity="one">%1$d torrent semeando</item>
         <item quantity="many">%1$d torrents semeando</item>

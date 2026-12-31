@@ -3130,6 +3130,10 @@
     <string name="torrent_status_waiting_vpn">Menunggu koneksi VPN</string>
     <string name="torrent_status_seeding">Seeding</string>
     <string name="torrent_status_seeding_waiting">Menunggu seeding</string>
+    <string name="torrent_label">Torrent</string>
+    <string name="torrent_seeding_explanation">Saat seeding, torrent ini diupload ke orang lain. Proses ini memakai kuota data dan baterai Anda.</string>
+    <string name="torrent_seeding_suspended">Dijeda di latar belakang. Lanjutkan untuk terus mengupload.</string>
+    <string name="torrent_notification_complete_seeding">Download selesai, sekarang seeding untuk orang lain</string>
     <plurals name="torrent_notification_seeding">
         <item quantity="other">%1$d torrent sedang di-seed</item>
     </plurals>

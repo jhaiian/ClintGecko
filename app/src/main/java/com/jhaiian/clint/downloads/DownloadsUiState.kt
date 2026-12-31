@@ -14,7 +14,7 @@ enum class DownloadsSection { QUEUE, LIBRARY }
 class DownloadsUiState : SelectionState<Int>() {
     var section by mutableStateOf(DownloadsSection.QUEUE)
     var sectionInitialized by mutableStateOf(false)
-    var libraryKind by mutableStateOf<DownloadFileKind?>(null)
+    internal var libraryFilter by mutableStateOf<LibraryFilter?>(null)
     var libraryViewMode by mutableStateOf(LibraryViewMode.Default)
     var appearance by mutableStateOf(DownloadAppearance())
     var libraryViewModeDialogOpen by mutableStateOf(false)

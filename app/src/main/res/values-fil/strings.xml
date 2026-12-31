@@ -3173,6 +3173,10 @@
     <string name="torrent_status_waiting_vpn">Naghihintay ng koneksyon sa VPN</string>
     <string name="torrent_status_seeding">Nagse-seed</string>
     <string name="torrent_status_seeding_waiting">Naghihintay na makapag-seed</string>
+    <string name="torrent_label">Torrent</string>
+    <string name="torrent_seeding_explanation">Kapag nagse-seed, ina-upload ang torrent na ito para sa iba. Gumagamit ito ng data at baterya mo.</string>
+    <string name="torrent_seeding_suspended">Naka-pause sa background. Ituloy para patuloy na makapag-upload.</string>
+    <string name="torrent_notification_complete_seeding">Kumpleto na ang download, nagse-seed na para sa iba</string>
     <plurals name="torrent_notification_seeding">
         <item quantity="one">%1$d torrent ang nagse-seed</item>
         <item quantity="other">%1$d torrent ang nagse-seed</item>

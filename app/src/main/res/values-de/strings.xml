@@ -3101,6 +3101,10 @@
     <string name="torrent_status_waiting_vpn">Warten auf VPN-Verbindung</string>
     <string name="torrent_status_seeding">Wird geseedet</string>
     <string name="torrent_status_seeding_waiting">Wartet auf Seeding</string>
+    <string name="torrent_label">Torrent</string>
+    <string name="torrent_seeding_explanation">Beim Seeden wird dieser Torrent für andere hochgeladen. Das verbraucht Datenvolumen und Akku.</string>
+    <string name="torrent_seeding_suspended">Im Hintergrund pausiert. Setze das Seeding fort, um weiter hochzuladen.</string>
+    <string name="torrent_notification_complete_seeding">Download abgeschlossen, wird jetzt für andere geseedet</string>
     <plurals name="torrent_notification_seeding">
         <item quantity="one">%1$d Torrent wird geseedet</item>
         <item quantity="other">%1$d Torrents werden geseedet</item>
