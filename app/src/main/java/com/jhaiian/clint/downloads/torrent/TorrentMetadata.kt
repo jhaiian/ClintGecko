@@ -12,6 +12,15 @@ import kotlin.math.ceil
 
 internal class TorrentFile(val index: Int, val path: String, val size: Long, val offset: Long)
 
+internal class TorrentAbout(
+    val totalBytes: Long,
+    val pieceBytes: Long,
+    val createdAt: Long,
+    val createdBy: String,
+    val comment: String,
+    val isPrivate: Boolean
+)
+
 internal class TorrentMetadata private constructor(
     val bytes: ByteArray,
     val infoHash: String,
@@ -19,6 +28,7 @@ internal class TorrentMetadata private constructor(
     val magnet: String,
     val entryCount: Int,
     val files: List<TorrentFile>,
+    val about: TorrentAbout,
     private val pieceLength: Long,
     private val pieceCount: Int
 ) {
@@ -119,6 +129,14 @@ internal class TorrentMetadata private constructor(
                 magnet = libtorrent.make_magnet_uri(params),
                 entryCount = entryCount,
                 files = files,
+                about = TorrentAbout(
+                    totalBytes = files.sumOf { it.size },
+                    pieceBytes = pieceLength,
+                    createdAt = params.creation_date * 1000,
+                    createdBy = params.created_by,
+                    comment = params.comment,
+                    isPrivate = info.isPrivate
+                ),
                 pieceLength = pieceLength,
                 pieceCount = storage.numPieces()
             )

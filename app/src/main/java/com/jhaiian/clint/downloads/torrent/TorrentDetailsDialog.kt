@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Sync
@@ -66,7 +67,7 @@ import kotlinx.coroutines.withContext
 
 private const val REFRESH_MS = 1_000L
 
-private enum class TorrentDetailsTab { FILES, PEERS, TRACKERS }
+private enum class TorrentDetailsTab { INFO, FILES, PEERS, TRACKERS }
 
 @Composable
 internal fun TorrentDetailsDialog(download: DownloadItem, onOpenFile: (DownloadItem) -> Unit, onDismiss: () -> Unit) {
@@ -74,7 +75,7 @@ internal fun TorrentDetailsDialog(download: DownloadItem, onOpenFile: (DownloadI
     val scope = rememberCoroutineScope()
     val inspector = remember(download.id) { TorrentInspector(context.applicationContext) }
     val snapshot = rememberTorrentSnapshot(inspector, download)
-    var tab by rememberSaveable { mutableStateOf(TorrentDetailsTab.FILES) }
+    var tab by rememberSaveable { mutableStateOf(if (download.status == DownloadStatus.COMPLETE) TorrentDetailsTab.FILES else TorrentDetailsTab.INFO) }
 
     fun open(file: TorrentFileProgress) {
         scope.launch { onOpenFile(withContext(Dispatchers.IO) { inspector.openable(download, file) }) }
@@ -92,6 +93,7 @@ internal fun TorrentDetailsDialog(download: DownloadItem, onOpenFile: (DownloadI
         item(key = "tabs") { TorrentDetailsTabs(snapshot, tab, onChange = { tab = it }) }
         if (snapshot != null) {
             when (tab) {
+                TorrentDetailsTab.INFO -> download.torrent?.let { source -> item(key = "info") { TorrentInfoTab(download, source, snapshot) } }
                 TorrentDetailsTab.FILES -> {
                     val canSkip = snapshot.files.count { it.priority != TorrentFilePriority.SKIP } > 1
                     rows(snapshot.files, R.string.torrent_details_no_files) { file ->
@@ -154,6 +156,7 @@ private fun TorrentDetailsTabs(snapshot: TorrentSnapshot?, tab: TorrentDetailsTa
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        TorrentDetailsTabChip(R.string.torrent_details_info, null, Icons.Filled.Info, tab == TorrentDetailsTab.INFO) { onChange(TorrentDetailsTab.INFO) }
         TorrentDetailsTabChip(R.string.torrent_details_files, snapshot?.files?.size, Icons.Filled.Folder, tab == TorrentDetailsTab.FILES) { onChange(TorrentDetailsTab.FILES) }
         TorrentDetailsTabChip(R.string.torrent_details_peers, snapshot?.peers?.size, Icons.Filled.People, tab == TorrentDetailsTab.PEERS) { onChange(TorrentDetailsTab.PEERS) }
         TorrentDetailsTabChip(R.string.torrent_details_trackers, snapshot?.trackers?.size, Icons.Filled.Dns, tab == TorrentDetailsTab.TRACKERS) { onChange(TorrentDetailsTab.TRACKERS) }
@@ -213,6 +216,12 @@ private fun TorrentPeerRow(peer: TorrentPeer) {
         Column(Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(peer.address, color = colors.onSurface, fontSize = 14.sp)
             if (peer.client.isNotBlank()) Text(peer.client, color = colors.secondaryText, fontSize = 12.sp)
+            if (peer.receivedBytes > 0L || peer.sentBytes > 0L) {
+                Text(
+                    stringResource(R.string.torrent_peer_totals, formatFileSize(peer.receivedBytes), formatFileSize(peer.sentBytes)),
+                    color = colors.secondaryText, fontSize = 12.sp
+                )
+            }
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("${peer.progressPercent}%", color = colors.secondaryText, fontSize = 12.sp)
@@ -237,6 +246,13 @@ private fun TorrentTrackerRow(tracker: TorrentTracker) {
         Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(tracker.url, color = colors.onSurface, fontSize = 14.sp)
             Text(stringResource(label), color = if (isWorking) colors.primary else colors.secondaryText, fontSize = 12.sp)
+            if (tracker.seeders >= 0 && tracker.leechers >= 0) {
+                Text(
+                    stringResource(R.string.torrent_tracker_counts, tracker.seeders, tracker.leechers),
+                    color = colors.secondaryText, fontSize = 12.sp
+                )
+            }
+            if (tracker.message.isNotEmpty()) Text(tracker.message, color = colors.secondaryText, fontSize = 12.sp)
         }
     }
 }

@@ -21,7 +21,9 @@ internal class TorrentFileProgress(
 internal class TorrentSnapshot(
     val files: List<TorrentFileProgress> = emptyList(),
     val peers: List<TorrentPeer> = emptyList(),
-    val trackers: List<TorrentTracker> = emptyList()
+    val trackers: List<TorrentTracker> = emptyList(),
+    val about: TorrentAbout? = null,
+    val stats: TorrentStats? = null
 )
 
 internal class TorrentInspector(private val context: Context) {
@@ -35,7 +37,9 @@ internal class TorrentInspector(private val context: Context) {
         return TorrentSnapshot(
             files = known?.let { files(download, source, it, live?.fileProgress) }.orEmpty(),
             peers = live?.peers.orEmpty().sortedByDescending { it.downloadBytesPerSec + it.uploadBytesPerSec },
-            trackers = live?.trackers.orEmpty().sortedBy { it.state }
+            trackers = live?.trackers.orEmpty().sortedBy { it.state },
+            about = known?.about,
+            stats = live?.stats
         )
     }
 

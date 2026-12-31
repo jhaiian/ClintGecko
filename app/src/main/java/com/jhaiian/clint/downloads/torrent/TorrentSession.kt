@@ -50,14 +50,29 @@ internal class TorrentPeer(
     val client: String,
     val progressPercent: Int,
     val downloadBytesPerSec: Long,
-    val uploadBytesPerSec: Long
+    val uploadBytesPerSec: Long,
+    val receivedBytes: Long,
+    val sentBytes: Long
 )
 
 internal enum class TorrentTrackerState { WORKING, CONTACTING, WAITING, FAILED }
 
-internal class TorrentTracker(val url: String, val state: TorrentTrackerState)
+internal class TorrentTracker(
+    val url: String,
+    val state: TorrentTrackerState,
+    val seeders: Int,
+    val leechers: Int,
+    val message: String
+)
 
-internal class TorrentDetails(val peers: List<TorrentPeer>, val trackers: List<TorrentTracker>, val fileProgress: LongArray)
+internal class TorrentStats(val copiesAvailable: Float, val fullCopySeenAt: Long, val wastedBytes: Long)
+
+internal class TorrentDetails(
+    val peers: List<TorrentPeer>,
+    val trackers: List<TorrentTracker>,
+    val fileProgress: LongArray,
+    val stats: TorrentStats
+)
 
 internal val TorrentStatus.isChecking: Boolean
     get() = state() == TorrentStatus.State.CHECKING_FILES || state() == TorrentStatus.State.CHECKING_RESUME_DATA
@@ -319,9 +334,21 @@ internal class TorrentSession private constructor(private val context: Context) 
     fun details(infoHash: String): TorrentDetails? {
         val handle = manager.find(Sha1Hash.parseHex(infoHash)) ?: return null
         val peers = handle.peerInfo().map {
-            TorrentPeer(it.ip(), it.client(), (it.progress() * 100).toInt(), it.downSpeed().toLong(), it.upSpeed().toLong())
+            TorrentPeer(
+                it.ip(), it.client(), (it.progress() * 100).toInt(), it.downSpeed().toLong(), it.upSpeed().toLong(),
+                it.totalDownload(), it.totalUpload()
+            )
         }
-        return TorrentDetails(peers, handle.trackers().map(::tracker), handle.fileProgress())
+        return TorrentDetails(peers, handle.trackers().map(::tracker), handle.fileProgress(), stats(handle))
+    }
+
+    private fun stats(handle: TorrentHandle): TorrentStats {
+        val status = handle.status(STATS_FLAGS)
+        return TorrentStats(
+            copiesAvailable = status.distributedCopies(),
+            fullCopySeenAt = status.lastSeenComplete(),
+            wastedBytes = status.totalFailedBytes() + status.totalRedundantBytes()
+        )
     }
 
     private fun tracker(entry: AnnounceEntry): TorrentTracker {
@@ -332,7 +359,13 @@ internal class TorrentSession private constructor(private val context: Context) 
             announces.any { it.fails() > 0 } -> TorrentTrackerState.FAILED
             else -> TorrentTrackerState.WAITING
         }
-        return TorrentTracker(relay.original(entry.url()), state)
+        return TorrentTracker(
+            url = relay.original(entry.url()),
+            state = state,
+            seeders = announces.maxOfOrNull { it.swig().scrape_complete } ?: -1,
+            leechers = announces.maxOfOrNull { it.swig().scrape_incomplete } ?: -1,
+            message = announces.firstNotNullOfOrNull { announce -> announce.message().ifBlank { null } }.orEmpty()
+        )
     }
 
     companion object {
@@ -347,6 +380,7 @@ internal class TorrentSession private constructor(private val context: Context) 
         private val ALERTS = Alert.ERROR_NOTIFICATION.or_(Alert.STATUS_NOTIFICATION).or_(Alert.STORAGE_NOTIFICATION)
         private val ACTIVE_FLAGS = TorrentFlags.UPDATE_SUBSCRIBE.or_(TorrentFlags.APPLY_IP_FILTER).or_(TorrentFlags.DUPLICATE_IS_ERROR)
         private val TRANSFER_FLAGS = ACTIVE_FLAGS.or_(TorrentFlags.NEED_SAVE_RESUME)
+        private val STATS_FLAGS = TorrentHandle.QUERY_DISTRIBUTED_COPIES.or_(TorrentHandle.QUERY_LAST_SEEN_COMPLETE)
         private val METADATA_FLAGS = ACTIVE_FLAGS.or_(TorrentFlags.UPLOAD_MODE)
 
         fun start(context: Context): TorrentSession {

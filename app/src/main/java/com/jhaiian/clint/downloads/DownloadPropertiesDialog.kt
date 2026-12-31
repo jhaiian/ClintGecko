@@ -220,7 +220,7 @@ private fun TorrentPropRows(source: TorrentSource, copy: (String) -> Unit) {
 }
 
 @Composable
-private fun PropSection(title: String) {
+internal fun PropSection(title: String) {
     val colors = LocalClintColors.current
     Text(
         title, color = colors.primary, fontSize = 12.sp, fontWeight = FontWeight.Medium,
@@ -229,7 +229,7 @@ private fun PropSection(title: String) {
 }
 
 @Composable
-private fun PropRow(label: String, value: String, onClick: (() -> Unit)?) {
+internal fun PropRow(label: String, value: String, onClick: (() -> Unit)?) {
     val colors = LocalClintColors.current
     Column(
         Modifier.fillMaxWidth()
@@ -277,12 +277,12 @@ private fun computeFileHash(file: File, algorithm: String): String {
     return digest.digest().joinToString("") { "%02x".format(it) }
 }
 
-private fun formatPropTimestamp(millis: Long): String {
+internal fun formatPropTimestamp(millis: Long): String {
     val sdf = SimpleDateFormat("MMM d, yyyy  h:mm a", Locale.getDefault())
     return sdf.format(Date(millis))
 }
 
-private fun resolvePropertiesPath(context: Context, item: DownloadItem, dash: String): String = when {
+internal fun resolvePropertiesPath(context: Context, item: DownloadItem, dash: String): String = when {
     item.contentUri != null -> {
         val uri = Uri.parse(item.contentUri)
         val seg = uri.lastPathSegment ?: item.contentUri
