@@ -98,7 +98,7 @@ internal fun TorrentSeedingCard(item: DownloadItem, modifier: Modifier = Modifie
         }
         PillButton(
             stringResource(R.string.torrent_stop_seeding), Icons.Filled.Stop, filled = false,
-            onClick = { TorrentSeeding.stop(item.id) }, modifier = Modifier.fillMaxWidth()
+            onClick = { TorrentSeeding.stop(context, item.id) }, modifier = Modifier.fillMaxWidth()
         )
     }
 }

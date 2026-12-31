@@ -147,7 +147,7 @@ class DownloadTransferJobService : JobService() {
             }
             if (!handedOff) DownloadBackgroundJobService.schedule(applicationContext)
         }
-        if (!stoppedByUser && paused.isNotEmpty()) DownloadBackgroundJobService.schedule(applicationContext)
+        if (!stoppedByUser && (paused.isNotEmpty() || TorrentSeeding.hasTorrents())) DownloadBackgroundJobService.schedule(applicationContext)
         return false
     }
 

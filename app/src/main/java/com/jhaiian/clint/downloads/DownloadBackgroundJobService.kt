@@ -60,7 +60,7 @@ class DownloadBackgroundJobService : JobService() {
         TorrentSeeding.suspendAll()
         val unresumableLeft = DownloadForegroundService.hasUnresumableTransfer() &&
             !DownloadForegroundService.startService(applicationContext)
-        return paused.isNotEmpty() || unresumableLeft
+        return paused.isNotEmpty() || unresumableLeft || TorrentSeeding.hasTorrents()
     }
 
     override fun onDestroy() {

@@ -86,7 +86,7 @@ class DownloadForegroundService : LifecycleService() {
             fgsType and ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC != 0
         stopSelf()
         if (keepProcessing) start(applicationContext)
-        if (DownloadLifecycle.hasWaiting(DownloadWait.SYSTEM)) DownloadBackgroundJobService.schedule(applicationContext)
+        if (DownloadLifecycle.hasWaiting(DownloadWait.SYSTEM) || TorrentSeeding.hasTorrents()) DownloadBackgroundJobService.schedule(applicationContext)
     }
 
     override fun onCreate() {
