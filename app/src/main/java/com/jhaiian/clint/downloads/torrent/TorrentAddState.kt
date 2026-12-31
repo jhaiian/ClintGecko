@@ -21,7 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 internal sealed interface TorrentAddPhase {
-    data class Loading(val peers: Int) : TorrentAddPhase
+    data class Loading(val peers: SwarmCount = SwarmCount()) : TorrentAddPhase
     data object WaitingForVpn : TorrentAddPhase
     class Failed(val message: String) : TorrentAddPhase
     class AlreadyAdded(val name: String) : TorrentAddPhase
@@ -48,7 +48,7 @@ internal class TorrentAddState(
     val questions = TorrentQuestions()
     val categorizeEnabled = replaces?.categorizeEnabled ?: DownloadCategories.isEnabled(activity)
 
-    var phase by mutableStateOf<TorrentAddPhase>(TorrentAddPhase.Loading(peers = 0))
+    var phase by mutableStateOf<TorrentAddPhase>(TorrentAddPhase.Loading())
         private set
     var attempt by mutableIntStateOf(0)
         private set
@@ -96,7 +96,7 @@ internal class TorrentAddState(
         }
 
     suspend fun load() {
-        phase = TorrentAddPhase.Loading(peers = 0)
+        phase = TorrentAddPhase.Loading()
         phase = try {
             magnet?.let { addedAlready(it.infoHash) } ?: read()
         } catch (e: CancellationException) {
@@ -167,14 +167,14 @@ internal class TorrentAddState(
         ClintDownloadManager.findActiveTorrent(infoHash, exceptId = replaces?.id)?.let { TorrentAddPhase.AlreadyAdded(it.filename) }
 
     private suspend fun read(): TorrentAddPhase {
-        val metadata = TorrentOriginReader.read(activity, origin, ::showPeers)
+        val metadata = TorrentOriginReader.read(activity, origin, ::showSwarm)
         addedAlready(metadata.infoHash)?.let { return it }
         priorities = initialPriorities(metadata)
         return TorrentAddPhase.Ready(metadata, withContext(Dispatchers.Default) { TorrentTree.rows(metadata) })
     }
 
-    private fun showPeers(peers: Int) {
-        phase = if (TorrentNetwork.lacksVpn(activity)) TorrentAddPhase.WaitingForVpn else TorrentAddPhase.Loading(peers)
+    private fun showSwarm(swarm: TorrentSwarm) {
+        phase = if (TorrentNetwork.lacksVpn(activity)) TorrentAddPhase.WaitingForVpn else TorrentAddPhase.Loading(swarm.peers)
     }
 
     private fun initialPriorities(metadata: TorrentMetadata): List<TorrentFilePriority> {

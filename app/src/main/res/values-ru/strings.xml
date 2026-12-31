@@ -3237,12 +3237,9 @@
         <item quantity="many">%1$d торрентов раздаётся</item>
         <item quantity="other">%1$d торрента раздаются</item>
     </plurals>
-    <plurals name="torrent_peers">
-        <item quantity="one">%1$d пир</item>
-        <item quantity="few">%1$d пира</item>
-        <item quantity="many">%1$d пиров</item>
-        <item quantity="other">%1$d пира</item>
-    </plurals>
+    <string name="torrent_swarm_peers">Пиры %1$d/%2$d</string>
+    <string name="torrent_swarm_seeders">Сиды %1$d/%2$d</string>
+    <string name="torrent_swarm_leechers">Личи %1$d/%2$d</string>
     <plurals name="torrent_file_count">
         <item quantity="one">%1$d файл</item>
         <item quantity="few">%1$d файла</item>

@@ -23,9 +23,9 @@ internal object TorrentOriginReader {
 
     private const val MAX_FILE_BYTES = 10 * 1024 * 1024
 
-    suspend fun read(context: Context, origin: TorrentOrigin, onPeers: (Int) -> Unit): TorrentMetadata {
+    suspend fun read(context: Context, origin: TorrentOrigin, onSwarm: (TorrentSwarm) -> Unit): TorrentMetadata {
         val bytes = when (origin) {
-            is TorrentOrigin.Magnet -> return TorrentEngine.fetchMetadata(context, origin.magnet, onPeers)
+            is TorrentOrigin.Magnet -> return TorrentEngine.fetchMetadata(context, origin.magnet, onSwarm)
             is TorrentOrigin.Link -> load { download(origin) } ?: throw TorrentException(context, R.string.download_manual_error_network)
             is TorrentOrigin.Document -> load { context.contentResolver.openInputStream(origin.uri)?.use(::readUpToLimit) }
             is TorrentOrigin.LocalFile -> load { origin.file.inputStream().use(::readUpToLimit) }

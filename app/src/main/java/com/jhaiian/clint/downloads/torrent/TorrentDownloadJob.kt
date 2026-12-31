@@ -64,7 +64,7 @@ internal class TorrentDownloadJob private constructor(
     private suspend fun loadMetadata(): TorrentMetadata {
         withContext(Dispatchers.IO) { TorrentStore.readMetadata(context, source.infoHash) }?.let { return it }
         DownloadLog.i(id, "TORRENT") { "Getting the file list from other people sharing this torrent" }
-        showSearching(peers = 0)
+        showSearching(TorrentSwarm())
         val magnet = TorrentLinks.findMagnet(source.magnet) ?: throw TorrentException(context, R.string.torrent_error_invalid_magnet)
         val metadata = TorrentEngine.fetchMetadata(context, magnet, ::showSearching)
         requireOnlyCopy(metadata.infoHash)
@@ -80,8 +80,8 @@ internal class TorrentDownloadJob private constructor(
         }
     }
 
-    private fun showSearching(peers: Int) {
-        item = item.copy(torrentLive = TorrentLive(TorrentStage.METADATA, peers = peers))
+    private fun showSearching(swarm: TorrentSwarm) {
+        item = item.copy(torrentLive = TorrentLive(TorrentStage.METADATA, swarm = swarm))
         ClintDownloadManager.publish(item)
         DownloadNotificationHelper.showProgressNotificationThrottled(context, item)
     }
@@ -150,8 +150,7 @@ internal class TorrentDownloadJob private constructor(
         if (!status.isChecking) showDownloaded(progress)
         val live = TorrentLive(
             stage = if (status.isChecking) TorrentStage.CHECKING else TorrentStage.DOWNLOADING,
-            peers = status.numPeers(),
-            seeds = status.numSeeds(),
+            swarm = TorrentSwarm.of(status),
             uploadBytesPerSec = status.uploadPayloadRate().toLong(),
             checkedPercent = status.progressPpm() / PPM_PER_PERCENT
         )

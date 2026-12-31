@@ -152,7 +152,7 @@ private fun StatusText(text: String, color: Color = LocalClintColors.current.sec
 }
 
 @Composable
-private fun TorrentAddProgress(peers: Int, isMagnet: Boolean) {
+private fun TorrentAddProgress(peers: SwarmCount, isMagnet: Boolean) {
     val colors = LocalClintColors.current
     Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.5.dp, color = colors.primary)
@@ -161,7 +161,7 @@ private fun TorrentAddProgress(peers: Int, isMagnet: Boolean) {
                 stringResource(if (isMagnet) R.string.torrent_status_getting_files else R.string.torrent_add_reading),
                 color = colors.onSurface, fontSize = 14.sp
             )
-            if (peers > 0) StatusText(pluralStringResource(R.plurals.torrent_peers, peers, peers))
+            if (peers.known > 0) StatusText(stringResource(R.string.torrent_swarm_peers, peers.connected, peers.known))
         }
     }
     if (isMagnet) StatusText(stringResource(R.string.torrent_add_loading_hint))

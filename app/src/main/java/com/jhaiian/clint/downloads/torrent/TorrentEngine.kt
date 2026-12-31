@@ -32,9 +32,9 @@ internal object TorrentEngine {
         }
     }
 
-    suspend fun fetchMetadata(context: Context, magnet: TorrentMagnet, onPeers: (Int) -> Unit = {}): TorrentMetadata =
+    suspend fun fetchMetadata(context: Context, magnet: TorrentMagnet, onSwarm: (TorrentSwarm) -> Unit = {}): TorrentMetadata =
         withContext(Dispatchers.IO) {
-            TorrentStore.readMetadata(context, magnet.infoHash) ?: use(context) { it.fetchMetadata(magnet, onPeers) }
+            TorrentStore.readMetadata(context, magnet.infoHash) ?: use(context) { it.fetchMetadata(magnet, onSwarm) }
         }
 
     fun details(infoHash: String): TorrentDetails? = runCatching { session?.details(infoHash) }.getOrNull()

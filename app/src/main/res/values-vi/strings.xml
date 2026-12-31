@@ -3051,9 +3051,9 @@
     <plurals name="torrent_notification_seeding">
         <item quantity="other">%1$d torrent đang seed</item>
     </plurals>
-    <plurals name="torrent_peers">
-        <item quantity="other">%1$d peer</item>
-    </plurals>
+    <string name="torrent_swarm_peers">Peer %1$d/%2$d</string>
+    <string name="torrent_swarm_seeders">Seeder %1$d/%2$d</string>
+    <string name="torrent_swarm_leechers">Leecher %1$d/%2$d</string>
     <plurals name="torrent_file_count">
         <item quantity="other">%1$d tệp</item>
     </plurals>

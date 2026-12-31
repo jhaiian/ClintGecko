@@ -3226,14 +3226,9 @@
         <item quantity="many">%1$d ملف تورنت قيد البذر</item>
         <item quantity="other">%1$d ملف تورنت قيد البذر</item>
     </plurals>
-    <plurals name="torrent_peers">
-        <item quantity="zero">%1$d قرين</item>
-        <item quantity="one">قرين واحد</item>
-        <item quantity="two">قرينان</item>
-        <item quantity="few">%1$d أقران</item>
-        <item quantity="many">%1$d قرينًا</item>
-        <item quantity="other">%1$d قرين</item>
-    </plurals>
+    <string name="torrent_swarm_peers">الأقران %1$d/%2$d</string>
+    <string name="torrent_swarm_seeders">الباذرون %1$d/%2$d</string>
+    <string name="torrent_swarm_leechers">المنزّلون %1$d/%2$d</string>
     <plurals name="torrent_file_count">
         <item quantity="zero">%1$d ملف</item>
         <item quantity="one">ملف واحد</item>

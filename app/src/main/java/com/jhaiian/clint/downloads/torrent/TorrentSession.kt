@@ -169,7 +169,7 @@ internal class TorrentSession private constructor(private val context: Context) 
     private inline fun forEachTorrent(action: (TorrentHandle) -> Unit) =
         SessionHandle(manager.swig()).torrents().forEach { ignoreErrors { action(it) } }
 
-    suspend fun fetchMetadata(magnet: TorrentMagnet, onPeers: (Int) -> Unit): TorrentMetadata {
+    suspend fun fetchMetadata(magnet: TorrentMagnet, onSwarm: (TorrentSwarm) -> Unit): TorrentMetadata {
         val fetch = fetchLock.withLock { fetches.getOrPut(magnet.infoHash) { startFetch(magnet) }.also { it.users++ } }
         try {
             while (true) {
@@ -177,7 +177,7 @@ internal class TorrentSession private constructor(private val context: Context) 
                 if (status.hasMetadata()) return exportMetadata(fetch.handle, magnet)
                 val error = status.errorCode()
                 if (error.isError) throw IOException(error.message)
-                onPeers(status.numPeers())
+                onSwarm(TorrentSwarm.of(status))
                 delay(METADATA_CHECK_MS)
             }
         } finally {

@@ -107,8 +107,7 @@ enum class TorrentStage { METADATA, CHECKING, DOWNLOADING, SEEDING }
 
 data class TorrentLive(
     val stage: TorrentStage,
-    val peers: Int = 0,
-    val seeds: Int = 0,
+    val swarm: TorrentSwarm = TorrentSwarm(),
     val uploadBytesPerSec: Long = 0L,
     val checkedPercent: Int = 0
 )

@@ -3149,10 +3149,9 @@
         <item quantity="one">%1$d टोरेंट सीड हो रहा है</item>
         <item quantity="other">%1$d टोरेंट सीड हो रहे हैं</item>
     </plurals>
-    <plurals name="torrent_peers">
-        <item quantity="one">%1$d पीयर</item>
-        <item quantity="other">%1$d पीयर</item>
-    </plurals>
+    <string name="torrent_swarm_peers">पीयर %1$d/%2$d</string>
+    <string name="torrent_swarm_seeders">सीडर %1$d/%2$d</string>
+    <string name="torrent_swarm_leechers">लीचर %1$d/%2$d</string>
     <plurals name="torrent_file_count">
         <item quantity="one">%1$d फ़ाइल</item>
         <item quantity="other">%1$d फ़ाइलें</item>

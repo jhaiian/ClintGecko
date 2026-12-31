@@ -129,8 +129,7 @@ internal object TorrentSeeding {
 
     private fun live(status: TorrentStatus) = TorrentLive(
         stage = TorrentStage.SEEDING,
-        peers = status.numPeers(),
-        seeds = status.numSeeds(),
+        swarm = TorrentSwarm.of(status),
         uploadBytesPerSec = status.uploadPayloadRate().toLong()
     )
 

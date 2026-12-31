@@ -3157,11 +3157,9 @@
         <item quantity="many">%1$d torrents semeando</item>
         <item quantity="other">%1$d torrents semeando</item>
     </plurals>
-    <plurals name="torrent_peers">
-        <item quantity="one">%1$d par</item>
-        <item quantity="many">%1$d pares</item>
-        <item quantity="other">%1$d pares</item>
-    </plurals>
+    <string name="torrent_swarm_peers">Pares %1$d/%2$d</string>
+    <string name="torrent_swarm_seeders">Semeadores %1$d/%2$d</string>
+    <string name="torrent_swarm_leechers">Leechers %1$d/%2$d</string>
     <plurals name="torrent_file_count">
         <item quantity="one">%1$d arquivo</item>
         <item quantity="many">%1$d arquivos</item>

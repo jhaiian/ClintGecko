@@ -3,6 +3,7 @@ package com.jhaiian.clint.downloads
 import android.content.Context
 import android.os.Environment
 import android.os.StatFs
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,8 +34,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Downloading
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FolderOpen
@@ -75,6 +78,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
+import com.jhaiian.clint.downloads.torrent.SwarmCount
+import com.jhaiian.clint.downloads.torrent.TorrentLive
 import com.jhaiian.clint.downloads.torrent.TorrentStage
 import com.jhaiian.clint.ui.AdaptiveWidthContainer
 import com.jhaiian.clint.ui.glass.GlassSurface
@@ -108,9 +113,22 @@ private const val DOT = "  •  "
 internal fun torrentChips(context: Context, item: DownloadItem): List<ChipSpec> {
     val live = item.torrentLive?.takeIf { it.stage != TorrentStage.CHECKING } ?: return emptyList()
     val upload = live.uploadBytesPerSec.takeIf { it > 0L }
-    return listOfNotNull(
-        ChipSpec(context.resources.getQuantityString(R.plurals.torrent_peers, live.peers, live.peers), Icons.Filled.People),
+    return swarmChips(context, live) + listOfNotNull(
         upload?.let { ChipSpec(context.getString(R.string.download_speed_only, formatFileSize(it)), Icons.Filled.Upload) }
+    )
+}
+
+private fun swarmChips(context: Context, live: TorrentLive): List<ChipSpec> {
+    fun chip(@StringRes label: Int, count: SwarmCount, icon: ImageVector) =
+        ChipSpec(context.getString(label, count.connected, count.known), icon)
+
+    val swarm = live.swarm
+    val peers = chip(R.string.torrent_swarm_peers, swarm.peers, Icons.Filled.People)
+    if (live.stage == TorrentStage.METADATA) return listOf(peers)
+    return listOf(
+        peers,
+        chip(R.string.torrent_swarm_seeders, swarm.seeders, Icons.Filled.CloudDone),
+        chip(R.string.torrent_swarm_leechers, swarm.leechers, Icons.Filled.Downloading)
     )
 }
 

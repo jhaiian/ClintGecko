@@ -3086,10 +3086,9 @@
         <item quantity="one">%1$d Torrent wird geseedet</item>
         <item quantity="other">%1$d Torrents werden geseedet</item>
     </plurals>
-    <plurals name="torrent_peers">
-        <item quantity="one">%1$d Peer</item>
-        <item quantity="other">%1$d Peers</item>
-    </plurals>
+    <string name="torrent_swarm_peers">Peers %1$d/%2$d</string>
+    <string name="torrent_swarm_seeders">Seeder %1$d/%2$d</string>
+    <string name="torrent_swarm_leechers">Leecher %1$d/%2$d</string>
     <plurals name="torrent_file_count">
         <item quantity="one">%1$d Datei</item>
         <item quantity="other">%1$d Dateien</item>
