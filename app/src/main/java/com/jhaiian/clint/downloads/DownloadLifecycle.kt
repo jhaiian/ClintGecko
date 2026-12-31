@@ -4,6 +4,7 @@ import android.app.NotificationManager
 import android.content.Context
 import com.jhaiian.clint.R
 import com.jhaiian.clint.downloads.torrent.TorrentNetwork
+import com.jhaiian.clint.downloads.torrent.TorrentRecheck
 import com.jhaiian.clint.downloads.torrent.TorrentSeeding
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.currentCoroutineContext
@@ -52,7 +53,8 @@ internal object DownloadLifecycle {
         TorrentSeeding.resumeAll(context)
     }
 
-    fun pausesOnMetered(item: DownloadItem): Boolean = item.unmeteredOnly && item.status in DownloadStatus.TRANSFER_PHASE
+    fun pausesOnMetered(item: DownloadItem): Boolean =
+        item.unmeteredOnly && item.status in DownloadStatus.TRANSFER_PHASE && !TorrentRecheck.worksOffline(item)
 
     fun onUnmeteredOnlyChanged(context: Context, id: Int) {
         val item = ClintDownloadManager.latestItem(id) ?: return

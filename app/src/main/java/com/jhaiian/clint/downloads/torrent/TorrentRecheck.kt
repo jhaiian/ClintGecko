@@ -20,6 +20,8 @@ internal object TorrentRecheck {
 
     fun isPending(id: Int): Boolean = id in pending
 
+    fun worksOffline(item: DownloadItem): Boolean = item.isChecking || isPending(item.id)
+
     fun finish(id: Int) {
         pending.remove(id)
     }
@@ -38,9 +40,7 @@ internal object TorrentRecheck {
     }
 
     private suspend fun downloadAgain(context: Context, id: Int) {
-        val unchecked = prepare(context, id)
-        finish(id)
-        if (unchecked == null) return
+        val unchecked = prepare(context, id) ?: return finish(id)
         DownloadNotificationHelper.cancelCompleteNotification(context, id)
         DownloadLifecycle.dispatch(context, unchecked, ClintDownloadManager::publish)
     }

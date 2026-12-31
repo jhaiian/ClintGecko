@@ -58,6 +58,14 @@ internal class TorrentMetadata private constructor(
 
     fun pieces(selection: String): IntArray = selected(selection).flatMap { pieceRange(it) }.distinct().toIntArray()
 
+    fun completePieces(selection: String): bitfield {
+        val chosen = TorrentSelection.decode(selection, files.size)
+        val incomplete = files.filterIndexed { position, _ -> !chosen[position] }.flatMapTo(HashSet()) { pieceRange(it) }
+        val complete = bitfield(pieceCount, false)
+        for (piece in 0 until pieceCount) if (piece !in incomplete) complete.set_bit(piece)
+        return complete
+    }
+
     private fun pieceRange(file: TorrentFile): IntRange {
         if (file.size == 0L) return IntRange.EMPTY
         return (file.offset / pieceLength).toInt()..((file.offset + file.size - 1) / pieceLength).toInt()

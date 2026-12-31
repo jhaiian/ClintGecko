@@ -11,7 +11,6 @@ import com.jhaiian.clint.downloads.DownloadActionReceiver
 import com.jhaiian.clint.downloads.DownloadItem
 import com.jhaiian.clint.downloads.DownloadNotificationHelper
 import com.jhaiian.clint.downloads.DownloadStatus
-import com.jhaiian.clint.downloads.torrentStageLabel
 import com.jhaiian.clint.util.formatFileSize
 
 internal data class TorrentSeedingNotice(
@@ -51,14 +50,19 @@ internal data class TorrentSeedingNotice(
         fun of(context: Context, items: List<DownloadItem>): TorrentSeedingNotice {
             val appearance = DownloadNotificationHelper.appearance(context)
             val isPaused = TorrentSeeding.isPaused(context)
+            val checking = items.firstOrNull { it.isChecking }
             return TorrentSeedingNotice(
-                title = if (appearance.notifSpeed && !isPaused) speeds(context, items) else context.getString(R.string.torrent_notification_channel_name),
-                status = status(context, items.count { it.isSeeding }, isPaused),
-                details = items.filter { it.torrent?.seeding == true }
+                title = when {
+                    checking != null -> label(context, checking, isPaused)
+                    appearance.notifSpeed && !isPaused -> speeds(context, items)
+                    else -> context.getString(R.string.torrent_notification_channel_name)
+                },
+                status = checking?.filename ?: status(context, items.count { it.isSeeding }, isPaused),
+                details = items.filter { it.torrent?.seeding == true || it.isChecking }
                     .take(MAX_LINES)
                     .joinToString("\n") { "${label(context, it, isPaused)} - ${it.filename}" },
                 isPaused = isPaused,
-                hasActions = appearance.notifActions
+                hasActions = appearance.notifActions && items.any { it.torrent?.seeding == true }
             )
         }
 
@@ -79,8 +83,9 @@ internal data class TorrentSeedingNotice(
         }
 
         private fun label(context: Context, item: DownloadItem, isPaused: Boolean): String = when {
+            item.isChecking -> context.getString(R.string.torrent_status_checking, item.shownPercent)
             isPaused -> context.getString(R.string.download_paused)
-            item.isSeeding -> torrentStageLabel(context, item) ?: context.getString(R.string.torrent_status_seeding)
+            item.isSeeding -> context.getString(R.string.torrent_status_seeding)
             else -> context.getString(R.string.torrent_status_seeding_waiting)
         }
 

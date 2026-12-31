@@ -173,7 +173,7 @@ internal object TorrentSeeding {
             val (metadata, resume) = withContext(Dispatchers.IO) {
                 TorrentStore.readMetadata(context, source.infoHash) to TorrentStore.readResume(context, item.id)
             }
-            if (metadata == null || resume == null && !source.startedByUser) return true
+            if (metadata == null || resume == null && !canSeedWithoutProgress(source, metadata)) return true
             return TorrentEngine.use(context) { session ->
                 val handle = session.add(source, metadata, resume, seedOnly = true)
                 DownloadLog.i(item.id, "TORRENT") { "Seeding" }
@@ -192,6 +192,9 @@ internal object TorrentSeeding {
         }
     }
 
+    private suspend fun canSeedWithoutProgress(source: TorrentSource, metadata: TorrentMetadata): Boolean =
+        source.startedByUser && withContext(Dispatchers.IO) { TorrentStorage.hasAllFiles(source, metadata) }
+
     private suspend fun follow(
         context: Context,
         session: TorrentSession,
@@ -207,8 +210,9 @@ internal object TorrentSeeding {
             handle.setUploadLimit(uploadLimitShare(context, item.id))
             delay(TICK_MS)
             if (seedingItem(item.id) == null || !isWanted(context, source)) return true
-            if (waitFor(context) != SeedingWait.NONE) return false
             val status = handle.status(true)
+            val wait = waitFor(context)
+            if (wait.canResume || wait != SeedingWait.NONE && !status.isChecking) return false
             if (cannotSeed(session, status, source, metadata)) {
                 if (source.startedByUser) showMessage(context, R.string.torrent_error_seed_files)
                 return true

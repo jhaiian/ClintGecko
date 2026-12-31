@@ -251,8 +251,11 @@ internal class TorrentSession private constructor(private val context: Context) 
         relayTrackers(params, TorrentTrackers.forTorrent(context, metadata.trackers, metadata.about.isPrivate, source))
         params.url_seeds = original.url_seeds
         params.save_path = source.savePath
+        val trustsFiles = seedOnly && params === original
+        if (trustsFiles) params.set_have_pieces(metadata.completePieces(source.selection))
         params.flags = listOfNotNull(
             TorrentFlags.UPLOAD_MODE.takeIf { seedOnly },
+            TorrentFlags.SEED_MODE.takeIf { trustsFiles && source.selectedCount >= source.fileCount },
             TorrentFlags.SEQUENTIAL_DOWNLOAD.takeIf { source.order.sequential }
         ).fold(TRANSFER_FLAGS) { flags, flag -> flags.or_(flag) }
         params.upload_limit = NO_LIMIT

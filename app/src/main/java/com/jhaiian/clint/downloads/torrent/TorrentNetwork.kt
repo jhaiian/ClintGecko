@@ -45,7 +45,7 @@ internal object TorrentNetwork {
             return
         }
         ClintDownloadManager.downloadsFlow.value
-            .filter { it.isTorrent && it.status in DownloadStatus.TRANSFER_PHASE }
+            .filter { it.isTorrent && it.status in DownloadStatus.TRANSFER_PHASE && !TorrentRecheck.worksOffline(it) }
             .forEach { DownloadLifecycle.pause(context, it.id, DownloadWait.VPN) }
     }
 }

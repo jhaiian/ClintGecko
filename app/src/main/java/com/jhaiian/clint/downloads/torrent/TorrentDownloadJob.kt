@@ -4,6 +4,7 @@ import android.content.Context
 import com.jhaiian.clint.R
 import com.jhaiian.clint.downloads.ClintDownloadManager
 import com.jhaiian.clint.downloads.DownloadFileHelper
+import com.jhaiian.clint.downloads.DownloadForegroundService
 import com.jhaiian.clint.downloads.DownloadItem
 import com.jhaiian.clint.downloads.DownloadLifecycle
 import com.jhaiian.clint.downloads.DownloadLog
@@ -33,6 +34,7 @@ internal class TorrentDownloadJob private constructor(
     private var wantedPieces = IntArray(0)
     private var choicesSettled = true
     private var hasRechecked = false
+    private var hasCheckingService = false
 
     private suspend fun run() {
         try {
@@ -106,6 +108,7 @@ internal class TorrentDownloadJob private constructor(
 
     private suspend fun transfer(metadata: TorrentMetadata, resume: ByteArray?): Boolean = TorrentEngine.use(context) { session ->
         val handle = session.add(source, metadata, resume)
+        hasRechecked = resume == null
         try {
             follow(session, handle, metadata)
         } finally {
@@ -137,9 +140,10 @@ internal class TorrentDownloadJob private constructor(
             if (failure != null) throw IOException(failure)
             if (startsRecheck(handle, status)) continue
             show(progress)
+            keepRunning(status)
             applySpeedLimits(handle, status)
             if (choicesSettled && status.isFinished && !status.isChecking) return true
-            pauseWithoutNetwork()
+            if (!status.isChecking) pauseWithoutNetwork()
             ticks++
             if (ticks % PERSIST_TICKS == 0) ClintDownloadManager.persistDownload(item)
             if (ticks % RESUME_TICKS == 0) withContext(Dispatchers.IO) { saveResume(session, handle) }
@@ -151,6 +155,15 @@ internal class TorrentDownloadJob private constructor(
         hasRechecked = !hasRechecked
         if (hasRechecked) handle.forceRecheck() else TorrentRecheck.finish(id)
         return hasRechecked
+    }
+
+    private fun keepRunning(status: TorrentStatus) {
+        if (!hasCheckingService && status.state() == TorrentStatus.State.CHECKING_FILES) {
+            hasCheckingService = TorrentSeedingService.start(context)
+        } else if (hasCheckingService && !status.isChecking) {
+            hasCheckingService = false
+            if (!status.isFinished) DownloadForegroundService.start(context)
+        }
     }
 
     private fun show(progress: TorrentProgress) {
@@ -215,8 +228,9 @@ internal class TorrentDownloadJob private constructor(
 
     private fun pauseWithoutNetwork() {
         offlineTicks = if (DownloadNetworkMonitor.isNetworkAvailable(context)) 0 else offlineTicks + 1
+        val wait = DownloadNetworkMonitor.waitFor(context, ClintDownloadManager.latestItem(id) ?: item)
         when {
-            TorrentNetwork.lacksVpn(context) -> DownloadLifecycle.pause(context, id, DownloadWait.VPN)
+            wait != DownloadWait.NONE -> DownloadLifecycle.pause(context, id, wait)
             offlineTicks >= OFFLINE_TICKS -> DownloadLifecycle.pause(context, id, DownloadWait.NETWORK)
         }
     }

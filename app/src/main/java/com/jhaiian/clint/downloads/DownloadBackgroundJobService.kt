@@ -7,6 +7,7 @@ import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
 import com.jhaiian.clint.downloads.torrent.TorrentSeeding
+import com.jhaiian.clint.downloads.torrent.TorrentSeedingService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -54,7 +55,7 @@ class DownloadBackgroundJobService : JobService() {
     override fun onStopJob(params: JobParameters): Boolean {
         scope.coroutineContext.cancelChildren()
         val paused = ClintDownloadManager.downloadsFlow.value
-            .filter { it.status in DownloadStatus.ACTIVELY_WORKING && it.resumable }
+            .filter { it.status in DownloadStatus.ACTIVELY_WORKING && it.resumable && !TorrentSeedingService.keepsRunning(it) }
         DownloadLog.w(DownloadLog.GLOBAL_ID, "SYSTEM") { "Background download job stopped by the system; pausing ${paused.size} download(s) until it runs again" }
         paused.forEach { DownloadLifecycle.pause(applicationContext, it.id, DownloadWait.SYSTEM) }
         TorrentSeeding.suspendAll()

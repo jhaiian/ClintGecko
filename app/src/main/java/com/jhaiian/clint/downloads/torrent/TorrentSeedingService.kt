@@ -29,8 +29,8 @@ class TorrentSeedingService : LifecycleService() {
     private data class SeedingCount(val active: Int, val total: Int) {
         companion object {
             fun of(items: List<DownloadItem>) = SeedingCount(
-                active = items.count { it.isSeeding },
-                total = items.count { it.torrent?.seeding == true }
+                active = items.count { it.isSeeding || it.isChecking },
+                total = items.count { it.torrent?.seeding == true || it.isChecking }
             )
         }
     }
@@ -48,6 +48,8 @@ class TorrentSeedingService : LifecycleService() {
         internal fun start(context: Context): Boolean = runCatching {
             ContextCompat.startForegroundService(context, Intent(context, TorrentSeedingService::class.java))
         }.isSuccess || runningState.value
+
+        internal fun keepsRunning(item: DownloadItem): Boolean = item.isChecking && runningState.value
 
         private fun serviceType(): Int = when {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
@@ -103,7 +105,7 @@ class TorrentSeedingService : LifecycleService() {
     private suspend fun showChanges() {
         val manager = getSystemService(NotificationManager::class.java)
         ClintDownloadManager.downloadsFlow
-            .filter { items -> items.any { it.torrent?.seeding == true } }
+            .filter { items -> items.any { it.torrent?.seeding == true || it.isChecking } }
             .map { TorrentSeedingNotice.of(this, it) }
             .distinctUntilChanged()
             .collect { notice ->

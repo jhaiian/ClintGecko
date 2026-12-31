@@ -174,6 +174,9 @@ data class DownloadItem(
     val isSeeding: Boolean
         get() = status == DownloadStatus.COMPLETE && torrentLive != null
 
+    val isChecking: Boolean
+        get() = torrentLive?.stage == TorrentStage.CHECKING && (status == DownloadStatus.DOWNLOADING || status == DownloadStatus.COMPLETE)
+
     val canStartSeeding: Boolean
         get() = status == DownloadStatus.COMPLETE && torrent != null && torrent.isPlaced && !torrent.seeding
 

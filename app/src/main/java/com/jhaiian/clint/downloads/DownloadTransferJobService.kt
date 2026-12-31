@@ -11,6 +11,7 @@ import android.content.Context
 import android.os.Build
 import androidx.annotation.RequiresApi
 import com.jhaiian.clint.downloads.torrent.TorrentSeeding
+import com.jhaiian.clint.downloads.torrent.TorrentSeedingService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -130,7 +131,7 @@ class DownloadTransferJobService : JobService() {
         val stoppedByUser = reason == JobParameters.STOP_REASON_USER
         DownloadLog.w(DownloadLog.GLOBAL_ID, "SYSTEM") { "Data transfer job stopped (reason $reason); pausing resumable downloads" }
         val paused = ClintDownloadManager.downloadsFlow.value
-            .filter { it.status in DownloadStatus.ACTIVELY_WORKING && it.resumable }
+            .filter { it.status in DownloadStatus.ACTIVELY_WORKING && it.resumable && (stoppedByUser || !TorrentSeedingService.keepsRunning(it)) }
         val wait = if (stoppedByUser) DownloadWait.NONE else DownloadWait.SYSTEM
         paused.forEach { DownloadLifecycle.pause(applicationContext, it.id, wait) }
         TorrentSeeding.suspendAll()

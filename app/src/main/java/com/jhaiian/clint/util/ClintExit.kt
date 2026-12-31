@@ -11,6 +11,7 @@ import android.os.Process
 import androidx.work.WorkManager
 import com.jhaiian.clint.downloads.DownloadForegroundService
 import com.jhaiian.clint.downloads.DownloadLifecycle
+import com.jhaiian.clint.downloads.torrent.TorrentSeedingService
 import com.jhaiian.clint.media.MediaPlaybackService
 import com.jhaiian.clint.privacy.PrivacyGuard
 
@@ -29,6 +30,7 @@ object ClintExit {
 
     private fun terminate(context: Context) {
         context.stopService(Intent(context, DownloadForegroundService::class.java))
+        context.stopService(Intent(context, TorrentSeedingService::class.java))
         context.stopService(Intent(context, MediaPlaybackService::class.java))
         context.getSystemService(JobScheduler::class.java)?.cancelAll()
         context.getSystemService(NotificationManager::class.java).cancelAll()

@@ -79,7 +79,7 @@ class DownloadForegroundService : LifecycleService() {
 
     override fun onTimeout(startId: Int, fgsType: Int) {
         val items = ClintDownloadManager.downloadsFlow.value
-        items.filter { it.status in DownloadStatus.TRANSFER_PHASE && it.resumable }.forEach {
+        items.filter { it.status in DownloadStatus.TRANSFER_PHASE && it.resumable && !TorrentSeedingService.keepsRunning(it) }.forEach {
             DownloadLifecycle.pause(applicationContext, it.id, DownloadWait.SYSTEM)
         }
         TorrentSeeding.suspendAll()
