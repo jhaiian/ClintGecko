@@ -108,7 +108,7 @@ internal class TorrentDownloadJob private constructor(
 
     private suspend fun transfer(metadata: TorrentMetadata, resume: ByteArray?): Boolean = TorrentEngine.use(context) { session ->
         val handle = session.add(source, metadata, resume)
-        hasRechecked = resume == null
+        hasRechecked = resume == null && TorrentRecheck.isPending(id)
         try {
             follow(session, handle, metadata)
         } finally {
