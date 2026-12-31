@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.OndemandVideo
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Router
+import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.VpnKey
@@ -33,6 +34,8 @@ object TorrentSettings {
     val LIST_URL = SettingSpec(R.string.torrent_list_url_title, Icons.Filled.Public)
     val CONCURRENT = SettingSpec(R.string.torrent_concurrent_title, Icons.Filled.HourglassBottom, R.string.torrent_concurrent_summary)
     val KEEP_SEEDING = SettingSpec(R.string.torrent_keep_seeding_title, Icons.Filled.Upload, R.string.torrent_keep_seeding_summary)
+    val SEED_ON_MOBILE_DATA =
+        SettingSpec(R.string.torrent_seed_on_mobile_data_title, Icons.Filled.SignalCellularAlt, R.string.torrent_seed_on_mobile_data_summary)
     val SEED_LIMIT = SettingSpec(R.string.torrent_seed_limit_title, Icons.Filled.Flag)
     val SEED_SPEED_LIMIT = SettingSpec(R.string.torrent_seed_speed_limit_title, Icons.Filled.CloudUpload, R.string.torrent_seed_speed_limit_summary)
     val UPLOAD_LIMIT = SettingSpec(R.string.torrent_upload_limit_title, Icons.Filled.Speed)
@@ -41,7 +44,8 @@ object TorrentSettings {
     val NETWORK = SettingsGroupSpec(R.string.download_section_network, UNMETERED_ONLY, VPN_ONLY, LOCAL_DISCOVERY)
     val TRACKERS = SettingsGroupSpec(R.string.torrent_section_trackers, ADD_TRACKERS, TRACKER_LIST, LOAD_LIST, LIST_URL)
     val CONCURRENT_SECTION = SettingsGroupSpec(R.string.download_section_concurrent, CONCURRENT)
-    val UPLOADING = SettingsGroupSpec(R.string.torrent_section_uploading, KEEP_SEEDING, SEED_LIMIT, SEED_SPEED_LIMIT, UPLOAD_LIMIT)
+    val UPLOADING =
+        SettingsGroupSpec(R.string.torrent_section_uploading, KEEP_SEEDING, SEED_ON_MOBILE_DATA, SEED_LIMIT, SEED_SPEED_LIMIT, UPLOAD_LIMIT)
 
     val groups = listOf(GENERAL, NETWORK, TRACKERS, CONCURRENT_SECTION, UPLOADING)
 }

@@ -3088,7 +3088,7 @@
     <string name="torrent_sequential_summary">Download each file in order, from start to end. This can be slower.</string>
     <string name="torrent_edges_first_title">Download first and last pieces first</string>
     <string name="torrent_edges_first_summary">Get the start and end of each file early, so some players can open it before it finishes.</string>
-    <string name="torrent_unmetered_only_summary">Torrents only use Wi-Fi or other unmetered connections and pause on mobile data.</string>
+    <string name="torrent_unmetered_only_summary">Torrents only download on Wi-Fi or other unmetered connections and pause on mobile data.</string>
     <string name="torrent_vpn_only_title">Only use torrents over a VPN</string>
     <string name="torrent_vpn_only_summary">Torrents pause when the VPN disconnects.</string>
     <string name="torrent_local_discovery_title">Find more connections</string>
@@ -3126,6 +3126,8 @@
     <string name="torrent_section_uploading">UPLOADING</string>
     <string name="torrent_keep_seeding_title">Keep seeding</string>
     <string name="torrent_keep_seeding_summary">Keep uploading finished torrents for other people until the seeding limit is reached.</string>
+    <string name="torrent_seed_on_mobile_data_title">Seed on mobile data</string>
+    <string name="torrent_seed_on_mobile_data_summary">Keep uploading on mobile data, which can use a lot of it. When this is off, seeding waits for Wi-Fi or another unmetered connection.</string>
     <string name="torrent_seed_limit_title">Seeding limit</string>
     <string name="torrent_seed_limit_value">%1$d%% of the download size</string>
     <string name="torrent_seed_limit_none">No limit</string>

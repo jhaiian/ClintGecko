@@ -2963,7 +2963,7 @@
     <string name="torrent_sequential_summary">从头到尾依次下载每个文件，速度可能会变慢。</string>
     <string name="torrent_edges_first_title">先下载首尾区块</string>
     <string name="torrent_edges_first_summary">优先获取每个文件的开头和结尾，让部分播放器在下载完成前就能打开。</string>
-    <string name="torrent_unmetered_only_summary">BT 任务仅使用 Wi-Fi 或其他非计费网络，切换到移动数据时自动暂停。</string>
+    <string name="torrent_unmetered_only_summary">BT 任务仅在 Wi-Fi 或其他非计费网络下载，切换到移动数据时自动暂停。</string>
     <string name="torrent_vpn_only_title">仅通过 VPN 使用 BT</string>
     <string name="torrent_vpn_only_summary">VPN 断开时，BT 任务会自动暂停。</string>
     <string name="torrent_local_discovery_title">查找更多连接</string>
@@ -2998,6 +2998,8 @@
     <string name="torrent_section_uploading">上传</string>
     <string name="torrent_keep_seeding_title">下载完成后继续做种</string>
     <string name="torrent_keep_seeding_summary">继续为其他用户上传已下载完成的内容，直到达到做种上限。</string>
+    <string name="torrent_seed_on_mobile_data_title">使用移动数据做种</string>
+    <string name="torrent_seed_on_mobile_data_summary">使用移动数据时继续上传，可能会消耗大量流量。关闭后，将等到连接 Wi-Fi 或其他非计费网络时再做种。</string>
     <string name="torrent_seed_limit_title">做种上限</string>
     <string name="torrent_seed_limit_value">下载大小的 %1$d%%</string>
     <string name="torrent_seed_limit_none">不限</string>

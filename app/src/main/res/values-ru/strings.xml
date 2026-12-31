@@ -3137,7 +3137,7 @@
     <string name="torrent_sequential_summary">Загружать каждый файл по порядку, от начала до конца. Это может быть медленнее.</string>
     <string name="torrent_edges_first_title">Сначала загружать первые и последние части</string>
     <string name="torrent_edges_first_summary">Получать начало и конец каждого файла раньше, чтобы некоторые плееры могли открыть его до завершения загрузки.</string>
-    <string name="torrent_unmetered_only_summary">Торренты работают только через Wi-Fi или другие безлимитные соединения и приостанавливаются при использовании мобильного интернета.</string>
+    <string name="torrent_unmetered_only_summary">Торренты загружаются только через Wi-Fi или другие безлимитные соединения и приостанавливаются при использовании мобильного интернета.</string>
     <string name="torrent_vpn_only_title">Торренты только через VPN</string>
     <string name="torrent_vpn_only_summary">Торренты приостанавливаются при отключении VPN.</string>
     <string name="torrent_local_discovery_title">Искать больше соединений</string>
@@ -3181,6 +3181,8 @@
     <string name="torrent_section_uploading">РАЗДАЧА</string>
     <string name="torrent_keep_seeding_title">Продолжать раздачу</string>
     <string name="torrent_keep_seeding_summary">Раздавать загруженные торренты другим, пока не будет достигнут лимит раздачи.</string>
+    <string name="torrent_seed_on_mobile_data_title">Раздавать через мобильный интернет</string>
+    <string name="torrent_seed_on_mobile_data_summary">Продолжать раздачу через мобильный интернет. Это может расходовать много трафика. Если параметр выключен, раздача ждёт Wi-Fi или другое безлимитное соединение.</string>
     <string name="torrent_seed_limit_title">Лимит раздачи</string>
     <string name="torrent_seed_limit_value">%1$d\u00A0%% от размера загрузки</string>
     <string name="torrent_seed_limit_none">Без лимита</string>

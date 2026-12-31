@@ -2994,7 +2994,7 @@
     <string name="torrent_sequential_summary">Jede Datei von Anfang bis Ende der Reihe nach laden. Das kann länger dauern.</string>
     <string name="torrent_edges_first_title">Erste und letzte Teile zuerst laden</string>
     <string name="torrent_edges_first_summary">Anfang und Ende jeder Datei früh laden, damit manche Player sie schon vor dem Abschluss öffnen können.</string>
-    <string name="torrent_unmetered_only_summary">Torrents nutzen nur WLAN oder andere ungemessene Verbindungen und pausieren bei mobilen Daten.</string>
+    <string name="torrent_unmetered_only_summary">Torrents werden nur über WLAN oder andere ungemessene Verbindungen heruntergeladen und pausieren bei mobilen Daten.</string>
     <string name="torrent_vpn_only_title">Torrents nur über VPN</string>
     <string name="torrent_vpn_only_summary">Torrents werden pausiert, sobald die VPN-Verbindung abbricht.</string>
     <string name="torrent_local_discovery_title">Mehr Verbindungen finden</string>
@@ -3032,6 +3032,8 @@
     <string name="torrent_section_uploading">UPLOAD</string>
     <string name="torrent_keep_seeding_title">Weiter seeden</string>
     <string name="torrent_keep_seeding_summary">Fertige Torrents weiter für andere hochladen, bis das Seeding-Limit erreicht ist.</string>
+    <string name="torrent_seed_on_mobile_data_title">Über mobile Daten seeden</string>
+    <string name="torrent_seed_on_mobile_data_summary">Auch über mobile Daten weiter hochladen. Das kann viel Datenvolumen verbrauchen. Wenn die Option aus ist, wartet das Seeding auf WLAN oder eine andere ungemessene Verbindung.</string>
     <string name="torrent_seed_limit_title">Seeding-Limit</string>
     <string name="torrent_seed_limit_value">%1$d\u00A0%% der Downloadgröße</string>
     <string name="torrent_seed_limit_none">Kein Limit</string>

@@ -228,7 +228,7 @@ internal class TorrentDownloadJob private constructor(
             return
         }
         DownloadLifecycle.complete(context, item.copy(torrent = source.copy(seeding = keepSeeding)))
-        if (keepSeeding) TorrentSeeding.start(context, id)
+        if (keepSeeding) TorrentSeeding.resumeAll(context)
     }
 
     companion object {

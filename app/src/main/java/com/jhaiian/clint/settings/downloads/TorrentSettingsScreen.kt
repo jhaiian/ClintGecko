@@ -149,6 +149,12 @@ private fun UploadRows(state: TorrentSettingsUiState) {
     )
     RowDivider(colors.divider)
     SettingsRow(
+        TorrentSettings.SEED_ON_MOBILE_DATA,
+        onClick = { state.seedOnMobileData = !state.seedOnMobileData },
+        trailing = { ClintSwitch(checked = state.seedOnMobileData) }
+    )
+    RowDivider(colors.divider)
+    SettingsRow(
         TorrentSettings.SEED_LIMIT,
         onClick = { if (state.keepSeeding) state.openDialog = TorrentSettingsDialog.SEED_LIMIT },
         summary = seedLimitLabel(state.seedLimitPercent),

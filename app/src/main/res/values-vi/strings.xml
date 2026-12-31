@@ -2963,7 +2963,7 @@
     <string name="torrent_sequential_summary">Tải từng tệp theo thứ tự từ đầu đến cuối. Có thể sẽ chậm hơn.</string>
     <string name="torrent_edges_first_title">Tải các mảnh đầu và cuối trước</string>
     <string name="torrent_edges_first_summary">Tải sớm phần đầu và phần cuối của mỗi tệp để một số trình phát mở được tệp khi chưa tải xong.</string>
-    <string name="torrent_unmetered_only_summary">Torrent chỉ dùng Wi-Fi hoặc kết nối không giới hạn dữ liệu khác và sẽ tạm dừng khi dùng dữ liệu di động.</string>
+    <string name="torrent_unmetered_only_summary">Torrent chỉ tải xuống qua Wi-Fi hoặc kết nối không giới hạn dữ liệu khác và sẽ tạm dừng khi dùng dữ liệu di động.</string>
     <string name="torrent_vpn_only_title">Chỉ dùng torrent qua VPN</string>
     <string name="torrent_vpn_only_summary">Torrent sẽ tạm dừng khi VPN ngắt kết nối.</string>
     <string name="torrent_local_discovery_title">Tìm thêm kết nối</string>
@@ -2998,6 +2998,8 @@
     <string name="torrent_section_uploading">TẢI LÊN</string>
     <string name="torrent_keep_seeding_title">Tiếp tục seed</string>
     <string name="torrent_keep_seeding_summary">Tiếp tục tải các torrent đã hoàn tất lên cho người khác đến khi đạt giới hạn seed.</string>
+    <string name="torrent_seed_on_mobile_data_title">Seed bằng dữ liệu di động</string>
+    <string name="torrent_seed_on_mobile_data_summary">Tiếp tục tải lên khi dùng dữ liệu di động, có thể tốn nhiều dung lượng. Khi tắt, việc seed sẽ chờ Wi-Fi hoặc kết nối không giới hạn dữ liệu khác.</string>
     <string name="torrent_seed_limit_title">Giới hạn seed</string>
     <string name="torrent_seed_limit_value">%1$d%% kích thước tải xuống</string>
     <string name="torrent_seed_limit_none">Không giới hạn</string>

@@ -3057,7 +3057,7 @@
     <string name="torrent_sequential_summary">हर फ़ाइल शुरू से आखिर तक क्रम से डाउनलोड करें. इसमें ज़्यादा समय लग सकता है.</string>
     <string name="torrent_edges_first_title">पहले और आखिरी टुकड़े सबसे पहले डाउनलोड करें</string>
     <string name="torrent_edges_first_summary">हर फ़ाइल की शुरुआत और आखिर का हिस्सा पहले पाएं, ताकि कुछ प्लेयर उसे डाउनलोड पूरा होने से पहले ही खोल सकें.</string>
-    <string name="torrent_unmetered_only_summary">टोरेंट सिर्फ़ वाई-फ़ाई या दूसरे अनमीटर्ड कनेक्शन पर चलेंगे और मोबाइल डेटा पर रुक जाएंगे.</string>
+    <string name="torrent_unmetered_only_summary">टोरेंट सिर्फ़ वाई-फ़ाई या दूसरे अनमीटर्ड कनेक्शन पर डाउनलोड होंगे और मोबाइल डेटा पर रुक जाएंगे.</string>
     <string name="torrent_vpn_only_title">टोरेंट सिर्फ़ VPN पर चलाएं</string>
     <string name="torrent_vpn_only_summary">VPN डिसकनेक्ट होने पर टोरेंट रुक जाते हैं.</string>
     <string name="torrent_local_discovery_title">ज़्यादा कनेक्शन खोजें</string>
@@ -3095,6 +3095,8 @@
     <string name="torrent_section_uploading">अपलोड</string>
     <string name="torrent_keep_seeding_title">सीडिंग जारी रखें</string>
     <string name="torrent_keep_seeding_summary">सीडिंग लिमिट पूरी होने तक, डाउनलोड हो चुके टोरेंट दूसरों के लिए अपलोड करते रहें.</string>
+    <string name="torrent_seed_on_mobile_data_title">मोबाइल डेटा पर सीडिंग करें</string>
+    <string name="torrent_seed_on_mobile_data_summary">मोबाइल डेटा पर भी अपलोड जारी रखें. इसमें काफ़ी डेटा खर्च हो सकता है. इसे बंद रखने पर सीडिंग वाई-फ़ाई या किसी दूसरे अनमीटर्ड कनेक्शन का इंतज़ार करती है.</string>
     <string name="torrent_seed_limit_title">सीडिंग लिमिट</string>
     <string name="torrent_seed_limit_value">डाउनलोड साइज़ का %1$d%%</string>
     <string name="torrent_seed_limit_none">कोई लिमिट नहीं</string>

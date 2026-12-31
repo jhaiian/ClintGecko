@@ -2995,7 +2995,7 @@
     <string name="torrent_sequential_summary">Télécharger chaque fichier dans l\'ordre, du début à la fin. Cela peut être plus lent.</string>
     <string name="torrent_edges_first_title">Télécharger d\'abord les premières et dernières pièces</string>
     <string name="torrent_edges_first_summary">Récupérer tôt le début et la fin de chaque fichier, pour que certains lecteurs puissent l\'ouvrir avant la fin du téléchargement.</string>
-    <string name="torrent_unmetered_only_summary">Les torrents n\'utilisent que le Wi-Fi ou d\'autres connexions non limitées et se mettent en pause sur les données mobiles.</string>
+    <string name="torrent_unmetered_only_summary">Les torrents ne se téléchargent qu\'en Wi-Fi ou sur d\'autres connexions non limitées et se mettent en pause sur les données mobiles.</string>
     <string name="torrent_vpn_only_title">Torrents uniquement via un VPN</string>
     <string name="torrent_vpn_only_summary">Les torrents se mettent en pause si le VPN se déconnecte.</string>
     <string name="torrent_local_discovery_title">Trouver plus de connexions</string>
@@ -3033,6 +3033,8 @@
     <string name="torrent_section_uploading">ENVOI</string>
     <string name="torrent_keep_seeding_title">Continuer le partage</string>
     <string name="torrent_keep_seeding_summary">Continuer d\'envoyer les torrents terminés aux autres jusqu\'à la limite de partage.</string>
+    <string name="torrent_seed_on_mobile_data_title">Partager via les données mobiles</string>
+    <string name="torrent_seed_on_mobile_data_summary">Continuer l\'envoi sur les données mobiles, ce qui peut en consommer beaucoup. Si cette option est désactivée, le partage attend le Wi-Fi ou une autre connexion non limitée.</string>
     <string name="torrent_seed_limit_title">Limite de partage</string>
     <string name="torrent_seed_limit_value">%1$d\u00A0%% de la taille du téléchargement</string>
     <string name="torrent_seed_limit_none">Aucune limite</string>

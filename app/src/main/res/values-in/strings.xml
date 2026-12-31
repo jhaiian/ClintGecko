@@ -3026,7 +3026,7 @@
     <string name="torrent_sequential_summary">Download setiap file secara berurutan dari awal sampai akhir. Bisa jadi lebih lambat.</string>
     <string name="torrent_edges_first_title">Download potongan awal dan akhir lebih dulu</string>
     <string name="torrent_edges_first_summary">Ambil bagian awal dan akhir setiap file lebih dulu, supaya beberapa pemutar bisa membukanya sebelum selesai.</string>
-    <string name="torrent_unmetered_only_summary">Torrent hanya memakai Wi-Fi atau koneksi lain yang tidak berkuota, dan dijeda saat memakai data seluler.</string>
+    <string name="torrent_unmetered_only_summary">Torrent hanya didownload lewat Wi-Fi atau koneksi lain yang tidak berkuota, dan dijeda saat memakai data seluler.</string>
     <string name="torrent_vpn_only_title">Torrent hanya lewat VPN</string>
     <string name="torrent_vpn_only_summary">Torrent dijeda saat VPN terputus.</string>
     <string name="torrent_local_discovery_title">Cari lebih banyak koneksi</string>
@@ -3061,6 +3061,8 @@
     <string name="torrent_section_uploading">UPLOAD</string>
     <string name="torrent_keep_seeding_title">Tetap seeding</string>
     <string name="torrent_keep_seeding_summary">Terus upload torrent yang sudah selesai untuk orang lain sampai batas seeding tercapai.</string>
+    <string name="torrent_seed_on_mobile_data_title">Seeding lewat data seluler</string>
+    <string name="torrent_seed_on_mobile_data_summary">Tetap upload saat memakai data seluler, yang bisa menghabiskan banyak kuota. Jika dinonaktifkan, seeding menunggu Wi-Fi atau koneksi lain yang tidak berkuota.</string>
     <string name="torrent_seed_limit_title">Batas seeding</string>
     <string name="torrent_seed_limit_value">%1$d%% dari ukuran download</string>
     <string name="torrent_seed_limit_none">Tanpa batas</string>

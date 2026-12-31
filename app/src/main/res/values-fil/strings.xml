@@ -3066,7 +3066,7 @@
     <string name="torrent_sequential_summary">I-download ang bawat file nang sunod-sunod, mula simula hanggang dulo. Posibleng mas mabagal ito.</string>
     <string name="torrent_edges_first_title">Unahin ang una at huling piraso</string>
     <string name="torrent_edges_first_summary">Kunin agad ang simula at dulo ng bawat file para mabuksan ito ng ilang player kahit hindi pa tapos.</string>
-    <string name="torrent_unmetered_only_summary">Sa Wi-Fi o iba pang unmetered na koneksyon lang gagana ang mga torrent, at mapo-pause ang mga ito kapag naka-mobile data.</string>
+    <string name="torrent_unmetered_only_summary">Sa Wi-Fi o iba pang unmetered na koneksyon lang magda-download ang mga torrent, at mapo-pause ang mga ito kapag naka-mobile data.</string>
     <string name="torrent_vpn_only_title">Gumamit lang ng torrent kapag naka-VPN</string>
     <string name="torrent_vpn_only_summary">Mapo-pause ang mga torrent kapag nadiskonekta ang VPN.</string>
     <string name="torrent_local_discovery_title">Humanap ng mas maraming koneksyon</string>
@@ -3104,6 +3104,8 @@
     <string name="torrent_section_uploading">PAG-UPLOAD</string>
     <string name="torrent_keep_seeding_title">Ituloy ang pag-seed</string>
     <string name="torrent_keep_seeding_summary">Patuloy na i-upload ang mga natapos na torrent para sa iba hanggang maabot ang limit sa pag-seed.</string>
+    <string name="torrent_seed_on_mobile_data_title">Mag-seed gamit ang mobile data</string>
+    <string name="torrent_seed_on_mobile_data_summary">Patuloy na mag-upload kahit naka-mobile data, na puwedeng kumonsumo ng maraming data. Kapag naka-off ito, hihintayin muna ang Wi-Fi o iba pang unmetered na koneksyon bago mag-seed.</string>
     <string name="torrent_seed_limit_title">Limit sa pag-seed</string>
     <string name="torrent_seed_limit_value">%1$d%% ng laki ng download</string>
     <string name="torrent_seed_limit_none">Walang limit</string>

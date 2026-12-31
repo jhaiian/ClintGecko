@@ -79,7 +79,7 @@ internal object TorrentSeeding {
     fun isWaiting(): Boolean = !suspended && !TorrentSeedingService.running.value &&
         ClintDownloadManager.downloadsFlow.value.any { it.torrent?.seeding == true && !it.isSeeding }
 
-    fun start(context: Context, id: Int) {
+    private fun start(context: Context, id: Int) {
         suspended = false
         if (!running.add(id)) return
         val appContext = context.applicationContext
@@ -103,8 +103,7 @@ internal object TorrentSeeding {
                 it.copy(torrent = it.torrent?.let { source -> source.copy(seeding = true, startedByUser = true, uploadedBefore = source.uploadedBytes) })
             }
             seedingItem(id)?.let { ClintDownloadManager.persistDownload(it) }
-            start(appContext, id)
-            if (isPaused(appContext)) resumeByUser(appContext)
+            resumeByUser(appContext)
         }.invokeOnCompletion { restarting.remove(id) }
     }
 
@@ -150,8 +149,11 @@ internal object TorrentSeeding {
         suspended || isPaused(context) -> DownloadWait.SYSTEM
         !DownloadNetworkMonitor.isNetworkAvailable(context) -> DownloadWait.NETWORK
         !DownloadScheduleMonitor.isWithinWindow(context) -> DownloadWait.SCHEDULE
-        else -> DownloadNetworkMonitor.waitFor(context, item)
+        else -> DownloadNetworkMonitor.waitFor(context, item.copy(unmeteredOnly = !seedsOnMobileData(context)))
     }
+
+    private fun seedsOnMobileData(context: Context): Boolean =
+        PreferenceManager.getDefaultSharedPreferences(context)[DownloadSettingsKeys.TORRENT_SEED_ON_MOBILE_DATA]
 
     private suspend fun seed(context: Context, item: DownloadItem): Boolean {
         val source = item.torrent ?: return true

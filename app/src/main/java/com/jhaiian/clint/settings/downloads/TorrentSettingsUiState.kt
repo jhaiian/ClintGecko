@@ -30,6 +30,7 @@ class TorrentSettingsUiState(private val activity: ClintActivity) {
     var loadTrackerList by prefs.stored(DownloadSettingsKeys.TORRENT_LOAD_LIST)
     var concurrentTorrents by prefs.stored(DownloadSettingsKeys.TORRENT_CONCURRENT) { ClintDownloadManager.applyConcurrentLimit(activity) }
     var keepSeeding by prefs.stored(DownloadSettingsKeys.TORRENT_KEEP_SEEDING)
+    var seedOnMobileData by prefs.stored(DownloadSettingsKeys.TORRENT_SEED_ON_MOBILE_DATA)
     var seedLimitPercent by prefs.stored(DownloadSettingsKeys.TORRENT_SEED_LIMIT_PERCENT)
     var seedSpeedLimitAmount by prefs.stored(DownloadSettingsKeys.TORRENT_SEED_SPEED_LIMIT_AMOUNT)
     var seedSpeedLimitUnit by prefs.stored(DownloadSettingsKeys.TORRENT_SEED_SPEED_LIMIT_UNIT)

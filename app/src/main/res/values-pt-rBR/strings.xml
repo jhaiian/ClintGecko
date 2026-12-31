@@ -3061,7 +3061,7 @@
     <string name="torrent_sequential_summary">Baixar cada arquivo em ordem, do início ao fim. Pode ser mais lento.</string>
     <string name="torrent_edges_first_title">Baixar primeiro as peças iniciais e finais</string>
     <string name="torrent_edges_first_summary">Baixar logo o início e o fim de cada arquivo, para que alguns players consigam abrir antes de terminar.</string>
-    <string name="torrent_unmetered_only_summary">Os torrents só usam Wi-Fi ou outras conexões ilimitadas e são pausados nos dados móveis.</string>
+    <string name="torrent_unmetered_only_summary">Os torrents só são baixados por Wi-Fi ou outras conexões ilimitadas e são pausados nos dados móveis.</string>
     <string name="torrent_vpn_only_title">Usar torrents só com VPN</string>
     <string name="torrent_vpn_only_summary">Os torrents são pausados se a VPN desconectar.</string>
     <string name="torrent_local_discovery_title">Encontrar mais conexões</string>
@@ -3102,6 +3102,8 @@
     <string name="torrent_section_uploading">UPLOAD</string>
     <string name="torrent_keep_seeding_title">Continuar semeando</string>
     <string name="torrent_keep_seeding_summary">Continuar enviando os torrents concluídos para outras pessoas até atingir o limite de semeadura.</string>
+    <string name="torrent_seed_on_mobile_data_title">Semear usando dados móveis</string>
+    <string name="torrent_seed_on_mobile_data_summary">Continuar enviando pelos dados móveis, o que pode consumir bastante. Quando desativado, a semeadura espera por Wi-Fi ou outra conexão ilimitada.</string>
     <string name="torrent_seed_limit_title">Limite de semeadura</string>
     <string name="torrent_seed_limit_value">%1$d%% do tamanho do download</string>
     <string name="torrent_seed_limit_none">Sem limite</string>

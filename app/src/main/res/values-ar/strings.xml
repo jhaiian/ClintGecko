@@ -3118,7 +3118,7 @@
     <string name="torrent_sequential_summary">تنزيل كل ملف بالترتيب من بدايته إلى نهايته. قد يكون ذلك أبطأ.</string>
     <string name="torrent_edges_first_title">تنزيل القطع الأولى والأخيرة أولًا</string>
     <string name="torrent_edges_first_summary">الحصول على بداية كل ملف ونهايته مبكرًا، لتتمكن بعض المشغلات من فتحه قبل اكتمال تنزيله.</string>
-    <string name="torrent_unmetered_only_summary">يستخدم التورنت شبكة Wi-Fi أو اتصالات أخرى غير مقيّدة فقط، ويتوقف مؤقتًا عند استخدام بيانات الجوال.</string>
+    <string name="torrent_unmetered_only_summary">يُنزَّل التورنت عبر شبكة Wi-Fi أو اتصالات أخرى غير مقيّدة فقط، ويتوقف مؤقتًا عند استخدام بيانات الجوال.</string>
     <string name="torrent_vpn_only_title">استخدام التورنت عبر VPN فقط</string>
     <string name="torrent_vpn_only_summary">يتوقف التورنت مؤقتًا عند انقطاع اتصال VPN.</string>
     <string name="torrent_local_discovery_title">العثور على اتصالات أكثر</string>
@@ -3168,6 +3168,8 @@
     <string name="torrent_section_uploading">الرفع</string>
     <string name="torrent_keep_seeding_title">مواصلة البذر</string>
     <string name="torrent_keep_seeding_summary">الاستمرار في رفع ملفات التورنت المكتملة للآخرين حتى بلوغ حد البذر.</string>
+    <string name="torrent_seed_on_mobile_data_title">البذر عبر بيانات الجوال</string>
+    <string name="torrent_seed_on_mobile_data_summary">مواصلة الرفع عبر بيانات الجوال، وقد يستهلك ذلك الكثير منها. عند إيقاف هذا الخيار، ينتظر البذر شبكة Wi-Fi أو اتصالًا آخر غير مقيّد.</string>
     <string name="torrent_seed_limit_title">حد البذر</string>
     <string name="torrent_seed_limit_value">%1$d%% من حجم التنزيل</string>
     <string name="torrent_seed_limit_none">بلا حد</string>
