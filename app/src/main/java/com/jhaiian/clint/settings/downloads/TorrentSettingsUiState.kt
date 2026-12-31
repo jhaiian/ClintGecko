@@ -21,6 +21,8 @@ class TorrentSettingsUiState(private val activity: ClintActivity) {
 
     var openInClint by prefs.stored(DownloadSettingsKeys.TORRENT_OPEN_IN_CLINT) { TorrentIntents.syncAlias(activity) }
     var unmeteredOnly by prefs.stored(DownloadSettingsKeys.TORRENT_UNMETERED_ONLY)
+    var sequential by prefs.stored(DownloadSettingsKeys.TORRENT_SEQUENTIAL)
+    var edgesFirst by prefs.stored(DownloadSettingsKeys.TORRENT_EDGES_FIRST)
     var vpnOnly by prefs.stored(DownloadSettingsKeys.TORRENT_VPN_ONLY) { TorrentNetwork.reconcile(activity.applicationContext) }
     var addTrackers by prefs.stored(DownloadSettingsKeys.TORRENT_ADD_TRACKERS)
     var concurrentTorrents by prefs.stored(DownloadSettingsKeys.TORRENT_CONCURRENT) { ClintDownloadManager.applyConcurrentLimit(activity) }

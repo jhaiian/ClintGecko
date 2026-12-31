@@ -205,6 +205,7 @@ private fun TorrentAddOptions(state: TorrentAddState, onPickFolder: () -> Unit) 
                     checked = state.unmeteredOnly,
                     onToggle = { state.unmeteredOnly = !state.unmeteredOnly }
                 )
+                TorrentOrderToggles(state.order, onChange = { state.order = it })
             }
         }
     }

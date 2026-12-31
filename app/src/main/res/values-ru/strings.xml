@@ -3133,6 +3133,10 @@
     <string name="torrent_settings_summary">Magnet-ссылки, трекеры, VPN, раздача и лимиты отдачи</string>
     <string name="torrent_open_in_clint_title">Открывать торренты в Clint</string>
     <string name="torrent_open_in_clint_summary">Загружать торренты по magnet-ссылкам и из файлов .torrent здесь, а не в другом приложении.</string>
+    <string name="torrent_sequential_title">Последовательная загрузка</string>
+    <string name="torrent_sequential_summary">Загружать каждый файл по порядку, от начала до конца. Это может быть медленнее.</string>
+    <string name="torrent_edges_first_title">Сначала загружать первые и последние части</string>
+    <string name="torrent_edges_first_summary">Получать начало и конец каждого файла раньше, чтобы некоторые плееры могли открыть его до завершения загрузки.</string>
     <string name="torrent_unmetered_only_summary">Торренты работают только через Wi-Fi или другие безлимитные соединения и приостанавливаются при использовании мобильного интернета.</string>
     <string name="torrent_vpn_only_title">Торренты только через VPN</string>
     <string name="torrent_vpn_only_summary">Торренты приостанавливаются при отключении VPN.</string>

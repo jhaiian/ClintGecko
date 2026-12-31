@@ -2990,6 +2990,10 @@
     <string name="torrent_settings_summary">Magnet-Links, Tracker, VPN, Seeding und Upload-Limits</string>
     <string name="torrent_open_in_clint_title">Torrents in Clint öffnen</string>
     <string name="torrent_open_in_clint_summary">Torrents aus Magnet-Links und .torrent-Dateien hier statt in einer anderen App herunterladen.</string>
+    <string name="torrent_sequential_title">Der Reihe nach herunterladen</string>
+    <string name="torrent_sequential_summary">Jede Datei von Anfang bis Ende der Reihe nach laden. Das kann länger dauern.</string>
+    <string name="torrent_edges_first_title">Erste und letzte Teile zuerst laden</string>
+    <string name="torrent_edges_first_summary">Anfang und Ende jeder Datei früh laden, damit manche Player sie schon vor dem Abschluss öffnen können.</string>
     <string name="torrent_unmetered_only_summary">Torrents nutzen nur WLAN oder andere ungemessene Verbindungen und pausieren bei mobilen Daten.</string>
     <string name="torrent_vpn_only_title">Torrents nur über VPN</string>
     <string name="torrent_vpn_only_summary">Torrents werden pausiert, sobald die VPN-Verbindung abbricht.</string>

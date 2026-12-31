@@ -53,6 +53,8 @@ object DownloadSettingsKeys {
     val TORRENT_OPEN_IN_CLINT = BoolPref("torrent_open_in_clint", true)
     val TORRENT_CONCURRENT = IntPref("torrent_concurrent_limit", 3)
     val TORRENT_UNMETERED_ONLY = BoolPref("torrent_unmetered_only", true)
+    val TORRENT_SEQUENTIAL = BoolPref("torrent_sequential", false)
+    val TORRENT_EDGES_FIRST = BoolPref("torrent_edges_first", false)
     val TORRENT_VPN_ONLY = BoolPref("torrent_vpn_only", false)
     val TORRENT_UPLOAD_LIMIT_AMOUNT = IntPref("torrent_upload_limit_amount", 0)
     val TORRENT_UPLOAD_LIMIT_UNIT = StringPref("torrent_upload_limit_unit", DEFAULT_SPEED_LIMIT_UNIT)

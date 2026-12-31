@@ -3,6 +3,8 @@ package com.jhaiian.clint.downloads.torrent
 import org.json.JSONObject
 import java.io.File
 
+data class TorrentPieceOrder(val sequential: Boolean = false, val edgesFirst: Boolean = false)
+
 data class TorrentSource(
     val infoHash: String,
     val magnet: String,
@@ -20,7 +22,8 @@ data class TorrentSource(
     val moveTarget: String = "",
     val seeding: Boolean = false,
     val pieceCount: Int = 0,
-    val piecesDone: Int = 0
+    val piecesDone: Int = 0,
+    val order: TorrentPieceOrder = TorrentPieceOrder()
 ) {
     val isPlaced: Boolean get() = savePath.isNotEmpty()
 
@@ -49,6 +52,8 @@ data class TorrentSource(
         .put("seeding", seeding)
         .put("pieceCount", pieceCount)
         .put("piecesDone", piecesDone)
+        .put("sequential", order.sequential)
+        .put("edgesFirst", order.edgesFirst)
         .toString()
 
     companion object {
@@ -74,7 +79,8 @@ data class TorrentSource(
                 moveTarget = o.optString("moveTarget"),
                 seeding = o.optBoolean("seeding"),
                 pieceCount = o.optInt("pieceCount"),
-                piecesDone = o.optInt("piecesDone")
+                piecesDone = o.optInt("piecesDone"),
+                order = TorrentPieceOrder(sequential = o.optBoolean("sequential"), edgesFirst = o.optBoolean("edgesFirst"))
             )
         }
     }

@@ -3053,6 +3053,10 @@
     <string name="torrent_settings_summary">मैग्नेट लिंक, ट्रैकर, VPN, सीडिंग और अपलोड लिमिट</string>
     <string name="torrent_open_in_clint_title">टोरेंट Clint में खोलें</string>
     <string name="torrent_open_in_clint_summary">मैग्नेट लिंक और .torrent फ़ाइलों से टोरेंट किसी दूसरे ऐप के बजाय यहीं डाउनलोड करें.</string>
+    <string name="torrent_sequential_title">क्रम से डाउनलोड करें</string>
+    <string name="torrent_sequential_summary">हर फ़ाइल शुरू से आखिर तक क्रम से डाउनलोड करें. इसमें ज़्यादा समय लग सकता है.</string>
+    <string name="torrent_edges_first_title">पहले और आखिरी टुकड़े सबसे पहले डाउनलोड करें</string>
+    <string name="torrent_edges_first_summary">हर फ़ाइल की शुरुआत और आखिर का हिस्सा पहले पाएं, ताकि कुछ प्लेयर उसे डाउनलोड पूरा होने से पहले ही खोल सकें.</string>
     <string name="torrent_unmetered_only_summary">टोरेंट सिर्फ़ वाई-फ़ाई या दूसरे अनमीटर्ड कनेक्शन पर चलेंगे और मोबाइल डेटा पर रुक जाएंगे.</string>
     <string name="torrent_vpn_only_title">टोरेंट सिर्फ़ VPN पर चलाएं</string>
     <string name="torrent_vpn_only_summary">VPN डिसकनेक्ट होने पर टोरेंट रुक जाते हैं.</string>

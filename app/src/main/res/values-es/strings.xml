@@ -3086,6 +3086,10 @@
     <string name="torrent_settings_summary">Enlaces magnet, rastreadores, VPN, siembra y límites de subida</string>
     <string name="torrent_open_in_clint_title">Abrir torrents en Clint</string>
     <string name="torrent_open_in_clint_summary">Descarga aquí los torrents de enlaces magnet y archivos .torrent en lugar de usar otra app.</string>
+    <string name="torrent_sequential_title">Descarga secuencial</string>
+    <string name="torrent_sequential_summary">Descarga cada archivo en orden, de principio a fin. Puede ser más lento.</string>
+    <string name="torrent_edges_first_title">Descargar primero las primeras y últimas piezas</string>
+    <string name="torrent_edges_first_summary">Obtén antes el principio y el final de cada archivo para que algunos reproductores puedan abrirlo sin esperar a que termine.</string>
     <string name="torrent_unmetered_only_summary">Los torrents solo usan Wi-Fi u otras conexiones sin límite de datos y se pausan con datos móviles.</string>
     <string name="torrent_vpn_only_title">Usar torrents solo con VPN</string>
     <string name="torrent_vpn_only_summary">Los torrents se pausan si la VPN se desconecta.</string>

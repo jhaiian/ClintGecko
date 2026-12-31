@@ -65,7 +65,7 @@ internal class TorrentDownloadJob private constructor(
         val magnet = TorrentLinks.findMagnet(source.magnet) ?: throw TorrentException(context, R.string.torrent_error_invalid_magnet)
         val metadata = TorrentEngine.fetchMetadata(context, magnet, ::showSearching)
         requireOnlyCopy(metadata.infoHash)
-        source = if (source.hasMetadata) source.copy(infoHash = metadata.infoHash) else metadata.source()
+        source = if (source.hasMetadata) source.copy(infoHash = metadata.infoHash) else metadata.source().copy(order = source.order)
         withContext(Dispatchers.IO) { TorrentStore.writeMetadata(context, metadata) }
         DownloadLog.i(id, "TORRENT") { "File list received \u00B7 ${metadata.files.size} file(s)" }
         return metadata
@@ -103,7 +103,7 @@ internal class TorrentDownloadJob private constructor(
     private suspend fun transfer(metadata: TorrentMetadata, resume: ByteArray?): Boolean = TorrentEngine.use(context) { session ->
         val handle = session.add(source, metadata, resume)
         try {
-            follow(session, handle, metadata.pieces(source.selection))
+            follow(session, handle, metadata)
         } finally {
             withContext(NonCancellable + Dispatchers.IO) {
                 saveResume(session, handle)
@@ -112,7 +112,8 @@ internal class TorrentDownloadJob private constructor(
         }
     }
 
-    private suspend fun follow(session: TorrentSession, handle: TorrentHandle, wantedPieces: IntArray): Boolean {
+    private suspend fun follow(session: TorrentSession, handle: TorrentHandle, metadata: TorrentMetadata): Boolean {
+        val wantedPieces = metadata.pieces(source.selection)
         item = item.withClockStarted().copy(
             status = DownloadStatus.DOWNLOADING, errorMessage = null, torrentLive = TorrentLive(TorrentStage.DOWNLOADING)
         )
@@ -131,6 +132,7 @@ internal class TorrentDownloadJob private constructor(
             if (failure != null) throw IOException(failure)
             show(progress)
             applySpeedLimits(handle, status)
+            applyOrder(session, handle, metadata)
             if (status.isFinished && !status.isChecking) return true
             pauseWithoutNetwork()
             ticks++
@@ -185,6 +187,13 @@ internal class TorrentDownloadJob private constructor(
         val limit = ClintDownloadManager.activeSpeedLimiters[id]?.currentLimit() ?: 0L
         val wanted = limit.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         if (handle.downloadLimit.coerceAtLeast(0) != wanted) handle.downloadLimit = wanted
+    }
+
+    private fun applyOrder(session: TorrentSession, handle: TorrentHandle, metadata: TorrentMetadata) {
+        val order = ClintDownloadManager.latestItem(id)?.torrent?.order ?: return
+        if (order == source.order) return
+        source = source.copy(order = order)
+        session.applyOrder(handle, source, metadata)
     }
 
     private fun pauseWithoutNetwork() {

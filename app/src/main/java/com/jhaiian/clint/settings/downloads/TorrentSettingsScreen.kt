@@ -54,6 +54,18 @@ fun TorrentSettingsPane(activity: SettingsActivity) {
                 onClick = { state.openInClint = !state.openInClint },
                 trailing = { ClintSwitch(checked = state.openInClint) }
             )
+            RowDivider(colors.divider)
+            SettingsRow(
+                TorrentSettings.SEQUENTIAL,
+                onClick = { state.sequential = !state.sequential },
+                trailing = { ClintSwitch(checked = state.sequential) }
+            )
+            RowDivider(colors.divider)
+            SettingsRow(
+                TorrentSettings.EDGES_FIRST,
+                onClick = { state.edgesFirst = !state.edgesFirst },
+                trailing = { ClintSwitch(checked = state.edgesFirst) }
+            )
         }
 
         SettingsGroup(TorrentSettings.NETWORK) {

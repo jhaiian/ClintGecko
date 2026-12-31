@@ -3022,6 +3022,10 @@
     <string name="torrent_settings_summary">Link magnet, tracker, VPN, seeding, dan batas upload</string>
     <string name="torrent_open_in_clint_title">Buka torrent di Clint</string>
     <string name="torrent_open_in_clint_summary">Download torrent dari link magnet dan file .torrent di sini, bukan di aplikasi lain.</string>
+    <string name="torrent_sequential_title">Download berurutan</string>
+    <string name="torrent_sequential_summary">Download setiap file secara berurutan dari awal sampai akhir. Bisa jadi lebih lambat.</string>
+    <string name="torrent_edges_first_title">Download potongan awal dan akhir lebih dulu</string>
+    <string name="torrent_edges_first_summary">Ambil bagian awal dan akhir setiap file lebih dulu, supaya beberapa pemutar bisa membukanya sebelum selesai.</string>
     <string name="torrent_unmetered_only_summary">Torrent hanya memakai Wi-Fi atau koneksi lain yang tidak berkuota, dan dijeda saat memakai data seluler.</string>
     <string name="torrent_vpn_only_title">Torrent hanya lewat VPN</string>
     <string name="torrent_vpn_only_summary">Torrent dijeda saat VPN terputus.</string>

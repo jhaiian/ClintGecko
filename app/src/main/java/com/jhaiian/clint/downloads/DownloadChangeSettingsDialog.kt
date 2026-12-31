@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jhaiian.clint.downloads.torrent.TorrentOrderToggles
 import com.jhaiian.clint.settings.common.dialogSectionBackground
 import com.jhaiian.clint.settings.common.SettingsSection
 import com.jhaiian.clint.ui.ClintDialog
@@ -44,6 +45,7 @@ fun DownloadChangeSettingsDialog(item: DownloadItem, onDismiss: () -> Unit) {
 
     var retryEnabled by remember(item.id) { mutableStateOf(item.retryEnabled) }
     var unmeteredOnly by remember(item.id) { mutableStateOf(item.unmeteredOnly) }
+    var torrentOrder by remember(item.id) { mutableStateOf(item.torrent?.order) }
     val (initAmount, initUnit) = remember(item.id) { speedLimitBytesToAmountAndUnit(context, item.speedLimitBytesPerSec) }
     var speedLimitText by remember(item.id) { mutableStateOf(if (initAmount > 0) initAmount.toString() else "") }
     val kbLabel = stringResource(R.string.speed_limit_unit_kb)
@@ -66,7 +68,8 @@ fun DownloadChangeSettingsDialog(item: DownloadItem, onDismiss: () -> Unit) {
                         context, item.id,
                         retryEnabled = retryEnabled,
                         unmeteredOnly = unmeteredOnly,
-                        speedLimitBytesPerSec = bytesPerSec
+                        speedLimitBytesPerSec = bytesPerSec,
+                        torrentOrder = torrentOrder
                     )
                     Toast.makeText(context, context.getString(R.string.download_change_settings_saved), Toast.LENGTH_SHORT).show()
                     onDismiss()
@@ -103,6 +106,8 @@ fun DownloadChangeSettingsDialog(item: DownloadItem, onDismiss: () -> Unit) {
                         }
                         ClintSwitch(checked = unmeteredOnly)
                     }
+
+                    torrentOrder?.let { order -> TorrentOrderToggles(order, onChange = { torrentOrder = it }) }
 
                     Text(
                         stringResource(R.string.download_dialog_speed_limit_title), color = colors.onSurface,

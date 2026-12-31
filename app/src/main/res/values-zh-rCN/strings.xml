@@ -2959,6 +2959,10 @@
     <string name="torrent_settings_summary">磁力链接、Tracker、VPN、做种和上传限制</string>
     <string name="torrent_open_in_clint_title">在 Clint 中打开种子</string>
     <string name="torrent_open_in_clint_summary">直接在这里下载磁力链接和 .torrent 文件中的内容，而不是交给其他应用。</string>
+    <string name="torrent_sequential_title">按顺序下载</string>
+    <string name="torrent_sequential_summary">从头到尾依次下载每个文件，速度可能会变慢。</string>
+    <string name="torrent_edges_first_title">先下载首尾区块</string>
+    <string name="torrent_edges_first_summary">优先获取每个文件的开头和结尾，让部分播放器在下载完成前就能打开。</string>
     <string name="torrent_unmetered_only_summary">BT 任务仅使用 Wi-Fi 或其他非计费网络，切换到移动数据时自动暂停。</string>
     <string name="torrent_vpn_only_title">仅通过 VPN 使用 BT</string>
     <string name="torrent_vpn_only_summary">VPN 断开时，BT 任务会自动暂停。</string>

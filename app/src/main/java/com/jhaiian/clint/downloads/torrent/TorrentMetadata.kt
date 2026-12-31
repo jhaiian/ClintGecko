@@ -1,6 +1,7 @@
 package com.jhaiian.clint.downloads.torrent
 
 import com.jhaiian.clint.downloads.DownloadCategories
+import org.libtorrent4j.Priority
 import org.libtorrent4j.TorrentInfo
 import org.libtorrent4j.Vectors
 import org.libtorrent4j.swig.add_torrent_params
@@ -8,6 +9,7 @@ import org.libtorrent4j.swig.bitfield
 import org.libtorrent4j.swig.error_code
 import org.libtorrent4j.swig.file_storage
 import org.libtorrent4j.swig.libtorrent
+import kotlin.math.ceil
 
 internal class TorrentFile(val index: Int, val path: String, val size: Long, val offset: Long)
 
@@ -18,7 +20,8 @@ internal class TorrentMetadata private constructor(
     val magnet: String,
     val entryCount: Int,
     val files: List<TorrentFile>,
-    private val pieceLength: Long
+    private val pieceLength: Long,
+    private val pieceCount: Int
 ) {
     val multiFile: Boolean = '/' in files.first().path
 
@@ -48,6 +51,20 @@ internal class TorrentMetadata private constructor(
         return (file.offset / pieceLength).toInt()..((file.offset + file.size - 1) / pieceLength).toInt()
     }
 
+    fun piecePriorities(selection: String, edgesFirst: Boolean): ByteArray {
+        val chosen = selected(selection)
+        val priorities = ByteArray(pieceCount)
+        chosen.forEach { file -> pieceRange(file).forEach { priorities[it] = Priority.DEFAULT.swig() } }
+        if (edgesFirst) chosen.forEach { file -> edgePieces(file).forEach { priorities[it] = Priority.TOP_PRIORITY.swig() } }
+        return priorities
+    }
+
+    private fun edgePieces(file: TorrentFile): List<Int> {
+        val pieces = pieceRange(file).toList()
+        val count = ceil(file.size * EDGE_SHARE / pieceLength).toInt()
+        return pieces.take(count) + pieces.takeLast(count)
+    }
+
     private fun category(chosen: List<TorrentFile>): String =
         chosen.groupBy { DownloadCategories.categoryForFilename(it.path) }
             .maxByOrNull { (_, group) -> group.sumOf { it.size } }
@@ -72,6 +89,7 @@ internal class TorrentMetadata private constructor(
     }
 
     companion object {
+        private const val EDGE_SHARE = 0.01
 
         fun parse(bytes: ByteArray): TorrentMetadata? = runCatching { load(bytes) }.getOrNull()
 
@@ -103,7 +121,8 @@ internal class TorrentMetadata private constructor(
                 magnet = libtorrent.make_magnet_uri(params),
                 entryCount = entryCount,
                 files = files,
-                pieceLength = pieceLength
+                pieceLength = pieceLength,
+                pieceCount = storage.numPieces()
             )
         }
     }

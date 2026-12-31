@@ -2959,6 +2959,10 @@
     <string name="torrent_settings_summary">Liên kết magnet, tracker, VPN, seed và giới hạn tải lên</string>
     <string name="torrent_open_in_clint_title">Mở torrent bằng Clint</string>
     <string name="torrent_open_in_clint_summary">Tải torrent từ liên kết magnet và tệp .torrent ngay tại đây thay vì dùng ứng dụng khác.</string>
+    <string name="torrent_sequential_title">Tải xuống tuần tự</string>
+    <string name="torrent_sequential_summary">Tải từng tệp theo thứ tự từ đầu đến cuối. Có thể sẽ chậm hơn.</string>
+    <string name="torrent_edges_first_title">Tải các mảnh đầu và cuối trước</string>
+    <string name="torrent_edges_first_summary">Tải sớm phần đầu và phần cuối của mỗi tệp để một số trình phát mở được tệp khi chưa tải xong.</string>
     <string name="torrent_unmetered_only_summary">Torrent chỉ dùng Wi-Fi hoặc kết nối không giới hạn dữ liệu khác và sẽ tạm dừng khi dùng dữ liệu di động.</string>
     <string name="torrent_vpn_only_title">Chỉ dùng torrent qua VPN</string>
     <string name="torrent_vpn_only_summary">Torrent sẽ tạm dừng khi VPN ngắt kết nối.</string>

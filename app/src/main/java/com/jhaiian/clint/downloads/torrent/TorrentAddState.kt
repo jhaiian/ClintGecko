@@ -64,6 +64,13 @@ internal class TorrentAddState(
     )
     var unmeteredOnly by mutableStateOf(replaces?.unmeteredOnly ?: prefs[DownloadSettingsKeys.TORRENT_UNMETERED_ONLY])
 
+    var order by mutableStateOf(
+        replaces?.torrent?.order ?: TorrentPieceOrder(
+            sequential = prefs[DownloadSettingsKeys.TORRENT_SEQUENTIAL],
+            edgesFirst = prefs[DownloadSettingsKeys.TORRENT_EDGES_FIRST]
+        )
+    )
+
     val ready: TorrentAddPhase.Ready? get() = phase as? TorrentAddPhase.Ready
 
     val canAddUnseen: Boolean
@@ -123,11 +130,11 @@ internal class TorrentAddState(
         if (metadata != null) {
             val chosen = BooleanArray(metadata.files.size) { it in selected }
             val sizes = metadata.files.filterIndexed { position, _ -> chosen[position] }.map { it.size }
-            return TorrentRequest(metadata.source(chosen), TorrentPaths.rootName(metadata), sizes.sum(), sizes.max(), metadata)
+            return TorrentRequest(metadata.source(chosen).copy(order = order), TorrentPaths.rootName(metadata), sizes.sum(), sizes.max(), metadata)
         }
         val link = magnet?.takeIf { canAddUnseen } ?: return null
         return TorrentRequest(
-            source = replaces?.torrent?.unplaced() ?: TorrentSource(infoHash = link.infoHash, magnet = link.link),
+            source = (replaces?.torrent?.unplaced() ?: TorrentSource(infoHash = link.infoHash, magnet = link.link)).copy(order = order),
             name = replaces?.filename ?: link.name,
             totalBytes = replaces?.totalBytes ?: -1L,
             biggestFileBytes = -1L,

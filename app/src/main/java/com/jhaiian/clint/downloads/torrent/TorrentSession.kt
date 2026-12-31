@@ -221,10 +221,14 @@ internal class TorrentSession private constructor(private val context: Context) 
         relayTrackers(params, original)
         params.url_seeds = original.url_seeds
         params.save_path = source.savePath
-        params.flags = if (seedOnly) TRANSFER_FLAGS.or_(TorrentFlags.UPLOAD_MODE) else TRANSFER_FLAGS
+        params.flags = listOfNotNull(
+            TorrentFlags.UPLOAD_MODE.takeIf { seedOnly },
+            TorrentFlags.SEQUENTIAL_DOWNLOAD.takeIf { source.order.sequential }
+        ).fold(TRANSFER_FLAGS) { flags, flag -> flags.or_(flag) }
         params.upload_limit = NO_LIMIT
         params.download_limit = NO_LIMIT
         params.set_file_priorities(filePriorities(source, metadata))
+        params.set_piece_priorities(piecePriorities(source, metadata))
         params.set_renamed_files(renamedFiles(source, metadata))
         params.set_ti(original.ti_ptr())
         if (params !== original) original.delete()
@@ -255,6 +259,14 @@ internal class TorrentSession private constructor(private val context: Context) 
         val priorities = ByteArray(metadata.entryCount)
         metadata.selected(source.selection).forEach { priorities[it.index] = Priority.DEFAULT.swig() }
         return byte_vector(priorities)
+    }
+
+    private fun piecePriorities(source: TorrentSource, metadata: TorrentMetadata): byte_vector =
+        byte_vector(metadata.piecePriorities(source.selection, source.order.edgesFirst))
+
+    fun applyOrder(handle: TorrentHandle, source: TorrentSource, metadata: TorrentMetadata) {
+        if (source.order.sequential) handle.setFlags(TorrentFlags.SEQUENTIAL_DOWNLOAD) else handle.unsetFlags(TorrentFlags.SEQUENTIAL_DOWNLOAD)
+        handle.swig().prioritize_pieces_ex(piecePriorities(source, metadata))
     }
 
     private fun renamedFiles(source: TorrentSource, metadata: TorrentMetadata): int_string_map {

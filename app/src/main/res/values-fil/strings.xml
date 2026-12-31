@@ -3062,6 +3062,10 @@
     <string name="torrent_settings_summary">Mga magnet link, tracker, VPN, pag-seed, at limit sa upload</string>
     <string name="torrent_open_in_clint_title">Buksan ang mga torrent sa Clint</string>
     <string name="torrent_open_in_clint_summary">Dito i-download ang mga torrent mula sa magnet link at .torrent file sa halip na sa ibang app.</string>
+    <string name="torrent_sequential_title">Sunod-sunod na pag-download</string>
+    <string name="torrent_sequential_summary">I-download ang bawat file nang sunod-sunod, mula simula hanggang dulo. Posibleng mas mabagal ito.</string>
+    <string name="torrent_edges_first_title">Unahin ang una at huling piraso</string>
+    <string name="torrent_edges_first_summary">Kunin agad ang simula at dulo ng bawat file para mabuksan ito ng ilang player kahit hindi pa tapos.</string>
     <string name="torrent_unmetered_only_summary">Sa Wi-Fi o iba pang unmetered na koneksyon lang gagana ang mga torrent, at mapo-pause ang mga ito kapag naka-mobile data.</string>
     <string name="torrent_vpn_only_title">Gumamit lang ng torrent kapag naka-VPN</string>
     <string name="torrent_vpn_only_summary">Mapo-pause ang mga torrent kapag nadiskonekta ang VPN.</string>

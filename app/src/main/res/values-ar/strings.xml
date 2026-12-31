@@ -3114,6 +3114,10 @@
     <string name="torrent_settings_summary">روابط Magnet والمتتبعات وشبكة VPN والبذر وحدود الرفع</string>
     <string name="torrent_open_in_clint_title">فتح التورنت في Clint</string>
     <string name="torrent_open_in_clint_summary">تنزيل التورنت من روابط Magnet وملفات \u200E.torrent هنا بدلًا من تطبيق آخر.</string>
+    <string name="torrent_sequential_title">تنزيل تسلسلي</string>
+    <string name="torrent_sequential_summary">تنزيل كل ملف بالترتيب من بدايته إلى نهايته. قد يكون ذلك أبطأ.</string>
+    <string name="torrent_edges_first_title">تنزيل القطع الأولى والأخيرة أولًا</string>
+    <string name="torrent_edges_first_summary">الحصول على بداية كل ملف ونهايته مبكرًا، لتتمكن بعض المشغلات من فتحه قبل اكتمال تنزيله.</string>
     <string name="torrent_unmetered_only_summary">يستخدم التورنت شبكة Wi-Fi أو اتصالات أخرى غير مقيّدة فقط، ويتوقف مؤقتًا عند استخدام بيانات الجوال.</string>
     <string name="torrent_vpn_only_title">استخدام التورنت عبر VPN فقط</string>
     <string name="torrent_vpn_only_summary">يتوقف التورنت مؤقتًا عند انقطاع اتصال VPN.</string>
