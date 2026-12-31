@@ -3110,7 +3110,7 @@
         <item quantity="other">تمت إضافة %d ملف إلى التنزيلات وهي متوقفة مؤقتًا</item>
     </plurals>
     <string name="torrent_settings_title">التورنت</string>
-    <string name="torrent_settings_summary">روابط Magnet وشبكة VPN والبذر وحدود الرفع</string>
+    <string name="torrent_settings_summary">روابط Magnet والمتتبعات وشبكة VPN والبذر وحدود الرفع</string>
     <string name="torrent_open_in_clint_title">فتح التورنت في Clint</string>
     <string name="torrent_open_in_clint_summary">تنزيل التورنت من روابط Magnet وملفات \u200E.torrent هنا بدلًا من تطبيق آخر.</string>
     <string name="torrent_unmetered_only_summary">يستخدم التورنت شبكة Wi-Fi أو اتصالات أخرى غير مقيّدة فقط، ويتوقف مؤقتًا عند استخدام بيانات الجوال.</string>
@@ -3120,6 +3120,20 @@
     <string name="torrent_local_discovery_summary">يطلب من جهاز التوجيه السماح للآخرين بالاتصال بك، ويبحث عن أشخاص على شبكة Wi-Fi نفسها. قد يزيد ذلك سرعة التورنت.</string>
     <string name="torrent_local_network_message">للتواصل مع جهاز التوجيه والعثور على أشخاص على شبكة Wi-Fi نفسها، اسمح لتطبيق Clint بالاتصال بالأجهزة المجاورة.</string>
     <string name="torrent_local_network_denied_message">لا يستطيع Clint التواصل مع جهاز التوجيه أو العثور على أشخاص على شبكة Wi-Fi نفسها دون هذا الإذن. يمكنك السماح بإذن \"الأجهزة المجاورة\" من إعدادات التطبيق.</string>
+    <string name="torrent_section_trackers">المتتبعات</string>
+    <string name="torrent_add_trackers_title">استخدام متتبعات إضافية</string>
+    <string name="torrent_add_trackers_summary">تصلك المتتبعات بمن لديهم الملفات نفسها. يضيف Clint متتبعات أخرى إلى كل تورنت ما عدا التورنت الخاص.</string>
+    <string name="torrent_tracker_list_title">قائمة المتتبعات</string>
+    <plurals name="torrent_tracker_count">
+        <item quantity="zero">%1$d متتبع</item>
+        <item quantity="one">متتبع واحد</item>
+        <item quantity="two">متتبعان</item>
+        <item quantity="few">%1$d متتبعات</item>
+        <item quantity="many">%1$d متتبعًا</item>
+        <item quantity="other">%1$d متتبع</item>
+    </plurals>
+    <string name="torrent_tracker_list_message">أدخل عنوانًا واحدًا في كل سطر. امسح القائمة للعودة إلى المتتبعات المضمّنة.</string>
+    <string name="torrent_tracker_list_invalid">يجب أن يبدأ العنوان بـ udp://\u200E أو http://\u200E أو https://\u200E. تحقق من \"%1$s\".</string>
     <string name="torrent_concurrent_title">ملفات التورنت المتزامنة</string>
     <string name="torrent_concurrent_summary">عدد ملفات التورنت التي يمكن تنزيلها في وقت واحد. توضع البقية في قائمة الانتظار وتبدأ عند توفر مكان.</string>
     <plurals name="torrent_concurrent_value">
@@ -3152,13 +3166,19 @@
     <string name="torrent_existing_reuse">استخدام الملفات الموجودة</string>
     <string name="torrent_existing_second_copy">حفظ نسخة ثانية</string>
     <string name="torrent_notice_title">قبل أول تورنت لك</string>
-    <string name="torrent_privacy_ip">يستطيع كل من يشارك التورنت نفسه رؤية عنوان IP الخاص بك. لا تخفيه إعدادات الخصوصية في Clint ولا علامات تبويب التصفح المتخفي.</string>
+    <string name="torrent_privacy_ip">يستطيع كل من يشارك التورنت نفسه، وكذلك المتتبعات التي يستخدمها، رؤية عنوان IP الخاص بك. لا تخفيه إعدادات الخصوصية في Clint ولا علامات تبويب التصفح المتخفي.</string>
     <string name="torrent_privacy_dns">تستخدم بعض الاستعلامات نظام DNS المعتاد في هاتفك، حتى مع تفعيل نظام DNS الآمن.</string>
-    <string name="torrent_details_action">الملفات والأقران</string>
+    <string name="torrent_details_action">تفاصيل التورنت</string>
     <string name="torrent_details_files">الملفات</string>
     <string name="torrent_details_peers">الأقران</string>
     <string name="torrent_details_no_files">ستظهر قائمة الملفات هنا بمجرد أن يستلمها Clint.</string>
     <string name="torrent_details_no_peers">لا يوجد أقران متصلون حاليًا.</string>
+    <string name="torrent_details_trackers">المتتبعات</string>
+    <string name="torrent_details_no_trackers">لا تُستخدم أي متتبعات حاليًا.</string>
+    <string name="torrent_tracker_working">يعمل</string>
+    <string name="torrent_tracker_contacting">جارٍ الاتصال…</string>
+    <string name="torrent_tracker_waiting">لم يتم الاتصال به بعد</string>
+    <string name="torrent_tracker_failed">لا يستجيب</string>
     <string name="torrent_view_files">عرض الملفات</string>
     <string name="torrent_stop_seeding">إيقاف البذر</string>
     <string name="torrent_uploaded_amount">تم رفع %1$s</string>

@@ -3018,7 +3018,7 @@
         <item quantity="other">%d file ditambahkan ke Download dalam keadaan dijeda</item>
     </plurals>
     <string name="torrent_settings_title">Torrent</string>
-    <string name="torrent_settings_summary">Link magnet, VPN, seeding, dan batas upload</string>
+    <string name="torrent_settings_summary">Link magnet, tracker, VPN, seeding, dan batas upload</string>
     <string name="torrent_open_in_clint_title">Buka torrent di Clint</string>
     <string name="torrent_open_in_clint_summary">Download torrent dari link magnet dan file .torrent di sini, bukan di aplikasi lain.</string>
     <string name="torrent_unmetered_only_summary">Torrent hanya memakai Wi-Fi atau koneksi lain yang tidak berkuota, dan dijeda saat memakai data seluler.</string>
@@ -3028,6 +3028,15 @@
     <string name="torrent_local_discovery_summary">Meminta router Anda mengizinkan orang lain terhubung, dan mencari pengguna di Wi-Fi yang sama. Ini bisa mempercepat torrent.</string>
     <string name="torrent_local_network_message">Untuk berkomunikasi dengan router dan menemukan pengguna di Wi-Fi yang sama, izinkan Clint terhubung ke perangkat di sekitar.</string>
     <string name="torrent_local_network_denied_message">Tanpa izin ini, Clint tidak dapat berkomunikasi dengan router atau menemukan pengguna di Wi-Fi yang sama. Anda bisa mengizinkan \"Perangkat di sekitar\" di setelan aplikasi.</string>
+    <string name="torrent_section_trackers">TRACKER</string>
+    <string name="torrent_add_trackers_title">Gunakan tracker tambahan</string>
+    <string name="torrent_add_trackers_summary">Tracker menghubungkan Anda dengan orang yang punya file yang sama. Clint menambahkan tracker lain ke semua torrent, kecuali yang privat.</string>
+    <string name="torrent_tracker_list_title">Daftar tracker</string>
+    <plurals name="torrent_tracker_count">
+        <item quantity="other">%1$d tracker</item>
+    </plurals>
+    <string name="torrent_tracker_list_message">Masukkan satu alamat per baris. Kosongkan daftar untuk kembali ke tracker bawaan.</string>
+    <string name="torrent_tracker_list_invalid">Alamat harus diawali udp://, http://, atau https://. Periksa \"%1$s\".</string>
     <string name="torrent_concurrent_title">Torrent bersamaan</string>
     <string name="torrent_concurrent_summary">Berapa banyak torrent yang bisa didownload bersamaan. Sisanya masuk antrean dan dimulai saat ada slot kosong.</string>
     <plurals name="torrent_concurrent_value">
@@ -3055,13 +3064,19 @@
     <string name="torrent_existing_reuse">Pakai file yang ada</string>
     <string name="torrent_existing_second_copy">Simpan salinan kedua</string>
     <string name="torrent_notice_title">Sebelum torrent pertama Anda</string>
-    <string name="torrent_privacy_ip">Semua orang yang berbagi torrent yang sama bisa melihat alamat IP Anda. Setelan privasi Clint dan tab Samaran tidak menyembunyikannya.</string>
+    <string name="torrent_privacy_ip">Semua orang yang berbagi torrent yang sama dan tracker yang dipakai bisa melihat alamat IP Anda. Setelan privasi Clint dan tab Samaran tidak menyembunyikannya.</string>
     <string name="torrent_privacy_dns">Beberapa pencarian alamat memakai DNS biasa di ponsel Anda, meskipun DNS Aman aktif.</string>
-    <string name="torrent_details_action">File dan peer</string>
+    <string name="torrent_details_action">Detail torrent</string>
     <string name="torrent_details_files">File</string>
     <string name="torrent_details_peers">Peer</string>
     <string name="torrent_details_no_files">Daftar file akan muncul di sini setelah diterima Clint.</string>
     <string name="torrent_details_no_peers">Belum ada peer yang terhubung saat ini.</string>
+    <string name="torrent_details_trackers">Tracker</string>
+    <string name="torrent_details_no_trackers">Tidak ada tracker yang dipakai saat ini.</string>
+    <string name="torrent_tracker_working">Berfungsi</string>
+    <string name="torrent_tracker_contacting">Menghubungi…</string>
+    <string name="torrent_tracker_waiting">Belum dihubungi</string>
+    <string name="torrent_tracker_failed">Tidak merespons</string>
     <string name="torrent_view_files">Lihat file</string>
     <string name="torrent_stop_seeding">Hentikan seeding</string>
     <string name="torrent_uploaded_amount">%1$s diupload</string>

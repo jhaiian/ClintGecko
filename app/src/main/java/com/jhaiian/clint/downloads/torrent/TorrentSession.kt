@@ -137,7 +137,8 @@ internal class TorrentSession private constructor(private val context: Context) 
         val added = current - extraTrackers.toSet()
         extraTrackers = current
         if (added.isEmpty()) return
-        SessionHandle(manager.swig()).torrents().filterNot { it.torrentFile()?.isPrivate == true }.forEach { torrent ->
+        forEachTorrent { torrent ->
+            if (torrent.torrentFile()?.isPrivate == true) return@forEachTorrent
             val firstFreeTier = (torrent.trackers().maxOfOrNull { it.tier() } ?: -1) + 1
             added.forEachIndexed { index, url ->
                 torrent.addTracker(AnnounceEntry(relay.wrap(url)).apply { tier((firstFreeTier + index).toShort()) })
@@ -151,11 +152,14 @@ internal class TorrentSession private constructor(private val context: Context) 
 
     private fun reconnect() {
         manager.reopenNetworkSockets()
-        SessionHandle(manager.swig()).torrents().forEach {
+        forEachTorrent {
             it.forceReannounce()
             it.forceDHTAnnounce()
         }
     }
+
+    private inline fun forEachTorrent(action: (TorrentHandle) -> Unit) =
+        SessionHandle(manager.swig()).torrents().forEach { ignoreErrors { action(it) } }
 
     suspend fun fetchMetadata(magnet: TorrentMagnet, onPeers: (Int) -> Unit): TorrentMetadata {
         val fetch = fetchLock.withLock { fetches.getOrPut(magnet.infoHash) { startFetch(magnet) }.also { it.users++ } }
@@ -299,9 +303,9 @@ internal class TorrentSession private constructor(private val context: Context) 
     private fun tracker(entry: AnnounceEntry): TorrentTracker {
         val announces = entry.endpoints().flatMap { listOf(it.infohashV1(), it.infohashV2()) }
         val state = when {
+            announces.any { it.swig().start_sent && it.isWorking } -> TorrentTrackerState.WORKING
             announces.any { it.updating() } -> TorrentTrackerState.CONTACTING
-            announces.any { it.fails() > 0 } && announces.none { it.isWorking } -> TorrentTrackerState.FAILED
-            entry.isVerified -> TorrentTrackerState.WORKING
+            announces.any { it.fails() > 0 } -> TorrentTrackerState.FAILED
             else -> TorrentTrackerState.WAITING
         }
         return TorrentTracker(relay.original(entry.url()), state)

@@ -2987,7 +2987,7 @@
         <item quantity="other">%d fichiers ajoutés aux téléchargements, en pause</item>
     </plurals>
     <string name="torrent_settings_title">Torrents</string>
-    <string name="torrent_settings_summary">Liens magnet, VPN, partage et limites d\'envoi</string>
+    <string name="torrent_settings_summary">Liens magnet, trackers, VPN, partage et limites d\'envoi</string>
     <string name="torrent_open_in_clint_title">Ouvrir les torrents dans Clint</string>
     <string name="torrent_open_in_clint_summary">Télécharger ici les torrents des liens magnet et des fichiers .torrent, plutôt que dans une autre application.</string>
     <string name="torrent_unmetered_only_summary">Les torrents n\'utilisent que le Wi-Fi ou d\'autres connexions non limitées et se mettent en pause sur les données mobiles.</string>
@@ -2997,6 +2997,16 @@
     <string name="torrent_local_discovery_summary">Demande à votre routeur de laisser d\'autres personnes se connecter à vous et cherche des personnes sur le même Wi-Fi. Les torrents peuvent être plus rapides.</string>
     <string name="torrent_local_network_message">Pour communiquer avec votre routeur et trouver des personnes sur le même Wi-Fi, autorisez Clint à se connecter aux appareils à proximité.</string>
     <string name="torrent_local_network_denied_message">Sans cette autorisation, Clint ne peut ni communiquer avec votre routeur ni trouver des personnes sur le même Wi-Fi. Vous pouvez autoriser «\u00A0Appareils à proximité\u00A0» dans les paramètres de l\'application.</string>
+    <string name="torrent_section_trackers">TRACKERS</string>
+    <string name="torrent_add_trackers_title">Utiliser des trackers supplémentaires</string>
+    <string name="torrent_add_trackers_summary">Les trackers vous mettent en relation avec les personnes qui ont les mêmes fichiers. Clint en ajoute à tous les torrents, sauf aux torrents privés.</string>
+    <string name="torrent_tracker_list_title">Liste des trackers</string>
+    <plurals name="torrent_tracker_count">
+        <item quantity="one">%1$d tracker</item>
+        <item quantity="other">%1$d trackers</item>
+    </plurals>
+    <string name="torrent_tracker_list_message">Saisissez une adresse par ligne. Videz la liste pour revenir aux trackers intégrés.</string>
+    <string name="torrent_tracker_list_invalid">Les adresses commencent par udp://, http:// ou https://. Vérifiez « %1$s ».</string>
     <string name="torrent_concurrent_title">Torrents simultanés</string>
     <string name="torrent_concurrent_summary">Nombre de torrents pouvant être téléchargés en même temps. Les autres restent en file d\'attente et démarrent dès qu\'une place se libère.</string>
     <plurals name="torrent_concurrent_value">
@@ -3025,13 +3035,19 @@
     <string name="torrent_existing_reuse">Utiliser les fichiers existants</string>
     <string name="torrent_existing_second_copy">Enregistrer une deuxième copie</string>
     <string name="torrent_notice_title">Avant votre premier torrent</string>
-    <string name="torrent_privacy_ip">Toutes les personnes qui partagent le même torrent peuvent voir votre adresse IP. Les paramètres de confidentialité de Clint et la navigation privée ne la masquent pas.</string>
+    <string name="torrent_privacy_ip">Toutes les personnes qui partagent le même torrent, ainsi que les trackers utilisés, peuvent voir votre adresse IP. Les paramètres de confidentialité de Clint et la navigation privée ne la masquent pas.</string>
     <string name="torrent_privacy_dns">Certaines requêtes utilisent le DNS habituel de votre téléphone, même lorsque le DNS sécurisé est activé.</string>
-    <string name="torrent_details_action">Fichiers et pairs</string>
+    <string name="torrent_details_action">Détails du torrent</string>
     <string name="torrent_details_files">Fichiers</string>
     <string name="torrent_details_peers">Pairs</string>
     <string name="torrent_details_no_files">La liste des fichiers s\'affichera ici dès que Clint l\'aura reçue.</string>
     <string name="torrent_details_no_peers">Aucun pair n\'est connecté pour le moment.</string>
+    <string name="torrent_details_trackers">Trackers</string>
+    <string name="torrent_details_no_trackers">Aucun tracker n\'est utilisé pour le moment.</string>
+    <string name="torrent_tracker_working">Fonctionne</string>
+    <string name="torrent_tracker_contacting">Connexion en cours…</string>
+    <string name="torrent_tracker_waiting">Pas encore contacté</string>
+    <string name="torrent_tracker_failed">Ne répond pas</string>
     <string name="torrent_view_files">Voir les fichiers</string>
     <string name="torrent_stop_seeding">Arrêter le partage</string>
     <string name="torrent_uploaded_amount">%1$s envoyés</string>

@@ -2955,7 +2955,7 @@
         <item quantity="other">Đã thêm %d tệp vào Tải xuống, đang tạm dừng</item>
     </plurals>
     <string name="torrent_settings_title">Torrent</string>
-    <string name="torrent_settings_summary">Liên kết magnet, VPN, seed và giới hạn tải lên</string>
+    <string name="torrent_settings_summary">Liên kết magnet, tracker, VPN, seed và giới hạn tải lên</string>
     <string name="torrent_open_in_clint_title">Mở torrent bằng Clint</string>
     <string name="torrent_open_in_clint_summary">Tải torrent từ liên kết magnet và tệp .torrent ngay tại đây thay vì dùng ứng dụng khác.</string>
     <string name="torrent_unmetered_only_summary">Torrent chỉ dùng Wi-Fi hoặc kết nối không giới hạn dữ liệu khác và sẽ tạm dừng khi dùng dữ liệu di động.</string>
@@ -2965,6 +2965,15 @@
     <string name="torrent_local_discovery_summary">Yêu cầu bộ định tuyến cho phép người khác kết nối với bạn và tìm người dùng trên cùng mạng Wi-Fi. Nhờ vậy, torrent có thể tải nhanh hơn.</string>
     <string name="torrent_local_network_message">Để liên lạc với bộ định tuyến và tìm người dùng trên cùng mạng Wi-Fi, hãy cho phép Clint kết nối với các thiết bị ở gần.</string>
     <string name="torrent_local_network_denied_message">Nếu không có quyền này, Clint không thể liên lạc với bộ định tuyến hoặc tìm người dùng trên cùng mạng Wi-Fi. Bạn có thể cho phép \"Thiết bị ở gần\" trong cài đặt ứng dụng.</string>
+    <string name="torrent_section_trackers">TRACKER</string>
+    <string name="torrent_add_trackers_title">Dùng thêm tracker</string>
+    <string name="torrent_add_trackers_summary">Tracker kết nối bạn với những người có cùng tệp. Clint thêm các tracker khác vào mọi torrent, trừ torrent riêng tư.</string>
+    <string name="torrent_tracker_list_title">Danh sách tracker</string>
+    <plurals name="torrent_tracker_count">
+        <item quantity="other">%1$d tracker</item>
+    </plurals>
+    <string name="torrent_tracker_list_message">Nhập mỗi dòng một địa chỉ. Xóa hết danh sách để quay lại các tracker có sẵn.</string>
+    <string name="torrent_tracker_list_invalid">Địa chỉ phải bắt đầu bằng udp://, http:// hoặc https://. Hãy kiểm tra \"%1$s\".</string>
     <string name="torrent_concurrent_title">Torrent đồng thời</string>
     <string name="torrent_concurrent_summary">Số torrent có thể tải cùng lúc. Các torrent còn lại được xếp hàng và bắt đầu khi có chỗ trống.</string>
     <plurals name="torrent_concurrent_value">
@@ -2992,13 +3001,19 @@
     <string name="torrent_existing_reuse">Dùng các tệp có sẵn</string>
     <string name="torrent_existing_second_copy">Lưu thêm một bản sao</string>
     <string name="torrent_notice_title">Trước khi tải torrent đầu tiên</string>
-    <string name="torrent_privacy_ip">Mọi người cùng chia sẻ một torrent đều có thể thấy địa chỉ IP của bạn. Cài đặt quyền riêng tư của Clint và thẻ Ẩn danh không che giấu địa chỉ này.</string>
+    <string name="torrent_privacy_ip">Mọi người cùng chia sẻ một torrent và các tracker của torrent đó đều có thể thấy địa chỉ IP của bạn. Cài đặt quyền riêng tư của Clint và thẻ Ẩn danh không che giấu địa chỉ này.</string>
     <string name="torrent_privacy_dns">Một số truy vấn vẫn dùng DNS thông thường của điện thoại, kể cả khi đã bật DNS bảo mật.</string>
-    <string name="torrent_details_action">Tệp và peer</string>
+    <string name="torrent_details_action">Chi tiết torrent</string>
     <string name="torrent_details_files">Tệp</string>
     <string name="torrent_details_peers">Peer</string>
     <string name="torrent_details_no_files">Danh sách tệp sẽ hiện ở đây khi Clint nhận được.</string>
     <string name="torrent_details_no_peers">Hiện chưa có peer nào kết nối.</string>
+    <string name="torrent_details_trackers">Tracker</string>
+    <string name="torrent_details_no_trackers">Hiện không có tracker nào được dùng.</string>
+    <string name="torrent_tracker_working">Đang hoạt động</string>
+    <string name="torrent_tracker_contacting">Đang liên hệ…</string>
+    <string name="torrent_tracker_waiting">Chưa liên hệ</string>
+    <string name="torrent_tracker_failed">Không phản hồi</string>
     <string name="torrent_view_files">Xem các tệp</string>
     <string name="torrent_stop_seeding">Dừng seed</string>
     <string name="torrent_uploaded_amount">Đã tải lên %1$s</string>

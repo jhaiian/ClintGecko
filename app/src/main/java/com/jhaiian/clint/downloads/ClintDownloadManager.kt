@@ -272,7 +272,7 @@ object ClintDownloadManager {
     fun findItem(id: Int): DownloadItem? = downloadsFlow.value.find { it.id == id } ?: unrecordedItems[id]
 
     internal fun findActiveTorrent(infoHash: String, exceptId: Int? = null): DownloadItem? = downloadsFlow.value.firstOrNull {
-        it.id != exceptId && it.torrent?.infoHash == infoHash && (it.status in DownloadStatus.NOT_FINISHED || it.torrent?.seeding == true)
+        it.id != exceptId && it.torrent?.infoHash == infoHash && (it.status in DownloadStatus.NOT_FINISHED || it.torrent.seeding)
     }
 
     private fun scanCompletedFile(context: Context, item: DownloadItem) {

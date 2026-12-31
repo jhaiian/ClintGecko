@@ -50,8 +50,8 @@ internal object TorrentTrackers {
     fun parse(text: String): List<String> =
         text.split(SEPARATORS).filter(::isTracker).distinct()
 
-    fun invalid(text: String): List<String> =
-        text.split(SEPARATORS).filter { it.isNotEmpty() && !isTracker(it) }
+    fun firstInvalid(text: String): String? =
+        text.split(SEPARATORS).firstOrNull { it.isNotEmpty() && !isTracker(it) }
 
     private fun isTracker(url: String): Boolean =
         SCHEMES.any { url.startsWith(it, ignoreCase = true) && url.length > it.length }

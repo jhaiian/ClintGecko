@@ -3080,7 +3080,7 @@
         <item quantity="other">Added %d files to Downloads, paused</item>
     </plurals>
     <string name="torrent_settings_title">Torrents</string>
-    <string name="torrent_settings_summary">Magnet links, VPN, seeding and upload limits</string>
+    <string name="torrent_settings_summary">Magnet links, trackers, VPN, seeding and upload limits</string>
     <string name="torrent_open_in_clint_title">Open torrents in Clint</string>
     <string name="torrent_open_in_clint_summary">Download torrents from magnet links and .torrent files here instead of in another app.</string>
     <string name="torrent_unmetered_only_summary">Torrents only use Wi-Fi or other unmetered connections and pause on mobile data.</string>
@@ -3090,6 +3090,16 @@
     <string name="torrent_local_discovery_summary">Asks your router to let other people connect to you and looks for people on the same Wi-Fi. This can speed up torrents.</string>
     <string name="torrent_local_network_message">To talk to your router and find people on the same Wi-Fi, allow Clint to connect to nearby devices.</string>
     <string name="torrent_local_network_denied_message">Clint can\'t talk to your router or find people on the same Wi-Fi without this permission. You can allow Nearby devices in the app settings.</string>
+    <string name="torrent_section_trackers">TRACKERS</string>
+    <string name="torrent_add_trackers_title">Use extra trackers</string>
+    <string name="torrent_add_trackers_summary">Trackers connect you to people who have the same files. Clint adds extra ones to every torrent except private ones.</string>
+    <string name="torrent_tracker_list_title">Tracker list</string>
+    <plurals name="torrent_tracker_count">
+        <item quantity="one">%1$d tracker</item>
+        <item quantity="other">%1$d trackers</item>
+    </plurals>
+    <string name="torrent_tracker_list_message">Enter one address per line. Clear the list to go back to the built-in trackers.</string>
+    <string name="torrent_tracker_list_invalid">Addresses start with udp://, http:// or https://. Check \"%1$s\".</string>
     <string name="torrent_concurrent_title">Concurrent torrents</string>
     <string name="torrent_concurrent_summary">How many torrents can download at once. Others wait in the queue and start when a slot opens up.</string>
     <plurals name="torrent_concurrent_value">
@@ -3118,13 +3128,19 @@
     <string name="torrent_existing_reuse">Use the existing files</string>
     <string name="torrent_existing_second_copy">Save a second copy</string>
     <string name="torrent_notice_title">Before your first torrent</string>
-    <string name="torrent_privacy_ip">Everyone sharing the same torrent can see your IP address. Clint\'s privacy settings and Incognito tabs don\'t hide it.</string>
+    <string name="torrent_privacy_ip">Everyone sharing the same torrent and the trackers it uses can see your IP address. Clint\'s privacy settings and Incognito tabs don\'t hide it.</string>
     <string name="torrent_privacy_dns">Some lookups use your phone\'s regular DNS, even with Secure DNS on.</string>
-    <string name="torrent_details_action">Files and peers</string>
+    <string name="torrent_details_action">Torrent details</string>
     <string name="torrent_details_files">Files</string>
     <string name="torrent_details_peers">Peers</string>
     <string name="torrent_details_no_files">The file list shows up here once Clint receives it.</string>
     <string name="torrent_details_no_peers">No peers are connected right now.</string>
+    <string name="torrent_details_trackers">Trackers</string>
+    <string name="torrent_details_no_trackers">No trackers are in use right now.</string>
+    <string name="torrent_tracker_working">Working</string>
+    <string name="torrent_tracker_contacting">Contacting…</string>
+    <string name="torrent_tracker_waiting">Not contacted yet</string>
+    <string name="torrent_tracker_failed">Not responding</string>
     <string name="torrent_view_files">View files</string>
     <string name="torrent_stop_seeding">Stop seeding</string>
     <string name="torrent_uploaded_amount">%1$s uploaded</string>

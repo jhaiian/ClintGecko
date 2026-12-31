@@ -3129,7 +3129,7 @@
         <item quantity="other">%d файла добавлены в загрузки на паузе</item>
     </plurals>
     <string name="torrent_settings_title">Торренты</string>
-    <string name="torrent_settings_summary">Magnet-ссылки, VPN, раздача и лимиты отдачи</string>
+    <string name="torrent_settings_summary">Magnet-ссылки, трекеры, VPN, раздача и лимиты отдачи</string>
     <string name="torrent_open_in_clint_title">Открывать торренты в Clint</string>
     <string name="torrent_open_in_clint_summary">Загружать торренты по magnet-ссылкам и из файлов .torrent здесь, а не в другом приложении.</string>
     <string name="torrent_unmetered_only_summary">Торренты работают только через Wi-Fi или другие безлимитные соединения и приостанавливаются при использовании мобильного интернета.</string>
@@ -3139,6 +3139,18 @@
     <string name="torrent_local_discovery_summary">Clint просит роутер разрешить другим подключаться к вам и ищет участников в той же сети Wi-Fi. Это может ускорить торренты.</string>
     <string name="torrent_local_network_message">Чтобы связываться с роутером и находить участников в той же сети Wi-Fi, разрешите Clint подключаться к устройствам поблизости.</string>
     <string name="torrent_local_network_denied_message">Без этого разрешения Clint не сможет связываться с роутером и находить участников в той же сети Wi-Fi. Разрешите доступ «Устройства поблизости» в настройках приложения.</string>
+    <string name="torrent_section_trackers">ТРЕКЕРЫ</string>
+    <string name="torrent_add_trackers_title">Дополнительные трекеры</string>
+    <string name="torrent_add_trackers_summary">Трекеры помогают найти тех, у кого есть те же файлы. Clint добавляет их ко всем торрентам, кроме приватных.</string>
+    <string name="torrent_tracker_list_title">Список трекеров</string>
+    <plurals name="torrent_tracker_count">
+        <item quantity="one">%1$d трекер</item>
+        <item quantity="few">%1$d трекера</item>
+        <item quantity="many">%1$d трекеров</item>
+        <item quantity="other">%1$d трекера</item>
+    </plurals>
+    <string name="torrent_tracker_list_message">Введите по одному адресу в строке. Очистите список, чтобы вернуть встроенные трекеры.</string>
+    <string name="torrent_tracker_list_invalid">Адрес должен начинаться с udp://, http:// или https://. Проверьте «%1$s».</string>
     <string name="torrent_concurrent_title">Одновременные торренты</string>
     <string name="torrent_concurrent_summary">Сколько торрентов может загружаться одновременно. Остальные ждут в очереди и запускаются при освобождении слота.</string>
     <plurals name="torrent_concurrent_value">
@@ -3169,13 +3181,19 @@
     <string name="torrent_existing_reuse">Использовать существующие файлы</string>
     <string name="torrent_existing_second_copy">Сохранить вторую копию</string>
     <string name="torrent_notice_title">Перед первым торрентом</string>
-    <string name="torrent_privacy_ip">Все, кто раздаёт или скачивает тот же торрент, видят ваш IP-адрес. Настройки конфиденциальности Clint и вкладки инкогнито его не скрывают.</string>
+    <string name="torrent_privacy_ip">Все, кто раздаёт или скачивает тот же торрент, а также его трекеры видят ваш IP-адрес. Настройки конфиденциальности Clint и вкладки инкогнито его не скрывают.</string>
     <string name="torrent_privacy_dns">Некоторые запросы идут через обычный DNS телефона, даже если включён защищённый DNS.</string>
-    <string name="torrent_details_action">Файлы и пиры</string>
+    <string name="torrent_details_action">Сведения о торренте</string>
     <string name="torrent_details_files">Файлы</string>
     <string name="torrent_details_peers">Пиры</string>
     <string name="torrent_details_no_files">Список файлов появится здесь, когда Clint его получит.</string>
     <string name="torrent_details_no_peers">Сейчас нет подключённых пиров.</string>
+    <string name="torrent_details_trackers">Трекеры</string>
+    <string name="torrent_details_no_trackers">Сейчас трекеры не используются.</string>
+    <string name="torrent_tracker_working">Работает</string>
+    <string name="torrent_tracker_contacting">Подключение…</string>
+    <string name="torrent_tracker_waiting">Ещё не опрошен</string>
+    <string name="torrent_tracker_failed">Не отвечает</string>
     <string name="torrent_view_files">Показать файлы</string>
     <string name="torrent_stop_seeding">Остановить раздачу</string>
     <string name="torrent_uploaded_amount">Отдано %1$s</string>

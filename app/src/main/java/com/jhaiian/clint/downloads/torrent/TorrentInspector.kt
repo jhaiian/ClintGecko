@@ -12,19 +12,24 @@ internal class TorrentFileProgress(val path: String, val size: Long, val savedBy
     val isDone: Boolean get() = savedBytes >= size
 }
 
-internal class TorrentSnapshot(val files: List<TorrentFileProgress>, val peers: List<TorrentPeer>)
+internal class TorrentSnapshot(
+    val files: List<TorrentFileProgress> = emptyList(),
+    val peers: List<TorrentPeer> = emptyList(),
+    val trackers: List<TorrentTracker> = emptyList()
+)
 
 internal class TorrentInspector(private val context: Context) {
 
     private var metadata: TorrentMetadata? = null
 
     fun inspect(download: DownloadItem): TorrentSnapshot {
-        val source = download.torrent ?: return TorrentSnapshot(emptyList(), emptyList())
+        val source = download.torrent ?: return TorrentSnapshot()
         val known = metadata ?: TorrentStore.readMetadata(context, source.infoHash).also { metadata = it }
         val live = TorrentEngine.details(source.infoHash)
         return TorrentSnapshot(
             files = known?.let { files(download, source, it, live?.fileProgress) }.orEmpty(),
-            peers = live?.peers.orEmpty().sortedByDescending { it.downloadBytesPerSec + it.uploadBytesPerSec }
+            peers = live?.peers.orEmpty().sortedByDescending { it.downloadBytesPerSec + it.uploadBytesPerSec },
+            trackers = live?.trackers.orEmpty().sortedBy { it.state }
         )
     }
 

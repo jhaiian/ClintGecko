@@ -3049,7 +3049,7 @@
         <item quantity="other">%d फ़ाइलें डाउनलोड में रोककर जोड़ी गईं</item>
     </plurals>
     <string name="torrent_settings_title">टोरेंट</string>
-    <string name="torrent_settings_summary">मैग्नेट लिंक, VPN, सीडिंग और अपलोड लिमिट</string>
+    <string name="torrent_settings_summary">मैग्नेट लिंक, ट्रैकर, VPN, सीडिंग और अपलोड लिमिट</string>
     <string name="torrent_open_in_clint_title">टोरेंट Clint में खोलें</string>
     <string name="torrent_open_in_clint_summary">मैग्नेट लिंक और .torrent फ़ाइलों से टोरेंट किसी दूसरे ऐप के बजाय यहीं डाउनलोड करें.</string>
     <string name="torrent_unmetered_only_summary">टोरेंट सिर्फ़ वाई-फ़ाई या दूसरे अनमीटर्ड कनेक्शन पर चलेंगे और मोबाइल डेटा पर रुक जाएंगे.</string>
@@ -3059,6 +3059,16 @@
     <string name="torrent_local_discovery_summary">आपके राउटर से कहता है कि वह दूसरों को आपसे कनेक्ट होने दे, और उसी वाई-फ़ाई पर मौजूद लोगों को खोजता है. इससे टोरेंट तेज़ हो सकते हैं.</string>
     <string name="torrent_local_network_message">आपके राउटर से कनेक्ट होने और उसी वाई-फ़ाई पर मौजूद लोगों को खोजने के लिए, Clint को आस-पास मौजूद डिवाइसों से कनेक्ट करने की अनुमति दें.</string>
     <string name="torrent_local_network_denied_message">इस अनुमति के बिना Clint न तो आपके राउटर से कनेक्ट हो सकता है और न ही उसी वाई-फ़ाई पर मौजूद लोगों को खोज सकता है. आप ऐप की सेटिंग में \"आस-पास मौजूद डिवाइस\" की अनुमति दे सकते हैं.</string>
+    <string name="torrent_section_trackers">ट्रैकर</string>
+    <string name="torrent_add_trackers_title">अतिरिक्त ट्रैकर इस्तेमाल करें</string>
+    <string name="torrent_add_trackers_summary">ट्रैकर आपको उन लोगों से जोड़ते हैं जिनके पास वही फ़ाइलें हैं. Clint निजी टोरेंट को छोड़कर हर टोरेंट में और ट्रैकर जोड़ता है.</string>
+    <string name="torrent_tracker_list_title">ट्रैकर की सूची</string>
+    <plurals name="torrent_tracker_count">
+        <item quantity="one">%1$d ट्रैकर</item>
+        <item quantity="other">%1$d ट्रैकर</item>
+    </plurals>
+    <string name="torrent_tracker_list_message">हर लाइन में एक पता डालें. पहले से मौजूद ट्रैकर वापस लाने के लिए सूची खाली करें.</string>
+    <string name="torrent_tracker_list_invalid">पता udp://, http:// या https:// से शुरू होना चाहिए. \"%1$s\" देखें.</string>
     <string name="torrent_concurrent_title">एक साथ टोरेंट</string>
     <string name="torrent_concurrent_summary">एक बार में कितने टोरेंट डाउनलोड हो सकते हैं. बाकी कतार में रहते हैं और जगह खाली होते ही शुरू हो जाते हैं.</string>
     <plurals name="torrent_concurrent_value">
@@ -3087,13 +3097,19 @@
     <string name="torrent_existing_reuse">मौजूदा फ़ाइलें इस्तेमाल करें</string>
     <string name="torrent_existing_second_copy">दूसरी कॉपी सेव करें</string>
     <string name="torrent_notice_title">आपके पहले टोरेंट से पहले</string>
-    <string name="torrent_privacy_ip">एक ही टोरेंट शेयर करने वाला हर व्यक्ति आपका IP पता देख सकता है. Clint की निजता सेटिंग और गुप्त टैब इसे नहीं छिपाते.</string>
+    <string name="torrent_privacy_ip">एक ही टोरेंट शेयर करने वाले सभी लोग और उसके ट्रैकर आपका IP पता देख सकते हैं. Clint की निजता सेटिंग और गुप्त टैब इसे नहीं छिपाते.</string>
     <string name="torrent_privacy_dns">सुरक्षित DNS चालू होने पर भी, कुछ लुकअप आपके फ़ोन के सामान्य DNS से होते हैं.</string>
-    <string name="torrent_details_action">फ़ाइलें और पीयर</string>
+    <string name="torrent_details_action">टोरेंट की जानकारी</string>
     <string name="torrent_details_files">फ़ाइलें</string>
     <string name="torrent_details_peers">पीयर</string>
     <string name="torrent_details_no_files">Clint को फ़ाइलों की सूची मिलते ही वह यहां दिखेगी.</string>
     <string name="torrent_details_no_peers">अभी कोई पीयर कनेक्ट नहीं है.</string>
+    <string name="torrent_details_trackers">ट्रैकर</string>
+    <string name="torrent_details_no_trackers">अभी कोई ट्रैकर इस्तेमाल नहीं हो रहा है.</string>
+    <string name="torrent_tracker_working">काम कर रहा है</string>
+    <string name="torrent_tracker_contacting">संपर्क किया जा रहा है…</string>
+    <string name="torrent_tracker_waiting">अभी तक संपर्क नहीं हुआ</string>
+    <string name="torrent_tracker_failed">जवाब नहीं दे रहा</string>
     <string name="torrent_view_files">फ़ाइलें देखें</string>
     <string name="torrent_stop_seeding">सीडिंग रोकें</string>
     <string name="torrent_uploaded_amount">%1$s अपलोड हुआ</string>

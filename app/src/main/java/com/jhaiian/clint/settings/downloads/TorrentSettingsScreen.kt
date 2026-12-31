@@ -1,11 +1,23 @@
 package com.jhaiian.clint.settings.downloads
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import com.jhaiian.clint.R
 import com.jhaiian.clint.downloads.SPEED_LIMIT_UNIT_MB
+import com.jhaiian.clint.downloads.torrent.TorrentTrackers
 import com.jhaiian.clint.settings.OnResume
 import com.jhaiian.clint.settings.SettingsActivity
 import com.jhaiian.clint.settings.browser.HomepageChoiceDialog
@@ -14,12 +26,17 @@ import com.jhaiian.clint.settings.common.SettingsGroup
 import com.jhaiian.clint.settings.common.SettingsInfoCard
 import com.jhaiian.clint.settings.common.SettingsRow
 import com.jhaiian.clint.settings.common.SettingsScreenScaffold
+import com.jhaiian.clint.ui.ClintDialog
+import com.jhaiian.clint.ui.ClintDialogActionFooter
+import com.jhaiian.clint.ui.ClintOutlinedTextField
 import com.jhaiian.clint.ui.ClintSwitch
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogHost
 import com.jhaiian.clint.ui.theme.LocalClintColors
 
 private const val MAX_CONCURRENT = 10
 private const val NO_SEED_LIMIT = 0
+private const val TRACKER_LIST_MIN_LINES = 4
+private const val TRACKER_LIST_MAX_LINES = 10
 private val SEED_LIMIT_CHOICES = listOf(50, 100, 150, 200, 300, NO_SEED_LIMIT)
 
 @Composable
@@ -56,6 +73,21 @@ fun TorrentSettingsPane(activity: SettingsActivity) {
                 TorrentSettings.LOCAL_DISCOVERY,
                 onClick = state::toggleLocalDiscovery,
                 trailing = { ClintSwitch(checked = state.localDiscovery) }
+            )
+        }
+
+        SettingsGroup(TorrentSettings.TRACKERS) {
+            SettingsRow(
+                TorrentSettings.ADD_TRACKERS,
+                onClick = { state.addTrackers = !state.addTrackers },
+                trailing = { ClintSwitch(checked = state.addTrackers) }
+            )
+            RowDivider(colors.divider)
+            SettingsRow(
+                TorrentSettings.TRACKER_LIST,
+                onClick = { if (state.addTrackers) state.openDialog = TorrentSettingsDialog.TRACKERS },
+                summary = pluralStringResource(R.plurals.torrent_tracker_count, state.trackers.size, state.trackers.size),
+                enabled = state.addTrackers
             )
         }
 
@@ -108,9 +140,48 @@ private fun seedLimitLabel(percent: Int): String =
     else stringResource(R.string.torrent_seed_limit_value, percent)
 
 @Composable
+private fun TrackerListDialog(trackers: List<String>, onConfirm: (List<String>) -> Unit, onDismiss: () -> Unit) {
+    var text by rememberSaveable { mutableStateOf(trackers.joinToString("\n")) }
+    val invalid = remember(text) { TorrentTrackers.firstInvalid(text) }
+    ClintDialog(
+        title = stringResource(R.string.torrent_tracker_list_title),
+        onDismiss = onDismiss,
+        footer = {
+            ClintDialogActionFooter(
+                onCancel = onDismiss,
+                positiveLabel = stringResource(R.string.action_save),
+                onPositive = { onConfirm(TorrentTrackers.parse(text)) },
+                positiveEnabled = invalid == null
+            )
+        }
+    ) {
+        ClintOutlinedTextField(
+            value = text,
+            onValueChange = { text = it },
+            isError = invalid != null,
+            minLines = TRACKER_LIST_MIN_LINES,
+            maxLines = TRACKER_LIST_MAX_LINES,
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri),
+            supportingText = {
+                Text(
+                    if (invalid == null) stringResource(R.string.torrent_tracker_list_message)
+                    else stringResource(R.string.torrent_tracker_list_invalid, invalid)
+                )
+            },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+        )
+    }
+}
+
+@Composable
 private fun TorrentSettingsDialogs(state: TorrentSettingsUiState) {
     ConfirmDialogHost(state.permissionDialog, onDismiss = { state.permissionDialog = null })
     when (state.openDialog) {
+        TorrentSettingsDialog.TRACKERS -> TrackerListDialog(
+            trackers = state.trackers,
+            onConfirm = { state.saveTrackers(it); state.openDialog = null },
+            onDismiss = { state.openDialog = null }
+        )
         TorrentSettingsDialog.SEED_LIMIT -> HomepageChoiceDialog(
             title = stringResource(R.string.torrent_seed_limit_title),
             options = SEED_LIMIT_CHOICES.map { it.toString() to seedLimitLabel(it) },

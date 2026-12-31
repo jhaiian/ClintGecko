@@ -2955,7 +2955,7 @@
         <item quantity="other">已将 %d 个文件加入下载（已暂停）</item>
     </plurals>
     <string name="torrent_settings_title">BT 下载</string>
-    <string name="torrent_settings_summary">磁力链接、VPN、做种和上传限制</string>
+    <string name="torrent_settings_summary">磁力链接、Tracker、VPN、做种和上传限制</string>
     <string name="torrent_open_in_clint_title">在 Clint 中打开种子</string>
     <string name="torrent_open_in_clint_summary">直接在这里下载磁力链接和 .torrent 文件中的内容，而不是交给其他应用。</string>
     <string name="torrent_unmetered_only_summary">BT 任务仅使用 Wi-Fi 或其他非计费网络，切换到移动数据时自动暂停。</string>
@@ -2965,6 +2965,15 @@
     <string name="torrent_local_discovery_summary">请求路由器允许其他用户连接到你，并查找同一 Wi-Fi 下的用户，可能会加快下载速度。</string>
     <string name="torrent_local_network_message">要与路由器通信并查找同一 Wi-Fi 下的用户，请允许 Clint 连接附近的设备。</string>
     <string name="torrent_local_network_denied_message">没有此权限，Clint 就无法与路由器通信，也无法查找同一 Wi-Fi 下的用户。你可以在应用设置中允许“附近的设备”。</string>
+    <string name="torrent_section_trackers">TRACKER</string>
+    <string name="torrent_add_trackers_title">使用更多 Tracker</string>
+    <string name="torrent_add_trackers_summary">Tracker 能帮你找到拥有相同文件的用户。Clint 会为每个种子添加更多 Tracker，私有种子除外。</string>
+    <string name="torrent_tracker_list_title">Tracker 列表</string>
+    <plurals name="torrent_tracker_count">
+        <item quantity="other">%1$d 个 Tracker</item>
+    </plurals>
+    <string name="torrent_tracker_list_message">每行输入一个地址。清空列表即可恢复内置的 Tracker。</string>
+    <string name="torrent_tracker_list_invalid">地址应以 udp://、http:// 或 https:// 开头。请检查“%1$s”。</string>
     <string name="torrent_concurrent_title">同时下载的 BT 任务数</string>
     <string name="torrent_concurrent_summary">允许同时下载的 BT 任务数。超出上限的任务会排队，空出名额后自动开始。</string>
     <plurals name="torrent_concurrent_value">
@@ -2992,13 +3001,19 @@
     <string name="torrent_existing_reuse">使用现有文件</string>
     <string name="torrent_existing_second_copy">另存一份</string>
     <string name="torrent_notice_title">首次使用 BT 下载前</string>
-    <string name="torrent_privacy_ip">共享同一种子的所有人都能看到你的 IP 地址，Clint 的隐私设置和无痕标签页无法将其隐藏。</string>
+    <string name="torrent_privacy_ip">共享同一种子的所有人以及所用的 Tracker 都能看到你的 IP 地址，Clint 的隐私设置和无痕标签页无法将其隐藏。</string>
     <string name="torrent_privacy_dns">即使开启了安全 DNS，部分查询仍会使用手机的常规 DNS。</string>
-    <string name="torrent_details_action">文件和用户</string>
+    <string name="torrent_details_action">种子详情</string>
     <string name="torrent_details_files">文件</string>
     <string name="torrent_details_peers">用户</string>
     <string name="torrent_details_no_files">Clint 收到文件列表后会显示在这里。</string>
     <string name="torrent_details_no_peers">目前没有已连接的用户。</string>
+    <string name="torrent_details_trackers">Tracker</string>
+    <string name="torrent_details_no_trackers">目前没有使用任何 Tracker。</string>
+    <string name="torrent_tracker_working">正常</string>
+    <string name="torrent_tracker_contacting">正在连接…</string>
+    <string name="torrent_tracker_waiting">尚未连接</string>
+    <string name="torrent_tracker_failed">无响应</string>
     <string name="torrent_view_files">查看文件</string>
     <string name="torrent_stop_seeding">停止做种</string>
     <string name="torrent_uploaded_amount">已上传 %1$s</string>

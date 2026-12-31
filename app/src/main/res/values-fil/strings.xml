@@ -3058,7 +3058,7 @@
         <item quantity="other">Naidagdag ang %d na file sa Downloads nang naka-pause</item>
     </plurals>
     <string name="torrent_settings_title">Mga Torrent</string>
-    <string name="torrent_settings_summary">Mga magnet link, VPN, pag-seed, at limit sa upload</string>
+    <string name="torrent_settings_summary">Mga magnet link, tracker, VPN, pag-seed, at limit sa upload</string>
     <string name="torrent_open_in_clint_title">Buksan ang mga torrent sa Clint</string>
     <string name="torrent_open_in_clint_summary">Dito i-download ang mga torrent mula sa magnet link at .torrent file sa halip na sa ibang app.</string>
     <string name="torrent_unmetered_only_summary">Sa Wi-Fi o iba pang unmetered na koneksyon lang gagana ang mga torrent, at mapo-pause ang mga ito kapag naka-mobile data.</string>
@@ -3068,6 +3068,16 @@
     <string name="torrent_local_discovery_summary">Hihilingin sa router mo na hayaang kumonekta sa iyo ang iba, at maghahanap ng mga tao sa parehong Wi-Fi. Puwedeng bumilis ang mga torrent dahil dito.</string>
     <string name="torrent_local_network_message">Para makausap ang router mo at makahanap ng mga tao sa parehong Wi-Fi, payagan ang Clint na kumonekta sa mga kalapit na device.</string>
     <string name="torrent_local_network_denied_message">Hindi makakausap ng Clint ang router mo o makakahanap ng mga tao sa parehong Wi-Fi kung wala ang pahintulot na ito. Maaari mong payagan ang \"Mga kalapit na device\" sa mga setting ng app.</string>
+    <string name="torrent_section_trackers">MGA TRACKER</string>
+    <string name="torrent_add_trackers_title">Gumamit ng dagdag na tracker</string>
+    <string name="torrent_add_trackers_summary">Ikinokonekta ka ng mga tracker sa mga taong may parehong file. Nagdadagdag ang Clint ng iba pang tracker sa bawat torrent, maliban sa mga pribado.</string>
+    <string name="torrent_tracker_list_title">Listahan ng tracker</string>
+    <plurals name="torrent_tracker_count">
+        <item quantity="one">%1$d tracker</item>
+        <item quantity="other">%1$d na tracker</item>
+    </plurals>
+    <string name="torrent_tracker_list_message">Maglagay ng isang address sa bawat linya. Burahin ang listahan para bumalik sa mga built-in na tracker.</string>
+    <string name="torrent_tracker_list_invalid">Nagsisimula ang address sa udp://, http://, o https://. Tingnan ang \"%1$s\".</string>
     <string name="torrent_concurrent_title">Sabay-sabay na torrent</string>
     <string name="torrent_concurrent_summary">Ilang torrent ang puwedeng i-download nang sabay. Ang iba ay maghihintay sa queue at magsisimula kapag may bakanteng slot.</string>
     <plurals name="torrent_concurrent_value">
@@ -3096,13 +3106,19 @@
     <string name="torrent_existing_reuse">Gamitin ang mga nandoong file</string>
     <string name="torrent_existing_second_copy">Mag-save ng pangalawang kopya</string>
     <string name="torrent_notice_title">Bago ang una mong torrent</string>
-    <string name="torrent_privacy_ip">Nakikita ng lahat ng nagshe-share ng parehong torrent ang IP address mo. Hindi ito itinatago ng mga setting ng privacy ng Clint o ng mga Incognito tab.</string>
+    <string name="torrent_privacy_ip">Nakikita ng lahat ng nagshe-share ng parehong torrent at ng mga tracker nito ang IP address mo. Hindi ito itinatago ng mga setting ng privacy ng Clint o ng mga Incognito tab.</string>
     <string name="torrent_privacy_dns">May mga lookup na gumagamit ng karaniwang DNS ng phone mo, kahit naka-on ang Secure DNS.</string>
-    <string name="torrent_details_action">Mga file at peer</string>
+    <string name="torrent_details_action">Mga detalye ng torrent</string>
     <string name="torrent_details_files">Mga file</string>
     <string name="torrent_details_peers">Mga peer</string>
     <string name="torrent_details_no_files">Lalabas dito ang listahan ng mga file kapag natanggap na ito ng Clint.</string>
     <string name="torrent_details_no_peers">Walang nakakonektang peer sa ngayon.</string>
+    <string name="torrent_details_trackers">Mga tracker</string>
+    <string name="torrent_details_no_trackers">Walang ginagamit na tracker sa ngayon.</string>
+    <string name="torrent_tracker_working">Gumagana</string>
+    <string name="torrent_tracker_contacting">Kinokontak…</string>
+    <string name="torrent_tracker_waiting">Hindi pa nakokontak</string>
+    <string name="torrent_tracker_failed">Hindi sumasagot</string>
     <string name="torrent_view_files">Tingnan ang mga file</string>
     <string name="torrent_stop_seeding">Itigil ang pag-seed</string>
     <string name="torrent_uploaded_amount">%1$s ang na-upload</string>
