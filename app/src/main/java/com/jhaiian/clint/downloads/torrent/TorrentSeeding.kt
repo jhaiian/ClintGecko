@@ -1,6 +1,7 @@
 package com.jhaiian.clint.downloads.torrent
 
 import android.content.Context
+import android.os.SystemClock
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.preference.PreferenceManager
@@ -11,8 +12,6 @@ import com.jhaiian.clint.downloads.DownloadItem
 import com.jhaiian.clint.downloads.DownloadLog
 import com.jhaiian.clint.downloads.DownloadNetworkMonitor
 import com.jhaiian.clint.downloads.DownloadScheduleMonitor
-import com.jhaiian.clint.downloads.DownloadStatus
-import com.jhaiian.clint.downloads.DownloadWait
 import com.jhaiian.clint.downloads.resolveSpeedLimitBytesPerSec
 import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
 import com.jhaiian.clint.util.get
@@ -36,6 +35,7 @@ internal object TorrentSeeding {
     private const val PPM_PER_PERCENT = 10_000
     private const val RESUME_TICKS = 30
     private const val NO_UPLOAD_LIMIT = 0
+    private const val MS_PER_HOUR = 3_600_000L
 
     private val running: MutableSet<Int> = ConcurrentHashMap.newKeySet()
     private val restarting: MutableSet<Int> = ConcurrentHashMap.newKeySet()
@@ -100,7 +100,9 @@ internal object TorrentSeeding {
                 return@launch
             }
             ClintDownloadManager.updateItem(id) {
-                it.copy(torrent = it.torrent?.let { source -> source.copy(seeding = true, startedByUser = true, uploadedBefore = source.uploadedBytes) })
+                it.copy(torrent = it.torrent?.let { source ->
+                    source.copy(seeding = true, startedByUser = true, uploadedBefore = source.uploadedBytes, seededMs = 0L)
+                })
             }
             seedingItem(id)?.let { ClintDownloadManager.persistDownload(it) }
             resumeByUser(appContext)
@@ -114,12 +116,17 @@ internal object TorrentSeeding {
         return if (metadata != null && TorrentStorage.hasAllFiles(source, metadata)) null else R.string.torrent_error_seed_files
     }
 
-    private suspend fun showMessage(context: Context, @StringRes message: Int) = withContext(Dispatchers.Main) {
+    suspend fun showMessage(context: Context, @StringRes message: Int) = withContext(Dispatchers.Main) {
         Toast.makeText(context, message, Toast.LENGTH_LONG).show()
     }
 
     fun stop(id: Int) {
         ClintDownloadManager.updateItem(id) { it.copy(torrent = it.torrent?.copy(seeding = false), torrentLive = null) }
+    }
+
+    suspend fun stopAndWait(id: Int) {
+        stop(id)
+        while (id in running) delay(RESTART_CHECK_MS)
     }
 
     fun stopAll() {
@@ -131,7 +138,7 @@ internal object TorrentSeeding {
             while (true) {
                 val item = seedingItem(id) ?: break
                 if (item.torrent?.let { isWanted(context, it) } != true) break
-                if (waitFor(context, item) != DownloadWait.NONE) delay(WAIT_CHECK_MS)
+                if (waitFor(context) != SeedingWait.NONE) delay(WAIT_CHECK_MS)
                 else if (seed(context, item)) break
             }
         } catch (e: CancellationException) {
@@ -145,19 +152,22 @@ internal object TorrentSeeding {
     private fun seedingItem(id: Int): DownloadItem? =
         ClintDownloadManager.downloadsFlow.value.firstOrNull { it.id == id && it.torrent?.seeding == true }
 
-    fun waitFor(context: Context, item: DownloadItem): DownloadWait = when {
-        suspended || isPaused(context) -> DownloadWait.SYSTEM
-        !DownloadNetworkMonitor.isNetworkAvailable(context) -> DownloadWait.NETWORK
-        !DownloadScheduleMonitor.isWithinWindow(context) -> DownloadWait.SCHEDULE
-        else -> DownloadNetworkMonitor.waitFor(context, item.copy(unmeteredOnly = !seedsOnMobileData(context)))
+    fun waitFor(context: Context): SeedingWait {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        return when {
+            prefs[DownloadSettingsKeys.TORRENT_SEEDING_PAUSED] -> SeedingWait.PAUSED
+            suspended -> SeedingWait.SYSTEM
+            !DownloadNetworkMonitor.isNetworkAvailable(context) -> SeedingWait.NETWORK
+            !DownloadScheduleMonitor.isWithinWindow(context) -> SeedingWait.SCHEDULE
+            !prefs[DownloadSettingsKeys.TORRENT_SEED_ON_MOBILE_DATA] && !DownloadNetworkMonitor.isNetworkUnmetered(context) -> SeedingWait.UNMETERED
+            TorrentNetwork.lacksVpn(context) -> SeedingWait.VPN
+            else -> TorrentBattery.waitFor(context, prefs)
+        }
     }
-
-    private fun seedsOnMobileData(context: Context): Boolean =
-        PreferenceManager.getDefaultSharedPreferences(context)[DownloadSettingsKeys.TORRENT_SEED_ON_MOBILE_DATA]
 
     private suspend fun seed(context: Context, item: DownloadItem): Boolean {
         val source = item.torrent ?: return true
-        showLive(item.id, source.uploadedBytes, TorrentLive(TorrentStage.SEEDING))
+        showLive(item.id, source.uploadedBytes, source.seededMs, TorrentLive(TorrentStage.SEEDING))
         if (!TorrentSeedingService.start(context)) DownloadForegroundService.start(context)
         try {
             val (metadata, resume) = withContext(Dispatchers.IO) {
@@ -173,6 +183,7 @@ internal object TorrentSeeding {
                     withContext(NonCancellable + Dispatchers.IO) {
                         saveResume(context, item.id, session, handle)
                         session.remove(handle)
+                        seedingItem(item.id)?.let { ClintDownloadManager.persistDownload(it) }
                     }
                 }
             }
@@ -190,20 +201,29 @@ internal object TorrentSeeding {
         metadata: TorrentMetadata
     ): Boolean {
         var ticks = 0
+        var seededMs = source.seededMs
+        var tickedAt = SystemClock.elapsedRealtime()
         while (true) {
             handle.setUploadLimit(uploadLimitShare(context, item.id))
             delay(TICK_MS)
             if (seedingItem(item.id) == null || !isWanted(context, source)) return true
-            if (waitFor(context, item) != DownloadWait.NONE) return false
+            if (waitFor(context) != SeedingWait.NONE) return false
             val status = handle.status(true)
             if (cannotSeed(session, status, source, metadata)) {
                 if (source.startedByUser) showMessage(context, R.string.torrent_error_seed_files)
                 return true
             }
-            showLive(item.id, status.allTimeUpload(), live(status))
+            val now = SystemClock.elapsedRealtime()
+            if (!status.isChecking) seededMs += now - tickedAt
+            tickedAt = now
+            showLive(item.id, status.allTimeUpload(), seededMs, live(status))
             if (status.allTimeUpload() - source.uploadedBefore >= uploadGoal(context, item)) return true
+            if (seededMs >= timeLimitMs(context)) return true
             ticks++
-            if (ticks % RESUME_TICKS == 0) withContext(Dispatchers.IO) { saveResume(context, item.id, session, handle) }
+            if (ticks % RESUME_TICKS == 0) {
+                withContext(Dispatchers.IO) { saveResume(context, item.id, session, handle) }
+                seedingItem(item.id)?.let { ClintDownloadManager.persistDownload(it) }
+            }
         }
     }
 
@@ -226,6 +246,11 @@ internal object TorrentSeeding {
         return if (percent <= 0) Long.MAX_VALUE else item.totalBytes.coerceAtLeast(1L) * percent / 100
     }
 
+    private fun timeLimitMs(context: Context): Long {
+        val hours = PreferenceManager.getDefaultSharedPreferences(context)[DownloadSettingsKeys.TORRENT_SEED_TIME_LIMIT_HOURS]
+        return if (hours <= 0) Long.MAX_VALUE else hours * MS_PER_HOUR
+    }
+
     private fun cannotSeed(session: TorrentSession, status: TorrentStatus, source: TorrentSource, metadata: TorrentMetadata): Boolean =
         session.takeFileError(source.infoHash) != null || status.errorCode().isError ||
             (!status.isChecking && !status.isFinished && !lacksOnlySharedPieces(status, source, metadata))
@@ -243,9 +268,10 @@ internal object TorrentSeeding {
         checkedPercent = status.progressPpm() / PPM_PER_PERCENT
     )
 
-    private fun showLive(id: Int, uploadedBytes: Long, live: TorrentLive) = ClintDownloadManager.updateItem(id) { current ->
+    private fun showLive(id: Int, uploadedBytes: Long, seededMs: Long, live: TorrentLive) = ClintDownloadManager.updateItem(id) { current ->
         val source = current.torrent
-        if (source?.seeding == true) current.copy(torrent = source.copy(uploadedBytes = uploadedBytes), torrentLive = live) else current
+        if (source?.seeding == true) current.copy(torrent = source.copy(uploadedBytes = uploadedBytes, seededMs = seededMs), torrentLive = live)
+        else current
     }
 
     private fun saveResume(context: Context, id: Int, session: TorrentSession, handle: TorrentHandle) = ignoreErrors {
@@ -263,6 +289,6 @@ internal object TorrentSeeding {
         if (ClintDownloadManager.downloadsFlow.value.none { it.torrent?.seeding == true }) setPaused(context, false)
         val item = ClintDownloadManager.findItem(id) ?: return
         ClintDownloadManager.persistDownload(item)
-        ClintDownloadManager.dropUnrecorded(context, item)
+        if (!TorrentRecheck.isPending(id)) ClintDownloadManager.dropUnrecorded(context, item)
     }
 }

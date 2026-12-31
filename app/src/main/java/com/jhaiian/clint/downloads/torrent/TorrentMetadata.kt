@@ -21,6 +21,13 @@ internal class TorrentAbout(
     val isPrivate: Boolean
 )
 
+internal fun add_torrent_params.tieredTrackers(): List<Pair<String, Int>> {
+    val tiers = Vectors.int_vector2ints(tracker_tiers)
+    return trackers
+        .mapIndexed { index, url -> url to (tiers.getOrNull(index) ?: tiers.lastOrNull() ?: 0) }
+        .filterNot { (url, _) -> url.startsWith("ws", ignoreCase = true) }
+}
+
 internal class TorrentMetadata private constructor(
     val bytes: ByteArray,
     val infoHash: String,
@@ -29,6 +36,7 @@ internal class TorrentMetadata private constructor(
     val entryCount: Int,
     val files: List<TorrentFile>,
     val about: TorrentAbout,
+    val trackers: List<Pair<String, Int>>,
     private val pieceLength: Long,
     private val pieceCount: Int
 ) {
@@ -78,6 +86,8 @@ internal class TorrentMetadata private constructor(
             .maxByOrNull { (_, group) -> group.sumOf { it.size } }
             ?.key
             ?: DownloadCategories.CATEGORY_OTHERS
+
+    fun toTorrentFile(): ByteArray? = readParams(bytes)?.let { Vectors.byte_vector2bytes(libtorrent.write_torrent_file_buf_ex(it)) }
 
     fun savedProgress(resume: ByteArray): Map<Int, Long> {
         val error = error_code()
@@ -137,6 +147,7 @@ internal class TorrentMetadata private constructor(
                     comment = params.comment,
                     isPrivate = info.isPrivate
                 ),
+                trackers = params.tieredTrackers(),
                 pieceLength = pieceLength,
                 pieceCount = storage.numPieces()
             )

@@ -3000,9 +3000,21 @@
     <string name="torrent_keep_seeding_summary">Tiếp tục tải các torrent đã hoàn tất lên cho người khác đến khi đạt giới hạn seed.</string>
     <string name="torrent_seed_on_mobile_data_title">Seed bằng dữ liệu di động</string>
     <string name="torrent_seed_on_mobile_data_summary">Tiếp tục tải lên khi dùng dữ liệu di động, có thể tốn nhiều dung lượng. Khi tắt, việc seed sẽ chờ Wi-Fi hoặc kết nối không giới hạn dữ liệu khác.</string>
+    <string name="torrent_seed_while_charging_title">Chỉ seed khi đang sạc</string>
+    <string name="torrent_seed_while_charging_summary">Việc seed sẽ chờ đến khi bạn cắm sạc thiết bị.</string>
+    <string name="torrent_pause_on_low_battery_title">Tạm dừng seed khi pin yếu</string>
+    <string name="torrent_pause_on_low_battery_summary">Việc seed sẽ chờ khi pin dưới 20%, trừ khi thiết bị đang sạc.</string>
     <string name="torrent_seed_limit_title">Giới hạn seed</string>
     <string name="torrent_seed_limit_value">%1$d%% kích thước tải xuống</string>
     <string name="torrent_seed_limit_none">Không giới hạn</string>
+    <string name="torrent_seed_time_limit_title">Giới hạn thời gian seed</string>
+    <string name="torrent_seed_time_limit_summary">Chỉ tính thời gian mỗi torrent thực sự seed, không tính thời gian chờ.</string>
+    <plurals name="torrent_seed_time_hours">
+        <item quantity="other">%1$d giờ</item>
+    </plurals>
+    <plurals name="torrent_seed_time_days">
+        <item quantity="other">%1$d ngày</item>
+    </plurals>
     <string name="torrent_seed_speed_limit_title">Giới hạn tốc độ tải lên khi seed</string>
     <string name="torrent_seed_speed_limit_summary">Dùng chung cho mọi torrent đang seed. Không ảnh hưởng đến torrent còn đang tải xuống.</string>
     <string name="torrent_upload_limit_title">Giới hạn tốc độ tải lên</string>
@@ -3061,6 +3073,16 @@
     <string name="torrent_view_files">Xem các tệp</string>
     <string name="torrent_reannounce">Buộc thông báo lại</string>
     <string name="torrent_reannounce_started">Đang yêu cầu tracker tìm thêm peer. Một số tracker chỉ phản hồi vài phút một lần.</string>
+    <string name="torrent_add_own_trackers">Thêm tracker</string>
+    <string name="torrent_add_own_trackers_message">Nhập mỗi dòng một địa chỉ. Chỉ torrent này sử dụng các địa chỉ đó.</string>
+    <string name="torrent_remove_tracker">Xóa tracker</string>
+    <string name="torrent_recheck">Buộc kiểm tra lại</string>
+    <string name="torrent_recheck_title">Kiểm tra lại các tệp của torrent này?</string>
+    <string name="torrent_recheck_message">Clint so sánh từng tệp với torrent gốc rồi tải lại những phần bị hỏng, bị sửa hoặc bị thiếu. Mọi thay đổi bạn đã thực hiện trên các tệp này sẽ bị mất.</string>
+    <string name="torrent_save_file">Lưu tệp .torrent</string>
+    <string name="torrent_share_file">Chia sẻ tệp .torrent</string>
+    <string name="torrent_file_saved">Đã lưu tệp .torrent</string>
+    <string name="torrent_file_export_failed">Không thể tạo tệp .torrent.</string>
     <string name="torrent_stop_seeding">Dừng seed</string>
     <string name="torrent_start_seeding">Bắt đầu seed</string>
     <string name="torrent_uploaded_amount">Đã tải lên %1$s</string>
@@ -3076,6 +3098,8 @@
     <string name="torrent_seeding_explanation">Khi seed, torrent này được tải lên cho người khác. Việc này tốn dữ liệu và pin của bạn.</string>
     <string name="torrent_seeding_suspended">Đã tạm dừng khi chạy nền. Hãy tiếp tục để tải lên tiếp.</string>
     <string name="torrent_seeding_paused">Đã tạm dừng. Hãy tiếp tục để tải lên tiếp.</string>
+    <string name="torrent_seeding_waiting_charger">Đang chờ thiết bị được sạc</string>
+    <string name="torrent_seeding_waiting_battery">Đang chờ vì pin yếu</string>
     <string name="torrent_notification_complete_seeding">Tải xuống hoàn tất, đang seed cho người khác</string>
     <string name="torrent_notification_channel_name">Seed torrent</string>
     <string name="torrent_notification_channel_desc">Hiển thị các torrent bạn đang tải lên cho người khác</string>
@@ -3097,6 +3121,7 @@
     <string name="torrent_error_already_added">Torrent này đã có trong danh sách tải xuống của bạn.</string>
     <string name="torrent_error_storage">Clint không thể lưu tệp vào thư mục này. Hãy chọn thư mục khác rồi thử lại.</string>
     <string name="torrent_error_seed_files">Clint không thể seed torrent này vì các tệp đã bị di chuyển, thay đổi hoặc xóa.</string>
+    <string name="torrent_error_recheck_access">Clint không được phép thay đổi các tệp của torrent này nên không thể kiểm tra lại.</string>
     <string name="torrent_error_existing_files">Clint không được phép thay đổi các tệp đã có ở đó. Hãy lưu thêm một bản sao.</string>
     <string name="torrent_error_file_too_large">Bộ nhớ này không hỗ trợ tệp lớn hơn 4 GB. Hãy chọn thư mục khác rồi thử lại.</string>
     <string name="torrent_error_engine">Torrent không hoạt động trên thiết bị này vì ứng dụng bị thiếu một thành phần. Hãy cài đặt lại Clint rồi thử lại.</string>

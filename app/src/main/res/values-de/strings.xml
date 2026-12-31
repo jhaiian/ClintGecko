@@ -3034,9 +3034,23 @@
     <string name="torrent_keep_seeding_summary">Fertige Torrents weiter für andere hochladen, bis das Seeding-Limit erreicht ist.</string>
     <string name="torrent_seed_on_mobile_data_title">Über mobile Daten seeden</string>
     <string name="torrent_seed_on_mobile_data_summary">Auch über mobile Daten weiter hochladen. Das kann viel Datenvolumen verbrauchen. Wenn die Option aus ist, wartet das Seeding auf WLAN oder eine andere ungemessene Verbindung.</string>
+    <string name="torrent_seed_while_charging_title">Nur beim Laden seeden</string>
+    <string name="torrent_seed_while_charging_summary">Das Seeding wartet, bis dein Gerät am Strom hängt.</string>
+    <string name="torrent_pause_on_low_battery_title">Seeding bei niedrigem Akkustand pausieren</string>
+    <string name="torrent_pause_on_low_battery_summary">Das Seeding wartet, solange der Akku unter 20\u00A0% liegt, außer dein Gerät wird geladen.</string>
     <string name="torrent_seed_limit_title">Seeding-Limit</string>
     <string name="torrent_seed_limit_value">%1$d\u00A0%% der Downloadgröße</string>
     <string name="torrent_seed_limit_none">Kein Limit</string>
+    <string name="torrent_seed_time_limit_title">Zeitlimit fürs Seeding</string>
+    <string name="torrent_seed_time_limit_summary">Zählt nur die Zeit, in der ein Torrent wirklich seedet, nicht die Wartezeit.</string>
+    <plurals name="torrent_seed_time_hours">
+        <item quantity="one">%1$d Stunde</item>
+        <item quantity="other">%1$d Stunden</item>
+    </plurals>
+    <plurals name="torrent_seed_time_days">
+        <item quantity="one">%1$d Tag</item>
+        <item quantity="other">%1$d Tage</item>
+    </plurals>
     <string name="torrent_seed_speed_limit_title">Upload-Geschwindigkeitslimit beim Seeden</string>
     <string name="torrent_seed_speed_limit_summary">Gilt für alle Torrents beim Seeden zusammen. Torrents, die noch heruntergeladen werden, sind nicht betroffen.</string>
     <string name="torrent_upload_limit_title">Geschwindigkeitslimit für Uploads</string>
@@ -3095,6 +3109,16 @@
     <string name="torrent_view_files">Dateien anzeigen</string>
     <string name="torrent_reannounce">Neue Anfrage erzwingen</string>
     <string name="torrent_reannounce_started">Tracker werden nach weiteren Peers gefragt. Manche antworten nur alle paar Minuten.</string>
+    <string name="torrent_add_own_trackers">Tracker hinzufügen</string>
+    <string name="torrent_add_own_trackers_message">Gib eine Adresse pro Zeile ein. Nur dieser Torrent verwendet sie.</string>
+    <string name="torrent_remove_tracker">Tracker entfernen</string>
+    <string name="torrent_recheck">Neue Prüfung erzwingen</string>
+    <string name="torrent_recheck_title">Dateien dieses Torrents erneut prüfen?</string>
+    <string name="torrent_recheck_message">Clint vergleicht jede Datei mit dem ursprünglichen Torrent und lädt beschädigte, geänderte oder fehlende Teile neu herunter. Deine Änderungen an diesen Dateien gehen verloren.</string>
+    <string name="torrent_save_file">.torrent-Datei speichern</string>
+    <string name="torrent_share_file">.torrent-Datei teilen</string>
+    <string name="torrent_file_saved">.torrent-Datei gespeichert</string>
+    <string name="torrent_file_export_failed">Die .torrent-Datei konnte nicht erstellt werden.</string>
     <string name="torrent_stop_seeding">Seeden beenden</string>
     <string name="torrent_start_seeding">Seeden starten</string>
     <string name="torrent_uploaded_amount">%1$s hochgeladen</string>
@@ -3110,6 +3134,8 @@
     <string name="torrent_seeding_explanation">Beim Seeden wird dieser Torrent für andere hochgeladen. Das verbraucht Datenvolumen und Akku.</string>
     <string name="torrent_seeding_suspended">Im Hintergrund pausiert. Setze das Seeding fort, um weiter hochzuladen.</string>
     <string name="torrent_seeding_paused">Pausiert. Setze das Seeding fort, um weiter hochzuladen.</string>
+    <string name="torrent_seeding_waiting_charger">Warten, bis dein Gerät geladen wird</string>
+    <string name="torrent_seeding_waiting_battery">Wartet wegen niedrigem Akkustand</string>
     <string name="torrent_notification_complete_seeding">Download abgeschlossen, wird jetzt für andere geseedet</string>
     <string name="torrent_notification_channel_name">Torrent-Seeding</string>
     <string name="torrent_notification_channel_desc">Zeigt Torrents an, die du für andere hochlädst</string>
@@ -3133,6 +3159,7 @@
     <string name="torrent_error_already_added">Dieser Torrent ist bereits in deinen Downloads.</string>
     <string name="torrent_error_storage">Clint kann in diesem Ordner keine Dateien speichern. Wähle einen anderen Ordner und versuche es erneut.</string>
     <string name="torrent_error_seed_files">Clint kann diesen Torrent nicht seeden, weil seine Dateien verschoben, geändert oder gelöscht wurden.</string>
+    <string name="torrent_error_recheck_access">Clint darf die Dateien dieses Torrents nicht ändern und kann sie deshalb nicht erneut prüfen.</string>
     <string name="torrent_error_existing_files">Clint darf die bereits vorhandenen Dateien nicht ändern. Speichere stattdessen eine zweite Kopie.</string>
     <string name="torrent_error_file_too_large">Dieser Speicher unterstützt keine Dateien über 4 GB. Wähle einen anderen Ordner und versuche es erneut.</string>
     <string name="torrent_error_engine">Torrents funktionieren auf diesem Gerät nicht, weil ein Teil der App fehlt. Installiere Clint neu und versuche es noch einmal.</string>

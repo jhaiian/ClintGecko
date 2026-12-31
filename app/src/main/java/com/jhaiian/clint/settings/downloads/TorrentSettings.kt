@@ -2,6 +2,8 @@ package com.jhaiian.clint.settings.downloads
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
+import androidx.compose.material.icons.filled.BatteryAlert
+import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Dns
@@ -14,6 +16,7 @@ import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Router
 import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material.icons.filled.Wifi
@@ -36,7 +39,12 @@ object TorrentSettings {
     val KEEP_SEEDING = SettingSpec(R.string.torrent_keep_seeding_title, Icons.Filled.Upload, R.string.torrent_keep_seeding_summary)
     val SEED_ON_MOBILE_DATA =
         SettingSpec(R.string.torrent_seed_on_mobile_data_title, Icons.Filled.SignalCellularAlt, R.string.torrent_seed_on_mobile_data_summary)
+    val SEED_WHILE_CHARGING =
+        SettingSpec(R.string.torrent_seed_while_charging_title, Icons.Filled.BatteryChargingFull, R.string.torrent_seed_while_charging_summary)
+    val PAUSE_ON_LOW_BATTERY =
+        SettingSpec(R.string.torrent_pause_on_low_battery_title, Icons.Filled.BatteryAlert, R.string.torrent_pause_on_low_battery_summary)
     val SEED_LIMIT = SettingSpec(R.string.torrent_seed_limit_title, Icons.Filled.Flag)
+    val SEED_TIME_LIMIT = SettingSpec(R.string.torrent_seed_time_limit_title, Icons.Filled.Timer, R.string.torrent_seed_time_limit_summary)
     val SEED_SPEED_LIMIT = SettingSpec(R.string.torrent_seed_speed_limit_title, Icons.Filled.CloudUpload, R.string.torrent_seed_speed_limit_summary)
     val UPLOAD_LIMIT = SettingSpec(R.string.torrent_upload_limit_title, Icons.Filled.Speed)
 
@@ -44,8 +52,10 @@ object TorrentSettings {
     val NETWORK = SettingsGroupSpec(R.string.download_section_network, UNMETERED_ONLY, VPN_ONLY, LOCAL_DISCOVERY)
     val TRACKERS = SettingsGroupSpec(R.string.torrent_section_trackers, ADD_TRACKERS, TRACKER_LIST, LOAD_LIST, LIST_URL)
     val CONCURRENT_SECTION = SettingsGroupSpec(R.string.download_section_concurrent, CONCURRENT)
-    val UPLOADING =
-        SettingsGroupSpec(R.string.torrent_section_uploading, KEEP_SEEDING, SEED_ON_MOBILE_DATA, SEED_LIMIT, SEED_SPEED_LIMIT, UPLOAD_LIMIT)
+    val UPLOADING = SettingsGroupSpec(
+        R.string.torrent_section_uploading, KEEP_SEEDING, SEED_ON_MOBILE_DATA, SEED_WHILE_CHARGING, PAUSE_ON_LOW_BATTERY,
+        SEED_LIMIT, SEED_TIME_LIMIT, SEED_SPEED_LIMIT, UPLOAD_LIMIT
+    )
 
     val groups = listOf(GENERAL, NETWORK, TRACKERS, CONCURRENT_SECTION, UPLOADING)
 }

@@ -7,4 +7,5 @@
     <cache-path name="apk_updates" path="updates/" />
     <cache-path name="camera_uploads" path="uploads/" />
     <cache-path name="image_cache" path="image_cache/" />
+    <cache-path name="shared_torrents" path="shared_torrents/" />
 </paths>

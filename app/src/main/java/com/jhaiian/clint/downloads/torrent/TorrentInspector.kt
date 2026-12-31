@@ -39,11 +39,15 @@ internal class TorrentInspector(private val context: Context) {
         return TorrentSnapshot(
             files = known?.let { files(download, source, it, live?.fileProgress) }.orEmpty(),
             peers = live?.peers.orEmpty().sortedByDescending { it.downloadBytesPerSec + it.uploadBytesPerSec },
-            trackers = live?.trackers.orEmpty().sortedBy { it.state },
+            trackers = (live?.trackers ?: known?.let { idleTrackers(source, it) }).orEmpty().sortedBy { it.state },
             about = known?.about,
             stats = live?.stats
         )
     }
+
+    private fun idleTrackers(source: TorrentSource, metadata: TorrentMetadata): List<TorrentTracker> =
+        TorrentTrackers.forTorrent(context, metadata.trackers, metadata.about.isPrivate, source)
+            .map { (url, _) -> TorrentTracker(url, TorrentTrackerState.WAITING, seeders = -1, leechers = -1, message = "") }
 
     fun openable(download: DownloadItem, file: TorrentFileProgress): DownloadItem {
         val finished = download.copy(status = DownloadStatus.COMPLETE, filename = file.name, torrent = null, torrentLive = null)

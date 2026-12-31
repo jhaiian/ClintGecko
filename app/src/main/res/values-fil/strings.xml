@@ -3106,9 +3106,23 @@
     <string name="torrent_keep_seeding_summary">Patuloy na i-upload ang mga natapos na torrent para sa iba hanggang maabot ang limit sa pag-seed.</string>
     <string name="torrent_seed_on_mobile_data_title">Mag-seed gamit ang mobile data</string>
     <string name="torrent_seed_on_mobile_data_summary">Patuloy na mag-upload kahit naka-mobile data, na puwedeng kumonsumo ng maraming data. Kapag naka-off ito, hihintayin muna ang Wi-Fi o iba pang unmetered na koneksyon bago mag-seed.</string>
+    <string name="torrent_seed_while_charging_title">Mag-seed lang habang nagcha-charge</string>
+    <string name="torrent_seed_while_charging_summary">Maghihintay ang pag-seed hanggang maisaksak ang device mo.</string>
+    <string name="torrent_pause_on_low_battery_title">I-pause ang pag-seed kapag mababa ang baterya</string>
+    <string name="torrent_pause_on_low_battery_summary">Maghihintay ang pag-seed habang mas mababa sa 20% ang baterya, maliban kung nagcha-charge ang device mo.</string>
     <string name="torrent_seed_limit_title">Limit sa pag-seed</string>
     <string name="torrent_seed_limit_value">%1$d%% ng laki ng download</string>
     <string name="torrent_seed_limit_none">Walang limit</string>
+    <string name="torrent_seed_time_limit_title">Limit sa oras ng pag-seed</string>
+    <string name="torrent_seed_time_limit_summary">Ang oras lang ng mismong pag-seed ng bawat torrent ang binibilang, hindi ang paghihintay.</string>
+    <plurals name="torrent_seed_time_hours">
+        <item quantity="one">%1$d oras</item>
+        <item quantity="other">%1$d oras</item>
+    </plurals>
+    <plurals name="torrent_seed_time_days">
+        <item quantity="one">%1$d araw</item>
+        <item quantity="other">%1$d na araw</item>
+    </plurals>
     <string name="torrent_seed_speed_limit_title">Limit sa bilis ng upload habang nagse-seed</string>
     <string name="torrent_seed_speed_limit_summary">Pinaghahatian ito ng lahat ng torrent na nagse-seed. Hindi apektado ang mga dina-download pa.</string>
     <string name="torrent_upload_limit_title">Limit sa bilis ng upload</string>
@@ -3167,6 +3181,16 @@
     <string name="torrent_view_files">Tingnan ang mga file</string>
     <string name="torrent_reannounce">Puwersahang mag-reannounce</string>
     <string name="torrent_reannounce_started">Humihingi ng dagdag na peer sa mga tracker. May ilang sumasagot lang kada ilang minuto.</string>
+    <string name="torrent_add_own_trackers">Magdagdag ng mga tracker</string>
+    <string name="torrent_add_own_trackers_message">Maglagay ng isang address sa bawat linya. Ang torrent na ito lang ang gagamit sa mga ito.</string>
+    <string name="torrent_remove_tracker">Alisin ang tracker</string>
+    <string name="torrent_recheck">Puwersahang suriin ulit</string>
+    <string name="torrent_recheck_title">Suriin ulit ang mga file ng torrent na ito?</string>
+    <string name="torrent_recheck_message">Ikukumpara ng Clint ang bawat file sa orihinal na torrent at ida-download ulit ang mga bahaging sira, nabago, o nawawala. Mawawala ang anumang binago mo sa mga file na ito.</string>
+    <string name="torrent_save_file">I-save ang .torrent file</string>
+    <string name="torrent_share_file">Ibahagi ang .torrent file</string>
+    <string name="torrent_file_saved">Na-save ang .torrent file</string>
+    <string name="torrent_file_export_failed">Hindi magawa ang .torrent file.</string>
     <string name="torrent_stop_seeding">Itigil ang pag-seed</string>
     <string name="torrent_start_seeding">Simulan ang pag-seed</string>
     <string name="torrent_uploaded_amount">%1$s ang na-upload</string>
@@ -3182,6 +3206,8 @@
     <string name="torrent_seeding_explanation">Kapag nagse-seed, ina-upload ang torrent na ito para sa iba. Gumagamit ito ng data at baterya mo.</string>
     <string name="torrent_seeding_suspended">Naka-pause sa background. Ituloy para patuloy na makapag-upload.</string>
     <string name="torrent_seeding_paused">Naka-pause. Ituloy para patuloy na makapag-upload.</string>
+    <string name="torrent_seeding_waiting_charger">Naghihintay na mag-charge ang device mo</string>
+    <string name="torrent_seeding_waiting_battery">Naghihintay dahil mababa ang baterya</string>
     <string name="torrent_notification_complete_seeding">Kumpleto na ang download, nagse-seed na para sa iba</string>
     <string name="torrent_notification_channel_name">Pag-seed ng torrent</string>
     <string name="torrent_notification_channel_desc">Ipinapakita ang mga torrent na ina-upload mo para sa iba</string>
@@ -3205,6 +3231,7 @@
     <string name="torrent_error_already_added">Nasa mga download mo na ang torrent na ito.</string>
     <string name="torrent_error_storage">Hindi makapag-save ng mga file ang Clint sa folder na ito. Pumili ng ibang folder at subukan ulit.</string>
     <string name="torrent_error_seed_files">Hindi ma-seed ng Clint ang torrent na ito dahil nailipat, nabago, o na-delete ang mga file nito.</string>
+    <string name="torrent_error_recheck_access">Hindi pinapayagan ang Clint na baguhin ang mga file ng torrent na ito, kaya hindi nito masusuri ulit ang mga ito.</string>
     <string name="torrent_error_existing_files">Hindi pinapayagan ang Clint na baguhin ang mga file na nandoon na. Mag-save na lang ng pangalawang kopya.</string>
     <string name="torrent_error_file_too_large">Hindi tumatanggap ang storage na ito ng mga file na lampas sa 4 GB. Pumili ng ibang folder at subukan ulit.</string>
     <string name="torrent_error_engine">Hindi gumagana ang mga torrent sa device na ito dahil may kulang na bahagi ang app. I-install ulit ang Clint at subukan muli.</string>

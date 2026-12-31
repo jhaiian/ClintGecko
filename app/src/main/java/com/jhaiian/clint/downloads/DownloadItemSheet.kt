@@ -256,7 +256,7 @@ internal fun DownloadItemSheet(
 private fun TorrentSheetSection(item: DownloadItem, source: TorrentSource, onDetails: () -> Unit) {
     if (source.seeding) TorrentSeedingCard(item)
     if (item.canStartSeeding) TorrentStartSeedingButton(item)
-    if (source.seeding || item.status != DownloadStatus.COMPLETE) {
+    if (source.seeding || !source.multiFile || item.status != DownloadStatus.COMPLETE) {
         PillButton(
             stringResource(R.string.torrent_details_action), Icons.Filled.FolderOpen, filled = false,
             onClick = onDetails, modifier = Modifier.fillMaxWidth()

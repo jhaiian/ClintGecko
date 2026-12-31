@@ -3035,9 +3035,23 @@
     <string name="torrent_keep_seeding_summary">Continuer d\'envoyer les torrents terminés aux autres jusqu\'à la limite de partage.</string>
     <string name="torrent_seed_on_mobile_data_title">Partager via les données mobiles</string>
     <string name="torrent_seed_on_mobile_data_summary">Continuer l\'envoi sur les données mobiles, ce qui peut en consommer beaucoup. Si cette option est désactivée, le partage attend le Wi-Fi ou une autre connexion non limitée.</string>
+    <string name="torrent_seed_while_charging_title">Partager uniquement pendant la charge</string>
+    <string name="torrent_seed_while_charging_summary">Le partage attend que votre appareil soit branché.</string>
+    <string name="torrent_pause_on_low_battery_title">Suspendre le partage si la batterie est faible</string>
+    <string name="torrent_pause_on_low_battery_summary">Le partage attend tant que la batterie est sous les 20\u00A0%, sauf si votre appareil est en charge.</string>
     <string name="torrent_seed_limit_title">Limite de partage</string>
     <string name="torrent_seed_limit_value">%1$d\u00A0%% de la taille du téléchargement</string>
     <string name="torrent_seed_limit_none">Aucune limite</string>
+    <string name="torrent_seed_time_limit_title">Durée maximale de partage</string>
+    <string name="torrent_seed_time_limit_summary">Seul le temps passé à partager chaque torrent compte, pas l\'attente.</string>
+    <plurals name="torrent_seed_time_hours">
+        <item quantity="one">%1$d heure</item>
+        <item quantity="other">%1$d heures</item>
+    </plurals>
+    <plurals name="torrent_seed_time_days">
+        <item quantity="one">%1$d jour</item>
+        <item quantity="other">%1$d jours</item>
+    </plurals>
     <string name="torrent_seed_speed_limit_title">Limite de débit d\'envoi pendant le partage</string>
     <string name="torrent_seed_speed_limit_summary">Répartie entre tous les torrents en partage. Les torrents encore en téléchargement ne sont pas concernés.</string>
     <string name="torrent_upload_limit_title">Limite de débit d\'envoi</string>
@@ -3096,6 +3110,16 @@
     <string name="torrent_view_files">Voir les fichiers</string>
     <string name="torrent_reannounce">Forcer la réannonce</string>
     <string name="torrent_reannounce_started">Recherche d\'autres pairs auprès des trackers. Certains ne répondent que toutes les quelques minutes.</string>
+    <string name="torrent_add_own_trackers">Ajouter des trackers</string>
+    <string name="torrent_add_own_trackers_message">Saisissez une adresse par ligne. Seul ce torrent les utilisera.</string>
+    <string name="torrent_remove_tracker">Retirer le tracker</string>
+    <string name="torrent_recheck">Forcer la vérification</string>
+    <string name="torrent_recheck_title">Revérifier les fichiers de ce torrent\u00A0?</string>
+    <string name="torrent_recheck_message">Clint compare chaque fichier au torrent d\'origine et retélécharge les parties endommagées, modifiées ou manquantes. Les modifications que vous avez apportées à ces fichiers seront perdues.</string>
+    <string name="torrent_save_file">Enregistrer le fichier .torrent</string>
+    <string name="torrent_share_file">Partager le fichier .torrent</string>
+    <string name="torrent_file_saved">Fichier .torrent enregistré</string>
+    <string name="torrent_file_export_failed">Impossible de créer le fichier .torrent.</string>
     <string name="torrent_stop_seeding">Arrêter le partage</string>
     <string name="torrent_start_seeding">Démarrer le partage</string>
     <string name="torrent_uploaded_amount">%1$s envoyés</string>
@@ -3111,6 +3135,8 @@
     <string name="torrent_seeding_explanation">Pendant le partage, ce torrent est envoyé à d\'autres personnes. Cela consomme vos données et votre batterie.</string>
     <string name="torrent_seeding_suspended">En pause en arrière-plan. Reprenez pour continuer l\'envoi.</string>
     <string name="torrent_seeding_paused">En pause. Reprenez pour continuer l\'envoi.</string>
+    <string name="torrent_seeding_waiting_charger">En attente de la mise en charge de votre appareil</string>
+    <string name="torrent_seeding_waiting_battery">En attente, car la batterie est faible</string>
     <string name="torrent_notification_complete_seeding">Téléchargement terminé, partage en cours</string>
     <string name="torrent_notification_channel_name">Partage de torrents</string>
     <string name="torrent_notification_channel_desc">Affiche les torrents que vous envoyez à d\'autres personnes</string>
@@ -3134,6 +3160,7 @@
     <string name="torrent_error_already_added">Ce torrent est déjà dans vos téléchargements.</string>
     <string name="torrent_error_storage">Clint ne peut pas enregistrer de fichiers dans ce dossier. Choisissez un autre dossier et réessayez.</string>
     <string name="torrent_error_seed_files">Clint ne peut pas partager ce torrent, car ses fichiers ont été déplacés, modifiés ou supprimés.</string>
+    <string name="torrent_error_recheck_access">Clint n\'est pas autorisé à modifier les fichiers de ce torrent et ne peut donc pas les revérifier.</string>
     <string name="torrent_error_existing_files">Clint n\'est pas autorisé à modifier les fichiers déjà présents. Enregistrez plutôt une deuxième copie.</string>
     <string name="torrent_error_file_too_large">Ce stockage n\'accepte pas les fichiers de plus de 4 Go. Choisissez un autre dossier et réessayez.</string>
     <string name="torrent_error_engine">Les torrents ne fonctionnent pas sur cet appareil, car une partie de l\'application est manquante. Réinstallez Clint et réessayez.</string>

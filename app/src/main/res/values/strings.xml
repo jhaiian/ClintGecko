@@ -3128,9 +3128,23 @@
     <string name="torrent_keep_seeding_summary">Keep uploading finished torrents for other people until the seeding limit is reached.</string>
     <string name="torrent_seed_on_mobile_data_title">Seed on mobile data</string>
     <string name="torrent_seed_on_mobile_data_summary">Keep uploading on mobile data, which can use a lot of it. When this is off, seeding waits for Wi-Fi or another unmetered connection.</string>
+    <string name="torrent_seed_while_charging_title">Seed only while charging</string>
+    <string name="torrent_seed_while_charging_summary">Seeding waits until your device is plugged in.</string>
+    <string name="torrent_pause_on_low_battery_title">Pause seeding on low battery</string>
+    <string name="torrent_pause_on_low_battery_summary">Seeding waits while the battery is below 20%, unless your device is charging.</string>
     <string name="torrent_seed_limit_title">Seeding limit</string>
     <string name="torrent_seed_limit_value">%1$d%% of the download size</string>
     <string name="torrent_seed_limit_none">No limit</string>
+    <string name="torrent_seed_time_limit_title">Seeding time limit</string>
+    <string name="torrent_seed_time_limit_summary">Only counts the time each torrent spends seeding, not the time it waits.</string>
+    <plurals name="torrent_seed_time_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <plurals name="torrent_seed_time_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
     <string name="torrent_seed_speed_limit_title">Seeding upload speed limit</string>
     <string name="torrent_seed_speed_limit_summary">Shared by all seeding torrents. Torrents still downloading aren\'t affected.</string>
     <string name="torrent_upload_limit_title">Upload speed limit</string>
@@ -3189,6 +3203,16 @@
     <string name="torrent_view_files">View files</string>
     <string name="torrent_reannounce">Force reannounce</string>
     <string name="torrent_reannounce_started">Asking trackers for more peers. Some only answer every few minutes.</string>
+    <string name="torrent_add_own_trackers">Add trackers</string>
+    <string name="torrent_add_own_trackers_message">Enter one address per line. Only this torrent uses them.</string>
+    <string name="torrent_remove_tracker">Remove tracker</string>
+    <string name="torrent_recheck">Force recheck</string>
+    <string name="torrent_recheck_title">Recheck this torrent\'s files?</string>
+    <string name="torrent_recheck_message">Clint compares every file with the original torrent and downloads damaged, edited or missing parts again. Any changes you made to these files are lost.</string>
+    <string name="torrent_save_file">Save .torrent file</string>
+    <string name="torrent_share_file">Share .torrent file</string>
+    <string name="torrent_file_saved">.torrent file saved</string>
+    <string name="torrent_file_export_failed">Couldn\'t create the .torrent file.</string>
     <string name="torrent_stop_seeding">Stop seeding</string>
     <string name="torrent_start_seeding">Start seeding</string>
     <string name="torrent_uploaded_amount">%1$s uploaded</string>
@@ -3204,6 +3228,8 @@
     <string name="torrent_seeding_explanation">Seeding uploads this torrent to other people. It uses your data and battery.</string>
     <string name="torrent_seeding_suspended">Paused in the background. Resume to keep uploading.</string>
     <string name="torrent_seeding_paused">Paused. Resume to keep uploading.</string>
+    <string name="torrent_seeding_waiting_charger">Waiting until your device is charging</string>
+    <string name="torrent_seeding_waiting_battery">Waiting because the battery is low</string>
     <string name="torrent_notification_complete_seeding">Download complete, now seeding to other people</string>
     <string name="torrent_notification_channel_name">Torrent seeding</string>
     <string name="torrent_notification_channel_desc">Shows the torrents you\'re uploading to other people</string>
@@ -3227,6 +3253,7 @@
     <string name="torrent_error_already_added">This torrent is already in your downloads.</string>
     <string name="torrent_error_storage">Clint can\'t save files in this folder. Choose another folder and try again.</string>
     <string name="torrent_error_seed_files">Clint can\'t seed this torrent because its files were moved, changed or deleted.</string>
+    <string name="torrent_error_recheck_access">Clint isn\'t allowed to change this torrent\'s files, so it can\'t recheck them.</string>
     <string name="torrent_error_existing_files">Clint isn\'t allowed to change the files that are already there. Save a second copy instead.</string>
     <string name="torrent_error_file_too_large">This storage can\'t hold files over 4 GB. Choose another folder and try again.</string>
     <string name="torrent_error_engine">Torrents don\'t work on this device because part of the app is missing. Reinstall Clint and try again.</string>

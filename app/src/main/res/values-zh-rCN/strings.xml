@@ -3000,9 +3000,21 @@
     <string name="torrent_keep_seeding_summary">继续为其他用户上传已下载完成的内容，直到达到做种上限。</string>
     <string name="torrent_seed_on_mobile_data_title">使用移动数据做种</string>
     <string name="torrent_seed_on_mobile_data_summary">使用移动数据时继续上传，可能会消耗大量流量。关闭后，将等到连接 Wi-Fi 或其他非计费网络时再做种。</string>
+    <string name="torrent_seed_while_charging_title">仅在充电时做种</string>
+    <string name="torrent_seed_while_charging_summary">设备接通电源后才会做种。</string>
+    <string name="torrent_pause_on_low_battery_title">低电量时暂停做种</string>
+    <string name="torrent_pause_on_low_battery_summary">电量低于 20% 时暂停做种，充电时除外。</string>
     <string name="torrent_seed_limit_title">做种上限</string>
     <string name="torrent_seed_limit_value">下载大小的 %1$d%%</string>
     <string name="torrent_seed_limit_none">不限</string>
+    <string name="torrent_seed_time_limit_title">做种时长上限</string>
+    <string name="torrent_seed_time_limit_summary">仅计算每个任务实际做种的时间，不含等待时间。</string>
+    <plurals name="torrent_seed_time_hours">
+        <item quantity="other">%1$d 小时</item>
+    </plurals>
+    <plurals name="torrent_seed_time_days">
+        <item quantity="other">%1$d 天</item>
+    </plurals>
     <string name="torrent_seed_speed_limit_title">做种时的上传速度限制</string>
     <string name="torrent_seed_speed_limit_summary">由所有正在做种的任务共用，不影响仍在下载的任务。</string>
     <string name="torrent_upload_limit_title">上传速度限制</string>
@@ -3061,6 +3073,16 @@
     <string name="torrent_view_files">查看文件</string>
     <string name="torrent_reannounce">强制重新汇报</string>
     <string name="torrent_reannounce_started">正在向 Tracker 请求更多用户。部分 Tracker 每隔几分钟才会响应一次。</string>
+    <string name="torrent_add_own_trackers">添加 Tracker</string>
+    <string name="torrent_add_own_trackers_message">每行输入一个地址，仅用于此任务。</string>
+    <string name="torrent_remove_tracker">移除 Tracker</string>
+    <string name="torrent_recheck">强制重新校验</string>
+    <string name="torrent_recheck_title">重新校验此任务的文件？</string>
+    <string name="torrent_recheck_message">Clint 会将每个文件与原始种子进行比对，并重新下载损坏、被修改或缺失的部分。您对这些文件所做的更改将会丢失。</string>
+    <string name="torrent_save_file">保存 .torrent 文件</string>
+    <string name="torrent_share_file">分享 .torrent 文件</string>
+    <string name="torrent_file_saved">.torrent 文件已保存</string>
+    <string name="torrent_file_export_failed">无法创建 .torrent 文件。</string>
     <string name="torrent_stop_seeding">停止做种</string>
     <string name="torrent_start_seeding">开始做种</string>
     <string name="torrent_uploaded_amount">已上传 %1$s</string>
@@ -3076,6 +3098,8 @@
     <string name="torrent_seeding_explanation">做种时会将此任务的内容上传给其他用户，会消耗流量和电量。</string>
     <string name="torrent_seeding_suspended">已在后台暂停，继续后可恢复上传。</string>
     <string name="torrent_seeding_paused">已暂停，继续后可恢复上传。</string>
+    <string name="torrent_seeding_waiting_charger">等待设备充电</string>
+    <string name="torrent_seeding_waiting_battery">电量低，等待中</string>
     <string name="torrent_notification_complete_seeding">下载完成，正在为其他用户做种</string>
     <string name="torrent_notification_channel_name">BT 做种</string>
     <string name="torrent_notification_channel_desc">显示正在为其他用户上传的任务</string>
@@ -3097,6 +3121,7 @@
     <string name="torrent_error_already_added">此种子已在下载列表中。</string>
     <string name="torrent_error_storage">Clint 无法将文件保存到此文件夹，请选择其他文件夹后重试。</string>
     <string name="torrent_error_seed_files">Clint 无法为此任务做种，因为其文件已被移动、更改或删除。</string>
+    <string name="torrent_error_recheck_access">Clint 无权修改此任务的文件，因此无法重新校验。</string>
     <string name="torrent_error_existing_files">Clint 无权修改那里已有的文件，请另存一份。</string>
     <string name="torrent_error_file_too_large">此存储设备不支持大于 4 GB 的文件，请选择其他文件夹后重试。</string>
     <string name="torrent_error_engine">应用缺少部分组件，此设备无法使用 BT 下载。请重新安装 Clint 后重试。</string>

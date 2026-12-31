@@ -71,14 +71,14 @@ internal object TorrentStorage {
     }
 
     fun requireWritable(context: Context, files: List<TorrentStoredFile>) {
-        for (stored in files) {
-            if (!stored.file.exists()) continue
-            try {
-                RandomAccessFile(stored.file, "rw").close()
-            } catch (_: IOException) {
-                throw TorrentException(context, R.string.torrent_error_existing_files)
-            }
-        }
+        if (!canWrite(files)) throw TorrentException(context, R.string.torrent_error_existing_files)
+    }
+
+    fun canWrite(files: List<TorrentStoredFile>): Boolean = try {
+        files.filter { it.file.exists() }.forEach { RandomAccessFile(it.file, "rw").close() }
+        true
+    } catch (_: IOException) {
+        false
     }
 
     fun requireSpace(context: Context, source: TorrentSource, needed: Long) {

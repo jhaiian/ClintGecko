@@ -3,6 +3,7 @@ package com.jhaiian.clint.downloads.torrent
 import android.content.Context
 import android.net.wifi.WifiManager
 import com.jhaiian.clint.R
+import com.jhaiian.clint.downloads.ClintDownloadManager
 import com.jhaiian.clint.util.ignoreErrors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -162,10 +163,15 @@ internal class TorrentSession private constructor(private val context: Context) 
         if (added.isEmpty()) return
         forEachTorrent { torrent ->
             if (torrent.torrentFile()?.isPrivate == true) return@forEachTorrent
-            val firstFreeTier = (torrent.trackers().maxOfOrNull { it.tier() } ?: -1) + 1
-            added.forEachIndexed { index, url ->
-                torrent.addTracker(AnnounceEntry(relay.wrap(url)).apply { tier((firstFreeTier + index).toShort()) })
-            }
+            val source = ClintDownloadManager.findActiveTorrent(torrent.infoHash().toHex())?.torrent
+            addTrackers(torrent, added - source?.removedTrackers.orEmpty().toSet())
+        }
+    }
+
+    private fun addTrackers(torrent: TorrentHandle, urls: List<String>) {
+        val firstFreeTier = (torrent.trackers().maxOfOrNull { it.tier() } ?: -1) + 1
+        urls.forEachIndexed { index, url ->
+            torrent.addTracker(AnnounceEntry(relay.wrap(url)).apply { tier((firstFreeTier + index).toShort()) })
         }
     }
 
@@ -206,7 +212,7 @@ internal class TorrentSession private constructor(private val context: Context) 
         val params = parseMagnet(magnet)
         params.save_path = folder.absolutePath
         params.flags = METADATA_FLAGS
-        relayTrackers(params, params)
+        relayTrackers(params, TorrentTrackers.forTorrent(context, params.tieredTrackers(), isPrivate = false))
         return MetadataFetch(addNow(params), folder)
     }
 
@@ -242,7 +248,7 @@ internal class TorrentSession private constructor(private val context: Context) 
         val original = TorrentMetadata.readParams(metadata.bytes) ?: throw TorrentException(context, R.string.torrent_error_invalid_file)
         val params = resume?.let { readResume(it, metadata.infoHash) } ?: original
         if (params === original) params.total_uploaded = source.uploadedBytes
-        relayTrackers(params, original)
+        relayTrackers(params, TorrentTrackers.forTorrent(context, metadata.trackers, metadata.about.isPrivate, source))
         params.url_seeds = original.url_seeds
         params.save_path = source.savePath
         params.flags = listOfNotNull(
@@ -267,14 +273,7 @@ internal class TorrentSession private constructor(private val context: Context) 
         return params.takeIf { !error.failed() && it.info_hashes.get_best().to_hex() == infoHash }
     }
 
-    private fun relayTrackers(params: add_torrent_params, original: add_torrent_params) {
-        val tiers = Vectors.int_vector2ints(original.tracker_tiers)
-        val own = original.trackers
-            .mapIndexed { index, url -> url to (tiers.getOrNull(index) ?: tiers.lastOrNull() ?: 0) }
-            .filterNot { (url, _) -> url.startsWith("ws", ignoreCase = true) }
-        val firstFreeTier = (own.maxOfOrNull { (_, tier) -> tier } ?: -1) + 1
-        val extras = if (original.ti_ptr()?.priv() == true) emptyList() else TorrentTrackers.extras(context) - own.map { (url, _) -> url }.toSet()
-        val trackers = own + extras.mapIndexed { index, url -> url to firstFreeTier + index }
+    private fun relayTrackers(params: add_torrent_params, trackers: List<Pair<String, Int>>) {
         params.trackers = string_vector(trackers.map { (url, _) -> relay.wrap(url) })
         params.tracker_tiers = int_vector(trackers.map { (_, tier) -> tier }.toIntArray())
     }
@@ -341,6 +340,15 @@ internal class TorrentSession private constructor(private val context: Context) 
             )
         }
         return TorrentDetails(peers, handle.trackers().map(::tracker), handle.fileProgress(), stats(handle))
+    }
+
+    fun addTrackers(infoHash: String, urls: List<String>) {
+        addTrackers(manager.find(Sha1Hash.parseHex(infoHash)) ?: return, urls)
+    }
+
+    fun removeTracker(infoHash: String, url: String) {
+        val handle = manager.find(Sha1Hash.parseHex(infoHash)) ?: return
+        handle.replaceTrackers(handle.trackers().filter { relay.original(it.url()) != url })
     }
 
     fun reannounce(infoHash: String) {

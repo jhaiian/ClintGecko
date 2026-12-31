@@ -40,6 +40,10 @@ internal object TorrentEngine {
 
     fun details(infoHash: String): TorrentDetails? = runCatching { session?.details(infoHash) }.getOrNull()
 
+    fun addTrackers(infoHash: String, urls: List<String>) = ignoreErrors { session?.addTrackers(infoHash, urls) }
+
+    fun removeTracker(infoHash: String, url: String) = ignoreErrors { session?.removeTracker(infoHash, url) }
+
     fun reannounce(infoHash: String) = ignoreErrors { session?.reannounce(infoHash) }
 
     private suspend fun acquire(context: Context): TorrentSession = lock.withLock {

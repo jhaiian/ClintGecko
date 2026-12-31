@@ -32,6 +32,7 @@ internal class TorrentDownloadJob private constructor(
     private var offlineTicks = 0
     private var wantedPieces = IntArray(0)
     private var choicesSettled = true
+    private var hasRechecked = false
 
     private suspend fun run() {
         try {
@@ -134,6 +135,7 @@ internal class TorrentDownloadJob private constructor(
             val status = progress.status
             val failure = session.takeFileError(source.infoHash) ?: status.errorCode().takeIf { it.isError }?.message
             if (failure != null) throw IOException(failure)
+            if (startsRecheck(handle, status)) continue
             show(progress)
             applySpeedLimits(handle, status)
             if (choicesSettled && status.isFinished && !status.isChecking) return true
@@ -142,6 +144,13 @@ internal class TorrentDownloadJob private constructor(
             if (ticks % PERSIST_TICKS == 0) ClintDownloadManager.persistDownload(item)
             if (ticks % RESUME_TICKS == 0) withContext(Dispatchers.IO) { saveResume(session, handle) }
         }
+    }
+
+    private fun startsRecheck(handle: TorrentHandle, status: TorrentStatus): Boolean {
+        if (status.isChecking || !TorrentRecheck.isPending(id)) return false
+        hasRechecked = !hasRechecked
+        if (hasRechecked) handle.forceRecheck() else TorrentRecheck.finish(id)
+        return hasRechecked
     }
 
     private fun show(progress: TorrentProgress) {
@@ -213,7 +222,7 @@ internal class TorrentDownloadJob private constructor(
     }
 
     private fun saveResume(session: TorrentSession, handle: TorrentHandle) = ignoreErrors {
-        TorrentStore.writeResume(context, id, session.resumeData(handle))
+        if (!handle.status(true).isChecking) TorrentStore.writeResume(context, id, session.resumeData(handle))
     }
 
     private suspend fun finish(metadata: TorrentMetadata) {

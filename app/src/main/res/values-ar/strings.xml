@@ -3170,9 +3170,31 @@
     <string name="torrent_keep_seeding_summary">الاستمرار في رفع ملفات التورنت المكتملة للآخرين حتى بلوغ حد البذر.</string>
     <string name="torrent_seed_on_mobile_data_title">البذر عبر بيانات الجوال</string>
     <string name="torrent_seed_on_mobile_data_summary">مواصلة الرفع عبر بيانات الجوال، وقد يستهلك ذلك الكثير منها. عند إيقاف هذا الخيار، ينتظر البذر شبكة Wi-Fi أو اتصالًا آخر غير مقيّد.</string>
+    <string name="torrent_seed_while_charging_title">البذر أثناء الشحن فقط</string>
+    <string name="torrent_seed_while_charging_summary">ينتظر البذر حتى توصيل جهازك بالشاحن.</string>
+    <string name="torrent_pause_on_low_battery_title">إيقاف البذر مؤقتًا عند انخفاض البطارية</string>
+    <string name="torrent_pause_on_low_battery_summary">ينتظر البذر ما دام شحن البطارية أقل من 20%، إلا إذا كان جهازك قيد الشحن.</string>
     <string name="torrent_seed_limit_title">حد البذر</string>
     <string name="torrent_seed_limit_value">%1$d%% من حجم التنزيل</string>
     <string name="torrent_seed_limit_none">بلا حد</string>
+    <string name="torrent_seed_time_limit_title">الحد الزمني للبذر</string>
+    <string name="torrent_seed_time_limit_summary">يُحتسب فقط الوقت الذي يقضيه كل تورنت في البذر، لا وقت الانتظار.</string>
+    <plurals name="torrent_seed_time_hours">
+        <item quantity="zero">%1$d ساعة</item>
+        <item quantity="one">ساعة واحدة</item>
+        <item quantity="two">ساعتان</item>
+        <item quantity="few">%1$d ساعات</item>
+        <item quantity="many">%1$d ساعة</item>
+        <item quantity="other">%1$d ساعة</item>
+    </plurals>
+    <plurals name="torrent_seed_time_days">
+        <item quantity="zero">%1$d يوم</item>
+        <item quantity="one">يوم واحد</item>
+        <item quantity="two">يومان</item>
+        <item quantity="few">%1$d أيام</item>
+        <item quantity="many">%1$d يومًا</item>
+        <item quantity="other">%1$d يوم</item>
+    </plurals>
     <string name="torrent_seed_speed_limit_title">حد سرعة الرفع أثناء البذر</string>
     <string name="torrent_seed_speed_limit_summary">حد مشترك بين كل ملفات التورنت قيد البذر، ولا يؤثر في الملفات التي ما زالت قيد التنزيل.</string>
     <string name="torrent_upload_limit_title">حد سرعة الرفع</string>
@@ -3231,6 +3253,16 @@
     <string name="torrent_view_files">عرض الملفات</string>
     <string name="torrent_reannounce">فرض إعادة الإعلان</string>
     <string name="torrent_reannounce_started">جارٍ طلب المزيد من الأقران من المتتبعات. بعضها لا يستجيب إلا كل بضع دقائق.</string>
+    <string name="torrent_add_own_trackers">إضافة متتبعات</string>
+    <string name="torrent_add_own_trackers_message">أدخل عنوانًا واحدًا في كل سطر. يستخدمها هذا التورنت فقط.</string>
+    <string name="torrent_remove_tracker">إزالة المتتبع</string>
+    <string name="torrent_recheck">فرض إعادة الفحص</string>
+    <string name="torrent_recheck_title">هل تريد إعادة فحص ملفات هذا التورنت؟</string>
+    <string name="torrent_recheck_message">يقارن Clint كل ملف بالتورنت الأصلي، ثم يعيد تنزيل الأجزاء التالفة أو المعدّلة أو المفقودة. ستفقد أي تغييرات أجريتها على هذه الملفات.</string>
+    <string name="torrent_save_file">حفظ ملف \u200E.torrent</string>
+    <string name="torrent_share_file">مشاركة ملف \u200E.torrent</string>
+    <string name="torrent_file_saved">تم حفظ ملف \u200E.torrent</string>
+    <string name="torrent_file_export_failed">تعذّر إنشاء ملف \u200E.torrent.</string>
     <string name="torrent_stop_seeding">إيقاف البذر</string>
     <string name="torrent_start_seeding">بدء البذر</string>
     <string name="torrent_uploaded_amount">تم رفع %1$s</string>
@@ -3246,6 +3278,8 @@
     <string name="torrent_seeding_explanation">أثناء البذر، يُرفع هذا التورنت إلى أشخاص آخرين، ويستهلك ذلك بياناتك وبطاريتك.</string>
     <string name="torrent_seeding_suspended">توقّف البذر مؤقتًا في الخلفية. استأنفه لمواصلة الرفع.</string>
     <string name="torrent_seeding_paused">توقّف البذر مؤقتًا. استأنفه لمواصلة الرفع.</string>
+    <string name="torrent_seeding_waiting_charger">في انتظار شحن جهازك</string>
+    <string name="torrent_seeding_waiting_battery">في الانتظار لأن البطارية منخفضة</string>
     <string name="torrent_notification_complete_seeding">اكتمل التنزيل وبدأ البذر للآخرين</string>
     <string name="torrent_notification_channel_name">بذر التورنت</string>
     <string name="torrent_notification_channel_desc">يعرض ملفات التورنت التي ترفعها إلى الآخرين</string>
@@ -3277,6 +3311,7 @@
     <string name="torrent_error_already_added">هذا التورنت موجود بالفعل في تنزيلاتك.</string>
     <string name="torrent_error_storage">لا يستطيع Clint حفظ الملفات في هذا المجلد. اختر مجلدًا آخر وحاول مرة أخرى.</string>
     <string name="torrent_error_seed_files">لا يستطيع Clint بذر هذا التورنت لأن ملفاته نُقلت أو تغيّرت أو حُذفت.</string>
+    <string name="torrent_error_recheck_access">لا يُسمح لتطبيق Clint بتغيير ملفات هذا التورنت، لذا لا يمكنه إعادة فحصها.</string>
     <string name="torrent_error_existing_files">لا يُسمح لتطبيق Clint بتغيير الملفات الموجودة هناك. احفظ نسخة ثانية بدلًا من ذلك.</string>
     <string name="torrent_error_file_too_large">لا تدعم وحدة التخزين هذه الملفات التي يزيد حجمها عن 4 GB. اختر مجلدًا آخر وحاول مرة أخرى.</string>
     <string name="torrent_error_engine">لا يعمل التورنت على هذا الجهاز لأن جزءًا من التطبيق مفقود. أعد تثبيت Clint وحاول مرة أخرى.</string>

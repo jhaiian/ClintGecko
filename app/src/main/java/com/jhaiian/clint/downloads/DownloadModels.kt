@@ -177,6 +177,10 @@ data class DownloadItem(
     val canStartSeeding: Boolean
         get() = status == DownloadStatus.COMPLETE && torrent != null && torrent.isPlaced && !torrent.seeding
 
+    val canRecheck: Boolean
+        get() = torrent != null && torrent.hasMetadata && torrent.isPlaced &&
+            (status == DownloadStatus.COMPLETE || !torrent.downloaded && status !in DownloadStatus.PROCESSING_PHASE)
+
     fun averageSpeedBytesPerSec(): Long {
         val activeMs = activeElapsedMs + (if (activeStartedAt > 0L) System.currentTimeMillis() - activeStartedAt else 0L)
         return if (activeMs > 0L && bytesDownloaded > 0L) bytesDownloaded * 1000L / activeMs else 0L

@@ -16,7 +16,7 @@ import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
 import com.jhaiian.clint.util.get
 import com.jhaiian.clint.util.set
 
-enum class TorrentSettingsDialog { TRACKERS, LIST_URL, SEED_LIMIT, SEED_SPEED_LIMIT, UPLOAD_LIMIT }
+enum class TorrentSettingsDialog { TRACKERS, LIST_URL, SEED_LIMIT, SEED_TIME_LIMIT, SEED_SPEED_LIMIT, UPLOAD_LIMIT }
 
 class TorrentSettingsUiState(private val activity: ClintActivity) {
     private val prefs = PreferenceManager.getDefaultSharedPreferences(activity)
@@ -31,6 +31,9 @@ class TorrentSettingsUiState(private val activity: ClintActivity) {
     var concurrentTorrents by prefs.stored(DownloadSettingsKeys.TORRENT_CONCURRENT) { ClintDownloadManager.applyConcurrentLimit(activity) }
     var keepSeeding by prefs.stored(DownloadSettingsKeys.TORRENT_KEEP_SEEDING)
     var seedOnMobileData by prefs.stored(DownloadSettingsKeys.TORRENT_SEED_ON_MOBILE_DATA)
+    var seedWhileCharging by prefs.stored(DownloadSettingsKeys.TORRENT_SEED_WHILE_CHARGING)
+    var pauseOnLowBattery by prefs.stored(DownloadSettingsKeys.TORRENT_PAUSE_ON_LOW_BATTERY)
+    var seedTimeLimitHours by prefs.stored(DownloadSettingsKeys.TORRENT_SEED_TIME_LIMIT_HOURS)
     var seedLimitPercent by prefs.stored(DownloadSettingsKeys.TORRENT_SEED_LIMIT_PERCENT)
     var seedSpeedLimitAmount by prefs.stored(DownloadSettingsKeys.TORRENT_SEED_SPEED_LIMIT_AMOUNT)
     var seedSpeedLimitUnit by prefs.stored(DownloadSettingsKeys.TORRENT_SEED_SPEED_LIMIT_UNIT)

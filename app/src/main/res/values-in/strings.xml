@@ -3063,9 +3063,21 @@
     <string name="torrent_keep_seeding_summary">Terus upload torrent yang sudah selesai untuk orang lain sampai batas seeding tercapai.</string>
     <string name="torrent_seed_on_mobile_data_title">Seeding lewat data seluler</string>
     <string name="torrent_seed_on_mobile_data_summary">Tetap upload saat memakai data seluler, yang bisa menghabiskan banyak kuota. Jika dinonaktifkan, seeding menunggu Wi-Fi atau koneksi lain yang tidak berkuota.</string>
+    <string name="torrent_seed_while_charging_title">Seeding hanya saat mengisi daya</string>
+    <string name="torrent_seed_while_charging_summary">Seeding menunggu sampai perangkat Anda dicolokkan ke pengisi daya.</string>
+    <string name="torrent_pause_on_low_battery_title">Jeda seeding saat baterai lemah</string>
+    <string name="torrent_pause_on_low_battery_summary">Seeding menunggu selama baterai di bawah 20%, kecuali perangkat Anda sedang diisi daya.</string>
     <string name="torrent_seed_limit_title">Batas seeding</string>
     <string name="torrent_seed_limit_value">%1$d%% dari ukuran download</string>
     <string name="torrent_seed_limit_none">Tanpa batas</string>
+    <string name="torrent_seed_time_limit_title">Batas waktu seeding</string>
+    <string name="torrent_seed_time_limit_summary">Hanya menghitung waktu saat torrent benar-benar seeding, bukan waktu menunggu.</string>
+    <plurals name="torrent_seed_time_hours">
+        <item quantity="other">%1$d jam</item>
+    </plurals>
+    <plurals name="torrent_seed_time_days">
+        <item quantity="other">%1$d hari</item>
+    </plurals>
     <string name="torrent_seed_speed_limit_title">Batas kecepatan upload saat seeding</string>
     <string name="torrent_seed_speed_limit_summary">Dibagi untuk semua torrent yang sedang seeding. Torrent yang masih didownload tidak terpengaruh.</string>
     <string name="torrent_upload_limit_title">Batas kecepatan upload</string>
@@ -3124,6 +3136,16 @@
     <string name="torrent_view_files">Lihat file</string>
     <string name="torrent_reannounce">Paksa umumkan ulang</string>
     <string name="torrent_reannounce_started">Meminta lebih banyak peer dari tracker. Beberapa tracker hanya merespons setiap beberapa menit.</string>
+    <string name="torrent_add_own_trackers">Tambah tracker</string>
+    <string name="torrent_add_own_trackers_message">Masukkan satu alamat per baris. Hanya torrent ini yang memakainya.</string>
+    <string name="torrent_remove_tracker">Hapus tracker</string>
+    <string name="torrent_recheck">Paksa periksa ulang</string>
+    <string name="torrent_recheck_title">Periksa ulang file torrent ini?</string>
+    <string name="torrent_recheck_message">Clint membandingkan setiap file dengan torrent aslinya, lalu mendownload ulang bagian yang rusak, diubah, atau hilang. Perubahan yang Anda buat pada file ini akan hilang.</string>
+    <string name="torrent_save_file">Simpan file .torrent</string>
+    <string name="torrent_share_file">Bagikan file .torrent</string>
+    <string name="torrent_file_saved">File .torrent disimpan</string>
+    <string name="torrent_file_export_failed">Tidak dapat membuat file .torrent.</string>
     <string name="torrent_stop_seeding">Hentikan seeding</string>
     <string name="torrent_start_seeding">Mulai seeding</string>
     <string name="torrent_uploaded_amount">%1$s diupload</string>
@@ -3139,6 +3161,8 @@
     <string name="torrent_seeding_explanation">Saat seeding, torrent ini diupload ke orang lain. Proses ini memakai kuota data dan baterai Anda.</string>
     <string name="torrent_seeding_suspended">Dijeda di latar belakang. Lanjutkan untuk terus mengupload.</string>
     <string name="torrent_seeding_paused">Dijeda. Lanjutkan untuk terus mengupload.</string>
+    <string name="torrent_seeding_waiting_charger">Menunggu perangkat Anda diisi daya</string>
+    <string name="torrent_seeding_waiting_battery">Menunggu karena baterai lemah</string>
     <string name="torrent_notification_complete_seeding">Download selesai, sekarang seeding untuk orang lain</string>
     <string name="torrent_notification_channel_name">Seeding torrent</string>
     <string name="torrent_notification_channel_desc">Menampilkan torrent yang sedang Anda upload untuk orang lain</string>
@@ -3160,6 +3184,7 @@
     <string name="torrent_error_already_added">Torrent ini sudah ada di daftar download.</string>
     <string name="torrent_error_storage">Clint tidak bisa menyimpan file di folder ini. Pilih folder lain, lalu coba lagi.</string>
     <string name="torrent_error_seed_files">Clint tidak bisa melakukan seeding torrent ini karena filenya sudah dipindahkan, diubah, atau dihapus.</string>
+    <string name="torrent_error_recheck_access">Clint tidak diizinkan mengubah file torrent ini, jadi tidak bisa memeriksanya ulang.</string>
     <string name="torrent_error_existing_files">Clint tidak diizinkan mengubah file yang sudah ada di sana. Simpan salinan kedua saja.</string>
     <string name="torrent_error_file_too_large">Penyimpanan ini tidak mendukung file di atas 4 GB. Pilih folder lain, lalu coba lagi.</string>
     <string name="torrent_error_engine">Torrent tidak berfungsi di perangkat ini karena ada bagian aplikasi yang hilang. Instal ulang Clint, lalu coba lagi.</string>

@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
 import com.jhaiian.clint.downloads.DownloadItem
-import com.jhaiian.clint.downloads.DownloadWait
 import com.jhaiian.clint.downloads.PillButton
 import com.jhaiian.clint.downloads.StatChip
 import com.jhaiian.clint.downloads.seedingChips
@@ -49,27 +48,17 @@ internal fun torrentLibraryLabel(item: DownloadItem): Int? = when {
     else -> null
 }
 
-@StringRes
-private fun waitReason(wait: DownloadWait, isPaused: Boolean): Int? = when (wait) {
-    DownloadWait.NETWORK -> R.string.download_paused_waiting_network
-    DownloadWait.UNMETERED -> R.string.download_paused_waiting_unmetered
-    DownloadWait.VPN -> R.string.torrent_status_waiting_vpn
-    DownloadWait.SCHEDULE -> R.string.download_paused_waiting_schedule
-    DownloadWait.SYSTEM -> if (isPaused) R.string.torrent_seeding_paused else R.string.torrent_seeding_suspended
-    DownloadWait.NONE, DownloadWait.CUSTOM_SCHEDULE -> null
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TorrentSeedingCard(item: DownloadItem, modifier: Modifier = Modifier) {
     val colors = LocalClintColors.current
     val context = LocalContext.current
-    val wait by produceState(DownloadWait.NONE, item) {
+    val wait by produceState(SeedingWait.NONE, item) {
         while (!item.isSeeding) {
-            value = withContext(Dispatchers.Default) { TorrentSeeding.waitFor(context, item) }
+            value = withContext(Dispatchers.Default) { TorrentSeeding.waitFor(context) }
             delay(WAIT_REFRESH_MS)
         }
-        value = DownloadWait.NONE
+        value = SeedingWait.NONE
     }
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(colors.primary.copy(alpha = 0.08f)).padding(14.dp),
@@ -83,7 +72,7 @@ internal fun TorrentSeedingCard(item: DownloadItem, modifier: Modifier = Modifie
                         ?: stringResource(if (item.isSeeding) R.string.torrent_status_seeding else R.string.torrent_status_seeding_waiting),
                     color = colors.onSurface, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold
                 )
-                waitReason(wait, TorrentSeeding.isPaused(context))?.let {
+                wait.reason?.let {
                     Text(stringResource(it), color = colors.onSurface, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium)
                 }
                 Text(stringResource(R.string.torrent_seeding_explanation), color = colors.secondaryText, fontSize = 13.sp, lineHeight = 18.sp)
@@ -92,7 +81,7 @@ internal fun TorrentSeedingCard(item: DownloadItem, modifier: Modifier = Modifie
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             seedingChips(context, item).forEach { StatChip(it.text, it.icon, it.emphasized) }
         }
-        if (wait == DownloadWait.SYSTEM) {
+        if (wait.canResume) {
             PillButton(
                 stringResource(R.string.downloads_action_resume), Icons.Filled.PlayArrow, filled = true,
                 onClick = { TorrentSeeding.resumeByUser(context) }, modifier = Modifier.fillMaxWidth()

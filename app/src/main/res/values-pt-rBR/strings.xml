@@ -3104,9 +3104,25 @@
     <string name="torrent_keep_seeding_summary">Continuar enviando os torrents concluídos para outras pessoas até atingir o limite de semeadura.</string>
     <string name="torrent_seed_on_mobile_data_title">Semear usando dados móveis</string>
     <string name="torrent_seed_on_mobile_data_summary">Continuar enviando pelos dados móveis, o que pode consumir bastante. Quando desativado, a semeadura espera por Wi-Fi ou outra conexão ilimitada.</string>
+    <string name="torrent_seed_while_charging_title">Semear só durante o carregamento</string>
+    <string name="torrent_seed_while_charging_summary">A semeadura espera até você conectar o dispositivo à tomada.</string>
+    <string name="torrent_pause_on_low_battery_title">Pausar a semeadura com bateria fraca</string>
+    <string name="torrent_pause_on_low_battery_summary">A semeadura espera enquanto a bateria estiver abaixo de 20%, a menos que o dispositivo esteja carregando.</string>
     <string name="torrent_seed_limit_title">Limite de semeadura</string>
     <string name="torrent_seed_limit_value">%1$d%% do tamanho do download</string>
     <string name="torrent_seed_limit_none">Sem limite</string>
+    <string name="torrent_seed_time_limit_title">Limite de tempo de semeadura</string>
+    <string name="torrent_seed_time_limit_summary">Conta só o tempo em que cada torrent está semeando, não o tempo de espera.</string>
+    <plurals name="torrent_seed_time_hours">
+        <item quantity="one">%1$d hora</item>
+        <item quantity="many">%1$d de horas</item>
+        <item quantity="other">%1$d horas</item>
+    </plurals>
+    <plurals name="torrent_seed_time_days">
+        <item quantity="one">%1$d dia</item>
+        <item quantity="many">%1$d de dias</item>
+        <item quantity="other">%1$d dias</item>
+    </plurals>
     <string name="torrent_seed_speed_limit_title">Limite de velocidade de upload ao semear</string>
     <string name="torrent_seed_speed_limit_summary">Dividido entre todos os torrents que estão sendo semeados. Não afeta os que ainda estão sendo baixados.</string>
     <string name="torrent_upload_limit_title">Limite de velocidade de upload</string>
@@ -3165,6 +3181,16 @@
     <string name="torrent_view_files">Ver arquivos</string>
     <string name="torrent_reannounce">Forçar reanúncio</string>
     <string name="torrent_reannounce_started">Pedindo mais pares aos rastreadores. Alguns só respondem a cada poucos minutos.</string>
+    <string name="torrent_add_own_trackers">Adicionar rastreadores</string>
+    <string name="torrent_add_own_trackers_message">Digite um endereço por linha. Só este torrent vai usá-los.</string>
+    <string name="torrent_remove_tracker">Remover rastreador</string>
+    <string name="torrent_recheck">Forçar verificação</string>
+    <string name="torrent_recheck_title">Verificar de novo os arquivos deste torrent?</string>
+    <string name="torrent_recheck_message">O Clint compara cada arquivo com o torrent original e baixa de novo as partes danificadas, alteradas ou ausentes. As mudanças que você fez nesses arquivos serão perdidas.</string>
+    <string name="torrent_save_file">Salvar arquivo .torrent</string>
+    <string name="torrent_share_file">Compartilhar arquivo .torrent</string>
+    <string name="torrent_file_saved">Arquivo .torrent salvo</string>
+    <string name="torrent_file_export_failed">Não foi possível criar o arquivo .torrent.</string>
     <string name="torrent_stop_seeding">Parar de semear</string>
     <string name="torrent_start_seeding">Começar a semear</string>
     <string name="torrent_uploaded_amount">%1$s enviados</string>
@@ -3180,6 +3206,8 @@
     <string name="torrent_seeding_explanation">Ao semear, este torrent é enviado para outras pessoas. Isso consome seus dados e bateria.</string>
     <string name="torrent_seeding_suspended">Pausado em segundo plano. Retome para continuar enviando.</string>
     <string name="torrent_seeding_paused">Pausado. Retome para continuar enviando.</string>
+    <string name="torrent_seeding_waiting_charger">Aguardando o dispositivo carregar</string>
+    <string name="torrent_seeding_waiting_battery">Aguardando porque a bateria está fraca</string>
     <string name="torrent_notification_complete_seeding">Download concluído, agora semeando para outras pessoas</string>
     <string name="torrent_notification_channel_name">Semeadura de torrents</string>
     <string name="torrent_notification_channel_desc">Mostra os torrents que você está enviando para outras pessoas</string>
@@ -3205,6 +3233,7 @@
     <string name="torrent_error_already_added">Este torrent já está nos seus downloads.</string>
     <string name="torrent_error_storage">O Clint não consegue salvar arquivos nesta pasta. Escolha outra pasta e tente de novo.</string>
     <string name="torrent_error_seed_files">O Clint não consegue semear este torrent porque os arquivos foram movidos, alterados ou excluídos.</string>
+    <string name="torrent_error_recheck_access">O Clint não tem permissão para alterar os arquivos deste torrent, então não pode verificá-los de novo.</string>
     <string name="torrent_error_existing_files">O Clint não tem permissão para alterar os arquivos que já estão lá. Salve uma segunda cópia.</string>
     <string name="torrent_error_file_too_large">Este armazenamento não aceita arquivos com mais de 4 GB. Escolha outra pasta e tente de novo.</string>
     <string name="torrent_error_engine">Os torrents não funcionam neste dispositivo porque falta uma parte do app. Reinstale o Clint e tente de novo.</string>

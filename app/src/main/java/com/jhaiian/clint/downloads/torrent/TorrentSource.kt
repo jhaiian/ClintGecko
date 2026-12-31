@@ -25,6 +25,9 @@ data class TorrentSource(
     val seeding: Boolean = false,
     val startedByUser: Boolean = false,
     val uploadedBefore: Long = 0L,
+    val seededMs: Long = 0L,
+    val addedTrackers: List<String> = emptyList(),
+    val removedTrackers: List<String> = emptyList(),
     val pieceCount: Int = 0,
     val piecesDone: Int = 0,
     val order: TorrentPieceOrder = TorrentPieceOrder()
@@ -35,18 +38,28 @@ data class TorrentSource(
 
     val fileChoices: Triple<String, String, String> get() = Triple(selection, highFiles, maximumFiles)
 
-    fun withChoicesOf(live: TorrentSource?): TorrentSource = when {
-        live == null || downloaded -> this
-        !live.hasMetadata -> copy(order = live.order)
-        else -> copy(
-            order = live.order, selection = live.selection, selectedCount = live.selectedCount,
-            highFiles = live.highFiles, maximumFiles = live.maximumFiles
-        )
+    fun withChoicesOf(live: TorrentSource?): TorrentSource {
+        if (live == null) return this
+        val updated = copy(addedTrackers = live.addedTrackers, removedTrackers = live.removedTrackers)
+        return when {
+            downloaded -> updated
+            !live.hasMetadata -> updated.copy(order = live.order)
+            else -> updated.copy(
+                order = live.order, selection = live.selection, selectedCount = live.selectedCount,
+                highFiles = live.highFiles, maximumFiles = live.maximumFiles
+            )
+        }
     }
+
+    fun withTrackers(urls: List<String>): TorrentSource =
+        copy(addedTrackers = (addedTrackers + urls).distinct(), removedTrackers = removedTrackers - urls.toSet())
+
+    fun withoutTracker(url: String): TorrentSource =
+        copy(addedTrackers = addedTrackers - url, removedTrackers = (removedTrackers + url).distinct())
 
     fun unplaced(): TorrentSource = copy(
         rootName = "", savePath = "", reuseExisting = false, uploadedBytes = 0L, downloaded = false, moveTarget = "", seeding = false,
-        startedByUser = false, uploadedBefore = 0L, pieceCount = 0, piecesDone = 0
+        startedByUser = false, uploadedBefore = 0L, seededMs = 0L, pieceCount = 0, piecesDone = 0
     )
 
     fun toJson(): String = JSONObject()
@@ -69,6 +82,9 @@ data class TorrentSource(
         .put("seeding", seeding)
         .put("startedByUser", startedByUser)
         .put("uploadedBefore", uploadedBefore)
+        .put("seededMs", seededMs)
+        .put("addedTrackers", addedTrackers.joinToString("\n"))
+        .put("removedTrackers", removedTrackers.joinToString("\n"))
         .put("pieceCount", pieceCount)
         .put("piecesDone", piecesDone)
         .put("sequential", order.sequential)
@@ -101,6 +117,9 @@ data class TorrentSource(
                 seeding = o.optBoolean("seeding"),
                 startedByUser = o.optBoolean("startedByUser"),
                 uploadedBefore = o.optLong("uploadedBefore"),
+                seededMs = o.optLong("seededMs"),
+                addedTrackers = o.optString("addedTrackers").lines().filter { it.isNotEmpty() },
+                removedTrackers = o.optString("removedTrackers").lines().filter { it.isNotEmpty() },
                 pieceCount = o.optInt("pieceCount"),
                 piecesDone = o.optInt("piecesDone"),
                 order = TorrentPieceOrder(sequential = o.optBoolean("sequential"), edgesFirst = o.optBoolean("edgesFirst"))

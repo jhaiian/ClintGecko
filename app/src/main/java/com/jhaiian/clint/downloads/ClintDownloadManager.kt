@@ -891,7 +891,7 @@ object ClintDownloadManager {
         if (previous.unmeteredOnly != unmeteredOnly) DownloadLifecycle.onUnmeteredOnlyChanged(context, id)
     }
 
-    internal fun updateTorrentFiles(id: Int, transform: (DownloadItem) -> DownloadItem) {
+    internal fun updateTorrent(id: Int, transform: (DownloadItem) -> DownloadItem) {
         updateItem(id, transform)
         persistCurrent(id)
     }

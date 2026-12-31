@@ -48,6 +48,19 @@ internal object TorrentTrackers {
         if (!PreferenceManager.getDefaultSharedPreferences(context)[DownloadSettingsKeys.TORRENT_ADD_TRACKERS]) emptyList()
         else (list(context) + TorrentTrackerList.trackers(context)).distinct()
 
+    fun forTorrent(
+        context: Context,
+        own: List<Pair<String, Int>>,
+        isPrivate: Boolean,
+        source: TorrentSource? = null
+    ): List<Pair<String, Int>> {
+        val shared = if (isPrivate) emptyList() else extras(context)
+        val further = (source?.addedTrackers.orEmpty() + shared).distinct() - own.map { (url, _) -> url }.toSet()
+        val firstFreeTier = (own.maxOfOrNull { (_, tier) -> tier } ?: -1) + 1
+        val removed = source?.removedTrackers.orEmpty().toSet()
+        return (own + further.mapIndexed { index, url -> url to firstFreeTier + index }).filterNot { (url, _) -> url in removed }
+    }
+
     fun parse(text: String): List<String> =
         text.split(SEPARATORS).filter(::isTracker).distinct()
 

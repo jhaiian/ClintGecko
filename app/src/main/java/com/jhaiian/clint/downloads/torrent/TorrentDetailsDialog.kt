@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ErrorOutline
@@ -26,6 +28,7 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -57,6 +60,7 @@ import com.jhaiian.clint.downloads.StatChip
 import com.jhaiian.clint.downloads.downloadFileKind
 import com.jhaiian.clint.downloads.downloadKindIcon
 import com.jhaiian.clint.downloads.downloadStatusInfo
+import com.jhaiian.clint.settings.downloads.TrackersDialog
 import com.jhaiian.clint.ui.ClintDialogButton
 import com.jhaiian.clint.ui.ClintDialogFooter
 import com.jhaiian.clint.ui.ClintLazyDialog
@@ -78,13 +82,24 @@ internal fun TorrentDetailsDialog(download: DownloadItem, onOpenFile: (DownloadI
     val inspector = remember(download.id) { TorrentInspector(context.applicationContext) }
     val snapshot = rememberTorrentSnapshot(inspector, download)
     var tab by rememberSaveable { mutableStateOf(if (download.status == DownloadStatus.COMPLETE) TorrentDetailsTab.FILES else TorrentDetailsTab.INFO) }
+    var addsTrackers by rememberSaveable { mutableStateOf(false) }
 
     fun open(file: TorrentFileProgress) {
         scope.launch { onOpenFile(withContext(Dispatchers.IO) { inspector.openable(download, file) }) }
     }
 
     fun prioritize(files: List<TorrentFileProgress>, file: TorrentFileProgress, priority: TorrentFilePriority) =
-        ClintDownloadManager.updateTorrentFiles(download.id) { it.withFilePriority(files, file, priority) }
+        ClintDownloadManager.updateTorrent(download.id) { it.withFilePriority(files, file, priority) }
+
+    fun addTrackers(source: TorrentSource, urls: List<String>) {
+        ClintDownloadManager.updateTorrent(download.id) { it.copy(torrent = it.torrent?.withTrackers(urls)) }
+        scope.launch(Dispatchers.IO) { TorrentEngine.addTrackers(source.infoHash, urls) }
+    }
+
+    fun removeTracker(source: TorrentSource, url: String) {
+        ClintDownloadManager.updateTorrent(download.id) { it.copy(torrent = it.torrent?.withoutTracker(url)) }
+        scope.launch(Dispatchers.IO) { TorrentEngine.removeTracker(source.infoHash, url) }
+    }
 
     fun reannounce() {
         val source = download.torrent ?: return
@@ -104,7 +119,10 @@ internal fun TorrentDetailsDialog(download: DownloadItem, onOpenFile: (DownloadI
                 item(key = "reannounce") { TorrentReannounceButton(::reannounce) }
             }
             when (tab) {
-                TorrentDetailsTab.INFO -> download.torrent?.let { source -> item(key = "info") { TorrentInfoTab(download, source, snapshot) } }
+                TorrentDetailsTab.INFO -> download.torrent?.let { source ->
+                    if (snapshot.about != null) item(key = "actions") { TorrentInfoActions(download, source) }
+                    item(key = "info") { TorrentInfoTab(download, source, snapshot) }
+                }
                 TorrentDetailsTab.FILES -> {
                     val canSkip = snapshot.files.count { it.priority != TorrentFilePriority.SKIP } > 1
                     rows(snapshot.files, R.string.torrent_details_no_files) { file ->
@@ -117,9 +135,28 @@ internal fun TorrentDetailsDialog(download: DownloadItem, onOpenFile: (DownloadI
                     }
                 }
                 TorrentDetailsTab.PEERS -> rows(snapshot.peers, R.string.torrent_details_no_peers) { TorrentPeerRow(it) }
-                TorrentDetailsTab.TRACKERS -> rows(snapshot.trackers, R.string.torrent_details_no_trackers) { TorrentTrackerRow(it) }
+                TorrentDetailsTab.TRACKERS -> download.torrent?.let { source ->
+                    val canEdit = snapshot.about != null
+                    if (canEdit) item(key = "add_trackers") { TorrentAddTrackersButton { addsTrackers = true } }
+                    rows(snapshot.trackers, R.string.torrent_details_no_trackers) { tracker ->
+                        TorrentTrackerRow(tracker, onRemove = if (canEdit) ({ removeTracker(source, tracker.url) }) else null)
+                    }
+                }
             }
         }
+    }
+    if (addsTrackers) {
+        TrackersDialog(
+            title = stringResource(R.string.torrent_add_own_trackers),
+            initial = "",
+            message = stringResource(R.string.torrent_add_own_trackers_message),
+            positiveLabel = stringResource(R.string.action_add),
+            onConfirm = { urls ->
+                download.torrent?.let { addTrackers(it, urls) }
+                addsTrackers = false
+            },
+            onDismiss = { addsTrackers = false }
+        )
     }
 }
 
@@ -132,7 +169,10 @@ private fun <T> LazyListScope.rows(entries: List<T>, @StringRes emptyText: Int, 
 private fun rememberTorrentSnapshot(inspector: TorrentInspector, download: DownloadItem): TorrentSnapshot? {
     val latest by rememberUpdatedState(download)
     val isFinished = download.status == DownloadStatus.COMPLETE && download.torrent?.seeding != true
-    return produceState<TorrentSnapshot?>(null, inspector, download.status, isFinished, download.torrent?.fileChoices) {
+    return produceState<TorrentSnapshot?>(
+        null, inspector, download.status, isFinished,
+        download.torrent?.fileChoices, download.torrent?.addedTrackers, download.torrent?.removedTrackers
+    ) {
         do {
             value = withContext(Dispatchers.IO) { inspector.inspect(latest) }
             delay(REFRESH_MS)
@@ -185,6 +225,13 @@ private fun TorrentDetailsTabChip(@StringRes label: Int, count: Int?, icon: Imag
 private fun TorrentReannounceButton(onClick: () -> Unit) =
     PillButton(
         stringResource(R.string.torrent_reannounce), Icons.Filled.Refresh, filled = false, onClick = onClick,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+    )
+
+@Composable
+private fun TorrentAddTrackersButton(onClick: () -> Unit) =
+    PillButton(
+        stringResource(R.string.torrent_add_own_trackers), Icons.Filled.Add, filled = false, onClick = onClick,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
     )
 
@@ -253,7 +300,7 @@ private fun TorrentPeerRow(peer: TorrentPeer) {
 }
 
 @Composable
-private fun TorrentTrackerRow(tracker: TorrentTracker) {
+private fun TorrentTrackerRow(tracker: TorrentTracker, onRemove: (() -> Unit)?) {
     val colors = LocalClintColors.current
     val isWorking = tracker.state == TorrentTrackerState.WORKING
     val (icon, label) = when (tracker.state) {
@@ -274,6 +321,11 @@ private fun TorrentTrackerRow(tracker: TorrentTracker) {
                 )
             }
             if (tracker.message.isNotEmpty()) Text(tracker.message, color = colors.secondaryText, fontSize = 12.sp)
+        }
+        if (onRemove != null) {
+            IconButton(onClick = onRemove) {
+                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.torrent_remove_tracker), tint = colors.iconTint)
+            }
         }
     }
 }
