@@ -732,8 +732,7 @@ internal fun DownloadCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    if (parts != null && item.isStream) stringResource(R.string.downloads_segments_summary, item.segmentsCompleted, item.segmentsTotal)
-                    else if (parts != null) stringResource(
+                    if (parts != null) segmentsSummary(item) ?: stringResource(
                         R.string.downloads_parts_summary,
                         if (DownloadAutoTuner.isAuto(item.multithreadingParts)) item.activeConnections else item.multithreadingParts,
                         parts.count { it >= 1f }, parts.size
@@ -755,6 +754,13 @@ internal fun DownloadCard(
             }
         }
     }
+}
+
+@Composable
+private fun segmentsSummary(item: DownloadItem): String? = when {
+    item.isStream -> stringResource(R.string.downloads_segments_summary, item.segmentsCompleted, item.segmentsTotal)
+    item.torrent != null -> stringResource(R.string.downloads_pieces_summary, item.torrent.piecesDone, item.torrent.pieceCount)
+    else -> null
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -793,11 +799,10 @@ private fun ExpandedDetails(
         if (parts != null) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    if (item.isStream) stringResource(R.string.downloads_segments_summary, item.segmentsCompleted, item.segmentsTotal)
-                    else stringResource(R.string.downloads_parts_title),
+                    segmentsSummary(item) ?: stringResource(R.string.downloads_parts_title),
                     color = colors.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold
                 )
-                if (item.isStream && parts.size > 16) {
+                if ((item.isStream || item.isTorrent) && parts.size > 16) {
                     val cell = when {
                         parts.size > 1024 -> 5.dp
                         parts.size > 256 -> 6.dp

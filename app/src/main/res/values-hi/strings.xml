@@ -1435,6 +1435,7 @@
     <string name="downloads_parts_waiting">इंतज़ार में</string>
     <string name="downloads_parts_summary">हिस्से: %2$d/%3$d · कनेक्शन: %1$d</string>
     <string name="downloads_segments_summary">सेगमेंट: %1$d/%2$d</string>
+    <string name="downloads_pieces_summary">टुकड़े: %1$d/%2$d</string>
     <string name="downloads_pulse_live">मौजूदा स्पीड</string>
     <string name="downloads_pulse_idle">अभी कुछ भी डाउनलोड नहीं हो रहा</string>
     <string name="downloads_pulse_free_space">%1$s खाली</string>

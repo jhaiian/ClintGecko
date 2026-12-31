@@ -84,6 +84,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
+import com.jhaiian.clint.downloads.torrent.TorrentPieceMap
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -348,6 +349,7 @@ internal fun downloadPartFractions(item: DownloadItem): List<Float>? {
         return SegmentMap.build(total) { index -> if (index < done) 1f else 0f }
     }
     if (item.partProgress.size > 1) return item.partProgress
+    if (item.torrent != null) return TorrentPieceMap.decode(item.partMap, item.torrent.pieceCount)
     PartMap.fractions(item.partMap, item.totalBytes)?.takeIf { it.size > 1 }?.let { return it }
     if (item.totalBytes <= 0L || item.splitParts <= 1) return null
     if (item.completedPartsMask == 0L && item.partOffsets.isBlank()) return null

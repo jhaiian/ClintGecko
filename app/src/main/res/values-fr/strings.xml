@@ -1421,6 +1421,7 @@
     <string name="downloads_parts_waiting">En attente</string>
     <string name="downloads_parts_summary">Parties\u00A0: %2$d/%3$d · Connexions\u00A0: %1$d</string>
     <string name="downloads_segments_summary">Segments\u00A0: %1$d/%2$d</string>
+    <string name="downloads_pieces_summary">Pièces\u00A0: %1$d/%2$d</string>
     <string name="downloads_pulse_live">Débit en direct</string>
     <string name="downloads_pulse_idle">Aucun téléchargement en cours</string>
     <string name="downloads_pulse_free_space">%1$s libres</string>

@@ -103,7 +103,7 @@ internal class TorrentDownloadJob private constructor(
     private suspend fun transfer(metadata: TorrentMetadata, resume: ByteArray?): Boolean = TorrentEngine.use(context) { session ->
         val handle = session.add(source, metadata, resume)
         try {
-            follow(session, handle)
+            follow(session, handle, metadata.pieces(source.selection))
         } finally {
             withContext(NonCancellable + Dispatchers.IO) {
                 saveResume(session, handle)
@@ -112,7 +112,7 @@ internal class TorrentDownloadJob private constructor(
         }
     }
 
-    private suspend fun follow(session: TorrentSession, handle: TorrentHandle): Boolean {
+    private suspend fun follow(session: TorrentSession, handle: TorrentHandle, wantedPieces: IntArray): Boolean {
         item = item.withClockStarted().copy(
             status = DownloadStatus.DOWNLOADING, errorMessage = null, torrentLive = TorrentLive(TorrentStage.DOWNLOADING)
         )
@@ -125,10 +125,11 @@ internal class TorrentDownloadJob private constructor(
                 if (DownloadLifecycle.isStopping(id)) return false
                 delay(STOP_CHECK_MS)
             }
-            val status = handle.status(true)
+            val progress = TorrentPieceMap.read(handle, wantedPieces)
+            val status = progress.status
             val failure = session.takeFileError(source.infoHash) ?: status.errorCode().takeIf { it.isError }?.message
             if (failure != null) throw IOException(failure)
-            show(status)
+            show(progress)
             applySpeedLimits(handle, status)
             if (status.isFinished && !status.isChecking) return true
             pauseWithoutNetwork()
@@ -138,8 +139,10 @@ internal class TorrentDownloadJob private constructor(
         }
     }
 
-    private fun show(status: TorrentStatus) {
+    private fun show(progress: TorrentProgress) {
+        val status = progress.status
         source = source.copy(uploadedBytes = status.allTimeUpload())
+        if (!status.isChecking) showDownloaded(progress)
         val live = TorrentLive(
             stage = if (status.isChecking) TorrentStage.CHECKING else TorrentStage.DOWNLOADING,
             peers = status.numPeers(),
@@ -150,16 +153,25 @@ internal class TorrentDownloadJob private constructor(
         item = item.copy(
             torrent = source,
             torrentLive = live,
-            bytesDownloaded = if (status.isChecking) item.bytesDownloaded else downloadedBytes(status),
             speedBytesPerSec = status.downloadPayloadRate().toLong()
         )
         ClintDownloadManager.publish(item)
         DownloadNotificationHelper.showProgressNotificationThrottled(context, item)
     }
 
+    private fun showDownloaded(progress: TorrentProgress) {
+        source = source.copy(pieceCount = progress.pieceCount, piecesDone = progress.piecesDone)
+        item = item.copy(
+            bytesDownloaded = downloadedBytes(progress.status),
+            partProgress = progress.pieces,
+            partMap = TorrentPieceMap.encode(progress.pieces)
+        )
+    }
+
     private fun downloadedBytes(status: TorrentStatus): Long {
         val wanted = status.totalWanted()
-        return if (wanted > 0L) (item.totalBytes.toDouble() * status.totalWantedDone() / wanted).toLong() else 0L
+        if (wanted <= 0L) return 0L
+        return (item.totalBytes.toDouble() * status.totalWantedDone() / wanted).toLong().coerceAtMost(item.totalBytes)
     }
 
     private fun applySpeedLimits(handle: TorrentHandle, status: TorrentStatus) {

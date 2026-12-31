@@ -41,6 +41,13 @@ internal class TorrentMetadata private constructor(
         )
     }
 
+    fun pieces(selection: String): IntArray = selected(selection).flatMap { pieceRange(it) }.distinct().toIntArray()
+
+    private fun pieceRange(file: TorrentFile): IntRange {
+        if (file.size == 0L) return IntRange.EMPTY
+        return (file.offset / pieceLength).toInt()..((file.offset + file.size - 1) / pieceLength).toInt()
+    }
+
     private fun category(chosen: List<TorrentFile>): String =
         chosen.groupBy { DownloadCategories.categoryForFilename(it.path) }
             .maxByOrNull { (_, group) -> group.sumOf { it.size } }
@@ -57,12 +64,10 @@ internal class TorrentMetadata private constructor(
     }
 
     private fun savedBytes(file: TorrentFile, pieces: bitfield): Long {
-        if (file.size == 0L) return 0L
         val end = file.offset + file.size
-        val first = file.offset / pieceLength
-        val last = minOf((end - 1) / pieceLength, pieces.size() - 1L)
-        return (first..last)
-            .filter { pieces.get_bit(it.toInt()) }
+        val known = pieces.size()
+        return pieceRange(file)
+            .filter { it < known && pieces.get_bit(it) }
             .sumOf { minOf(end, (it + 1) * pieceLength) - maxOf(file.offset, it * pieceLength) }
     }
 

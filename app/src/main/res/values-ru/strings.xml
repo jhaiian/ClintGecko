@@ -1449,6 +1449,7 @@
     <string name="downloads_parts_waiting">Ожидает</string>
     <string name="downloads_parts_summary">Части: %2$d/%3$d · Соединения: %1$d</string>
     <string name="downloads_segments_summary">Сегменты: %1$d/%2$d</string>
+    <string name="downloads_pieces_summary">Части: %1$d/%2$d</string>
     <string name="downloads_pulse_live">Текущая скорость</string>
     <string name="downloads_pulse_idle">Сейчас ничего не загружается</string>
     <string name="downloads_pulse_free_space">Свободно %1$s</string>

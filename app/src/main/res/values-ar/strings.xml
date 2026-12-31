@@ -1448,6 +1448,7 @@
     <string name="downloads_parts_waiting">في الانتظار</string>
     <string name="downloads_parts_summary">الأجزاء: %2$d/%3$d · الاتصالات: %1$d</string>
     <string name="downloads_segments_summary">المقاطع: %1$d/%2$d</string>
+    <string name="downloads_pieces_summary">القطع: %1$d/%2$d</string>
     <string name="downloads_pulse_live">السرعة المباشرة</string>
     <string name="downloads_pulse_idle">لا شيء قيد التنزيل حاليًا</string>
     <string name="downloads_pulse_free_space">المتاح %1$s</string>

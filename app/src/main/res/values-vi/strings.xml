@@ -1413,6 +1413,7 @@
     <string name="downloads_parts_waiting">Đang chờ</string>
     <string name="downloads_parts_summary">Phần: %2$d/%3$d · Kết nối: %1$d</string>
     <string name="downloads_segments_summary">Phân đoạn: %1$d/%2$d</string>
+    <string name="downloads_pieces_summary">Mảnh: %1$d/%2$d</string>
     <string name="downloads_pulse_live">Tốc độ trực tiếp</string>
     <string name="downloads_pulse_idle">Hiện không có gì đang tải xuống</string>
     <string name="downloads_pulse_free_space">Còn trống %1$s</string>

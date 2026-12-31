@@ -297,7 +297,7 @@ internal class TorrentSession private constructor(private val context: Context) 
         val peers = handle.peerInfo().map {
             TorrentPeer(it.ip(), it.client(), (it.progress() * 100).toInt(), it.downSpeed().toLong(), it.upSpeed().toLong())
         }
-        return TorrentDetails(peers, handle.trackers().map(::tracker), handle.fileProgress(TorrentHandle.PIECE_GRANULARITY))
+        return TorrentDetails(peers, handle.trackers().map(::tracker), handle.fileProgress())
     }
 
     private fun tracker(entry: AnnounceEntry): TorrentTracker {

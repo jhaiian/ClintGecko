@@ -1428,6 +1428,7 @@
     <string name="downloads_parts_waiting">Menunggu</string>
     <string name="downloads_parts_summary">Bagian: %2$d/%3$d · Koneksi: %1$d</string>
     <string name="downloads_segments_summary">Segmen: %1$d/%2$d</string>
+    <string name="downloads_pieces_summary">Potongan: %1$d/%2$d</string>
     <string name="downloads_pulse_live">Kecepatan saat ini</string>
     <string name="downloads_pulse_idle">Tidak ada yang sedang didownload</string>
     <string name="downloads_pulse_free_space">%1$s tersisa</string>

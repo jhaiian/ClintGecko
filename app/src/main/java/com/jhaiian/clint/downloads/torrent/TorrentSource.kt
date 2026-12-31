@@ -18,14 +18,17 @@ data class TorrentSource(
     val uploadedBytes: Long = 0L,
     val downloaded: Boolean = false,
     val moveTarget: String = "",
-    val seeding: Boolean = false
+    val seeding: Boolean = false,
+    val pieceCount: Int = 0,
+    val piecesDone: Int = 0
 ) {
     val isPlaced: Boolean get() = savePath.isNotEmpty()
 
     val root: File? get() = if (isPlaced) File(savePath, rootName) else null
 
     fun unplaced(): TorrentSource = copy(
-        rootName = "", savePath = "", reuseExisting = false, uploadedBytes = 0L, downloaded = false, moveTarget = "", seeding = false
+        rootName = "", savePath = "", reuseExisting = false, uploadedBytes = 0L, downloaded = false, moveTarget = "", seeding = false,
+        pieceCount = 0, piecesDone = 0
     )
 
     fun toJson(): String = JSONObject()
@@ -44,6 +47,8 @@ data class TorrentSource(
         .put("downloaded", downloaded)
         .put("moveTarget", moveTarget)
         .put("seeding", seeding)
+        .put("pieceCount", pieceCount)
+        .put("piecesDone", piecesDone)
         .toString()
 
     companion object {
@@ -67,7 +72,9 @@ data class TorrentSource(
                 uploadedBytes = o.optLong("uploadedBytes"),
                 downloaded = o.optBoolean("downloaded"),
                 moveTarget = o.optString("moveTarget"),
-                seeding = o.optBoolean("seeding")
+                seeding = o.optBoolean("seeding"),
+                pieceCount = o.optInt("pieceCount"),
+                piecesDone = o.optInt("piecesDone")
             )
         }
     }

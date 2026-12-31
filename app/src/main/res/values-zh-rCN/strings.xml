@@ -1413,6 +1413,7 @@
     <string name="downloads_parts_waiting">等待中</string>
     <string name="downloads_parts_summary">分块：%2$d/%3$d · 连接数：%1$d</string>
     <string name="downloads_segments_summary">分段：%1$d/%2$d</string>
+    <string name="downloads_pieces_summary">区块：%1$d/%2$d</string>
     <string name="downloads_pulse_live">实时网速</string>
     <string name="downloads_pulse_idle">当前无下载任务</string>
     <string name="downloads_pulse_free_space">可用 %1$s</string>
