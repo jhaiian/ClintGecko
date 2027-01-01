@@ -134,7 +134,8 @@ internal class TorrentAddState(
         val metadata = ready?.metadata
         if (metadata != null) {
             val sizes = metadata.files.filterIndexed { position, _ -> position in selected }.map { it.size }
-            return TorrentRequest(metadata.source(priorities).copy(order = order), TorrentPaths.rootName(metadata), sizes.sum(), sizes.max(), metadata)
+            val source = metadata.source(priorities).copy(order = order, uploadLimitBytesPerSec = replaces?.torrent?.uploadLimitBytesPerSec ?: 0L)
+            return TorrentRequest(source, TorrentPaths.rootName(metadata), sizes.sum(), sizes.max(), metadata)
         }
         val link = magnet?.takeIf { canAddUnseen } ?: return null
         return TorrentRequest(

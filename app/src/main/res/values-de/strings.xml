@@ -3129,6 +3129,12 @@
     <string name="torrent_seed_speed_limit_title">Upload-Geschwindigkeitslimit beim Seeden</string>
     <string name="torrent_seed_speed_limit_summary">Gilt für alle Torrents beim Seeden zusammen. Torrents, die noch heruntergeladen werden, sind nicht betroffen.</string>
     <string name="torrent_upload_limit_title">Geschwindigkeitslimit für Uploads</string>
+    <string name="torrent_download_limit_title">Geschwindigkeitslimit für Downloads</string>
+    <string name="torrent_download_limit_summary">Bremst nur diesen Torrent. Lass das Feld leer, wenn du kein Limit möchtest.</string>
+    <string name="torrent_upload_limit_summary">Bremst nur diesen Torrent, auch beim Seeden. Die Upload-Limits in den Torrent-Einstellungen gelten weiterhin.</string>
+    <string name="torrent_upload_limit_one_title">Upload-Limit für diesen Torrent</string>
+    <string name="torrent_upload_limit_value">Upload-Limit: %1$s</string>
+    <string name="torrent_limit_upload_action">Upload begrenzen</string>
     <string name="torrent_add_title">Torrent herunterladen</string>
     <string name="torrent_add_reading">Torrent wird gelesen…</string>
     <string name="torrent_add_loading_hint">Du kannst den Torrent schon jetzt hinzufügen. Clint lädt alle Dateien herunter, sobald die Liste da ist.</string>

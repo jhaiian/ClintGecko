@@ -3153,6 +3153,12 @@
     <string name="torrent_seed_speed_limit_title">Batas kecepatan upload saat seeding</string>
     <string name="torrent_seed_speed_limit_summary">Dibagi untuk semua torrent yang sedang seeding. Torrent yang masih didownload tidak terpengaruh.</string>
     <string name="torrent_upload_limit_title">Batas kecepatan upload</string>
+    <string name="torrent_download_limit_title">Batas kecepatan download</string>
+    <string name="torrent_download_limit_summary">Hanya memperlambat torrent ini. Kosongkan jika tidak ingin dibatasi.</string>
+    <string name="torrent_upload_limit_summary">Hanya memperlambat torrent ini, termasuk saat seeding. Batas upload di setelan torrent tetap berlaku.</string>
+    <string name="torrent_upload_limit_one_title">Batas upload torrent ini</string>
+    <string name="torrent_upload_limit_value">Batas upload: %1$s</string>
+    <string name="torrent_limit_upload_action">Batasi kecepatan upload</string>
     <string name="torrent_add_title">Download torrent</string>
     <string name="torrent_add_reading">Membaca torrent…</string>
     <string name="torrent_add_loading_hint">Anda bisa menambahkannya sekarang. Clint akan mendownload semua file begitu daftarnya diterima.</string>

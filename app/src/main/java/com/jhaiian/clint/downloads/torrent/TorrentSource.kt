@@ -30,7 +30,8 @@ data class TorrentSource(
     val removedTrackers: List<String> = emptyList(),
     val pieceCount: Int = 0,
     val piecesDone: Int = 0,
-    val order: TorrentPieceOrder = TorrentPieceOrder()
+    val order: TorrentPieceOrder = TorrentPieceOrder(),
+    val uploadLimitBytesPerSec: Long = 0L
 ) {
     val isPlaced: Boolean get() = savePath.isNotEmpty()
 
@@ -40,7 +41,9 @@ data class TorrentSource(
 
     fun withChoicesOf(live: TorrentSource?): TorrentSource {
         if (live == null) return this
-        val updated = copy(addedTrackers = live.addedTrackers, removedTrackers = live.removedTrackers)
+        val updated = copy(
+            addedTrackers = live.addedTrackers, removedTrackers = live.removedTrackers, uploadLimitBytesPerSec = live.uploadLimitBytesPerSec
+        )
         return when {
             downloaded -> updated
             !live.hasMetadata -> updated.copy(order = live.order)
@@ -89,6 +92,7 @@ data class TorrentSource(
         .put("piecesDone", piecesDone)
         .put("sequential", order.sequential)
         .put("edgesFirst", order.edgesFirst)
+        .put("uploadLimit", uploadLimitBytesPerSec)
         .toString()
 
     companion object {
@@ -122,7 +126,8 @@ data class TorrentSource(
                 removedTrackers = o.optString("removedTrackers").lines().filter { it.isNotEmpty() },
                 pieceCount = o.optInt("pieceCount"),
                 piecesDone = o.optInt("piecesDone"),
-                order = TorrentPieceOrder(sequential = o.optBoolean("sequential"), edgesFirst = o.optBoolean("edgesFirst"))
+                order = TorrentPieceOrder(sequential = o.optBoolean("sequential"), edgesFirst = o.optBoolean("edgesFirst")),
+                uploadLimitBytesPerSec = o.optLong("uploadLimit")
             )
         }
     }

@@ -3288,6 +3288,12 @@
     <string name="torrent_seed_speed_limit_title">Ограничение скорости при раздаче</string>
     <string name="torrent_seed_speed_limit_summary">Общее для всех раздаваемых торрентов. На торренты, которые ещё загружаются, не влияет.</string>
     <string name="torrent_upload_limit_title">Ограничение скорости отдачи</string>
+    <string name="torrent_download_limit_title">Ограничение скорости загрузки</string>
+    <string name="torrent_download_limit_summary">Замедляет только этот торрент. Оставьте поле пустым, если ограничение не нужно.</string>
+    <string name="torrent_upload_limit_summary">Замедляет только этот торрент, в том числе во время раздачи. Лимиты отдачи из настроек торрентов продолжают действовать.</string>
+    <string name="torrent_upload_limit_one_title">Лимит отдачи для этого торрента</string>
+    <string name="torrent_upload_limit_value">Лимит отдачи: %1$s</string>
+    <string name="torrent_limit_upload_action">Ограничить отдачу</string>
     <string name="torrent_add_title">Загрузка торрента</string>
     <string name="torrent_add_reading">Чтение торрента…</string>
     <string name="torrent_add_loading_hint">Торрент можно добавить уже сейчас. Clint загрузит все файлы, как только получит список.</string>

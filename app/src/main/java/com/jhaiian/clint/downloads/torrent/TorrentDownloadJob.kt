@@ -71,7 +71,8 @@ internal class TorrentDownloadJob private constructor(
         val magnet = TorrentLinks.findMagnet(source.magnet) ?: throw TorrentException(context, R.string.torrent_error_invalid_magnet)
         val metadata = TorrentEngine.fetchMetadata(context, magnet, ::showSearching)
         requireOnlyCopy(metadata.infoHash)
-        source = if (source.hasMetadata) source.copy(infoHash = metadata.infoHash) else metadata.source().copy(order = source.order)
+        source = if (source.hasMetadata) source.copy(infoHash = metadata.infoHash)
+        else metadata.source().copy(order = source.order, uploadLimitBytesPerSec = source.uploadLimitBytesPerSec)
         withContext(Dispatchers.IO) { TorrentStore.writeMetadata(context, metadata) }
         DownloadLog.i(id, "TORRENT") { "File list received \u00B7 ${metadata.files.size} file(s)" }
         return metadata
@@ -208,10 +209,13 @@ internal class TorrentDownloadJob private constructor(
             receivedBytes = received
             item = item.copy(retryAttempt = 0)
         }
-        val limit = ClintDownloadManager.activeSpeedLimiters[id]?.currentLimit() ?: 0L
-        val wanted = limit.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-        if (handle.downloadLimit.coerceAtLeast(0) != wanted) handle.downloadLimit = wanted
+        val downloadLimit = bytesPerSec(ClintDownloadManager.activeSpeedLimiters[id]?.currentLimit() ?: 0L)
+        if (handle.downloadLimit.coerceAtLeast(0) != downloadLimit) handle.downloadLimit = downloadLimit
+        val uploadLimit = bytesPerSec(source.uploadLimitBytesPerSec)
+        if (handle.uploadLimit.coerceAtLeast(0) != uploadLimit) handle.uploadLimit = uploadLimit
     }
+
+    private fun bytesPerSec(limit: Long): Int = limit.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 
     private fun applyChoices(session: TorrentSession, handle: TorrentHandle, metadata: TorrentMetadata) {
         val chosen = source.withChoicesOf(ClintDownloadManager.latestItem(id)?.torrent)

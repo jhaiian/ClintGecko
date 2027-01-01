@@ -3090,6 +3090,12 @@
     <string name="torrent_seed_speed_limit_title">Giới hạn tốc độ tải lên khi seed</string>
     <string name="torrent_seed_speed_limit_summary">Dùng chung cho mọi torrent đang seed. Không ảnh hưởng đến torrent còn đang tải xuống.</string>
     <string name="torrent_upload_limit_title">Giới hạn tốc độ tải lên</string>
+    <string name="torrent_download_limit_title">Giới hạn tốc độ tải xuống</string>
+    <string name="torrent_download_limit_summary">Chỉ làm chậm torrent này. Để trống nếu không muốn giới hạn.</string>
+    <string name="torrent_upload_limit_summary">Chỉ làm chậm torrent này, kể cả khi đang seed. Các giới hạn tải lên trong cài đặt torrent vẫn được áp dụng.</string>
+    <string name="torrent_upload_limit_one_title">Giới hạn tải lên của torrent này</string>
+    <string name="torrent_upload_limit_value">Giới hạn tải lên: %1$s</string>
+    <string name="torrent_limit_upload_action">Giới hạn tốc độ tải lên</string>
     <string name="torrent_add_title">Tải torrent</string>
     <string name="torrent_add_reading">Đang đọc torrent…</string>
     <string name="torrent_add_loading_hint">Bạn có thể thêm ngay bây giờ. Clint sẽ tải tất cả các tệp khi nhận được danh sách.</string>

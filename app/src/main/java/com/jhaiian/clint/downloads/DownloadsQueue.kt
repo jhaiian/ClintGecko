@@ -80,6 +80,7 @@ import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
 import com.jhaiian.clint.downloads.torrent.SwarmCount
 import com.jhaiian.clint.downloads.torrent.TorrentStage
+import com.jhaiian.clint.downloads.torrent.torrentUploadLimitLabel
 import com.jhaiian.clint.ui.AdaptiveWidthContainer
 import com.jhaiian.clint.ui.glass.GlassSurface
 import com.jhaiian.clint.ui.glass.glassCard
@@ -864,6 +865,10 @@ private fun ExpandedDetails(
                     else stringResource(R.string.downloads_setting_no_limit),
                     icon = Icons.Filled.Speed, active = item.speedLimitBytesPerSec > 0L, onClick = onChangeSettings
                 )
+                val uploadLimit = item.torrent?.uploadLimitBytesPerSec ?: 0L
+                if (uploadLimit > 0L) {
+                    SettingChip(text = torrentUploadLimitLabel(uploadLimit), icon = Icons.Filled.Upload, active = true, onClick = onChangeSettings)
+                }
                 SettingChip(
                     text = stringResource(R.string.downloads_setting_wifi_only),
                     icon = Icons.Filled.Wifi, active = item.unmeteredOnly, onClick = onChangeSettings

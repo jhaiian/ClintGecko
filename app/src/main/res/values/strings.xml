@@ -3223,6 +3223,12 @@
     <string name="torrent_seed_speed_limit_title">Seeding upload speed limit</string>
     <string name="torrent_seed_speed_limit_summary">Shared by all seeding torrents. Torrents still downloading aren\'t affected.</string>
     <string name="torrent_upload_limit_title">Upload speed limit</string>
+    <string name="torrent_download_limit_title">Download speed limit</string>
+    <string name="torrent_download_limit_summary">Slows down only this torrent. Leave it empty for no limit.</string>
+    <string name="torrent_upload_limit_summary">Slows down only this torrent, also while seeding. The upload limits in Torrent settings still apply.</string>
+    <string name="torrent_upload_limit_one_title">Upload limit for this torrent</string>
+    <string name="torrent_upload_limit_value">Upload limit: %1$s</string>
+    <string name="torrent_limit_upload_action">Limit upload speed</string>
     <string name="torrent_add_title">Download torrent</string>
     <string name="torrent_add_reading">Reading the torrent…</string>
     <string name="torrent_add_loading_hint">You can add it now. Clint downloads every file once the list arrives.</string>

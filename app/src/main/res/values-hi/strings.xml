@@ -3192,6 +3192,12 @@
     <string name="torrent_seed_speed_limit_title">सीडिंग के दौरान अपलोड स्पीड लिमिट</string>
     <string name="torrent_seed_speed_limit_summary">यह लिमिट सीड हो रहे सभी टोरेंट में बंटती है. जो टोरेंट अभी डाउनलोड हो रहे हैं, उन पर असर नहीं पड़ता.</string>
     <string name="torrent_upload_limit_title">अपलोड स्पीड लिमिट</string>
+    <string name="torrent_download_limit_title">डाउनलोड स्पीड लिमिट</string>
+    <string name="torrent_download_limit_summary">सिर्फ़ इस टोरेंट की स्पीड कम होती है. कोई लिमिट न रखनी हो, तो इसे खाली छोड़ें.</string>
+    <string name="torrent_upload_limit_summary">सिर्फ़ इस टोरेंट की स्पीड कम होती है, सीडिंग के दौरान भी. टोरेंट सेटिंग की अपलोड लिमिट भी लागू रहती हैं.</string>
+    <string name="torrent_upload_limit_one_title">इस टोरेंट की अपलोड लिमिट</string>
+    <string name="torrent_upload_limit_value">अपलोड लिमिट: %1$s</string>
+    <string name="torrent_limit_upload_action">अपलोड स्पीड सीमित करें</string>
     <string name="torrent_add_title">टोरेंट डाउनलोड करें</string>
     <string name="torrent_add_reading">टोरेंट पढ़ा जा रहा है…</string>
     <string name="torrent_add_loading_hint">आप इसे अभी जोड़ सकते हैं. सूची मिलते ही Clint सभी फ़ाइलें डाउनलोड कर लेगा.</string>

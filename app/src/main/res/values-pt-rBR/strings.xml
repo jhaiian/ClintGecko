@@ -3204,6 +3204,12 @@
     <string name="torrent_seed_speed_limit_title">Limite de velocidade de upload ao semear</string>
     <string name="torrent_seed_speed_limit_summary">Dividido entre todos os torrents que estão sendo semeados. Não afeta os que ainda estão sendo baixados.</string>
     <string name="torrent_upload_limit_title">Limite de velocidade de upload</string>
+    <string name="torrent_download_limit_title">Limite de velocidade de download</string>
+    <string name="torrent_download_limit_summary">Deixa só este torrent mais lento. Deixe em branco para não limitar.</string>
+    <string name="torrent_upload_limit_summary">Deixa só este torrent mais lento, inclusive ao semear. Os limites de upload das configurações de torrents continuam valendo.</string>
+    <string name="torrent_upload_limit_one_title">Limite de upload deste torrent</string>
+    <string name="torrent_upload_limit_value">Limite de upload: %1$s</string>
+    <string name="torrent_limit_upload_action">Limitar o upload</string>
     <string name="torrent_add_title">Baixar torrent</string>
     <string name="torrent_add_reading">Lendo o torrent…</string>
     <string name="torrent_add_loading_hint">Você já pode adicionar. O Clint baixa todos os arquivos assim que a lista chegar.</string>

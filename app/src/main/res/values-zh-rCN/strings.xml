@@ -3090,6 +3090,12 @@
     <string name="torrent_seed_speed_limit_title">做种时的上传速度限制</string>
     <string name="torrent_seed_speed_limit_summary">由所有正在做种的任务共用，不影响仍在下载的任务。</string>
     <string name="torrent_upload_limit_title">上传速度限制</string>
+    <string name="torrent_download_limit_title">下载速度限制</string>
+    <string name="torrent_download_limit_summary">只限制此 BT 任务的速度。留空表示不限速。</string>
+    <string name="torrent_upload_limit_summary">只限制此 BT 任务的速度，做种时也有效。BT 设置中的上传限制仍然适用。</string>
+    <string name="torrent_upload_limit_one_title">此任务的上传限速</string>
+    <string name="torrent_upload_limit_value">上传限速：%1$s</string>
+    <string name="torrent_limit_upload_action">限制上传速度</string>
     <string name="torrent_add_title">新建 BT 任务</string>
     <string name="torrent_add_reading">正在读取种子…</string>
     <string name="torrent_add_loading_hint">现在就可以添加。收到文件列表后，Clint 会下载全部文件。</string>

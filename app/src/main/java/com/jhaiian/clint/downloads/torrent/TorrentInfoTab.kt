@@ -63,13 +63,16 @@ private fun transferRows(download: DownloadItem, source: TorrentSource, snapshot
         InfoRow(R.string.torrent_info_copies, stats?.copiesAvailable?.takeIf { it >= 0f }?.let { decimal(it.toDouble()) }),
         InfoRow(R.string.torrent_info_full_copy_seen, stats?.fullCopySeenAt?.takeIf { it > 0L && !isComplete }?.let(::formatPropTimestamp)),
         InfoRow(R.string.torrent_info_wasted, stats?.wastedBytes?.takeIf { it > 0L }?.let(::formatFileSize)),
-        InfoRow(
-            R.string.download_props_label_avg_speed,
-            if (averageSpeed > 0L) stringResource(R.string.download_speed_only, formatFileSize(averageSpeed)) else null
-        ),
+        InfoRow(R.string.download_props_label_avg_speed, speedText(averageSpeed)),
+        InfoRow(R.string.torrent_download_limit_title, if (isComplete) null else speedText(download.speedLimitBytesPerSec)),
+        InfoRow(R.string.torrent_upload_limit_title, speedText(source.uploadLimitBytesPerSec)),
         InfoRow(R.string.download_props_label_active_time, activeSeconds.takeIf { it > 0L }?.let(::formatElapsed))
     )
 }
+
+@Composable
+private fun speedText(bytesPerSec: Long): String? =
+    if (bytesPerSec > 0L) stringResource(R.string.download_speed_only, formatFileSize(bytesPerSec)) else null
 
 @Composable
 private fun fileRows(download: DownloadItem, source: TorrentSource, about: TorrentAbout?): List<InfoRow> {

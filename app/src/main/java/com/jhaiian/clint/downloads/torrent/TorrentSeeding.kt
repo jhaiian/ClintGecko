@@ -34,7 +34,7 @@ internal object TorrentSeeding {
     private const val RESTART_CHECK_MS = 100L
     private const val PPM_PER_PERCENT = 10_000
     private const val RESUME_TICKS = 30
-    private const val NO_UPLOAD_LIMIT = 0
+    private const val NO_UPLOAD_LIMIT = 0L
     private const val MS_PER_HOUR = 3_600_000L
 
     private val running: MutableSet<Int> = ConcurrentHashMap.newKeySet()
@@ -207,7 +207,7 @@ internal object TorrentSeeding {
         var seededMs = source.seededMs
         var tickedAt = SystemClock.elapsedRealtime()
         while (true) {
-            handle.setUploadLimit(uploadLimitShare(context, item.id))
+            handle.setUploadLimit(uploadLimit(context, item.id))
             delay(TICK_MS)
             if (seedingItem(item.id) == null || !isWanted(context, source)) return true
             val status = handle.status(true)
@@ -231,7 +231,13 @@ internal object TorrentSeeding {
         }
     }
 
-    private fun uploadLimitShare(context: Context, id: Int): Int {
+    private fun uploadLimit(context: Context, id: Int): Int {
+        val ownLimit = seedingItem(id)?.torrent?.uploadLimitBytesPerSec ?: NO_UPLOAD_LIMIT
+        val limits = listOf(ownLimit, sharedUploadLimit(context, id)).filter { it > NO_UPLOAD_LIMIT }
+        return (limits.minOrNull() ?: NO_UPLOAD_LIMIT).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    }
+
+    private fun sharedUploadLimit(context: Context, id: Int): Long {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val total = resolveSpeedLimitBytesPerSec(
             context,
@@ -242,7 +248,7 @@ internal object TorrentSeeding {
         val othersUploading = ClintDownloadManager.downloadsFlow.value.count {
             it.id != id && it.isSeeding && (it.torrentLive?.uploadBytesPerSec ?: 0L) > 0L
         }
-        return (total / (othersUploading + 1)).coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
+        return (total / (othersUploading + 1)).coerceAtLeast(1L)
     }
 
     private fun uploadGoal(context: Context, item: DownloadItem): Long {

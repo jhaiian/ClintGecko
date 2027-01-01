@@ -3132,6 +3132,12 @@
     <string name="torrent_seed_speed_limit_title">Limite de débit d\'envoi pendant le partage</string>
     <string name="torrent_seed_speed_limit_summary">Répartie entre tous les torrents en partage. Les torrents encore en téléchargement ne sont pas concernés.</string>
     <string name="torrent_upload_limit_title">Limite de débit d\'envoi</string>
+    <string name="torrent_download_limit_title">Limite de débit de téléchargement</string>
+    <string name="torrent_download_limit_summary">Ralentit uniquement ce torrent. Laissez vide pour ne pas limiter.</string>
+    <string name="torrent_upload_limit_summary">Ralentit uniquement ce torrent, y compris pendant le partage. Les limites d\'envoi des paramètres des torrents s\'appliquent toujours.</string>
+    <string name="torrent_upload_limit_one_title">Limite d\'envoi de ce torrent</string>
+    <string name="torrent_upload_limit_value">Limite d\'envoi\u00A0: %1$s</string>
+    <string name="torrent_limit_upload_action">Limiter l\'envoi</string>
     <string name="torrent_add_title">Télécharger un torrent</string>
     <string name="torrent_add_reading">Lecture du torrent…</string>
     <string name="torrent_add_loading_hint">Vous pouvez déjà l\'ajouter. Clint téléchargera tous les fichiers dès que la liste arrivera.</string>

@@ -3285,6 +3285,12 @@
     <string name="torrent_seed_speed_limit_title">حد سرعة الرفع أثناء البذر</string>
     <string name="torrent_seed_speed_limit_summary">حد مشترك بين كل ملفات التورنت قيد البذر، ولا يؤثر في الملفات التي ما زالت قيد التنزيل.</string>
     <string name="torrent_upload_limit_title">حد سرعة الرفع</string>
+    <string name="torrent_download_limit_title">حد سرعة التنزيل</string>
+    <string name="torrent_download_limit_summary">يبطئ هذا التورنت وحده. اترك الحقل فارغًا لعدم وضع حد.</string>
+    <string name="torrent_upload_limit_summary">يبطئ هذا التورنت وحده، حتى أثناء البذر. وتبقى حدود الرفع في إعدادات التورنت سارية.</string>
+    <string name="torrent_upload_limit_one_title">حد الرفع لهذا التورنت</string>
+    <string name="torrent_upload_limit_value">حد الرفع: %1$s</string>
+    <string name="torrent_limit_upload_action">تحديد سرعة الرفع</string>
     <string name="torrent_add_title">تنزيل تورنت</string>
     <string name="torrent_add_reading">جارٍ قراءة ملف التورنت…</string>
     <string name="torrent_add_loading_hint">يمكنك إضافته الآن. سينزّل Clint جميع الملفات عند وصول القائمة.</string>
