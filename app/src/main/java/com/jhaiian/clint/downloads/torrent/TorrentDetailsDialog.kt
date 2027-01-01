@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Dns
@@ -43,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,6 +62,8 @@ import com.jhaiian.clint.downloads.StatChip
 import com.jhaiian.clint.downloads.downloadFileKind
 import com.jhaiian.clint.downloads.downloadKindIcon
 import com.jhaiian.clint.downloads.downloadStatusInfo
+import com.jhaiian.clint.settings.downloads.AddressDialog
+import com.jhaiian.clint.settings.downloads.BannedPeersDialog
 import com.jhaiian.clint.settings.downloads.TrackersDialog
 import com.jhaiian.clint.ui.ClintDialogButton
 import com.jhaiian.clint.ui.ClintDialogFooter
@@ -83,6 +87,9 @@ internal fun TorrentDetailsDialog(download: DownloadItem, onOpenFile: (DownloadI
     val snapshot = rememberTorrentSnapshot(inspector, download)
     var tab by rememberSaveable { mutableStateOf(if (download.status == DownloadStatus.COMPLETE) TorrentDetailsTab.FILES else TorrentDetailsTab.INFO) }
     var addsTrackers by rememberSaveable { mutableStateOf(false) }
+    var addsPeer by rememberSaveable { mutableStateOf(false) }
+    var editsBans by rememberSaveable { mutableStateOf(false) }
+    var bannedPeers by remember { mutableStateOf(TorrentBans.list(context)) }
 
     fun open(file: TorrentFileProgress) {
         scope.launch { onOpenFile(withContext(Dispatchers.IO) { inspector.openable(download, file) }) }
@@ -101,6 +108,25 @@ internal fun TorrentDetailsDialog(download: DownloadItem, onOpenFile: (DownloadI
         scope.launch(Dispatchers.IO) { TorrentEngine.removeTracker(source.infoHash, url) }
     }
 
+    fun connectPeer(peer: TorrentPeerAddress) {
+        val source = download.torrent ?: return
+        scope.launch {
+            val isAllowed = withContext(Dispatchers.IO) { TorrentEngine.connectPeer(source.infoHash, peer) }
+            Toast.makeText(context, if (isAllowed) R.string.torrent_peer_connecting else R.string.torrent_peer_blocked, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    fun saveBans(entries: List<String>) {
+        bannedPeers = entries
+        ClintDownloadManager.applicationScope.launch { TorrentBans.save(context.applicationContext, entries) }
+    }
+
+    fun ban(peer: TorrentPeer) {
+        bannedPeers = (bannedPeers + peer.host).distinct()
+        ClintDownloadManager.applicationScope.launch { TorrentBans.add(context.applicationContext, peer.host) }
+        Toast.makeText(context, context.getString(R.string.torrent_peer_banned, peer.host), Toast.LENGTH_LONG).show()
+    }
+
     fun reannounce() {
         val source = download.torrent ?: return
         scope.launch(Dispatchers.IO) { TorrentEngine.reannounce(source.infoHash) }
@@ -116,7 +142,7 @@ internal fun TorrentDetailsDialog(download: DownloadItem, onOpenFile: (DownloadI
         item(key = "tabs") { TorrentDetailsTabs(snapshot, tab, onChange = { tab = it }) }
         if (snapshot != null) {
             if (snapshot.isRunning && (tab == TorrentDetailsTab.PEERS || tab == TorrentDetailsTab.TRACKERS)) {
-                item(key = "reannounce") { TorrentReannounceButton(::reannounce) }
+                item(key = "reannounce") { TorrentTabButton(stringResource(R.string.torrent_reannounce), Icons.Filled.Refresh, ::reannounce) }
             }
             when (tab) {
                 TorrentDetailsTab.INFO -> download.torrent?.let { source ->
@@ -134,10 +160,16 @@ internal fun TorrentDetailsDialog(download: DownloadItem, onOpenFile: (DownloadI
                         )
                     }
                 }
-                TorrentDetailsTab.PEERS -> rows(snapshot.peers, R.string.torrent_details_no_peers) { TorrentPeerRow(it) }
+                TorrentDetailsTab.PEERS -> {
+                    if (snapshot.isRunning && snapshot.about?.isPrivate != true) {
+                        item(key = "add_peer") { TorrentTabButton(stringResource(R.string.torrent_add_peer), Icons.Filled.Add) { addsPeer = true } }
+                    }
+                    item(key = "banned_peers") { TorrentBannedPeersButton(bannedPeers.size) { editsBans = true } }
+                    rows(snapshot.peers, R.string.torrent_details_no_peers) { peer -> TorrentPeerRow(peer, onBan = { ban(peer) }) }
+                }
                 TorrentDetailsTab.TRACKERS -> download.torrent?.let { source ->
                     val canEdit = snapshot.about != null
-                    if (canEdit) item(key = "add_trackers") { TorrentAddTrackersButton { addsTrackers = true } }
+                    if (canEdit) item(key = "add_trackers") { TorrentTabButton(stringResource(R.string.torrent_add_own_trackers), Icons.Filled.Add) { addsTrackers = true } }
                     rows(snapshot.trackers, R.string.torrent_details_no_trackers) { tracker ->
                         TorrentTrackerRow(tracker, onRemove = if (canEdit) ({ removeTracker(source, tracker.url) }) else null)
                     }
@@ -156,6 +188,31 @@ internal fun TorrentDetailsDialog(download: DownloadItem, onOpenFile: (DownloadI
                 addsTrackers = false
             },
             onDismiss = { addsTrackers = false }
+        )
+    }
+    if (addsPeer) {
+        AddressDialog(
+            title = stringResource(R.string.torrent_add_peer),
+            initial = "",
+            message = stringResource(R.string.torrent_add_peer_message),
+            errorFor = { if (it.isBlank() || TorrentPeerAddress.parse(it) != null) null else stringResource(R.string.torrent_add_peer_message) },
+            maxLines = 1,
+            positiveLabel = stringResource(R.string.action_add),
+            onConfirm = { text ->
+                TorrentPeerAddress.parse(text)?.let(::connectPeer)
+                addsPeer = false
+            },
+            onDismiss = { addsPeer = false }
+        )
+    }
+    if (editsBans) {
+        BannedPeersDialog(
+            initial = bannedPeers,
+            onConfirm = { entries ->
+                saveBans(entries)
+                editsBans = false
+            },
+            onDismiss = { editsBans = false }
         )
     }
 }
@@ -222,18 +279,17 @@ private fun TorrentDetailsTabChip(@StringRes label: Int, count: Int?, icon: Imag
     FilterChipPill(stringResource(label), count, icon, selected = selected, onClick = onClick)
 
 @Composable
-private fun TorrentReannounceButton(onClick: () -> Unit) =
+private fun TorrentTabButton(label: String, icon: ImageVector, onClick: () -> Unit) =
     PillButton(
-        stringResource(R.string.torrent_reannounce), Icons.Filled.Refresh, filled = false, onClick = onClick,
+        label, icon, filled = false, onClick = onClick,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
     )
 
 @Composable
-private fun TorrentAddTrackersButton(onClick: () -> Unit) =
-    PillButton(
-        stringResource(R.string.torrent_add_own_trackers), Icons.Filled.Add, filled = false, onClick = onClick,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-    )
+private fun TorrentBannedPeersButton(count: Int, onClick: () -> Unit) = TorrentTabButton(
+    if (count == 0) stringResource(R.string.torrent_banned_title) else pluralStringResource(R.plurals.torrent_banned_count, count, count),
+    Icons.Filled.Block, onClick
+)
 
 @Composable
 private fun TorrentDetailsHint(text: String) {
@@ -278,7 +334,7 @@ private fun TorrentFileRow(
 }
 
 @Composable
-private fun TorrentPeerRow(peer: TorrentPeer) {
+private fun TorrentPeerRow(peer: TorrentPeer, onBan: () -> Unit) {
     val colors = LocalClintColors.current
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -295,6 +351,11 @@ private fun TorrentPeerRow(peer: TorrentPeer) {
             Text("${peer.progressPercent}%", color = colors.secondaryText, fontSize = 12.sp)
             if (peer.downloadBytesPerSec > 0L) SpeedChip(peer.downloadBytesPerSec, isUpload = false)
             if (peer.uploadBytesPerSec > 0L) SpeedChip(peer.uploadBytesPerSec, isUpload = true)
+        }
+        if (TorrentIpText.isAddress(peer.host)) {
+            IconButton(onClick = onBan) {
+                Icon(Icons.Filled.Block, contentDescription = stringResource(R.string.torrent_ban_peer, peer.host), tint = colors.iconTint)
+            }
         }
     }
 }

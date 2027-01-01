@@ -3176,6 +3176,35 @@
     </plurals>
     <string name="torrent_local_network_message">To talk to your router and find people on the same Wi-Fi, allow Clint to connect to nearby devices.</string>
     <string name="torrent_local_network_denied_message">Clint can\'t talk to your router or find people on the same Wi-Fi without this permission. You can allow Nearby devices in the app settings.</string>
+    <string name="torrent_section_blocking">BLOCKED PEERS</string>
+    <string name="torrent_banned_title">Banned peers</string>
+    <string name="torrent_banned_summary">Clint never connects to the addresses you add here.</string>
+    <string name="torrent_banned_message">Enter one address per line. Ranges such as 192.0.2.0/24 or 192.0.2.1-192.0.2.50 also work.</string>
+    <string name="torrent_banned_invalid">Check \"%1$s\". It isn\'t an IP address or a range of addresses.</string>
+    <string name="torrent_blocklist_title">Use a blocklist</string>
+    <string name="torrent_blocklist_summary">Refuses peers whose addresses are on a list. Using a VPN or a proxy protects you better.</string>
+    <string name="torrent_blocklist_link_title">Blocklist link</string>
+    <string name="torrent_blocklist_link_summary">Clint downloads the list and updates it once a week.</string>
+    <string name="torrent_blocklist_link_message">Clint downloads the list when you save. P2P, DAT and CIDR lists work, zipped or not. Clear the link to remove the list.</string>
+    <string name="torrent_blocklist_file_title">Blocklist file</string>
+    <string name="torrent_blocklist_file_summary">Load a P2P, DAT or CIDR list saved on your device.</string>
+    <string name="torrent_blocklist_loading">Loading the blocklist…</string>
+    <string name="torrent_blocklist_failed">Couldn\'t load the blocklist. Check the link or the file and try again.</string>
+    <string name="torrent_blocklist_none">No blocklist is loaded yet. Add a link or a file below.</string>
+    <string name="torrent_add_peer">Add a peer</string>
+    <string name="torrent_add_peer_message">Enter an IP address and a port, such as 192.0.2.10:6881 or [2001:db8::1]:6881.</string>
+    <string name="torrent_peer_connecting">Connecting to the peer. It shows up here if it answers.</string>
+    <string name="torrent_peer_blocked">This peer is banned or on your blocklist.</string>
+    <string name="torrent_ban_peer">Ban %1$s</string>
+    <string name="torrent_peer_banned">%1$s is banned. To undo this, open the banned peers.</string>
+    <plurals name="torrent_banned_count">
+        <item quantity="one">%1$d banned address</item>
+        <item quantity="other">%1$d banned addresses</item>
+    </plurals>
+    <plurals name="torrent_blocklist_status">
+        <item quantity="one">%1$d address range blocked, updated %2$s</item>
+        <item quantity="other">%1$d address ranges blocked, updated %2$s</item>
+    </plurals>
     <string name="torrent_section_trackers">TRACKERS</string>
     <string name="torrent_add_trackers_title">Use extra trackers</string>
     <string name="torrent_add_trackers_summary">Trackers connect you to people who have the same files. Clint adds extra ones to every torrent except private ones.</string>

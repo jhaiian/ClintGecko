@@ -3145,6 +3145,35 @@
     </plurals>
     <string name="torrent_local_network_message">आपके राउटर से कनेक्ट होने और उसी वाई-फ़ाई पर मौजूद लोगों को खोजने के लिए, Clint को आस-पास मौजूद डिवाइसों से कनेक्ट करने की अनुमति दें.</string>
     <string name="torrent_local_network_denied_message">इस अनुमति के बिना Clint न तो आपके राउटर से कनेक्ट हो सकता है और न ही उसी वाई-फ़ाई पर मौजूद लोगों को खोज सकता है. आप ऐप की सेटिंग में \"आस-पास मौजूद डिवाइस\" की अनुमति दे सकते हैं.</string>
+    <string name="torrent_section_blocking">ब्लॉक किए गए पीयर</string>
+    <string name="torrent_banned_title">बैन किए गए पीयर</string>
+    <string name="torrent_banned_summary">Clint यहां जोड़े गए पतों से कभी कनेक्ट नहीं होता.</string>
+    <string name="torrent_banned_message">हर लाइन में एक पता डालें. 192.0.2.0/24 या 192.0.2.1-192.0.2.50 जैसी रेंज भी डाल सकते हैं.</string>
+    <string name="torrent_banned_invalid">\"%1$s\" देखें. यह न तो IP पता है और न ही पतों की रेंज.</string>
+    <string name="torrent_blocklist_title">ब्लॉकलिस्ट इस्तेमाल करें</string>
+    <string name="torrent_blocklist_summary">जिन पीयर के पते सूची में हैं, उन्हें कनेक्ट नहीं होने देता. VPN या प्रॉक्सी से बेहतर सुरक्षा मिलती है.</string>
+    <string name="torrent_blocklist_link_title">ब्लॉकलिस्ट का लिंक</string>
+    <string name="torrent_blocklist_link_summary">Clint सूची डाउनलोड करता है और हफ़्ते में एक बार अपडेट करता है.</string>
+    <string name="torrent_blocklist_link_message">सेव करने पर Clint सूची डाउनलोड करता है. P2P, DAT और CIDR सूचियां चलती हैं, चाहे ज़िप की हुई हों या नहीं. सूची हटाने के लिए लिंक मिटाएं.</string>
+    <string name="torrent_blocklist_file_title">ब्लॉकलिस्ट की फ़ाइल</string>
+    <string name="torrent_blocklist_file_summary">अपने डिवाइस पर सेव की गई P2P, DAT या CIDR सूची लोड करें.</string>
+    <string name="torrent_blocklist_loading">ब्लॉकलिस्ट लोड हो रही है…</string>
+    <string name="torrent_blocklist_failed">ब्लॉकलिस्ट लोड नहीं हो सकी. लिंक या फ़ाइल देखें और फिर से कोशिश करें.</string>
+    <string name="torrent_blocklist_none">अभी कोई ब्लॉकलिस्ट लोड नहीं है. नीचे लिंक या फ़ाइल जोड़ें.</string>
+    <string name="torrent_add_peer">पीयर जोड़ें</string>
+    <string name="torrent_add_peer_message">IP पता और पोर्ट डालें, जैसे 192.0.2.10:6881 या [2001:db8::1]:6881.</string>
+    <string name="torrent_peer_connecting">पीयर से कनेक्ट हो रहा है. जवाब मिलने पर वह यहां दिखेगा.</string>
+    <string name="torrent_peer_blocked">यह पीयर बैन है या आपकी ब्लॉकलिस्ट में है.</string>
+    <string name="torrent_ban_peer">%1$s को बैन करें</string>
+    <string name="torrent_peer_banned">%1$s को बैन कर दिया गया है. इसे वापस लेने के लिए बैन किए गए पीयर खोलें.</string>
+    <plurals name="torrent_banned_count">
+        <item quantity="one">%1$d पता बैन है</item>
+        <item quantity="other">%1$d पते बैन हैं</item>
+    </plurals>
+    <plurals name="torrent_blocklist_status">
+        <item quantity="one">%1$d रेंज ब्लॉक है, %2$s अपडेट की गई</item>
+        <item quantity="other">%1$d रेंज ब्लॉक हैं, %2$s अपडेट की गईं</item>
+    </plurals>
     <string name="torrent_section_trackers">ट्रैकर</string>
     <string name="torrent_add_trackers_title">अतिरिक्त ट्रैकर इस्तेमाल करें</string>
     <string name="torrent_add_trackers_summary">ट्रैकर आपको उन लोगों से जोड़ते हैं जिनके पास वही फ़ाइलें हैं. Clint निजी टोरेंट को छोड़कर हर टोरेंट में और ट्रैकर जोड़ता है.</string>

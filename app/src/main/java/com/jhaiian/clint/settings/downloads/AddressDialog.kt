@@ -15,13 +15,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.jhaiian.clint.R
+import com.jhaiian.clint.downloads.torrent.TorrentBans
 import com.jhaiian.clint.downloads.torrent.TorrentTrackers
 import com.jhaiian.clint.ui.ClintDialog
 import com.jhaiian.clint.ui.ClintDialogActionFooter
 import com.jhaiian.clint.ui.ClintOutlinedTextField
 
-private const val TRACKER_LIST_MIN_LINES = 4
-private const val TRACKER_LIST_MAX_LINES = 10
+private const val LIST_MIN_LINES = 4
+private const val LIST_MAX_LINES = 10
 
 @Composable
 internal fun AddressDialog(
@@ -78,9 +79,21 @@ internal fun TrackersDialog(
     errorFor = { text ->
         remember(text) { TorrentTrackers.firstInvalid(text) }?.let { stringResource(R.string.torrent_tracker_list_invalid, it) }
     },
-    minLines = TRACKER_LIST_MIN_LINES,
-    maxLines = TRACKER_LIST_MAX_LINES,
+    minLines = LIST_MIN_LINES,
+    maxLines = LIST_MAX_LINES,
     positiveLabel = positiveLabel,
     onConfirm = { onConfirm(TorrentTrackers.parse(it)) },
+    onDismiss = onDismiss
+)
+
+@Composable
+internal fun BannedPeersDialog(initial: List<String>, onConfirm: (List<String>) -> Unit, onDismiss: () -> Unit) = AddressDialog(
+    title = stringResource(R.string.torrent_banned_title),
+    initial = initial.joinToString("\n"),
+    message = stringResource(R.string.torrent_banned_message),
+    errorFor = { text -> remember(text) { TorrentBans.firstInvalid(text) }?.let { stringResource(R.string.torrent_banned_invalid, it) } },
+    minLines = LIST_MIN_LINES,
+    maxLines = LIST_MAX_LINES,
+    onConfirm = { onConfirm(TorrentBans.parse(it)) },
     onDismiss = onDismiss
 )

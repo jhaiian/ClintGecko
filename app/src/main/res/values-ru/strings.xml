@@ -3231,6 +3231,39 @@
     </plurals>
     <string name="torrent_local_network_message">Чтобы связываться с роутером и находить участников в той же сети Wi-Fi, разрешите Clint подключаться к устройствам поблизости.</string>
     <string name="torrent_local_network_denied_message">Без этого разрешения Clint не сможет связываться с роутером и находить участников в той же сети Wi-Fi. Разрешите доступ «Устройства поблизости» в настройках приложения.</string>
+    <string name="torrent_section_blocking">БЛОКИРОВКА ПИРОВ</string>
+    <string name="torrent_banned_title">Заблокированные пиры</string>
+    <string name="torrent_banned_summary">Clint никогда не подключается к адресам, которые вы добавите сюда.</string>
+    <string name="torrent_banned_message">Введите по одному адресу в строке. Можно указать и диапазон, например 192.0.2.0/24 или 192.0.2.1-192.0.2.50.</string>
+    <string name="torrent_banned_invalid">Проверьте «%1$s». Это не IP-адрес и не диапазон адресов.</string>
+    <string name="torrent_blocklist_title">Использовать список блокировки</string>
+    <string name="torrent_blocklist_summary">Отклоняет пиров, чьи адреса есть в списке. VPN или прокси защищают лучше.</string>
+    <string name="torrent_blocklist_link_title">Ссылка на список блокировки</string>
+    <string name="torrent_blocklist_link_summary">Clint загружает список и обновляет его раз в неделю.</string>
+    <string name="torrent_blocklist_link_message">Clint загрузит список при сохранении. Подходят списки P2P, DAT и CIDR, в том числе в архиве. Очистите поле, чтобы удалить список.</string>
+    <string name="torrent_blocklist_file_title">Файл списка блокировки</string>
+    <string name="torrent_blocklist_file_summary">Загрузить список P2P, DAT или CIDR, сохранённый на устройстве.</string>
+    <string name="torrent_blocklist_loading">Загрузка списка блокировки…</string>
+    <string name="torrent_blocklist_failed">Не удалось загрузить список блокировки. Проверьте ссылку или файл и попробуйте ещё раз.</string>
+    <string name="torrent_blocklist_none">Список блокировки пока не загружен. Добавьте ссылку или файл ниже.</string>
+    <string name="torrent_add_peer">Добавить пира</string>
+    <string name="torrent_add_peer_message">Введите IP-адрес и порт, например 192.0.2.10:6881 или [2001:db8::1]:6881.</string>
+    <string name="torrent_peer_connecting">Подключаемся к пиру. Он появится здесь, если ответит.</string>
+    <string name="torrent_peer_blocked">Этот пир заблокирован вами или есть в списке блокировки.</string>
+    <string name="torrent_ban_peer">Заблокировать %1$s</string>
+    <string name="torrent_peer_banned">Адрес %1$s заблокирован. Чтобы отменить, откройте список заблокированных пиров.</string>
+    <plurals name="torrent_banned_count">
+        <item quantity="one">%1$d заблокированный адрес</item>
+        <item quantity="few">%1$d заблокированных адреса</item>
+        <item quantity="many">%1$d заблокированных адресов</item>
+        <item quantity="other">%1$d заблокированного адреса</item>
+    </plurals>
+    <plurals name="torrent_blocklist_status">
+        <item quantity="one">Заблокирован %1$d диапазон, обновлено %2$s</item>
+        <item quantity="few">Заблокировано %1$d диапазона, обновлено %2$s</item>
+        <item quantity="many">Заблокировано %1$d диапазонов, обновлено %2$s</item>
+        <item quantity="other">Заблокировано %1$d диапазона, обновлено %2$s</item>
+    </plurals>
     <string name="torrent_section_trackers">ТРЕКЕРЫ</string>
     <string name="torrent_add_trackers_title">Дополнительные трекеры</string>
     <string name="torrent_add_trackers_summary">Трекеры помогают найти тех, у кого есть те же файлы. Clint добавляет их ко всем торрентам, кроме приватных.</string>

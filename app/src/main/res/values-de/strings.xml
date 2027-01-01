@@ -3082,6 +3082,35 @@
     </plurals>
     <string name="torrent_local_network_message">Erlaube Clint, sich mit Geräten in der Nähe zu verbinden, um deinen Router anzusprechen und Personen im selben WLAN zu finden.</string>
     <string name="torrent_local_network_denied_message">Ohne diese Berechtigung kann Clint weder deinen Router ansprechen noch Personen im selben WLAN finden. Du kannst „Geräte in der Nähe“ in den App-Einstellungen erlauben.</string>
+    <string name="torrent_section_blocking">BLOCKIERTE PEERS</string>
+    <string name="torrent_banned_title">Gesperrte Peers</string>
+    <string name="torrent_banned_summary">Clint verbindet sich nie mit den Adressen, die du hier einträgst.</string>
+    <string name="torrent_banned_message">Gib eine Adresse pro Zeile ein. Bereiche wie 192.0.2.0/24 oder 192.0.2.1-192.0.2.50 sind auch möglich.</string>
+    <string name="torrent_banned_invalid">Prüfe „%1$s“. Das ist weder eine IP-Adresse noch ein Adressbereich.</string>
+    <string name="torrent_blocklist_title">Sperrliste verwenden</string>
+    <string name="torrent_blocklist_summary">Lehnt Peers ab, deren Adressen auf einer Liste stehen. Ein VPN oder Proxy schützt dich besser.</string>
+    <string name="torrent_blocklist_link_title">Link zur Sperrliste</string>
+    <string name="torrent_blocklist_link_summary">Clint lädt die Liste herunter und aktualisiert sie einmal pro Woche.</string>
+    <string name="torrent_blocklist_link_message">Beim Speichern lädt Clint die Liste herunter. Möglich sind P2P-, DAT- und CIDR-Listen, auch gepackt. Leere das Feld, um die Liste zu entfernen.</string>
+    <string name="torrent_blocklist_file_title">Sperrlistendatei</string>
+    <string name="torrent_blocklist_file_summary">Eine P2P-, DAT- oder CIDR-Liste von deinem Gerät laden.</string>
+    <string name="torrent_blocklist_loading">Sperrliste wird geladen…</string>
+    <string name="torrent_blocklist_failed">Die Sperrliste konnte nicht geladen werden. Prüfe den Link oder die Datei und versuche es noch einmal.</string>
+    <string name="torrent_blocklist_none">Noch keine Sperrliste geladen. Füge unten einen Link oder eine Datei hinzu.</string>
+    <string name="torrent_add_peer">Peer hinzufügen</string>
+    <string name="torrent_add_peer_message">Gib eine IP-Adresse und einen Port ein, zum Beispiel 192.0.2.10:6881 oder [2001:db8::1]:6881.</string>
+    <string name="torrent_peer_connecting">Verbindung zum Peer wird hergestellt. Er erscheint hier, sobald er antwortet.</string>
+    <string name="torrent_peer_blocked">Dieser Peer ist gesperrt oder steht auf deiner Sperrliste.</string>
+    <string name="torrent_ban_peer">%1$s sperren</string>
+    <string name="torrent_peer_banned">%1$s ist gesperrt. Unter den gesperrten Peers kannst du das rückgängig machen.</string>
+    <plurals name="torrent_banned_count">
+        <item quantity="one">%1$d gesperrte Adresse</item>
+        <item quantity="other">%1$d gesperrte Adressen</item>
+    </plurals>
+    <plurals name="torrent_blocklist_status">
+        <item quantity="one">%1$d Adressbereich gesperrt, %2$s aktualisiert</item>
+        <item quantity="other">%1$d Adressbereiche gesperrt, %2$s aktualisiert</item>
+    </plurals>
     <string name="torrent_section_trackers">TRACKER</string>
     <string name="torrent_add_trackers_title">Zusätzliche Tracker verwenden</string>
     <string name="torrent_add_trackers_summary">Tracker verbinden dich mit Leuten, die dieselben Dateien haben. Clint fügt jedem Torrent weitere hinzu, außer privaten.</string>

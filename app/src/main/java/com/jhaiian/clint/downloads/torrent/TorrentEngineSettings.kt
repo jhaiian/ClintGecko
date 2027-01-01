@@ -30,6 +30,7 @@ internal data class TorrentEngineSettings(
         .setBoolean(settings_pack.bool_types.enable_ip_notifier.swigValue(), false)
         .setBoolean(settings_pack.bool_types.announce_to_all_tiers.swigValue(), true)
         .setBoolean(settings_pack.bool_types.validate_https_trackers.swigValue(), false)
+        .setBoolean(settings_pack.bool_types.apply_ip_filter_to_trackers.swigValue(), false)
         .setInteger(settings_pack.int_types.max_metadata_size.swigValue(), MAX_METADATA_BYTES)
         .setString(settings_pack.string_types.listen_interfaces.swigValue(), listenInterfaces)
         .setString(settings_pack.string_types.outgoing_interfaces.swigValue(), outgoingInterfaces)

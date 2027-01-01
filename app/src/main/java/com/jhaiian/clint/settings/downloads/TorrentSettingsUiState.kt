@@ -10,6 +10,8 @@ import com.jhaiian.clint.base.ClintActivity
 import com.jhaiian.clint.browser.webview.LocalNetworkAccess
 import com.jhaiian.clint.downloads.ClintDownloadManager
 import com.jhaiian.clint.downloads.DownloadFileHelper
+import com.jhaiian.clint.downloads.torrent.TorrentBans
+import com.jhaiian.clint.downloads.torrent.TorrentBlocklist
 import com.jhaiian.clint.downloads.torrent.TorrentFolderWatcher
 import com.jhaiian.clint.downloads.torrent.TorrentIntents
 import com.jhaiian.clint.downloads.torrent.TorrentNetwork
@@ -22,8 +24,9 @@ import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
 import com.jhaiian.clint.util.get
 import com.jhaiian.clint.util.ignoreErrors
 import com.jhaiian.clint.util.set
+import kotlinx.coroutines.launch
 
-enum class TorrentSettingsDialog { PORT, CONNECTION_LIMIT, ENCRYPTION, PROXY, TRACKERS, LIST_URL, FEED_INTERVAL, WATCH_NOTICE, SEED_LIMIT, SEED_TIME_LIMIT, SEED_SPEED_LIMIT, UPLOAD_LIMIT }
+enum class TorrentSettingsDialog { PORT, CONNECTION_LIMIT, ENCRYPTION, PROXY, BANNED_PEERS, BLOCKLIST_LINK, TRACKERS, LIST_URL, FEED_INTERVAL, WATCH_NOTICE, SEED_LIMIT, SEED_TIME_LIMIT, SEED_SPEED_LIMIT, UPLOAD_LIMIT }
 
 class TorrentSettingsUiState(private val activity: ClintActivity) {
     private val prefs = PreferenceManager.getDefaultSharedPreferences(activity)
@@ -36,6 +39,7 @@ class TorrentSettingsUiState(private val activity: ClintActivity) {
     var port by prefs.stored(DownloadSettingsKeys.TORRENT_PORT)
     var connectionLimit by prefs.stored(DownloadSettingsKeys.TORRENT_CONNECTION_LIMIT)
     var encryption by prefs.stored(DownloadSettingsKeys.TORRENT_ENCRYPTION)
+    var usesBlocklist by prefs.stored(DownloadSettingsKeys.TORRENT_BLOCKLIST_ENABLED) { TorrentBlocklist.refresh(activity) }
     var addTrackers by prefs.stored(DownloadSettingsKeys.TORRENT_ADD_TRACKERS)
     var loadTrackerList by prefs.stored(DownloadSettingsKeys.TORRENT_LOAD_LIST)
     var feedInterval by prefs.stored(DownloadSettingsKeys.TORRENT_FEED_INTERVAL_MINUTES) { TorrentFeedMonitor.schedule(activity, intervalChanged = true) }
@@ -65,6 +69,9 @@ class TorrentSettingsUiState(private val activity: ClintActivity) {
     var watchedFolder by mutableStateOf(TorrentFolderWatcher.folder(activity))
         private set
 
+    var bannedPeers by mutableStateOf(TorrentBans.list(activity))
+        private set
+
     var trackers by mutableStateOf(TorrentTrackers.list(activity))
         private set
 
@@ -81,6 +88,16 @@ class TorrentSettingsUiState(private val activity: ClintActivity) {
     fun refreshSystemAccess() {
         localDiscovery = TorrentNetwork.usesLocalDiscovery(activity)
     }
+
+    fun saveBannedPeers(entries: List<String>) {
+        val app = activity.applicationContext
+        bannedPeers = entries
+        ClintDownloadManager.applicationScope.launch { TorrentBans.save(app, entries) }
+    }
+
+    fun saveBlocklistLink(url: String) = TorrentBlocklist.useUrl(activity, url)
+
+    fun useBlocklistFile(file: Uri) = TorrentBlocklist.useFile(activity, file)
 
     fun saveTrackers(entries: List<String>) {
         TorrentTrackers.save(activity, entries)

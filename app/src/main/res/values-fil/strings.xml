@@ -3154,6 +3154,35 @@
     </plurals>
     <string name="torrent_local_network_message">Para makausap ang router mo at makahanap ng mga tao sa parehong Wi-Fi, payagan ang Clint na kumonekta sa mga kalapit na device.</string>
     <string name="torrent_local_network_denied_message">Hindi makakausap ng Clint ang router mo o makakahanap ng mga tao sa parehong Wi-Fi kung wala ang pahintulot na ito. Maaari mong payagan ang \"Mga kalapit na device\" sa mga setting ng app.</string>
+    <string name="torrent_section_blocking">MGA NAKA-BLOCK NA PEER</string>
+    <string name="torrent_banned_title">Mga na-ban na peer</string>
+    <string name="torrent_banned_summary">Hindi kailanman kokonekta ang Clint sa mga address na idaragdag mo rito.</string>
+    <string name="torrent_banned_message">Maglagay ng isang address sa bawat linya. Puwede rin ang mga range gaya ng 192.0.2.0/24 o 192.0.2.1-192.0.2.50.</string>
+    <string name="torrent_banned_invalid">Tingnan ang \"%1$s\". Hindi ito IP address o range ng mga address.</string>
+    <string name="torrent_blocklist_title">Gumamit ng blocklist</string>
+    <string name="torrent_blocklist_summary">Tinatanggihan ang mga peer na nasa listahan ang address. Mas protektado ka kung gagamit ka ng VPN o proxy.</string>
+    <string name="torrent_blocklist_link_title">Link ng blocklist</string>
+    <string name="torrent_blocklist_link_summary">Dina-download ng Clint ang listahan at ina-update ito linggo-linggo.</string>
+    <string name="torrent_blocklist_link_message">Ida-download ng Clint ang listahan kapag nag-save ka. Puwede ang P2P, DAT, at CIDR na listahan, naka-zip man o hindi. Burahin ang link para alisin ang listahan.</string>
+    <string name="torrent_blocklist_file_title">File ng blocklist</string>
+    <string name="torrent_blocklist_file_summary">Mag-load ng P2P, DAT, o CIDR na listahang naka-save sa device mo.</string>
+    <string name="torrent_blocklist_loading">Nilo-load ang blocklist…</string>
+    <string name="torrent_blocklist_failed">Hindi na-load ang blocklist. Tingnan ang link o file at subukan ulit.</string>
+    <string name="torrent_blocklist_none">Wala pang naka-load na blocklist. Magdagdag ng link o file sa ibaba.</string>
+    <string name="torrent_add_peer">Magdagdag ng peer</string>
+    <string name="torrent_add_peer_message">Maglagay ng IP address at port, gaya ng 192.0.2.10:6881 o [2001:db8::1]:6881.</string>
+    <string name="torrent_peer_connecting">Kumokonekta sa peer. Lalabas ito rito kapag sumagot.</string>
+    <string name="torrent_peer_blocked">Naka-ban ang peer na ito o nasa blocklist mo.</string>
+    <string name="torrent_ban_peer">I-ban ang %1$s</string>
+    <string name="torrent_peer_banned">Na-ban ang %1$s. Para bawiin ito, buksan ang mga na-ban na peer.</string>
+    <plurals name="torrent_banned_count">
+        <item quantity="one">%1$d na-ban na address</item>
+        <item quantity="other">%1$d na na-ban na address</item>
+    </plurals>
+    <plurals name="torrent_blocklist_status">
+        <item quantity="one">%1$d range ang naka-block, na-update %2$s</item>
+        <item quantity="other">%1$d na range ang naka-block, na-update %2$s</item>
+    </plurals>
     <string name="torrent_section_trackers">MGA TRACKER</string>
     <string name="torrent_add_trackers_title">Gumamit ng dagdag na tracker</string>
     <string name="torrent_add_trackers_summary">Ikinokonekta ka ng mga tracker sa mga taong may parehong file. Nagdadagdag ang Clint ng iba pang tracker sa bawat torrent, maliban sa mga pribado.</string>

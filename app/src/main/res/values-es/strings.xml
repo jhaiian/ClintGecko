@@ -3181,6 +3181,37 @@
     </plurals>
     <string name="torrent_local_network_message">Para comunicarse con tu router y encontrar gente en la misma red Wi-Fi, permite que Clint se conecte a dispositivos cercanos.</string>
     <string name="torrent_local_network_denied_message">Sin este permiso, Clint no puede comunicarse con tu router ni encontrar gente en la misma red Wi-Fi. Puedes permitir «Dispositivos cercanos» en los ajustes de la app.</string>
+    <string name="torrent_section_blocking">PARES BLOQUEADOS</string>
+    <string name="torrent_banned_title">Pares vetados</string>
+    <string name="torrent_banned_summary">Clint nunca se conecta a las direcciones que agregues aquí.</string>
+    <string name="torrent_banned_message">Escribe una dirección por línea. También sirven rangos como 192.0.2.0/24 o 192.0.2.1-192.0.2.50.</string>
+    <string name="torrent_banned_invalid">Revisa \"%1$s\". No es una dirección IP ni un rango de direcciones.</string>
+    <string name="torrent_blocklist_title">Usar una lista de bloqueo</string>
+    <string name="torrent_blocklist_summary">Rechaza a los pares cuyas direcciones estén en una lista. Una VPN o un proxy te protegen mejor.</string>
+    <string name="torrent_blocklist_link_title">Enlace de la lista de bloqueo</string>
+    <string name="torrent_blocklist_link_summary">Clint descarga la lista y la actualiza una vez por semana.</string>
+    <string name="torrent_blocklist_link_message">Clint descarga la lista al guardar. Sirven listas P2P, DAT y CIDR, comprimidas o no. Borra el enlace para quitar la lista.</string>
+    <string name="torrent_blocklist_file_title">Archivo de la lista de bloqueo</string>
+    <string name="torrent_blocklist_file_summary">Carga una lista P2P, DAT o CIDR guardada en tu dispositivo.</string>
+    <string name="torrent_blocklist_loading">Cargando la lista de bloqueo…</string>
+    <string name="torrent_blocklist_failed">No se pudo cargar la lista de bloqueo. Revisa el enlace o el archivo y vuelve a intentarlo.</string>
+    <string name="torrent_blocklist_none">Todavía no hay ninguna lista cargada. Agrega un enlace o un archivo abajo.</string>
+    <string name="torrent_add_peer">Agregar un par</string>
+    <string name="torrent_add_peer_message">Escribe una dirección IP y un puerto, por ejemplo 192.0.2.10:6881 o [2001:db8::1]:6881.</string>
+    <string name="torrent_peer_connecting">Conectando con el par. Aparecerá aquí si responde.</string>
+    <string name="torrent_peer_blocked">Este par está vetado o en tu lista de bloqueo.</string>
+    <string name="torrent_ban_peer">Vetar %1$s</string>
+    <string name="torrent_peer_banned">%1$s está vetado. Para deshacerlo, abre los pares vetados.</string>
+    <plurals name="torrent_banned_count">
+        <item quantity="one">%1$d dirección vetada</item>
+        <item quantity="many">%1$d de direcciones vetadas</item>
+        <item quantity="other">%1$d direcciones vetadas</item>
+    </plurals>
+    <plurals name="torrent_blocklist_status">
+        <item quantity="one">%1$d rango bloqueado, actualizado %2$s</item>
+        <item quantity="many">%1$d de rangos bloqueados, actualizados %2$s</item>
+        <item quantity="other">%1$d rangos bloqueados, actualizados %2$s</item>
+    </plurals>
     <string name="torrent_section_trackers">RASTREADORES</string>
     <string name="torrent_add_trackers_title">Usar rastreadores adicionales</string>
     <string name="torrent_add_trackers_summary">Los rastreadores te conectan con gente que tiene los mismos archivos. Clint añade algunos más a todos los torrents, excepto a los privados.</string>

@@ -4,9 +4,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.BatteryAlert
 import androidx.compose.material.icons.filled.BatteryChargingFull
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.DeviceHub
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Folder
@@ -20,6 +22,7 @@ import androidx.compose.material.icons.filled.OndemandVideo
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Router
 import androidx.compose.material.icons.filled.RssFeed
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material.icons.filled.Speed
@@ -45,6 +48,10 @@ object TorrentSettings {
     val ENCRYPTION = SettingSpec(R.string.torrent_encryption_title, Icons.Filled.Lock, R.string.torrent_encryption_summary)
     val USE_PROXY = SettingSpec(R.string.torrent_use_proxy_title, Icons.Filled.Shield, R.string.torrent_use_proxy_summary)
     val PROXY_SERVER = SettingSpec(R.string.torrent_proxy_server_title, Icons.Filled.Storage)
+    val BANNED_PEERS = SettingSpec(R.string.torrent_banned_title, Icons.Filled.Block, R.string.torrent_banned_summary)
+    val USE_BLOCKLIST = SettingSpec(R.string.torrent_blocklist_title, Icons.Filled.Security, R.string.torrent_blocklist_summary)
+    val BLOCKLIST_LINK = SettingSpec(R.string.torrent_blocklist_link_title, Icons.Filled.Link, R.string.torrent_blocklist_link_summary)
+    val BLOCKLIST_FILE = SettingSpec(R.string.torrent_blocklist_file_title, Icons.Filled.Description, R.string.torrent_blocklist_file_summary)
     val ADD_TRACKERS = SettingSpec(R.string.torrent_add_trackers_title, Icons.Filled.Dns, R.string.torrent_add_trackers_summary)
     val TRACKER_LIST = SettingSpec(R.string.torrent_tracker_list_title, Icons.AutoMirrored.Filled.FormatListBulleted)
     val LOAD_LIST = SettingSpec(R.string.torrent_load_list_title, Icons.Filled.CloudDownload, R.string.torrent_load_list_summary)
@@ -69,6 +76,7 @@ object TorrentSettings {
     val GENERAL = SettingsGroupSpec(R.string.download_section_general, OPEN_IN_CLINT, SEQUENTIAL, EDGES_FIRST)
     val NETWORK = SettingsGroupSpec(R.string.download_section_network, UNMETERED_ONLY, VPN_ONLY, LOCAL_DISCOVERY, PORT, CONNECTION_LIMIT, ENCRYPTION)
     val PROXY = SettingsGroupSpec(R.string.torrent_section_proxy, USE_PROXY, PROXY_SERVER)
+    val BLOCKING = SettingsGroupSpec(R.string.torrent_section_blocking, BANNED_PEERS, USE_BLOCKLIST, BLOCKLIST_LINK, BLOCKLIST_FILE)
     val TRACKERS = SettingsGroupSpec(R.string.torrent_section_trackers, ADD_TRACKERS, TRACKER_LIST, LOAD_LIST, LIST_URL)
     val FEEDS_SECTION = SettingsGroupSpec(R.string.torrent_section_feeds, FEEDS, FEED_INTERVAL)
     val WATCHING = SettingsGroupSpec(R.string.torrent_section_watch, WATCH_FOLDER, WATCHED_FOLDER)
@@ -78,5 +86,5 @@ object TorrentSettings {
         SEED_LIMIT, SEED_TIME_LIMIT, SEED_SPEED_LIMIT, UPLOAD_LIMIT
     )
 
-    val groups = listOf(GENERAL, FEEDS_SECTION, WATCHING, NETWORK, PROXY, TRACKERS, CONCURRENT_SECTION, UPLOADING)
+    val groups = listOf(GENERAL, FEEDS_SECTION, WATCHING, NETWORK, PROXY, BLOCKING, TRACKERS, CONCURRENT_SECTION, UPLOADING)
 }

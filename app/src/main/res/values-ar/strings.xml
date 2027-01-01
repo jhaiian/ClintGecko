@@ -3218,6 +3218,43 @@
     </plurals>
     <string name="torrent_local_network_message">للتواصل مع جهاز التوجيه والعثور على أشخاص على شبكة Wi-Fi نفسها، اسمح لتطبيق Clint بالاتصال بالأجهزة المجاورة.</string>
     <string name="torrent_local_network_denied_message">لا يستطيع Clint التواصل مع جهاز التوجيه أو العثور على أشخاص على شبكة Wi-Fi نفسها دون هذا الإذن. يمكنك السماح بإذن \"الأجهزة المجاورة\" من إعدادات التطبيق.</string>
+    <string name="torrent_section_blocking">الأقران المحظورون</string>
+    <string name="torrent_banned_title">الأقران المحظورون</string>
+    <string name="torrent_banned_summary">لا يتصل Clint أبدًا بالعناوين التي تضيفها هنا.</string>
+    <string name="torrent_banned_message">أدخل عنوانًا واحدًا في كل سطر. يمكنك أيضًا إدخال نطاقات مثل 192.0.2.0/24 أو 192.0.2.1-192.0.2.50.</string>
+    <string name="torrent_banned_invalid">تحقق من \"%1$s\". هذا ليس عنوان IP ولا نطاق عناوين.</string>
+    <string name="torrent_blocklist_title">استخدام قائمة حظر</string>
+    <string name="torrent_blocklist_summary">يرفض الأقران الذين توجد عناوينهم في القائمة. استخدام VPN أو خادم وكيل يحميك بشكل أفضل.</string>
+    <string name="torrent_blocklist_link_title">رابط قائمة الحظر</string>
+    <string name="torrent_blocklist_link_summary">ينزّل Clint القائمة ويحدّثها مرة كل أسبوع.</string>
+    <string name="torrent_blocklist_link_message">ينزّل Clint القائمة عند الحفظ. يمكن استخدام قوائم P2P وDAT وCIDR، سواء كانت مضغوطة أم لا. امسح الرابط لإزالة القائمة.</string>
+    <string name="torrent_blocklist_file_title">ملف قائمة الحظر</string>
+    <string name="torrent_blocklist_file_summary">تحميل قائمة P2P أو DAT أو CIDR محفوظة على جهازك.</string>
+    <string name="torrent_blocklist_loading">جارٍ تحميل قائمة الحظر…</string>
+    <string name="torrent_blocklist_failed">تعذّر تحميل قائمة الحظر. تحقق من الرابط أو الملف وأعد المحاولة.</string>
+    <string name="torrent_blocklist_none">لم تُحمَّل أي قائمة حظر بعد. أضف رابطًا أو ملفًا أدناه.</string>
+    <string name="torrent_add_peer">إضافة قرين</string>
+    <string name="torrent_add_peer_message">أدخل عنوان IP ومنفذًا، مثل 192.0.2.10:6881 أو [2001:db8::1]:6881.</string>
+    <string name="torrent_peer_connecting">جارٍ الاتصال بالقرين. سيظهر هنا إذا استجاب.</string>
+    <string name="torrent_peer_blocked">هذا القرين محظور أو موجود في قائمة الحظر.</string>
+    <string name="torrent_ban_peer">حظر %1$s</string>
+    <string name="torrent_peer_banned">تم حظر %1$s. للتراجع، افتح قائمة الأقران المحظورين.</string>
+    <plurals name="torrent_banned_count">
+        <item quantity="zero">%1$d عنوان محظور</item>
+        <item quantity="one">عنوان محظور واحد</item>
+        <item quantity="two">عنوانان محظوران</item>
+        <item quantity="few">%1$d عناوين محظورة</item>
+        <item quantity="many">%1$d عنوانًا محظورًا</item>
+        <item quantity="other">%1$d عنوان محظور</item>
+    </plurals>
+    <plurals name="torrent_blocklist_status">
+        <item quantity="zero">%1$d نطاق محظور، آخر تحديث %2$s</item>
+        <item quantity="one">نطاق محظور واحد، آخر تحديث %2$s</item>
+        <item quantity="two">نطاقان محظوران، آخر تحديث %2$s</item>
+        <item quantity="few">%1$d نطاقات محظورة، آخر تحديث %2$s</item>
+        <item quantity="many">%1$d نطاقًا محظورًا، آخر تحديث %2$s</item>
+        <item quantity="other">%1$d نطاق محظور، آخر تحديث %2$s</item>
+    </plurals>
     <string name="torrent_section_trackers">المتتبعات</string>
     <string name="torrent_add_trackers_title">استخدام متتبعات إضافية</string>
     <string name="torrent_add_trackers_summary">تصلك المتتبعات بمن لديهم الملفات نفسها. يضيف Clint متتبعات أخرى إلى كل تورنت ما عدا التورنت الخاص.</string>

@@ -3111,6 +3111,33 @@
     </plurals>
     <string name="torrent_local_network_message">Untuk berkomunikasi dengan router dan menemukan pengguna di Wi-Fi yang sama, izinkan Clint terhubung ke perangkat di sekitar.</string>
     <string name="torrent_local_network_denied_message">Tanpa izin ini, Clint tidak dapat berkomunikasi dengan router atau menemukan pengguna di Wi-Fi yang sama. Anda bisa mengizinkan \"Perangkat di sekitar\" di setelan aplikasi.</string>
+    <string name="torrent_section_blocking">PEER YANG DIBLOKIR</string>
+    <string name="torrent_banned_title">Peer yang dilarang</string>
+    <string name="torrent_banned_summary">Clint tidak akan pernah terhubung ke alamat yang Anda tambahkan di sini.</string>
+    <string name="torrent_banned_message">Masukkan satu alamat per baris. Rentang seperti 192.0.2.0/24 atau 192.0.2.1-192.0.2.50 juga bisa.</string>
+    <string name="torrent_banned_invalid">Periksa \"%1$s\". Itu bukan alamat IP atau rentang alamat.</string>
+    <string name="torrent_blocklist_title">Gunakan daftar blokir</string>
+    <string name="torrent_blocklist_summary">Menolak peer yang alamatnya ada di daftar. VPN atau proxy melindungi Anda dengan lebih baik.</string>
+    <string name="torrent_blocklist_link_title">Link daftar blokir</string>
+    <string name="torrent_blocklist_link_summary">Clint mendownload daftar dan memperbaruinya seminggu sekali.</string>
+    <string name="torrent_blocklist_link_message">Clint mendownload daftar saat Anda menyimpan. Daftar P2P, DAT, dan CIDR bisa dipakai, baik di-zip maupun tidak. Kosongkan link untuk menghapus daftar.</string>
+    <string name="torrent_blocklist_file_title">File daftar blokir</string>
+    <string name="torrent_blocklist_file_summary">Muat daftar P2P, DAT, atau CIDR yang tersimpan di perangkat Anda.</string>
+    <string name="torrent_blocklist_loading">Memuat daftar blokir…</string>
+    <string name="torrent_blocklist_failed">Daftar blokir tidak dapat dimuat. Periksa link atau file, lalu coba lagi.</string>
+    <string name="torrent_blocklist_none">Belum ada daftar blokir yang dimuat. Tambahkan link atau file di bawah.</string>
+    <string name="torrent_add_peer">Tambah peer</string>
+    <string name="torrent_add_peer_message">Masukkan alamat IP dan port, misalnya 192.0.2.10:6881 atau [2001:db8::1]:6881.</string>
+    <string name="torrent_peer_connecting">Menghubungkan ke peer. Peer akan muncul di sini jika merespons.</string>
+    <string name="torrent_peer_blocked">Peer ini dilarang atau ada di daftar blokir Anda.</string>
+    <string name="torrent_ban_peer">Larang %1$s</string>
+    <string name="torrent_peer_banned">%1$s dilarang. Untuk membatalkannya, buka daftar peer yang dilarang.</string>
+    <plurals name="torrent_banned_count">
+        <item quantity="other">%1$d alamat dilarang</item>
+    </plurals>
+    <plurals name="torrent_blocklist_status">
+        <item quantity="other">%1$d rentang alamat diblokir, diperbarui %2$s</item>
+    </plurals>
     <string name="torrent_section_trackers">TRACKER</string>
     <string name="torrent_add_trackers_title">Gunakan tracker tambahan</string>
     <string name="torrent_add_trackers_summary">Tracker menghubungkan Anda dengan orang yang punya file yang sama. Clint menambahkan tracker lain ke semua torrent, kecuali yang privat.</string>

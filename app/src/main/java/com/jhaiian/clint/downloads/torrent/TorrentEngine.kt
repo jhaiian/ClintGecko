@@ -46,6 +46,11 @@ internal object TorrentEngine {
 
     fun reannounce(infoHash: String) = ignoreErrors { session?.reannounce(infoHash) }
 
+    fun connectPeer(infoHash: String, peer: TorrentPeerAddress): Boolean =
+        runCatching { session?.connectPeer(infoHash, peer) }.getOrNull() ?: true
+
+    fun refreshPeerFilter() = ignoreErrors { session?.refreshPeerFilter() }
+
     private suspend fun acquire(context: Context): TorrentSession = lock.withLock {
         idleStop?.cancel()
         idleStop = null

@@ -33,13 +33,16 @@ import org.libtorrent4j.alerts.Alert
 import org.libtorrent4j.alerts.AlertType
 import org.libtorrent4j.alerts.FileErrorAlert
 import org.libtorrent4j.swig.add_torrent_params
+import org.libtorrent4j.swig.address
 import org.libtorrent4j.swig.byte_vector
 import org.libtorrent4j.swig.error_code
 import org.libtorrent4j.swig.int_string_map
 import org.libtorrent4j.swig.int_vector
+import org.libtorrent4j.swig.ip_filter
 import org.libtorrent4j.swig.libtorrent
 import org.libtorrent4j.swig.settings_pack
 import org.libtorrent4j.swig.string_vector
+import org.libtorrent4j.swig.tcp_endpoint
 import org.libtorrent4j.swig.torrent_handle
 import java.io.File
 import java.io.IOException
@@ -54,7 +57,9 @@ internal class TorrentPeer(
     val uploadBytesPerSec: Long,
     val receivedBytes: Long,
     val sentBytes: Long
-)
+) {
+    val host: String get() = address.substringBeforeLast(':').trim('[', ']').substringBefore('%')
+}
 
 internal enum class TorrentTrackerState { WORKING, CONTACTING, WAITING, FAILED }
 
@@ -97,6 +102,7 @@ internal class TorrentSession private constructor(private val context: Context) 
     private var applied = TorrentEngineSettings.read(context, randomPort)
     private var extraTrackers = TorrentTrackers.extras(context)
     private val relay = TorrentTrackerRelay(context)
+    private val peerFilter = TorrentPeerFilter(context)
 
     private val fileErrorListener = object : AlertListener {
         override fun types(): IntArray = intArrayOf(AlertType.FILE_ERROR.swig())
@@ -113,6 +119,7 @@ internal class TorrentSession private constructor(private val context: Context) 
         params.settings = applied.toPack()
         manager.addListener(fileErrorListener)
         manager.start(params)
+        refreshPeerFilter()
         manager.applySettings(SettingsPack().setInteger(settings_pack.int_types.alert_mask.swigValue(), ALERTS.to_int()))
         updateMulticastLock()
         scope.launch { followSettings() }
@@ -130,6 +137,7 @@ internal class TorrentSession private constructor(private val context: Context) 
 
     suspend fun stop() {
         scope.coroutineContext.job.cancelAndJoin()
+        ignoreErrors { manager.swig().set_ip_filter(ip_filter()) }
         ignoreErrors { manager.saveState()?.let { TorrentStore.writeState(context, it) } }
         manager.stop()
         relay.close()
@@ -140,6 +148,7 @@ internal class TorrentSession private constructor(private val context: Context) 
         while (true) {
             delay(SETTINGS_CHECK_MS)
             shareNewTrackers()
+            ignoreErrors(::refreshPeerFilter)
             val current = TorrentEngineSettings.read(context, randomPort)
             if (current != applied) switchTo(current)
         }
@@ -174,6 +183,7 @@ internal class TorrentSession private constructor(private val context: Context) 
     private suspend fun followTrackerList() {
         while (true) {
             TorrentTrackerList.refresh(context)
+            TorrentBlocklist.refresh(context)
             delay(TRACKER_LIST_CHECK_MS)
         }
     }
@@ -359,7 +369,7 @@ internal class TorrentSession private constructor(private val context: Context) 
         val handle = manager.find(Sha1Hash.parseHex(infoHash)) ?: return null
         val peers = handle.peerInfo().map {
             TorrentPeer(
-                it.ip(), it.client(), (it.progress() * 100).toInt(), it.downSpeed().toLong(), it.upSpeed().toLong(),
+                it.ip().removePrefix(ENDPOINT_SCHEME), it.client(), (it.progress() * 100).toInt(), it.downSpeed().toLong(), it.upSpeed().toLong(),
                 it.totalDownload(), it.totalUpload()
             )
         }
@@ -373,6 +383,15 @@ internal class TorrentSession private constructor(private val context: Context) 
     fun removeTracker(infoHash: String, url: String) {
         val handle = manager.find(Sha1Hash.parseHex(infoHash)) ?: return
         synchronized(trackerLock) { handle.replaceTrackers(handle.trackers().filter { relay.original(it.url()) != url }) }
+    }
+
+    fun refreshPeerFilter() = peerFilter.refresh { manager.swig().set_ip_filter(it) }
+
+    fun connectPeer(infoHash: String, peer: TorrentPeerAddress): Boolean {
+        refreshPeerFilter()
+        if (peerFilter.blocks(peer.host)) return false
+        manager.find(Sha1Hash.parseHex(infoHash))?.swig()?.connect_peer(tcp_endpoint(address.from_string(peer.host, error_code()), peer.port))
+        return true
     }
 
     fun reannounce(infoHash: String) {
@@ -412,6 +431,7 @@ internal class TorrentSession private constructor(private val context: Context) 
         private const val FIRST_PORT = 49_152
         private const val LAST_PORT = 65_000
         private const val NO_LIMIT = -1
+        private const val ENDPOINT_SCHEME = "tcp://"
         private const val SETTINGS_CHECK_MS = 2_000L
         private const val DHT_RESTART_MS = 300L
         private const val TRACKER_LIST_CHECK_MS = 15 * 60_000L

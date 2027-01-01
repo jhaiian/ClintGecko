@@ -8,11 +8,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import com.jhaiian.clint.R
 import com.jhaiian.clint.downloads.SPEED_LIMIT_UNIT_MB
+import com.jhaiian.clint.downloads.torrent.TorrentBlocklist
+import com.jhaiian.clint.downloads.torrent.TorrentBlocklistInfo
+import com.jhaiian.clint.downloads.torrent.TorrentBlocklistLoad
 import com.jhaiian.clint.downloads.torrent.TorrentEncryption
 import com.jhaiian.clint.downloads.torrent.TorrentFolderWatcher
 import com.jhaiian.clint.downloads.torrent.TorrentNoticeDialog
@@ -120,6 +124,8 @@ fun TorrentSettingsPane(activity: SettingsActivity) {
             )
         }
 
+        SettingsGroup(TorrentSettings.BLOCKING) { BlockingRows(state) }
+
         SettingsGroup(TorrentSettings.TRACKERS) {
             SettingsRow(
                 TorrentSettings.ADD_TRACKERS,
@@ -208,6 +214,56 @@ private fun NetworkRows(state: TorrentSettingsUiState) {
         TorrentSettings.ENCRYPTION,
         onClick = { state.openDialog = TorrentSettingsDialog.ENCRYPTION },
         summary = encryptionLabel(state.encryption) + "\n" + stringResource(R.string.torrent_encryption_summary)
+    )
+}
+
+@Composable
+private fun BlockingRows(state: TorrentSettingsUiState) {
+    val context = LocalContext.current
+    val colors = LocalClintColors.current
+    val load by TorrentBlocklist.lastLoad.collectAsState()
+    val blocklist = remember(load) { TorrentBlocklist.info(context) }
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { file ->
+        if (file != null) state.useBlocklistFile(file)
+    }
+    val bans = state.bannedPeers.size
+    SettingsRow(
+        TorrentSettings.BANNED_PEERS,
+        onClick = { state.openDialog = TorrentSettingsDialog.BANNED_PEERS },
+        summary = if (bans == 0) stringResource(R.string.torrent_banned_summary) else pluralStringResource(R.plurals.torrent_banned_count, bans, bans)
+    )
+    RowDivider(colors.divider)
+    SettingsRow(
+        TorrentSettings.USE_BLOCKLIST,
+        onClick = { state.usesBlocklist = !state.usesBlocklist },
+        summary = stringResource(R.string.torrent_blocklist_summary) +
+            if (state.usesBlocklist) "\n" + blocklistStatus(load, blocklist) else "",
+        trailing = { ClintSwitch(checked = state.usesBlocklist) }
+    )
+    RowDivider(colors.divider)
+    SettingsRow(
+        TorrentSettings.BLOCKLIST_LINK,
+        onClick = { if (state.usesBlocklist) state.openDialog = TorrentSettingsDialog.BLOCKLIST_LINK },
+        summary = blocklist.url.ifEmpty { stringResource(R.string.torrent_blocklist_link_summary) },
+        enabled = state.usesBlocklist
+    )
+    RowDivider(colors.divider)
+    SettingsRow(
+        TorrentSettings.BLOCKLIST_FILE,
+        onClick = { if (state.usesBlocklist) filePicker.launch(arrayOf("*/*")) },
+        summary = blocklist.fileName.ifEmpty { stringResource(R.string.torrent_blocklist_file_summary) },
+        enabled = state.usesBlocklist
+    )
+}
+
+@Composable
+private fun blocklistStatus(load: TorrentBlocklistLoad, blocklist: TorrentBlocklistInfo): String = when {
+    load.isRunning -> stringResource(R.string.torrent_blocklist_loading)
+    load.hasFailed -> stringResource(R.string.torrent_blocklist_failed)
+    !blocklist.isLoaded -> stringResource(R.string.torrent_blocklist_none)
+    else -> pluralStringResource(
+        R.plurals.torrent_blocklist_status, blocklist.rangeCount, blocklist.rangeCount,
+        formatTimeAgo(blocklist.updatedAt, LocalConfiguration.current.locales[0])
     )
 }
 
@@ -354,6 +410,20 @@ private fun TorrentSettingsDialogs(state: TorrentSettingsUiState, onPickFolder: 
         TorrentSettingsDialog.PROXY -> TorrentProxyDialog(
             initial = state.proxy,
             onConfirm = { state.saveProxy(it); state.openDialog = null },
+            onDismiss = { state.openDialog = null }
+        )
+        TorrentSettingsDialog.BANNED_PEERS -> BannedPeersDialog(
+            initial = state.bannedPeers,
+            onConfirm = { state.saveBannedPeers(it); state.openDialog = null },
+            onDismiss = { state.openDialog = null }
+        )
+        TorrentSettingsDialog.BLOCKLIST_LINK -> AddressDialog(
+            title = stringResource(R.string.torrent_blocklist_link_title),
+            initial = TorrentBlocklist.info(LocalContext.current).url,
+            message = stringResource(R.string.torrent_blocklist_link_message),
+            errorFor = { text -> if (TorrentBlocklist.isValidUrl(text)) null else stringResource(R.string.torrent_list_url_invalid) },
+            maxLines = LIST_URL_MAX_LINES,
+            onConfirm = { state.saveBlocklistLink(it); state.openDialog = null },
             onDismiss = { state.openDialog = null }
         )
         TorrentSettingsDialog.TRACKERS -> TrackersDialog(

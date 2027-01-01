@@ -91,5 +91,11 @@ object DownloadSettingsKeys {
     val TORRENT_FEED_INTERVAL_MINUTES = IntPref("torrent_feed_interval_minutes", 60)
     val TORRENT_WATCH_ENABLED = BoolPref("torrent_watch_enabled", false)
     val TORRENT_WATCH_FOLDER = StringPref("torrent_watch_folder", "")
+    val TORRENT_BANNED_PEERS = StringPref("torrent_banned_peers", "")
+    val TORRENT_BLOCKLIST_ENABLED = BoolPref("torrent_blocklist_enabled", false)
+    val TORRENT_BLOCKLIST_URL = StringPref("torrent_blocklist_url", "")
+    val TORRENT_BLOCKLIST_FILE = StringPref("torrent_blocklist_file", "")
+    val TORRENT_BLOCKLIST_COUNT = IntPref("torrent_blocklist_count", 0)
+    val TORRENT_BLOCKLIST_UPDATED_AT = LongPref("torrent_blocklist_updated_at", 0L)
     val TORRENT_NOTICE_SHOWN = BoolPref("torrent_notice_shown", false)
 }

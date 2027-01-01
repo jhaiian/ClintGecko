@@ -3048,6 +3048,33 @@
     </plurals>
     <string name="torrent_local_network_message">Để liên lạc với bộ định tuyến và tìm người dùng trên cùng mạng Wi-Fi, hãy cho phép Clint kết nối với các thiết bị ở gần.</string>
     <string name="torrent_local_network_denied_message">Nếu không có quyền này, Clint không thể liên lạc với bộ định tuyến hoặc tìm người dùng trên cùng mạng Wi-Fi. Bạn có thể cho phép \"Thiết bị ở gần\" trong cài đặt ứng dụng.</string>
+    <string name="torrent_section_blocking">PEER BỊ CHẶN</string>
+    <string name="torrent_banned_title">Peer bị cấm</string>
+    <string name="torrent_banned_summary">Clint không bao giờ kết nối với các địa chỉ bạn thêm vào đây.</string>
+    <string name="torrent_banned_message">Nhập mỗi dòng một địa chỉ. Bạn cũng có thể nhập dải địa chỉ như 192.0.2.0/24 hoặc 192.0.2.1-192.0.2.50.</string>
+    <string name="torrent_banned_invalid">Hãy kiểm tra \"%1$s\". Đây không phải là địa chỉ IP hay dải địa chỉ.</string>
+    <string name="torrent_blocklist_title">Dùng danh sách chặn</string>
+    <string name="torrent_blocklist_summary">Từ chối các peer có địa chỉ nằm trong danh sách. Dùng VPN hoặc proxy sẽ bảo vệ bạn tốt hơn.</string>
+    <string name="torrent_blocklist_link_title">Liên kết danh sách chặn</string>
+    <string name="torrent_blocklist_link_summary">Clint tải danh sách xuống và cập nhật mỗi tuần một lần.</string>
+    <string name="torrent_blocklist_link_message">Clint sẽ tải danh sách khi bạn lưu. Hỗ trợ danh sách P2P, DAT và CIDR, dù có nén hay không. Xóa liên kết để gỡ danh sách.</string>
+    <string name="torrent_blocklist_file_title">Tệp danh sách chặn</string>
+    <string name="torrent_blocklist_file_summary">Tải danh sách P2P, DAT hoặc CIDR đã lưu trên thiết bị của bạn.</string>
+    <string name="torrent_blocklist_loading">Đang tải danh sách chặn…</string>
+    <string name="torrent_blocklist_failed">Không tải được danh sách chặn. Hãy kiểm tra liên kết hoặc tệp rồi thử lại.</string>
+    <string name="torrent_blocklist_none">Chưa có danh sách chặn nào. Hãy thêm liên kết hoặc tệp ở bên dưới.</string>
+    <string name="torrent_add_peer">Thêm peer</string>
+    <string name="torrent_add_peer_message">Nhập địa chỉ IP và cổng, chẳng hạn 192.0.2.10:6881 hoặc [2001:db8::1]:6881.</string>
+    <string name="torrent_peer_connecting">Đang kết nối với peer. Peer sẽ hiện ở đây nếu phản hồi.</string>
+    <string name="torrent_peer_blocked">Peer này đã bị cấm hoặc nằm trong danh sách chặn của bạn.</string>
+    <string name="torrent_ban_peer">Cấm %1$s</string>
+    <string name="torrent_peer_banned">Đã cấm %1$s. Để hoàn tác, hãy mở danh sách peer bị cấm.</string>
+    <plurals name="torrent_banned_count">
+        <item quantity="other">%1$d địa chỉ bị cấm</item>
+    </plurals>
+    <plurals name="torrent_blocklist_status">
+        <item quantity="other">Đã chặn %1$d dải địa chỉ, cập nhật %2$s</item>
+    </plurals>
     <string name="torrent_section_trackers">TRACKER</string>
     <string name="torrent_add_trackers_title">Dùng thêm tracker</string>
     <string name="torrent_add_trackers_summary">Tracker kết nối bạn với những người có cùng tệp. Clint thêm các tracker khác vào mọi torrent, trừ torrent riêng tư.</string>
