@@ -9,6 +9,7 @@ import com.jhaiian.clint.browser.webview.LocalNetworkAccess
 import com.jhaiian.clint.downloads.ClintDownloadManager
 import com.jhaiian.clint.downloads.torrent.TorrentIntents
 import com.jhaiian.clint.downloads.torrent.TorrentNetwork
+import com.jhaiian.clint.downloads.torrent.TorrentProxy
 import com.jhaiian.clint.downloads.torrent.TorrentTrackerList
 import com.jhaiian.clint.downloads.torrent.TorrentTrackers
 import com.jhaiian.clint.settings.common.stored
@@ -16,7 +17,7 @@ import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
 import com.jhaiian.clint.util.get
 import com.jhaiian.clint.util.set
 
-enum class TorrentSettingsDialog { TRACKERS, LIST_URL, SEED_LIMIT, SEED_TIME_LIMIT, SEED_SPEED_LIMIT, UPLOAD_LIMIT }
+enum class TorrentSettingsDialog { PORT, CONNECTION_LIMIT, ENCRYPTION, PROXY, TRACKERS, LIST_URL, SEED_LIMIT, SEED_TIME_LIMIT, SEED_SPEED_LIMIT, UPLOAD_LIMIT }
 
 class TorrentSettingsUiState(private val activity: ClintActivity) {
     private val prefs = PreferenceManager.getDefaultSharedPreferences(activity)
@@ -26,6 +27,9 @@ class TorrentSettingsUiState(private val activity: ClintActivity) {
     var sequential by prefs.stored(DownloadSettingsKeys.TORRENT_SEQUENTIAL)
     var edgesFirst by prefs.stored(DownloadSettingsKeys.TORRENT_EDGES_FIRST)
     var vpnOnly by prefs.stored(DownloadSettingsKeys.TORRENT_VPN_ONLY) { TorrentNetwork.reconcile(activity.applicationContext) }
+    var port by prefs.stored(DownloadSettingsKeys.TORRENT_PORT)
+    var connectionLimit by prefs.stored(DownloadSettingsKeys.TORRENT_CONNECTION_LIMIT)
+    var encryption by prefs.stored(DownloadSettingsKeys.TORRENT_ENCRYPTION)
     var addTrackers by prefs.stored(DownloadSettingsKeys.TORRENT_ADD_TRACKERS)
     var loadTrackerList by prefs.stored(DownloadSettingsKeys.TORRENT_LOAD_LIST)
     var concurrentTorrents by prefs.stored(DownloadSettingsKeys.TORRENT_CONCURRENT) { ClintDownloadManager.applyConcurrentLimit(activity) }
@@ -40,6 +44,12 @@ class TorrentSettingsUiState(private val activity: ClintActivity) {
     var uploadLimitAmount by prefs.stored(DownloadSettingsKeys.TORRENT_UPLOAD_LIMIT_AMOUNT)
     var uploadLimitUnit by prefs.stored(DownloadSettingsKeys.TORRENT_UPLOAD_LIMIT_UNIT)
     var localDiscovery by mutableStateOf(TorrentNetwork.usesLocalDiscovery(activity))
+        private set
+
+    var usesProxy by prefs.stored(DownloadSettingsKeys.TORRENT_PROXY_ENABLED)
+        private set
+
+    internal var proxy by mutableStateOf(TorrentProxy.saved(activity))
         private set
 
     var trackers by mutableStateOf(TorrentTrackers.list(activity))
@@ -69,6 +79,26 @@ class TorrentSettingsUiState(private val activity: ClintActivity) {
     fun saveTrackerListUrl(url: String) {
         TorrentTrackerList.useUrl(activity, url)
         trackerListUrl = prefs[DownloadSettingsKeys.TORRENT_LIST_URL]
+    }
+
+    fun toggleProxy() {
+        val server = proxy
+        when {
+            server == null -> openDialog = TorrentSettingsDialog.PROXY
+            usesProxy -> usesProxy = false
+            else -> useProxy(server)
+        }
+    }
+
+    internal fun saveProxy(server: TorrentProxy) {
+        TorrentProxy.save(activity, server)
+        proxy = server
+        useProxy(server)
+    }
+
+    private fun useProxy(server: TorrentProxy) {
+        usesProxy = true
+        LocalNetworkAccess.askForProxy(activity, server.host) { permissionDialog = it }
     }
 
     fun toggleLocalDiscovery() {

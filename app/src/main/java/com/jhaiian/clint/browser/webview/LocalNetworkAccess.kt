@@ -53,6 +53,15 @@ internal object LocalNetworkAccess {
         ask(activity, activity.getString(R.string.torrent_local_network_message), R.string.torrent_local_network_denied_message, showDialog, onGranted)
     }
 
+    fun askForProxy(activity: ClintActivity, host: String, showDialog: (ConfirmDialogConfig) -> Unit) {
+        if (!isBlocked(activity)) return
+        activity.lifecycleScope.launch {
+            if (!withContext(Dispatchers.IO) { isLocalHost(activity, host) }) return@launch
+            val message = activity.getString(R.string.torrent_proxy_local_network_message, host)
+            ask(activity, message, R.string.torrent_proxy_local_network_denied_message, showDialog, onGranted = {})
+        }
+    }
+
     @RequiresApi(Build.VERSION_CODES.CINNAMON_BUN)
     private fun showForPage(activity: ClintActivity, host: String, onGranted: () -> Unit) {
         val dialogHost = activity as? ConfirmDialogHostActivity

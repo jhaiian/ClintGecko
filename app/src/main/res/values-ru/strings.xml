@@ -3130,7 +3130,7 @@
         <item quantity="other">%d файла добавлены в загрузки на паузе</item>
     </plurals>
     <string name="torrent_settings_title">Торренты</string>
-    <string name="torrent_settings_summary">Magnet-ссылки, трекеры, VPN, раздача и лимиты отдачи</string>
+    <string name="torrent_settings_summary">Magnet-ссылки, трекеры, VPN, прокси, раздача и лимиты отдачи</string>
     <string name="torrent_open_in_clint_title">Открывать торренты в Clint</string>
     <string name="torrent_open_in_clint_summary">Загружать торренты по magnet-ссылкам и из файлов .torrent здесь, а не в другом приложении.</string>
     <string name="torrent_sequential_title">Последовательная загрузка</string>
@@ -3142,6 +3142,34 @@
     <string name="torrent_vpn_only_summary">Торренты приостанавливаются при отключении VPN.</string>
     <string name="torrent_local_discovery_title">Искать больше соединений</string>
     <string name="torrent_local_discovery_summary">Clint просит роутер разрешить другим подключаться к вам и ищет участников в той же сети Wi-Fi. Это может ускорить торренты.</string>
+    <string name="torrent_port_title">Входящий порт</string>
+    <string name="torrent_port_random">Каждый раз случайный</string>
+    <string name="torrent_port_message">Введите порт, который вы открыли на роутере или в VPN. Оставьте поле пустым, чтобы использовать случайный.</string>
+    <string name="torrent_port_invalid">Введите порт от %1$d до %2$d.</string>
+    <string name="torrent_unused_with_proxy">Не используется, пока включён прокси.</string>
+    <string name="torrent_connection_limit_title">Лимит соединений</string>
+    <string name="torrent_encryption_title">Шифрование</string>
+    <string name="torrent_encryption_summary">Может помочь, если провайдер замедляет торренты. В режиме «Всегда» участников для подключения будет меньше.</string>
+    <string name="torrent_encryption_preferred">Когда возможно</string>
+    <string name="torrent_encryption_required">Всегда</string>
+    <string name="torrent_encryption_off">Никогда</string>
+    <string name="torrent_section_proxy">ПРОКСИ</string>
+    <string name="torrent_use_proxy_title">Использовать прокси SOCKS5</string>
+    <string name="torrent_use_proxy_summary">Трафик торрентов идёт через прокси-сервер. Если прокси перестанет работать, торренты будут ждать и не перейдут на ваше обычное соединение.</string>
+    <string name="torrent_proxy_server_title">Прокси-сервер</string>
+    <string name="torrent_proxy_server_none">Не задан</string>
+    <string name="torrent_proxy_host">Адрес сервера</string>
+    <string name="torrent_proxy_host_invalid">Введите имя сервера или IP-адрес без http://.</string>
+    <string name="torrent_proxy_port">Порт</string>
+    <string name="torrent_proxy_message">Оставьте имя пользователя и пароль пустыми, если прокси их не требует. DHT и некоторые трекеры работают, только если прокси поддерживает UDP.</string>
+    <string name="torrent_proxy_local_network_message">%1$s находится в вашей локальной сети. Чтобы использовать этот прокси, разрешите Clint подключаться к устройствам поблизости.</string>
+    <string name="torrent_proxy_local_network_denied_message">Без этого разрешения Clint не сможет подключиться к прокси в вашей локальной сети. Разрешите доступ «Устройства поблизости» в настройках приложения.</string>
+    <plurals name="torrent_connection_limit_value">
+        <item quantity="one">Не более %d соединения</item>
+        <item quantity="few">Не более %d соединений</item>
+        <item quantity="many">Не более %d соединений</item>
+        <item quantity="other">Не более %d соединения</item>
+    </plurals>
     <string name="torrent_local_network_message">Чтобы связываться с роутером и находить участников в той же сети Wi-Fi, разрешите Clint подключаться к устройствам поблизости.</string>
     <string name="torrent_local_network_denied_message">Без этого разрешения Clint не сможет связываться с роутером и находить участников в той же сети Wi-Fi. Разрешите доступ «Устройства поблизости» в настройках приложения.</string>
     <string name="torrent_section_trackers">ТРЕКЕРЫ</string>

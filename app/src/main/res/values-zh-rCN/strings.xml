@@ -2956,7 +2956,7 @@
         <item quantity="other">已将 %d 个文件加入下载（已暂停）</item>
     </plurals>
     <string name="torrent_settings_title">BT 下载</string>
-    <string name="torrent_settings_summary">磁力链接、Tracker、VPN、做种和上传限制</string>
+    <string name="torrent_settings_summary">磁力链接、Tracker、VPN、代理、做种和上传限制</string>
     <string name="torrent_open_in_clint_title">在 Clint 中打开种子</string>
     <string name="torrent_open_in_clint_summary">直接在这里下载磁力链接和 .torrent 文件中的内容，而不是交给其他应用。</string>
     <string name="torrent_sequential_title">按顺序下载</string>
@@ -2968,6 +2968,31 @@
     <string name="torrent_vpn_only_summary">VPN 断开时，BT 任务会自动暂停。</string>
     <string name="torrent_local_discovery_title">查找更多连接</string>
     <string name="torrent_local_discovery_summary">请求路由器允许其他用户连接到你，并查找同一 Wi-Fi 下的用户，可能会加快下载速度。</string>
+    <string name="torrent_port_title">传入端口</string>
+    <string name="torrent_port_random">每次随机</string>
+    <string name="torrent_port_message">请输入您在路由器或 VPN 上开放的端口。留空则使用随机端口。</string>
+    <string name="torrent_port_invalid">请输入 %1$d 到 %2$d 之间的端口。</string>
+    <string name="torrent_unused_with_proxy">启用代理时不使用。</string>
+    <string name="torrent_connection_limit_title">连接数上限</string>
+    <string name="torrent_encryption_title">加密</string>
+    <string name="torrent_encryption_summary">如果网络运营商限制 BT 速度，可能会有帮助。选择“始终”后，能连接的用户会变少。</string>
+    <string name="torrent_encryption_preferred">可用时加密</string>
+    <string name="torrent_encryption_required">始终</string>
+    <string name="torrent_encryption_off">从不</string>
+    <string name="torrent_section_proxy">代理</string>
+    <string name="torrent_use_proxy_title">使用 SOCKS5 代理</string>
+    <string name="torrent_use_proxy_summary">通过代理服务器传输 BT 流量。如果代理失效，BT 任务会等待，不会改用您自己的网络连接。</string>
+    <string name="torrent_proxy_server_title">代理服务器</string>
+    <string name="torrent_proxy_server_none">未设置</string>
+    <string name="torrent_proxy_host">服务器地址</string>
+    <string name="torrent_proxy_host_invalid">请输入服务器名称或 IP 地址，不要包含 http://。</string>
+    <string name="torrent_proxy_port">端口</string>
+    <string name="torrent_proxy_message">如果代理不需要用户名和密码，请留空。只有代理支持 UDP 时，DHT 和部分 Tracker 才能使用。</string>
+    <string name="torrent_proxy_local_network_message">%1$s 位于您的本地网络中。要使用此代理，请允许 Clint 连接附近的设备。</string>
+    <string name="torrent_proxy_local_network_denied_message">没有此权限，Clint 就无法连接本地网络中的代理。您可以在应用设置中允许“附近的设备”。</string>
+    <plurals name="torrent_connection_limit_value">
+        <item quantity="other">最多 %d 个连接</item>
+    </plurals>
     <string name="torrent_local_network_message">要与路由器通信并查找同一 Wi-Fi 下的用户，请允许 Clint 连接附近的设备。</string>
     <string name="torrent_local_network_denied_message">没有此权限，Clint 就无法与路由器通信，也无法查找同一 Wi-Fi 下的用户。你可以在应用设置中允许“附近的设备”。</string>
     <string name="torrent_section_trackers">TRACKER</string>

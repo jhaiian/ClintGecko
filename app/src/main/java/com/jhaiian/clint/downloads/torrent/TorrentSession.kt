@@ -85,7 +85,7 @@ internal class TorrentSession private constructor(private val context: Context) 
     }
 
     private val manager = SessionManager(false)
-    private val port = Random.nextInt(FIRST_PORT, LAST_PORT)
+    private val randomPort = Random.nextInt(FIRST_PORT, LAST_PORT)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val multicastLock = context.getSystemService(WifiManager::class.java)
         ?.createMulticastLock("clint:torrents")
@@ -93,7 +93,8 @@ internal class TorrentSession private constructor(private val context: Context) 
     private val fileErrors = ConcurrentHashMap<String, String>()
     private val fetches = HashMap<String, MetadataFetch>()
     private val fetchLock = Mutex()
-    private var applied = TorrentEngineSettings.read(context, port)
+    private val trackerLock = Any()
+    private var applied = TorrentEngineSettings.read(context, randomPort)
     private var extraTrackers = TorrentTrackers.extras(context)
     private val relay = TorrentTrackerRelay(context)
 
@@ -139,15 +140,36 @@ internal class TorrentSession private constructor(private val context: Context) 
         while (true) {
             delay(SETTINGS_CHECK_MS)
             shareNewTrackers()
-            val current = TorrentEngineSettings.read(context, port)
-            if (current == applied) continue
-            val moved = current.networkEpoch != applied.networkEpoch || current.listenInterfaces != applied.listenInterfaces
-            applied = current
-            manager.applySettings(current.toPack())
-            updateMulticastLock()
-            if (moved) reconnect()
+            val current = TorrentEngineSettings.read(context, randomPort)
+            if (current != applied) switchTo(current)
         }
     }
+
+    private suspend fun switchTo(next: TorrentEngineSettings) {
+        val previous = applied
+        val isRerouted = next.proxy != previous.proxy || next.encryption != previous.encryption
+        val isMoved = isRerouted || next.networkEpoch != previous.networkEpoch || next.listenInterfaces != previous.listenInterfaces
+        if (isRerouted) manager.pause()
+        synchronized(trackerLock) {
+            applied = next
+            if ((next.proxy == null) != (previous.proxy == null)) forEachTorrent(::rerouteTrackers)
+        }
+        manager.applySettings(next.toPack().setBoolean(settings_pack.bool_types.enable_dht.swigValue(), !isMoved))
+        updateMulticastLock()
+        if (!isMoved) return
+        delay(DHT_RESTART_MS)
+        manager.applySettings(next.toPack())
+        if (isRerouted) manager.resume()
+        reconnect()
+    }
+
+    private fun rerouteTrackers(torrent: TorrentHandle) =
+        torrent.replaceTrackers(torrent.trackers().mapNotNull { trackerEntry(relay.original(it.url()), it.tier()) })
+
+    private fun trackerEntry(url: String, position: Int): AnnounceEntry? =
+        route(url)?.let { address -> AnnounceEntry(address).apply { tier(position.toShort()) } }
+
+    private fun route(tracker: String): String? = relay.wrap(tracker, usesProxy = applied.proxy != null)
 
     private suspend fun followTrackerList() {
         while (true) {
@@ -168,11 +190,9 @@ internal class TorrentSession private constructor(private val context: Context) 
         }
     }
 
-    private fun addTrackers(torrent: TorrentHandle, urls: List<String>) {
+    private fun addTrackers(torrent: TorrentHandle, urls: List<String>) = synchronized(trackerLock) {
         val firstFreeTier = (torrent.trackers().maxOfOrNull { it.tier() } ?: -1) + 1
-        urls.forEachIndexed { index, url ->
-            torrent.addTracker(AnnounceEntry(relay.wrap(url)).apply { tier((firstFreeTier + index).toShort()) })
-        }
+        urls.mapIndexedNotNull { index, url -> trackerEntry(url, firstFreeTier + index) }.forEach(torrent::addTracker)
     }
 
     private fun updateMulticastLock() {
@@ -212,8 +232,8 @@ internal class TorrentSession private constructor(private val context: Context) 
         val params = parseMagnet(magnet)
         params.save_path = folder.absolutePath
         params.flags = METADATA_FLAGS
-        relayTrackers(params, TorrentTrackers.forTorrent(context, params.tieredTrackers(), isPrivate = false))
-        return MetadataFetch(addNow(params), folder)
+        val trackers = TorrentTrackers.forTorrent(context, params.tieredTrackers(), isPrivate = false)
+        return MetadataFetch(addNow(params, trackers), folder)
     }
 
     private suspend fun endFetch(infoHash: String, fetch: MetadataFetch) = fetchLock.withLock {
@@ -248,7 +268,6 @@ internal class TorrentSession private constructor(private val context: Context) 
         val original = TorrentMetadata.readParams(metadata.bytes) ?: throw TorrentException(context, R.string.torrent_error_invalid_file)
         val params = resume?.let { readResume(it, metadata.infoHash) } ?: original
         if (params === original) params.total_uploaded = source.uploadedBytes
-        relayTrackers(params, TorrentTrackers.forTorrent(context, metadata.trackers, metadata.about.isPrivate, source))
         params.url_seeds = original.url_seeds
         params.save_path = source.savePath
         val trustsFiles = seedOnly && params === original
@@ -267,7 +286,7 @@ internal class TorrentSession private constructor(private val context: Context) 
         if (params !== original) original.delete()
         waitUntilGone(metadata.infoHash)
         fileErrors.remove(metadata.infoHash)
-        return addNow(params)
+        return addNow(params, TorrentTrackers.forTorrent(context, metadata.trackers, metadata.about.isPrivate, source))
     }
 
     private fun readResume(bytes: ByteArray, infoHash: String): add_torrent_params? {
@@ -277,8 +296,9 @@ internal class TorrentSession private constructor(private val context: Context) 
     }
 
     private fun relayTrackers(params: add_torrent_params, trackers: List<Pair<String, Int>>) {
-        params.trackers = string_vector(trackers.map { (url, _) -> relay.wrap(url) })
-        params.tracker_tiers = int_vector(trackers.map { (_, tier) -> tier }.toIntArray())
+        val routed = trackers.mapNotNull { (url, tier) -> route(url)?.let { it to tier } }
+        params.trackers = string_vector(routed.map { (url, _) -> url })
+        params.tracker_tiers = int_vector(routed.map { (_, tier) -> tier }.toIntArray())
     }
 
     private fun filePriorities(source: TorrentSource, metadata: TorrentMetadata): ByteArray {
@@ -309,11 +329,12 @@ internal class TorrentSession private constructor(private val context: Context) 
         return renamed
     }
 
-    private fun addNow(params: add_torrent_params): TorrentHandle {
+    private fun addNow(params: add_torrent_params, trackers: List<Pair<String, Int>>): TorrentHandle = synchronized(trackerLock) {
+        relayTrackers(params, trackers)
         val error = error_code()
         val handle = manager.swig().add_torrent(params, error)
         if (error.failed()) throw IOException(error.message())
-        return TorrentHandle(handle)
+        TorrentHandle(handle)
     }
 
     suspend fun remove(handle: TorrentHandle) {
@@ -351,7 +372,7 @@ internal class TorrentSession private constructor(private val context: Context) 
 
     fun removeTracker(infoHash: String, url: String) {
         val handle = manager.find(Sha1Hash.parseHex(infoHash)) ?: return
-        handle.replaceTrackers(handle.trackers().filter { relay.original(it.url()) != url })
+        synchronized(trackerLock) { handle.replaceTrackers(handle.trackers().filter { relay.original(it.url()) != url }) }
     }
 
     fun reannounce(infoHash: String) {
@@ -392,6 +413,7 @@ internal class TorrentSession private constructor(private val context: Context) 
         private const val LAST_PORT = 65_000
         private const val NO_LIMIT = -1
         private const val SETTINGS_CHECK_MS = 2_000L
+        private const val DHT_RESTART_MS = 300L
         private const val TRACKER_LIST_CHECK_MS = 15 * 60_000L
         private const val METADATA_CHECK_MS = 500L
         private const val REMOVAL_CHECK_MS = 50L

@@ -3019,7 +3019,7 @@
         <item quantity="other">%d file ditambahkan ke Download dalam keadaan dijeda</item>
     </plurals>
     <string name="torrent_settings_title">Torrent</string>
-    <string name="torrent_settings_summary">Link magnet, tracker, VPN, seeding, dan batas upload</string>
+    <string name="torrent_settings_summary">Link magnet, tracker, VPN, proxy, seeding, dan batas upload</string>
     <string name="torrent_open_in_clint_title">Buka torrent di Clint</string>
     <string name="torrent_open_in_clint_summary">Download torrent dari link magnet dan file .torrent di sini, bukan di aplikasi lain.</string>
     <string name="torrent_sequential_title">Download berurutan</string>
@@ -3031,6 +3031,31 @@
     <string name="torrent_vpn_only_summary">Torrent dijeda saat VPN terputus.</string>
     <string name="torrent_local_discovery_title">Cari lebih banyak koneksi</string>
     <string name="torrent_local_discovery_summary">Meminta router Anda mengizinkan orang lain terhubung, dan mencari pengguna di Wi-Fi yang sama. Ini bisa mempercepat torrent.</string>
+    <string name="torrent_port_title">Port masuk</string>
+    <string name="torrent_port_random">Acak setiap kali</string>
+    <string name="torrent_port_message">Masukkan port yang Anda buka di router atau VPN. Kosongkan untuk memakai port acak.</string>
+    <string name="torrent_port_invalid">Masukkan port dari %1$d sampai %2$d.</string>
+    <string name="torrent_unused_with_proxy">Tidak dipakai saat proxy aktif.</string>
+    <string name="torrent_connection_limit_title">Batas koneksi</string>
+    <string name="torrent_encryption_title">Enkripsi</string>
+    <string name="torrent_encryption_summary">Bisa membantu jika penyedia internet Anda memperlambat torrent. Dengan Selalu, Anda terhubung ke lebih sedikit orang.</string>
+    <string name="torrent_encryption_preferred">Jika tersedia</string>
+    <string name="torrent_encryption_required">Selalu</string>
+    <string name="torrent_encryption_off">Jangan pernah</string>
+    <string name="torrent_section_proxy">PROXY</string>
+    <string name="torrent_use_proxy_title">Gunakan proxy SOCKS5</string>
+    <string name="torrent_use_proxy_summary">Mengirim lalu lintas torrent lewat server proxy. Jika proxy berhenti bekerja, torrent akan menunggu dan tidak memakai koneksi Anda sendiri.</string>
+    <string name="torrent_proxy_server_title">Server proxy</string>
+    <string name="torrent_proxy_server_none">Belum diatur</string>
+    <string name="torrent_proxy_host">Alamat server</string>
+    <string name="torrent_proxy_host_invalid">Masukkan nama server atau alamat IP tanpa http://.</string>
+    <string name="torrent_proxy_port">Port</string>
+    <string name="torrent_proxy_message">Kosongkan nama pengguna dan sandi jika proxy tidak memintanya. DHT dan beberapa tracker hanya berfungsi jika proxy mendukung UDP.</string>
+    <string name="torrent_proxy_local_network_message">%1$s ada di jaringan lokal Anda. Untuk memakai proxy ini, izinkan Clint terhubung ke perangkat di sekitar.</string>
+    <string name="torrent_proxy_local_network_denied_message">Tanpa izin ini, Clint tidak dapat menjangkau proxy di jaringan lokal Anda. Anda bisa mengizinkan \"Perangkat di sekitar\" di setelan aplikasi.</string>
+    <plurals name="torrent_connection_limit_value">
+        <item quantity="other">Maksimal %d koneksi</item>
+    </plurals>
     <string name="torrent_local_network_message">Untuk berkomunikasi dengan router dan menemukan pengguna di Wi-Fi yang sama, izinkan Clint terhubung ke perangkat di sekitar.</string>
     <string name="torrent_local_network_denied_message">Tanpa izin ini, Clint tidak dapat berkomunikasi dengan router atau menemukan pengguna di Wi-Fi yang sama. Anda bisa mengizinkan \"Perangkat di sekitar\" di setelan aplikasi.</string>
     <string name="torrent_section_trackers">TRACKER</string>

@@ -3059,7 +3059,7 @@
         <item quantity="other">Naidagdag ang %d na file sa Downloads nang naka-pause</item>
     </plurals>
     <string name="torrent_settings_title">Mga Torrent</string>
-    <string name="torrent_settings_summary">Mga magnet link, tracker, VPN, pag-seed, at limit sa upload</string>
+    <string name="torrent_settings_summary">Mga magnet link, tracker, VPN, proxy, pag-seed, at limit sa upload</string>
     <string name="torrent_open_in_clint_title">Buksan ang mga torrent sa Clint</string>
     <string name="torrent_open_in_clint_summary">Dito i-download ang mga torrent mula sa magnet link at .torrent file sa halip na sa ibang app.</string>
     <string name="torrent_sequential_title">Sunod-sunod na pag-download</string>
@@ -3071,6 +3071,32 @@
     <string name="torrent_vpn_only_summary">Mapo-pause ang mga torrent kapag nadiskonekta ang VPN.</string>
     <string name="torrent_local_discovery_title">Humanap ng mas maraming koneksyon</string>
     <string name="torrent_local_discovery_summary">Hihilingin sa router mo na hayaang kumonekta sa iyo ang iba, at maghahanap ng mga tao sa parehong Wi-Fi. Puwedeng bumilis ang mga torrent dahil dito.</string>
+    <string name="torrent_port_title">Port para sa papasok na koneksyon</string>
+    <string name="torrent_port_random">Random sa bawat pagkakataon</string>
+    <string name="torrent_port_message">Ilagay ang port na binuksan mo sa router o VPN mo. Iwanang blangko para gumamit ng random.</string>
+    <string name="torrent_port_invalid">Maglagay ng port mula %1$d hanggang %2$d.</string>
+    <string name="torrent_unused_with_proxy">Hindi ginagamit habang naka-on ang proxy.</string>
+    <string name="torrent_connection_limit_title">Limit sa koneksyon</string>
+    <string name="torrent_encryption_title">Encryption</string>
+    <string name="torrent_encryption_summary">Puwedeng makatulong kung pinapabagal ng internet provider mo ang mga torrent. Kapag Palagi ang pinili, mas kaunting tao ang makokonektahan mo.</string>
+    <string name="torrent_encryption_preferred">Kapag available</string>
+    <string name="torrent_encryption_required">Palagi</string>
+    <string name="torrent_encryption_off">Huwag kailanman</string>
+    <string name="torrent_section_proxy">PROXY</string>
+    <string name="torrent_use_proxy_title">Gumamit ng SOCKS5 proxy</string>
+    <string name="torrent_use_proxy_summary">Pinapadaan ang mga torrent sa isang proxy server. Kapag hindi na gumana ang proxy, maghihintay ang mga torrent sa halip na gamitin ang sarili mong koneksyon.</string>
+    <string name="torrent_proxy_server_title">Proxy server</string>
+    <string name="torrent_proxy_server_none">Hindi pa nakatakda</string>
+    <string name="torrent_proxy_host">Address ng server</string>
+    <string name="torrent_proxy_host_invalid">Maglagay ng pangalan ng server o IP address na walang http://.</string>
+    <string name="torrent_proxy_port">Port</string>
+    <string name="torrent_proxy_message">Iwanang blangko ang username at password kung hindi kailangan ng proxy. Gumagana lang ang DHT at ilang tracker kung sinusuportahan ng proxy ang UDP.</string>
+    <string name="torrent_proxy_local_network_message">Nasa local network mo ang %1$s. Para magamit ang proxy na ito, payagan ang Clint na kumonekta sa mga kalapit na device.</string>
+    <string name="torrent_proxy_local_network_denied_message">Hindi maaabot ng Clint ang proxy sa local network mo kung wala ang pahintulot na ito. Maaari mong payagan ang \"Mga kalapit na device\" sa mga setting ng app.</string>
+    <plurals name="torrent_connection_limit_value">
+        <item quantity="one">Hanggang %d koneksyon</item>
+        <item quantity="other">Hanggang %d na koneksyon</item>
+    </plurals>
     <string name="torrent_local_network_message">Para makausap ang router mo at makahanap ng mga tao sa parehong Wi-Fi, payagan ang Clint na kumonekta sa mga kalapit na device.</string>
     <string name="torrent_local_network_denied_message">Hindi makakausap ng Clint ang router mo o makakahanap ng mga tao sa parehong Wi-Fi kung wala ang pahintulot na ito. Maaari mong payagan ang \"Mga kalapit na device\" sa mga setting ng app.</string>
     <string name="torrent_section_trackers">MGA TRACKER</string>

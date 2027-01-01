@@ -2,7 +2,9 @@ package com.jhaiian.clint.settings.downloads
 
 import com.jhaiian.clint.downloads.DEFAULT_SPEED_LIMIT_UNIT
 import com.jhaiian.clint.downloads.DownloadManagerAppIds
+import com.jhaiian.clint.downloads.torrent.TorrentEncryption
 import com.jhaiian.clint.util.BoolPref
+import com.jhaiian.clint.util.EnumPref
 import com.jhaiian.clint.util.IntPref
 import com.jhaiian.clint.util.LongPref
 import com.jhaiian.clint.util.StringPref
@@ -57,6 +59,15 @@ object DownloadSettingsKeys {
     val TORRENT_SEQUENTIAL = BoolPref("torrent_sequential", false)
     val TORRENT_EDGES_FIRST = BoolPref("torrent_edges_first", false)
     val TORRENT_VPN_ONLY = BoolPref("torrent_vpn_only", false)
+    val TORRENT_PORT = IntPref("torrent_port", 0)
+    val TORRENT_CONNECTION_LIMIT = IntPref("torrent_connection_limit", 200)
+    val TORRENT_ENCRYPTION =
+        EnumPref("torrent_encryption", TorrentEncryption.PREFERRED, TorrentEncryption.entries, TorrentEncryption::key)
+    val TORRENT_PROXY_ENABLED = BoolPref("torrent_proxy_enabled", false)
+    val TORRENT_PROXY_HOST = StringPref("torrent_proxy_host", "")
+    val TORRENT_PROXY_PORT = IntPref("torrent_proxy_port", 1080)
+    val TORRENT_PROXY_USERNAME = StringPref("torrent_proxy_username", "")
+    val TORRENT_PROXY_PASSWORD = StringPref("torrent_proxy_password", "")
     val TORRENT_UPLOAD_LIMIT_AMOUNT = IntPref("torrent_upload_limit_amount", 0)
     val TORRENT_UPLOAD_LIMIT_UNIT = StringPref("torrent_upload_limit_unit", DEFAULT_SPEED_LIMIT_UNIT)
     val TORRENT_KEEP_SEEDING = BoolPref("torrent_keep_seeding", false)

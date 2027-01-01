@@ -32,6 +32,7 @@ internal fun AddressDialog(
     maxLines: Int,
     minLines: Int = 1,
     positiveLabel: String = stringResource(R.string.action_save),
+    keyboardType: KeyboardType = KeyboardType.Uri,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -55,7 +56,7 @@ internal fun AddressDialog(
             isError = error != null,
             minLines = minLines,
             maxLines = maxLines,
-            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri),
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = keyboardType),
             supportingText = { Text(error ?: message) },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
         )

@@ -3050,7 +3050,7 @@
         <item quantity="other">%d फ़ाइलें डाउनलोड में रोककर जोड़ी गईं</item>
     </plurals>
     <string name="torrent_settings_title">टोरेंट</string>
-    <string name="torrent_settings_summary">मैग्नेट लिंक, ट्रैकर, VPN, सीडिंग और अपलोड लिमिट</string>
+    <string name="torrent_settings_summary">मैग्नेट लिंक, ट्रैकर, VPN, प्रॉक्सी, सीडिंग और अपलोड लिमिट</string>
     <string name="torrent_open_in_clint_title">टोरेंट Clint में खोलें</string>
     <string name="torrent_open_in_clint_summary">मैग्नेट लिंक और .torrent फ़ाइलों से टोरेंट किसी दूसरे ऐप के बजाय यहीं डाउनलोड करें.</string>
     <string name="torrent_sequential_title">क्रम से डाउनलोड करें</string>
@@ -3062,6 +3062,32 @@
     <string name="torrent_vpn_only_summary">VPN डिसकनेक्ट होने पर टोरेंट रुक जाते हैं.</string>
     <string name="torrent_local_discovery_title">ज़्यादा कनेक्शन खोजें</string>
     <string name="torrent_local_discovery_summary">आपके राउटर से कहता है कि वह दूसरों को आपसे कनेक्ट होने दे, और उसी वाई-फ़ाई पर मौजूद लोगों को खोजता है. इससे टोरेंट तेज़ हो सकते हैं.</string>
+    <string name="torrent_port_title">इनकमिंग पोर्ट</string>
+    <string name="torrent_port_random">हर बार अलग</string>
+    <string name="torrent_port_message">वह पोर्ट डालें जिसे आपने अपने राउटर या VPN पर खोला है. अपने-आप चुना गया पोर्ट इस्तेमाल करने के लिए इसे खाली छोड़ें.</string>
+    <string name="torrent_port_invalid">%1$d से %2$d के बीच का पोर्ट डालें.</string>
+    <string name="torrent_unused_with_proxy">प्रॉक्सी चालू होने पर इसका इस्तेमाल नहीं होता.</string>
+    <string name="torrent_connection_limit_title">कनेक्शन की लिमिट</string>
+    <string name="torrent_encryption_title">एन्क्रिप्शन</string>
+    <string name="torrent_encryption_summary">अगर आपकी इंटरनेट कंपनी टोरेंट धीमे करती है, तो इससे मदद मिल सकती है. “हमेशा” चुनने पर आप कम लोगों से कनेक्ट होंगे.</string>
+    <string name="torrent_encryption_preferred">जब उपलब्ध हो</string>
+    <string name="torrent_encryption_required">हमेशा</string>
+    <string name="torrent_encryption_off">कभी नहीं</string>
+    <string name="torrent_section_proxy">प्रॉक्सी</string>
+    <string name="torrent_use_proxy_title">SOCKS5 प्रॉक्सी इस्तेमाल करें</string>
+    <string name="torrent_use_proxy_summary">टोरेंट का ट्रैफ़िक प्रॉक्सी सर्वर से होकर जाता है. प्रॉक्सी काम न करे, तो टोरेंट आपके अपने कनेक्शन पर जाने के बजाय इंतज़ार करते हैं.</string>
+    <string name="torrent_proxy_server_title">प्रॉक्सी सर्वर</string>
+    <string name="torrent_proxy_server_none">सेट नहीं है</string>
+    <string name="torrent_proxy_host">सर्वर का पता</string>
+    <string name="torrent_proxy_host_invalid">http:// के बिना सर्वर का नाम या IP पता डालें.</string>
+    <string name="torrent_proxy_port">पोर्ट</string>
+    <string name="torrent_proxy_message">अगर प्रॉक्सी के लिए उपयोगकर्ता नाम और पासवर्ड ज़रूरी नहीं हैं, तो उन्हें खाली छोड़ें. DHT और कुछ ट्रैकर तभी काम करते हैं जब प्रॉक्सी पर UDP काम करता हो.</string>
+    <string name="torrent_proxy_local_network_message">%1$s आपके लोकल नेटवर्क पर है. यह प्रॉक्सी इस्तेमाल करने के लिए, Clint को आस-पास मौजूद डिवाइसों से कनेक्ट करने की अनुमति दें.</string>
+    <string name="torrent_proxy_local_network_denied_message">इस अनुमति के बिना Clint आपके लोकल नेटवर्क की प्रॉक्सी से कनेक्ट नहीं हो सकता. आप ऐप की सेटिंग में \"आस-पास मौजूद डिवाइस\" की अनुमति दे सकते हैं.</string>
+    <plurals name="torrent_connection_limit_value">
+        <item quantity="one">ज़्यादा से ज़्यादा %d कनेक्शन</item>
+        <item quantity="other">ज़्यादा से ज़्यादा %d कनेक्शन</item>
+    </plurals>
     <string name="torrent_local_network_message">आपके राउटर से कनेक्ट होने और उसी वाई-फ़ाई पर मौजूद लोगों को खोजने के लिए, Clint को आस-पास मौजूद डिवाइसों से कनेक्ट करने की अनुमति दें.</string>
     <string name="torrent_local_network_denied_message">इस अनुमति के बिना Clint न तो आपके राउटर से कनेक्ट हो सकता है और न ही उसी वाई-फ़ाई पर मौजूद लोगों को खोज सकता है. आप ऐप की सेटिंग में \"आस-पास मौजूद डिवाइस\" की अनुमति दे सकते हैं.</string>
     <string name="torrent_section_trackers">ट्रैकर</string>

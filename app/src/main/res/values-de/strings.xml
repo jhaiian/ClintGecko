@@ -2987,7 +2987,7 @@
         <item quantity="other">%d Dateien zu den Downloads hinzugefügt, pausiert</item>
     </plurals>
     <string name="torrent_settings_title">Torrents</string>
-    <string name="torrent_settings_summary">Magnet-Links, Tracker, VPN, Seeding und Upload-Limits</string>
+    <string name="torrent_settings_summary">Magnet-Links, Tracker, VPN, Proxy, Seeding und Upload-Limits</string>
     <string name="torrent_open_in_clint_title">Torrents in Clint öffnen</string>
     <string name="torrent_open_in_clint_summary">Torrents aus Magnet-Links und .torrent-Dateien hier statt in einer anderen App herunterladen.</string>
     <string name="torrent_sequential_title">Der Reihe nach herunterladen</string>
@@ -2999,6 +2999,32 @@
     <string name="torrent_vpn_only_summary">Torrents werden pausiert, sobald die VPN-Verbindung abbricht.</string>
     <string name="torrent_local_discovery_title">Mehr Verbindungen finden</string>
     <string name="torrent_local_discovery_summary">Bittet deinen Router, Verbindungen von anderen zuzulassen, und sucht nach Personen im selben WLAN. Das kann Torrents beschleunigen.</string>
+    <string name="torrent_port_title">Eingehender Port</string>
+    <string name="torrent_port_random">Jedes Mal zufällig</string>
+    <string name="torrent_port_message">Gib den Port ein, den du in deinem Router oder VPN freigegeben hast. Lass das Feld leer, um einen zufälligen zu verwenden.</string>
+    <string name="torrent_port_invalid">Gib einen Port von %1$d bis %2$d ein.</string>
+    <string name="torrent_unused_with_proxy">Wird bei aktivem Proxy nicht verwendet.</string>
+    <string name="torrent_connection_limit_title">Verbindungslimit</string>
+    <string name="torrent_encryption_title">Verschlüsselung</string>
+    <string name="torrent_encryption_summary">Kann helfen, wenn dein Internetanbieter Torrents ausbremst. Mit „Immer“ verbindest du dich mit weniger Peers.</string>
+    <string name="torrent_encryption_preferred">Wenn möglich</string>
+    <string name="torrent_encryption_required">Immer</string>
+    <string name="torrent_encryption_off">Nie</string>
+    <string name="torrent_section_proxy">PROXY</string>
+    <string name="torrent_use_proxy_title">SOCKS5-Proxy verwenden</string>
+    <string name="torrent_use_proxy_summary">Leitet den Torrent-Datenverkehr über einen Proxyserver. Fällt der Proxy aus, warten Torrents, statt deine eigene Verbindung zu nutzen.</string>
+    <string name="torrent_proxy_server_title">Proxyserver</string>
+    <string name="torrent_proxy_server_none">Nicht festgelegt</string>
+    <string name="torrent_proxy_host">Serveradresse</string>
+    <string name="torrent_proxy_host_invalid">Gib einen Servernamen oder eine IP-Adresse ohne http:// ein.</string>
+    <string name="torrent_proxy_port">Port</string>
+    <string name="torrent_proxy_message">Lass Benutzername und Passwort leer, wenn der Proxy sie nicht verlangt. DHT und einige Tracker funktionieren nur, wenn der Proxy UDP unterstützt.</string>
+    <string name="torrent_proxy_local_network_message">%1$s befindet sich in deinem lokalen Netzwerk. Erlaube Clint, sich mit Geräten in der Nähe zu verbinden, um diesen Proxy zu verwenden.</string>
+    <string name="torrent_proxy_local_network_denied_message">Ohne diese Berechtigung kann Clint keinen Proxy in deinem lokalen Netzwerk erreichen. Du kannst „Geräte in der Nähe“ in den App-Einstellungen erlauben.</string>
+    <plurals name="torrent_connection_limit_value">
+        <item quantity="one">Maximal %d Verbindung</item>
+        <item quantity="other">Maximal %d Verbindungen</item>
+    </plurals>
     <string name="torrent_local_network_message">Erlaube Clint, sich mit Geräten in der Nähe zu verbinden, um deinen Router anzusprechen und Personen im selben WLAN zu finden.</string>
     <string name="torrent_local_network_denied_message">Ohne diese Berechtigung kann Clint weder deinen Router ansprechen noch Personen im selben WLAN finden. Du kannst „Geräte in der Nähe“ in den App-Einstellungen erlauben.</string>
     <string name="torrent_section_trackers">TRACKER</string>

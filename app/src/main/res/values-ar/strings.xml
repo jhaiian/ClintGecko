@@ -3111,7 +3111,7 @@
         <item quantity="other">تمت إضافة %d ملف إلى التنزيلات وهي متوقفة مؤقتًا</item>
     </plurals>
     <string name="torrent_settings_title">التورنت</string>
-    <string name="torrent_settings_summary">روابط Magnet والمتتبعات وشبكة VPN والبذر وحدود الرفع</string>
+    <string name="torrent_settings_summary">روابط Magnet والمتتبعات وشبكة VPN والوكيل والبذر وحدود الرفع</string>
     <string name="torrent_open_in_clint_title">فتح التورنت في Clint</string>
     <string name="torrent_open_in_clint_summary">تنزيل التورنت من روابط Magnet وملفات \u200E.torrent هنا بدلًا من تطبيق آخر.</string>
     <string name="torrent_sequential_title">تنزيل تسلسلي</string>
@@ -3123,6 +3123,36 @@
     <string name="torrent_vpn_only_summary">يتوقف التورنت مؤقتًا عند انقطاع اتصال VPN.</string>
     <string name="torrent_local_discovery_title">العثور على اتصالات أكثر</string>
     <string name="torrent_local_discovery_summary">يطلب من جهاز التوجيه السماح للآخرين بالاتصال بك، ويبحث عن أشخاص على شبكة Wi-Fi نفسها. قد يزيد ذلك سرعة التورنت.</string>
+    <string name="torrent_port_title">منفذ الاتصالات الواردة</string>
+    <string name="torrent_port_random">عشوائي في كل مرة</string>
+    <string name="torrent_port_message">أدخل المنفذ الذي فتحته في جهاز التوجيه أو في VPN. اتركه فارغًا لاستخدام منفذ عشوائي.</string>
+    <string name="torrent_port_invalid">أدخل منفذًا من %1$d إلى %2$d.</string>
+    <string name="torrent_unused_with_proxy">لا يُستخدم أثناء تشغيل الوكيل.</string>
+    <string name="torrent_connection_limit_title">حد الاتصالات</string>
+    <string name="torrent_encryption_title">التشفير</string>
+    <string name="torrent_encryption_summary">قد يفيد إذا كان مزوّد الإنترنت يبطئ التورنت. عند اختيار «دائمًا» ستتصل بعدد أقل من الأشخاص.</string>
+    <string name="torrent_encryption_preferred">عند توفره</string>
+    <string name="torrent_encryption_required">دائمًا</string>
+    <string name="torrent_encryption_off">أبدًا</string>
+    <string name="torrent_section_proxy">الوكيل</string>
+    <string name="torrent_use_proxy_title">استخدام وكيل SOCKS5</string>
+    <string name="torrent_use_proxy_summary">يمرّ اتصال التورنت عبر خادم وكيل. إذا توقف الوكيل عن العمل، ينتظر التورنت بدلًا من استخدام اتصالك المباشر.</string>
+    <string name="torrent_proxy_server_title">خادم الوكيل</string>
+    <string name="torrent_proxy_server_none">غير محدد</string>
+    <string name="torrent_proxy_host">عنوان الخادم</string>
+    <string name="torrent_proxy_host_invalid">أدخل اسم الخادم أو عنوان IP من دون http://\u200E.</string>
+    <string name="torrent_proxy_port">المنفذ</string>
+    <string name="torrent_proxy_message">اترك اسم المستخدم وكلمة المرور فارغين إذا كان الوكيل لا يطلبهما. لا يعمل DHT وبعض المتتبعات إلا إذا كان الوكيل يدعم UDP.</string>
+    <string name="torrent_proxy_local_network_message">%1$s موجود على شبكتك المحلية. لاستخدام هذا الوكيل، اسمح لتطبيق Clint بالاتصال بالأجهزة المجاورة.</string>
+    <string name="torrent_proxy_local_network_denied_message">لا يستطيع Clint الوصول إلى وكيل على شبكتك المحلية دون هذا الإذن. يمكنك السماح بإذن \"الأجهزة المجاورة\" من إعدادات التطبيق.</string>
+    <plurals name="torrent_connection_limit_value">
+        <item quantity="zero">بلا اتصالات</item>
+        <item quantity="one">اتصال واحد كحد أقصى</item>
+        <item quantity="two">اتصالان كحد أقصى</item>
+        <item quantity="few">%d اتصالات كحد أقصى</item>
+        <item quantity="many">%d اتصالًا كحد أقصى</item>
+        <item quantity="other">%d اتصال كحد أقصى</item>
+    </plurals>
     <string name="torrent_local_network_message">للتواصل مع جهاز التوجيه والعثور على أشخاص على شبكة Wi-Fi نفسها، اسمح لتطبيق Clint بالاتصال بالأجهزة المجاورة.</string>
     <string name="torrent_local_network_denied_message">لا يستطيع Clint التواصل مع جهاز التوجيه أو العثور على أشخاص على شبكة Wi-Fi نفسها دون هذا الإذن. يمكنك السماح بإذن \"الأجهزة المجاورة\" من إعدادات التطبيق.</string>
     <string name="torrent_section_trackers">المتتبعات</string>

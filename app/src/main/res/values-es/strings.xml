@@ -3083,7 +3083,7 @@
         <item quantity="other">Se agregaron %d archivos a Descargas en pausa</item>
     </plurals>
     <string name="torrent_settings_title">Torrents</string>
-    <string name="torrent_settings_summary">Enlaces magnet, rastreadores, VPN, siembra y límites de subida</string>
+    <string name="torrent_settings_summary">Enlaces magnet, rastreadores, VPN, proxy, siembra y límites de subida</string>
     <string name="torrent_open_in_clint_title">Abrir torrents en Clint</string>
     <string name="torrent_open_in_clint_summary">Descarga aquí los torrents de enlaces magnet y archivos .torrent en lugar de usar otra app.</string>
     <string name="torrent_sequential_title">Descarga secuencial</string>
@@ -3095,6 +3095,33 @@
     <string name="torrent_vpn_only_summary">Los torrents se pausan si la VPN se desconecta.</string>
     <string name="torrent_local_discovery_title">Encontrar más conexiones</string>
     <string name="torrent_local_discovery_summary">Pide a tu router que deje que otras personas se conecten contigo y busca gente en la misma red Wi-Fi. Puede acelerar los torrents.</string>
+    <string name="torrent_port_title">Puerto de entrada</string>
+    <string name="torrent_port_random">Aleatorio cada vez</string>
+    <string name="torrent_port_message">Escribe el puerto que abriste en tu router o VPN. Déjalo vacío para usar uno aleatorio.</string>
+    <string name="torrent_port_invalid">Escribe un puerto entre %1$d y %2$d.</string>
+    <string name="torrent_unused_with_proxy">No se usa mientras el proxy está activado.</string>
+    <string name="torrent_connection_limit_title">Límite de conexiones</string>
+    <string name="torrent_encryption_title">Cifrado</string>
+    <string name="torrent_encryption_summary">Puede ayudar si tu proveedor de internet ralentiza los torrents. Con «Siempre» te conectas con menos personas.</string>
+    <string name="torrent_encryption_preferred">Cuando sea posible</string>
+    <string name="torrent_encryption_required">Siempre</string>
+    <string name="torrent_encryption_off">Nunca</string>
+    <string name="torrent_section_proxy">PROXY</string>
+    <string name="torrent_use_proxy_title">Usar un proxy SOCKS5</string>
+    <string name="torrent_use_proxy_summary">Envía el tráfico de los torrents a través de un servidor proxy. Si el proxy deja de funcionar, los torrents esperan en lugar de usar tu propia conexión.</string>
+    <string name="torrent_proxy_server_title">Servidor proxy</string>
+    <string name="torrent_proxy_server_none">Sin configurar</string>
+    <string name="torrent_proxy_host">Dirección del servidor</string>
+    <string name="torrent_proxy_host_invalid">Escribe un nombre de servidor o una dirección IP sin http://.</string>
+    <string name="torrent_proxy_port">Puerto</string>
+    <string name="torrent_proxy_message">Deja vacíos el nombre de usuario y la contraseña si el proxy no los pide. DHT y algunos rastreadores solo funcionan si el proxy admite UDP.</string>
+    <string name="torrent_proxy_local_network_message">%1$s está en tu red local. Para usar este proxy, permite que Clint se conecte a dispositivos cercanos.</string>
+    <string name="torrent_proxy_local_network_denied_message">Sin este permiso, Clint no puede conectarse a un proxy de tu red local. Puedes permitir «Dispositivos cercanos» en los ajustes de la app.</string>
+    <plurals name="torrent_connection_limit_value">
+        <item quantity="one">Hasta %d conexión</item>
+        <item quantity="many">Hasta %d de conexiones</item>
+        <item quantity="other">Hasta %d conexiones</item>
+    </plurals>
     <string name="torrent_local_network_message">Para comunicarse con tu router y encontrar gente en la misma red Wi-Fi, permite que Clint se conecte a dispositivos cercanos.</string>
     <string name="torrent_local_network_denied_message">Sin este permiso, Clint no puede comunicarse con tu router ni encontrar gente en la misma red Wi-Fi. Puedes permitir «Dispositivos cercanos» en los ajustes de la app.</string>
     <string name="torrent_section_trackers">RASTREADORES</string>

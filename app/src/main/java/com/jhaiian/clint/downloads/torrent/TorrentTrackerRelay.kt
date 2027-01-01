@@ -1,18 +1,14 @@
 package com.jhaiian.clint.downloads.torrent
 
 import android.content.Context
-import android.net.Network
 import android.util.Base64
 import com.jhaiian.clint.downloads.ClintDownloadManager
-import com.jhaiian.clint.downloads.DownloadDns
 import com.jhaiian.clint.util.ignoreErrors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import okhttp3.Dns
-import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
@@ -30,18 +26,16 @@ import kotlin.concurrent.thread
 
 internal class TorrentTrackerRelay(private val context: Context) : Closeable {
 
-    private class VpnClient(val network: Network, val client: OkHttpClient)
+    private class RoutedClient(val route: TorrentRoute, val client: OkHttpClient)
 
-    private class VpnDns(private val network: Network) : Dns {
-        override fun lookup(hostname: String): List<InetAddress> = network.getAllByName(hostname).toList()
-    }
+    private class Announce(val tracker: String, val query: String)
 
     private class Reply(val code: Int, val body: ByteArray = ByteArray(0))
 
     private val token = UUID.randomUUID().toString().replace("-", "")
     private val server = ServerSocket(0, BACKLOG, InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)))
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(MAX_REQUESTS, "clint-torrent-relay"))
-    private var vpnClient: VpnClient? = null
+    private var routedClient: RoutedClient? = null
 
     private val directClient: OkHttpClient by lazy {
         ClintDownloadManager.transferClient.newBuilder()
@@ -61,8 +55,9 @@ internal class TorrentTrackerRelay(private val context: Context) : Closeable {
         }
     }
 
-    fun wrap(url: String): String {
-        if (url.toHttpUrlOrNull() == null) return url
+    fun wrap(url: String, usesProxy: Boolean): String? {
+        val isSupported = url.toHttpUrlOrNull() != null || usesProxy && url.startsWith(UDP_SCHEME, ignoreCase = true)
+        if (!isSupported) return url.takeUnless { usesProxy }
         val encoded = Base64.encodeToString(url.toByteArray(), BASE64_FLAGS)
         return "http://127.0.0.1:${server.localPort}/announce?$PARAMETER=$token.$encoded"
     }
@@ -83,7 +78,7 @@ internal class TorrentTrackerRelay(private val context: Context) : Closeable {
         val target = reader.readLine().orEmpty().split(' ').getOrElse(1) { "" }
         val headers = generateSequence { reader.readLine() }.take(MAX_HEADERS).takeWhile { it.isNotEmpty() }.toList()
         val userAgent = headers.firstOrNull { it.startsWith(USER_AGENT_HEADER, ignoreCase = true) }?.substring(USER_AGENT_HEADER.length)?.trim()
-        val reply = trackerUrl(target)?.let { forward(it, userAgent) } ?: Reply(HTTP_BAD_GATEWAY)
+        val reply = readAnnounce(target)?.let { answer(it, userAgent) } ?: Reply(HTTP_BAD_GATEWAY)
         val head = "HTTP/1.1 ${reply.code} Tracker\r\nContent-Type: text/plain\r\nContent-Length: ${reply.body.size}\r\nConnection: close\r\n\r\n"
         socket.getOutputStream().apply {
             write(head.toByteArray() + reply.body)
@@ -91,39 +86,41 @@ internal class TorrentTrackerRelay(private val context: Context) : Closeable {
         }
     }
 
-    private fun trackerUrl(target: String): HttpUrl? {
+    private fun readAnnounce(target: String): Announce? {
         val query = target.substringAfter("?$PARAMETER=", "")
         val parameter = query.substringBefore('&')
         if (parameter.substringBefore('.') != token) return null
-        val url = String(Base64.decode(parameter.substringAfter('.'), BASE64_FLAGS))
-        return (url + (if ('?' in url) "&" else "?") + query.substringAfter('&', "")).toHttpUrlOrNull()
+        return Announce(String(Base64.decode(parameter.substringAfter('.'), BASE64_FLAGS)), query.substringAfter('&', ""))
     }
 
-    private fun forward(url: HttpUrl, userAgent: String?): Reply {
+    private fun answer(announce: Announce, userAgent: String?): Reply = try {
+        val route = TorrentRoute.current(context)
+        if (announce.tracker.startsWith(UDP_SCHEME, ignoreCase = true)) announceOverUdp(announce, route)
+        else forward(announce, route, userAgent)
+    } catch (_: IOException) {
+        Reply(HTTP_BAD_GATEWAY)
+    }
+
+    private fun announceOverUdp(announce: Announce, route: TorrentRoute): Reply {
+        val proxy = route.proxy ?: throw IOException("No proxy for a UDP tracker")
+        val address = ("http://" + announce.tracker.substring(UDP_SCHEME.length)).toHttpUrlOrNull() ?: throw IOException("Invalid tracker address")
+        return Reply(HTTP_OK, TorrentUdpTracker(proxy, route.network).announce(address.host, address.port, announce.query))
+    }
+
+    private fun forward(announce: Announce, route: TorrentRoute, userAgent: String?): Reply {
+        val address = announce.tracker + (if ('?' in announce.tracker) "&" else "?") + announce.query
+        val url = address.toHttpUrlOrNull() ?: throw IOException("Invalid tracker address")
         val request = Request.Builder().url(url).apply { if (userAgent != null) header("User-Agent", userAgent) }.build()
-        return try {
-            client().newCall(request).execute().use { response ->
-                val source = response.body.source()
-                source.request(MAX_RESPONSE_BYTES)
-                Reply(response.code, source.buffer.readByteArray(minOf(source.buffer.size, MAX_RESPONSE_BYTES)))
-            }
-        } catch (_: IOException) {
-            Reply(HTTP_BAD_GATEWAY)
+        return client(route).newCall(request).execute().use { response ->
+            val source = response.body.source()
+            source.request(MAX_RESPONSE_BYTES)
+            Reply(response.code, source.buffer.readByteArray(minOf(source.buffer.size, MAX_RESPONSE_BYTES)))
         }
     }
 
-    private fun client(): OkHttpClient {
-        if (!TorrentNetwork.isVpnOnly(context)) return directClient
-        val network = TorrentNetwork.vpn(context)?.network ?: throw IOException("No VPN connection")
-        synchronized(this) {
-            vpnClient?.takeIf { it.network == network }?.let { return it.client }
-            val client = directClient.newBuilder()
-                .socketFactory(network.socketFactory)
-                .dns(if (DownloadDns.isSecure(context)) DownloadDns else VpnDns(network))
-                .build()
-            vpnClient = VpnClient(network, client)
-            return client
-        }
+    private fun client(route: TorrentRoute): OkHttpClient = synchronized(this) {
+        routedClient?.takeIf { it.route == route }?.client
+            ?: route.client(directClient, context).also { routedClient = RoutedClient(route, it) }
     }
 
     private object LoopbackGuard : Interceptor {
@@ -139,6 +136,7 @@ internal class TorrentTrackerRelay(private val context: Context) : Closeable {
 
     private companion object {
         const val PARAMETER = "c"
+        const val UDP_SCHEME = "udp://"
         const val USER_AGENT_HEADER = "User-Agent:"
         const val BASE64_FLAGS = Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
         const val BACKLOG = 64
@@ -147,6 +145,7 @@ internal class TorrentTrackerRelay(private val context: Context) : Closeable {
         const val SOCKET_TIMEOUT_MS = 10_000
         const val CALL_TIMEOUT_SECONDS = 25L
         const val MAX_RESPONSE_BYTES = 1024L * 1024L
+        const val HTTP_OK = 200
         const val HTTP_BAD_GATEWAY = 502
     }
 }

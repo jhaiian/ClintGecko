@@ -2956,7 +2956,7 @@
         <item quantity="other">Đã thêm %d tệp vào Tải xuống, đang tạm dừng</item>
     </plurals>
     <string name="torrent_settings_title">Torrent</string>
-    <string name="torrent_settings_summary">Liên kết magnet, tracker, VPN, seed và giới hạn tải lên</string>
+    <string name="torrent_settings_summary">Liên kết magnet, tracker, VPN, proxy, seed và giới hạn tải lên</string>
     <string name="torrent_open_in_clint_title">Mở torrent bằng Clint</string>
     <string name="torrent_open_in_clint_summary">Tải torrent từ liên kết magnet và tệp .torrent ngay tại đây thay vì dùng ứng dụng khác.</string>
     <string name="torrent_sequential_title">Tải xuống tuần tự</string>
@@ -2968,6 +2968,31 @@
     <string name="torrent_vpn_only_summary">Torrent sẽ tạm dừng khi VPN ngắt kết nối.</string>
     <string name="torrent_local_discovery_title">Tìm thêm kết nối</string>
     <string name="torrent_local_discovery_summary">Yêu cầu bộ định tuyến cho phép người khác kết nối với bạn và tìm người dùng trên cùng mạng Wi-Fi. Nhờ vậy, torrent có thể tải nhanh hơn.</string>
+    <string name="torrent_port_title">Cổng kết nối đến</string>
+    <string name="torrent_port_random">Ngẫu nhiên mỗi lần</string>
+    <string name="torrent_port_message">Nhập cổng bạn đã mở trên bộ định tuyến hoặc VPN. Để trống để dùng cổng ngẫu nhiên.</string>
+    <string name="torrent_port_invalid">Nhập cổng từ %1$d đến %2$d.</string>
+    <string name="torrent_unused_with_proxy">Không dùng khi đang bật proxy.</string>
+    <string name="torrent_connection_limit_title">Giới hạn kết nối</string>
+    <string name="torrent_encryption_title">Mã hóa</string>
+    <string name="torrent_encryption_summary">Có thể hữu ích nếu nhà mạng làm chậm torrent. Nếu chọn Luôn luôn, bạn sẽ kết nối được với ít người hơn.</string>
+    <string name="torrent_encryption_preferred">Khi có thể</string>
+    <string name="torrent_encryption_required">Luôn luôn</string>
+    <string name="torrent_encryption_off">Không bao giờ</string>
+    <string name="torrent_section_proxy">PROXY</string>
+    <string name="torrent_use_proxy_title">Dùng proxy SOCKS5</string>
+    <string name="torrent_use_proxy_summary">Gửi lưu lượng torrent qua máy chủ proxy. Nếu proxy ngừng hoạt động, torrent sẽ chờ thay vì dùng kết nối của chính bạn.</string>
+    <string name="torrent_proxy_server_title">Máy chủ proxy</string>
+    <string name="torrent_proxy_server_none">Chưa thiết lập</string>
+    <string name="torrent_proxy_host">Địa chỉ máy chủ</string>
+    <string name="torrent_proxy_host_invalid">Nhập tên máy chủ hoặc địa chỉ IP, không kèm http://.</string>
+    <string name="torrent_proxy_port">Cổng</string>
+    <string name="torrent_proxy_message">Để trống tên người dùng và mật khẩu nếu proxy không yêu cầu. DHT và một số tracker chỉ hoạt động khi proxy hỗ trợ UDP.</string>
+    <string name="torrent_proxy_local_network_message">%1$s nằm trong mạng cục bộ của bạn. Để dùng proxy này, hãy cho phép Clint kết nối với các thiết bị ở gần.</string>
+    <string name="torrent_proxy_local_network_denied_message">Nếu không có quyền này, Clint không thể kết nối với proxy trong mạng cục bộ của bạn. Bạn có thể cho phép \"Thiết bị ở gần\" trong cài đặt ứng dụng.</string>
+    <plurals name="torrent_connection_limit_value">
+        <item quantity="other">Tối đa %d kết nối</item>
+    </plurals>
     <string name="torrent_local_network_message">Để liên lạc với bộ định tuyến và tìm người dùng trên cùng mạng Wi-Fi, hãy cho phép Clint kết nối với các thiết bị ở gần.</string>
     <string name="torrent_local_network_denied_message">Nếu không có quyền này, Clint không thể liên lạc với bộ định tuyến hoặc tìm người dùng trên cùng mạng Wi-Fi. Bạn có thể cho phép \"Thiết bị ở gần\" trong cài đặt ứng dụng.</string>
     <string name="torrent_section_trackers">TRACKER</string>

@@ -2988,7 +2988,7 @@
         <item quantity="other">%d fichiers ajoutés aux téléchargements, en pause</item>
     </plurals>
     <string name="torrent_settings_title">Torrents</string>
-    <string name="torrent_settings_summary">Liens magnet, trackers, VPN, partage et limites d\'envoi</string>
+    <string name="torrent_settings_summary">Liens magnet, trackers, VPN, proxy, partage et limites d\'envoi</string>
     <string name="torrent_open_in_clint_title">Ouvrir les torrents dans Clint</string>
     <string name="torrent_open_in_clint_summary">Télécharger ici les torrents des liens magnet et des fichiers .torrent, plutôt que dans une autre application.</string>
     <string name="torrent_sequential_title">Téléchargement séquentiel</string>
@@ -3000,6 +3000,32 @@
     <string name="torrent_vpn_only_summary">Les torrents se mettent en pause si le VPN se déconnecte.</string>
     <string name="torrent_local_discovery_title">Trouver plus de connexions</string>
     <string name="torrent_local_discovery_summary">Demande à votre routeur de laisser d\'autres personnes se connecter à vous et cherche des personnes sur le même Wi-Fi. Les torrents peuvent être plus rapides.</string>
+    <string name="torrent_port_title">Port entrant</string>
+    <string name="torrent_port_random">Aléatoire à chaque fois</string>
+    <string name="torrent_port_message">Saisissez le port que vous avez ouvert sur votre routeur ou votre VPN. Laissez vide pour en utiliser un au hasard.</string>
+    <string name="torrent_port_invalid">Saisissez un port compris entre %1$d et %2$d.</string>
+    <string name="torrent_unused_with_proxy">Non utilisé lorsque le proxy est activé.</string>
+    <string name="torrent_connection_limit_title">Limite de connexions</string>
+    <string name="torrent_encryption_title">Chiffrement</string>
+    <string name="torrent_encryption_summary">Peut aider si votre fournisseur d\'accès ralentit les torrents. Avec « Toujours », vous vous connectez à moins de personnes.</string>
+    <string name="torrent_encryption_preferred">Si possible</string>
+    <string name="torrent_encryption_required">Toujours</string>
+    <string name="torrent_encryption_off">Jamais</string>
+    <string name="torrent_section_proxy">PROXY</string>
+    <string name="torrent_use_proxy_title">Utiliser un proxy SOCKS5</string>
+    <string name="torrent_use_proxy_summary">Fait passer le trafic des torrents par un serveur proxy. Si le proxy ne répond plus, les torrents attendent au lieu d\'utiliser votre propre connexion.</string>
+    <string name="torrent_proxy_server_title">Serveur proxy</string>
+    <string name="torrent_proxy_server_none">Non défini</string>
+    <string name="torrent_proxy_host">Adresse du serveur</string>
+    <string name="torrent_proxy_host_invalid">Saisissez un nom de serveur ou une adresse IP sans http://.</string>
+    <string name="torrent_proxy_port">Port</string>
+    <string name="torrent_proxy_message">Laissez le nom d\'utilisateur et le mot de passe vides si le proxy ne les demande pas. Le DHT et certains trackers ne fonctionnent que si le proxy prend en charge l\'UDP.</string>
+    <string name="torrent_proxy_local_network_message">%1$s se trouve sur votre réseau local. Pour utiliser ce proxy, autorisez Clint à se connecter aux appareils à proximité.</string>
+    <string name="torrent_proxy_local_network_denied_message">Sans cette autorisation, Clint ne peut pas joindre un proxy de votre réseau local. Vous pouvez autoriser «\u00A0Appareils à proximité\u00A0» dans les paramètres de l\'application.</string>
+    <plurals name="torrent_connection_limit_value">
+        <item quantity="one">%d connexion maximum</item>
+        <item quantity="other">%d connexions maximum</item>
+    </plurals>
     <string name="torrent_local_network_message">Pour communiquer avec votre routeur et trouver des personnes sur le même Wi-Fi, autorisez Clint à se connecter aux appareils à proximité.</string>
     <string name="torrent_local_network_denied_message">Sans cette autorisation, Clint ne peut ni communiquer avec votre routeur ni trouver des personnes sur le même Wi-Fi. Vous pouvez autoriser «\u00A0Appareils à proximité\u00A0» dans les paramètres de l\'application.</string>
     <string name="torrent_section_trackers">TRACKERS</string>

@@ -58,16 +58,16 @@ internal object TorrentTrackerList {
         ClintDownloadManager.applicationScope.launch {
             lock.withLock {
                 val prefs = PreferenceManager.getDefaultSharedPreferences(app)
-                if (isUsed(prefs) && (force || isDue(prefs)) && !TorrentNetwork.lacksVpn(app)) update(prefs)
+                if (isUsed(prefs) && (force || isDue(prefs)) && !TorrentNetwork.lacksVpn(app)) update(app, prefs)
             }
         }
     }
 
-    private fun update(prefs: SharedPreferences) {
+    private fun update(context: Context, prefs: SharedPreferences) {
         _lastRefresh.value = TorrentTrackerListRefresh(isRunning = true)
         val url = prefs[DownloadSettingsKeys.TORRENT_LIST_URL]
         val hasFailed = try {
-            val trackers = download(url)
+            val trackers = download(context, url)
             if (url == prefs[DownloadSettingsKeys.TORRENT_LIST_URL]) store(prefs, trackers, System.currentTimeMillis())
             false
         } catch (_: IOException) {
@@ -76,8 +76,8 @@ internal object TorrentTrackerList {
         _lastRefresh.value = TorrentTrackerListRefresh(hasFailed = hasFailed, finishedAt = System.currentTimeMillis())
     }
 
-    private fun download(url: String): List<String> =
-        client.newCall(Request.Builder().url(url).build()).execute().use { response ->
+    private fun download(context: Context, url: String): List<String> =
+        TorrentRoute.current(context).client(client, context).newCall(Request.Builder().url(url).build()).execute().use { response ->
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
             val source = response.body.source()
             source.request(MAX_BYTES)

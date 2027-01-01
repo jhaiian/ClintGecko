@@ -3081,7 +3081,7 @@
         <item quantity="other">Added %d files to Downloads, paused</item>
     </plurals>
     <string name="torrent_settings_title">Torrents</string>
-    <string name="torrent_settings_summary">Magnet links, trackers, VPN, seeding and upload limits</string>
+    <string name="torrent_settings_summary">Magnet links, trackers, VPN, proxy, seeding and upload limits</string>
     <string name="torrent_open_in_clint_title">Open torrents in Clint</string>
     <string name="torrent_open_in_clint_summary">Download torrents from magnet links and .torrent files here instead of in another app.</string>
     <string name="torrent_sequential_title">Sequential download</string>
@@ -3093,6 +3093,32 @@
     <string name="torrent_vpn_only_summary">Torrents pause when the VPN disconnects.</string>
     <string name="torrent_local_discovery_title">Find more connections</string>
     <string name="torrent_local_discovery_summary">Asks your router to let other people connect to you and looks for people on the same Wi-Fi. This can speed up torrents.</string>
+    <string name="torrent_port_title">Incoming port</string>
+    <string name="torrent_port_random">Random each time</string>
+    <string name="torrent_port_message">Enter the port you opened on your router or VPN. Leave it empty to use a random one.</string>
+    <string name="torrent_port_invalid">Enter a port from %1$d to %2$d.</string>
+    <string name="torrent_unused_with_proxy">Not used while the proxy is on.</string>
+    <string name="torrent_connection_limit_title">Connection limit</string>
+    <string name="torrent_encryption_title">Encryption</string>
+    <string name="torrent_encryption_summary">Can help if your internet provider slows down torrents. With Always, you connect to fewer people.</string>
+    <string name="torrent_encryption_preferred">When available</string>
+    <string name="torrent_encryption_required">Always</string>
+    <string name="torrent_encryption_off">Never</string>
+    <string name="torrent_section_proxy">PROXY</string>
+    <string name="torrent_use_proxy_title">Use a SOCKS5 proxy</string>
+    <string name="torrent_use_proxy_summary">Sends torrent traffic through a proxy server. If the proxy stops working, torrents wait instead of using your own connection.</string>
+    <string name="torrent_proxy_server_title">Proxy server</string>
+    <string name="torrent_proxy_server_none">Not set</string>
+    <string name="torrent_proxy_host">Server address</string>
+    <string name="torrent_proxy_host_invalid">Enter a server name or IP address without http://.</string>
+    <string name="torrent_proxy_port">Port</string>
+    <string name="torrent_proxy_message">Leave the username and password empty if the proxy doesn\'t need them. DHT and some trackers only work if the proxy supports UDP.</string>
+    <string name="torrent_proxy_local_network_message">%1$s is on your local network. To use this proxy, allow Clint to connect to nearby devices.</string>
+    <string name="torrent_proxy_local_network_denied_message">Clint can\'t reach a proxy on your local network without this permission. You can allow Nearby devices in the app settings.</string>
+    <plurals name="torrent_connection_limit_value">
+        <item quantity="one">Up to %d connection</item>
+        <item quantity="other">Up to %d connections</item>
+    </plurals>
     <string name="torrent_local_network_message">To talk to your router and find people on the same Wi-Fi, allow Clint to connect to nearby devices.</string>
     <string name="torrent_local_network_denied_message">Clint can\'t talk to your router or find people on the same Wi-Fi without this permission. You can allow Nearby devices in the app settings.</string>
     <string name="torrent_section_trackers">TRACKERS</string>
