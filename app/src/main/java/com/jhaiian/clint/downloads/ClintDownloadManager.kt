@@ -22,6 +22,7 @@ import com.jhaiian.clint.downloads.torrent.TorrentSeeding
 import com.jhaiian.clint.downloads.torrent.TorrentSource
 import com.jhaiian.clint.downloads.torrent.TorrentStorage
 import com.jhaiian.clint.downloads.torrent.TorrentStore
+import com.jhaiian.clint.downloads.torrent.feeds.TorrentFeedMonitor
 import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
 import com.jhaiian.clint.util.ignoreErrors
 import java.io.File
@@ -473,6 +474,7 @@ object ClintDownloadManager {
                 tryDequeueNext(appCtx)
                 TorrentSeeding.resumeAll(appCtx)
                 TorrentIntents.syncAlias(appCtx)
+                TorrentFeedMonitor.schedule(appCtx)
             }
             initJob = job
             return job
@@ -1092,18 +1094,20 @@ object ClintDownloadManager {
         customLocationUri: String?,
         categorizeEnabled: Boolean,
         startPaused: Boolean = false,
-        startAfter: Job? = null
+        startAfter: Job? = null,
+        isIncognito: Boolean = startedInIncognito(),
+        profileId: String = startedInProfile()
     ) {
         if (DownloadDestinationGate.blocks(context, locationMode, customLocationUri) { mode, uri ->
                 enqueueTorrent(
                     context, source, name, totalBytes, metadata, retryEnabled, unmeteredOnly, speedLimitBytesPerSec,
-                    mode, uri, categorizeEnabled, startPaused, startAfter
+                    mode, uri, categorizeEnabled, startPaused, startAfter, isIncognito, profileId
                 )
             }
         ) return
         val appCtx = context.applicationContext
         val item = DownloadItem(
-            id = nextId(context), isIncognito = startedInIncognito(), profileId = startedInProfile(), url = source.magnet, filename = name, userAgent = "",
+            id = nextId(context), isIncognito = isIncognito, profileId = profileId, url = source.magnet, filename = name, userAgent = "",
             totalBytes = totalBytes, resumable = true, retryEnabled = retryEnabled, unmeteredOnly = unmeteredOnly,
             speedLimitBytesPerSec = speedLimitBytesPerSec,
             locationMode = locationMode, customLocationUri = customLocationUri, categorizeEnabled = categorizeEnabled,

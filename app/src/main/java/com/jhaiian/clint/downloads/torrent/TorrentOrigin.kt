@@ -4,6 +4,8 @@ import android.content.Context
 import android.net.Uri
 import com.jhaiian.clint.R
 import com.jhaiian.clint.downloads.ClintDownloadManager
+import com.jhaiian.clint.downloads.torrent.feeds.TorrentFeedClient
+import com.jhaiian.clint.downloads.torrent.feeds.TorrentFeedFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import okhttp3.Request
@@ -15,6 +17,7 @@ import java.io.InputStream
 internal sealed interface TorrentOrigin {
     class Magnet(val magnet: TorrentMagnet) : TorrentOrigin
     class Link(val url: String, val userAgent: String, val referer: String, val cookies: String) : TorrentOrigin
+    class FeedLink(val url: String) : TorrentOrigin
     class Document(val uri: Uri) : TorrentOrigin
     class LocalFile(val file: File) : TorrentOrigin
 }
@@ -27,6 +30,11 @@ internal object TorrentOriginReader {
         val bytes = when (origin) {
             is TorrentOrigin.Magnet -> return TorrentEngine.fetchMetadata(context, origin.magnet, onSwarm)
             is TorrentOrigin.Link -> load { download(origin) } ?: throw TorrentException(context, R.string.download_manual_error_network)
+            is TorrentOrigin.FeedLink -> when (val file = load { TorrentFeedClient.open(context, origin.url) }) {
+                is TorrentFeedFile.Magnet -> return TorrentEngine.fetchMetadata(context, file.magnet, onSwarm)
+                is TorrentFeedFile.Content -> file.bytes
+                null -> throw TorrentException(context, R.string.download_manual_error_network)
+            }
             is TorrentOrigin.Document -> load { context.contentResolver.openInputStream(origin.uri)?.use(::readUpToLimit) }
             is TorrentOrigin.LocalFile -> load { origin.file.inputStream().use(::readUpToLimit) }
         }
@@ -34,7 +42,7 @@ internal object TorrentOriginReader {
             ?: throw TorrentException(context, R.string.torrent_error_invalid_file)
     }
 
-    private suspend fun load(read: () -> ByteArray?): ByteArray? = runInterruptible(Dispatchers.IO) {
+    private suspend fun <T> load(read: () -> T?): T? = runInterruptible(Dispatchers.IO) {
         try {
             read()
         } catch (_: IOException) {

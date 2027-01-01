@@ -32,6 +32,7 @@ import com.jhaiian.clint.browser.delegates.DownloadFolderPickerHost
 import com.jhaiian.clint.downloads.torrent.TorrentIntents
 import com.jhaiian.clint.downloads.torrent.TorrentLinks
 import com.jhaiian.clint.downloads.torrent.TorrentOrigin
+import com.jhaiian.clint.downloads.torrent.feeds.TorrentFeedsActivity
 import com.jhaiian.clint.downloads.torrent.showTorrentDialog
 import com.jhaiian.clint.grabber.GrabberActivity
 import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
@@ -259,6 +260,7 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
                                 .putExtra(SettingsActivity.EXTRA_OPEN_FRAGMENT, "download_settings"))
                         },
                         onGrabberClick = { GrabberActivity.launch(this@DownloadsActivity) },
+                        onFeedsClick = if (TorrentEngine.isSupported) { { TorrentFeedsActivity.open(this@DownloadsActivity) } } else null,
                         onPause = { id -> ClintDownloadManager.pauseByUser(this@DownloadsActivity, id) },
                         onResume = { id -> ClintDownloadManager.resume(this@DownloadsActivity, id) },
                         onRetry = { id -> ClintDownloadManager.retryFailed(this@DownloadsActivity, id) },

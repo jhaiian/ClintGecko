@@ -497,6 +497,13 @@
             android:parentActivityName=".browser.MainActivity" />
 
         <activity
+            android:name=".downloads.torrent.feeds.TorrentFeedsActivity"
+            android:exported="false"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:windowSoftInputMode="stateHidden|adjustResize"
+            android:parentActivityName=".downloads.DownloadsActivity" />
+
+        <activity
             android:name=".downloads.DownloadReceiverActivity"
             android:exported="false"
             android:taskAffinity=""

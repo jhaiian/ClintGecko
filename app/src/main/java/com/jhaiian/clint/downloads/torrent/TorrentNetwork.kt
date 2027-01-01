@@ -12,6 +12,7 @@ import com.jhaiian.clint.downloads.DownloadStatus
 import com.jhaiian.clint.downloads.DownloadWait
 import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
 import com.jhaiian.clint.util.get
+import com.jhaiian.clint.util.set
 
 internal class TorrentVpn(val network: Network, val interfaceName: String?, val addresses: List<String>)
 
@@ -19,6 +20,13 @@ internal object TorrentNetwork {
 
     fun isVpnOnly(context: Context): Boolean =
         PreferenceManager.getDefaultSharedPreferences(context)[DownloadSettingsKeys.TORRENT_VPN_ONLY]
+
+    fun acceptNotice(context: Context, vpnOnly: Boolean) {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        prefs[DownloadSettingsKeys.TORRENT_VPN_ONLY] = vpnOnly
+        prefs[DownloadSettingsKeys.TORRENT_NOTICE_SHOWN] = true
+        reconcile(context)
+    }
 
     fun usesLocalDiscovery(context: Context): Boolean =
         PreferenceManager.getDefaultSharedPreferences(context)[DownloadSettingsKeys.TORRENT_LOCAL_DISCOVERY] &&

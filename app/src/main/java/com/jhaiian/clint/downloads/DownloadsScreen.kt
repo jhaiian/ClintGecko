@@ -84,6 +84,7 @@ fun DownloadsScreen(
     onOpenItem: (DownloadItem) -> Unit,
     onDownloadSettingsClick: () -> Unit,
     onGrabberClick: () -> Unit,
+    onFeedsClick: (() -> Unit)?,
     onPause: (Int) -> Unit,
     onResume: (Int) -> Unit,
     onRetry: (Int) -> Unit,
@@ -166,6 +167,7 @@ fun DownloadsScreen(
                             onBack = ::handleBack,
                             onDownloadSettingsClick = onDownloadSettingsClick,
                             onGrabberClick = onGrabberClick,
+                            onFeedsClick = onFeedsClick,
                             onSelectAll = { state.selectAll(displayed.map { it.id }) },
                             onInvertSelection = { state.invertSelection(displayed.map { it.id }) },
                             onMultiRedownload = { onMultiRedownload(selectedItems) },
@@ -384,6 +386,7 @@ private fun DownloadsToolbar(
     onBack: () -> Unit,
     onDownloadSettingsClick: () -> Unit,
     onGrabberClick: () -> Unit,
+    onFeedsClick: (() -> Unit)?,
     onSelectAll: () -> Unit,
     onInvertSelection: () -> Unit,
     onMultiRedownload: () -> Unit,
@@ -462,6 +465,7 @@ private fun DownloadsToolbar(
                     onPauseAll = onPauseAll,
                     onSettings = onDownloadSettingsClick,
                     onGrabber = onGrabberClick,
+                    onFeeds = onFeedsClick,
                     onDownloadLog = if (DownloadLog.enabled || DownloadLog.hasLog(context, DownloadLog.GLOBAL_ID)) {
                         { state.logViewerId = DownloadLog.GLOBAL_ID }
                     } else null

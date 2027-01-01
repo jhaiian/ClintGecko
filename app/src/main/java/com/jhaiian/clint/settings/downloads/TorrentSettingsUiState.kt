@@ -12,12 +12,13 @@ import com.jhaiian.clint.downloads.torrent.TorrentNetwork
 import com.jhaiian.clint.downloads.torrent.TorrentProxy
 import com.jhaiian.clint.downloads.torrent.TorrentTrackerList
 import com.jhaiian.clint.downloads.torrent.TorrentTrackers
+import com.jhaiian.clint.downloads.torrent.feeds.TorrentFeedMonitor
 import com.jhaiian.clint.settings.common.stored
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
 import com.jhaiian.clint.util.get
 import com.jhaiian.clint.util.set
 
-enum class TorrentSettingsDialog { PORT, CONNECTION_LIMIT, ENCRYPTION, PROXY, TRACKERS, LIST_URL, SEED_LIMIT, SEED_TIME_LIMIT, SEED_SPEED_LIMIT, UPLOAD_LIMIT }
+enum class TorrentSettingsDialog { PORT, CONNECTION_LIMIT, ENCRYPTION, PROXY, TRACKERS, LIST_URL, FEED_INTERVAL, SEED_LIMIT, SEED_TIME_LIMIT, SEED_SPEED_LIMIT, UPLOAD_LIMIT }
 
 class TorrentSettingsUiState(private val activity: ClintActivity) {
     private val prefs = PreferenceManager.getDefaultSharedPreferences(activity)
@@ -32,6 +33,7 @@ class TorrentSettingsUiState(private val activity: ClintActivity) {
     var encryption by prefs.stored(DownloadSettingsKeys.TORRENT_ENCRYPTION)
     var addTrackers by prefs.stored(DownloadSettingsKeys.TORRENT_ADD_TRACKERS)
     var loadTrackerList by prefs.stored(DownloadSettingsKeys.TORRENT_LOAD_LIST)
+    var feedInterval by prefs.stored(DownloadSettingsKeys.TORRENT_FEED_INTERVAL_MINUTES) { TorrentFeedMonitor.schedule(activity, intervalChanged = true) }
     var concurrentTorrents by prefs.stored(DownloadSettingsKeys.TORRENT_CONCURRENT) { ClintDownloadManager.applyConcurrentLimit(activity) }
     var keepSeeding by prefs.stored(DownloadSettingsKeys.TORRENT_KEEP_SEEDING)
     var seedOnMobileData by prefs.stored(DownloadSettingsKeys.TORRENT_SEED_ON_MOBILE_DATA)
@@ -72,6 +74,10 @@ class TorrentSettingsUiState(private val activity: ClintActivity) {
     fun saveTrackers(entries: List<String>) {
         TorrentTrackers.save(activity, entries)
         trackers = TorrentTrackers.list(activity)
+    }
+
+    fun refreshFeedInterval() {
+        feedInterval = prefs[DownloadSettingsKeys.TORRENT_FEED_INTERVAL_MINUTES]
     }
 
     fun refreshTrackerList() = TorrentTrackerList.refresh(activity)

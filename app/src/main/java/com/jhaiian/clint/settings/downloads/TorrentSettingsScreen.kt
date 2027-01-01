@@ -13,6 +13,9 @@ import com.jhaiian.clint.R
 import com.jhaiian.clint.downloads.SPEED_LIMIT_UNIT_MB
 import com.jhaiian.clint.downloads.torrent.TorrentEncryption
 import com.jhaiian.clint.downloads.torrent.TorrentTrackerList
+import com.jhaiian.clint.downloads.torrent.feeds.TorrentFeedIntervalDialog
+import com.jhaiian.clint.downloads.torrent.feeds.TorrentFeedsActivity
+import com.jhaiian.clint.downloads.torrent.feeds.feedIntervalLabel
 import com.jhaiian.clint.settings.OnResume
 import com.jhaiian.clint.settings.SettingsActivity
 import com.jhaiian.clint.settings.browser.HomepageChoiceDialog
@@ -39,7 +42,10 @@ private val SEED_HOUR_CHOICES = listOf(1, 6, 12, 24, 3 * HOURS_PER_DAY, 7 * HOUR
 fun TorrentSettingsPane(activity: SettingsActivity) {
     val state = remember { TorrentSettingsUiState(activity) }
     val colors = LocalClintColors.current
-    OnResume { state.refreshSystemAccess() }
+    OnResume {
+        state.refreshSystemAccess()
+        state.refreshFeedInterval()
+    }
     LaunchedEffect(state.usesTrackerList) { state.refreshTrackerList() }
 
     SettingsScreenScaffold(overlay = { TorrentSettingsDialogs(state) }) {
@@ -62,6 +68,16 @@ fun TorrentSettingsPane(activity: SettingsActivity) {
                 TorrentSettings.EDGES_FIRST,
                 onClick = { state.edgesFirst = !state.edgesFirst },
                 trailing = { ClintSwitch(checked = state.edgesFirst) }
+            )
+        }
+
+        SettingsGroup(TorrentSettings.FEEDS_SECTION) {
+            SettingsRow(TorrentSettings.FEEDS, onClick = { TorrentFeedsActivity.open(activity) })
+            RowDivider(colors.divider)
+            SettingsRow(
+                TorrentSettings.FEED_INTERVAL,
+                onClick = { state.openDialog = TorrentSettingsDialog.FEED_INTERVAL },
+                summary = feedIntervalLabel(state.feedInterval) + "\n" + stringResource(R.string.torrent_feed_interval_summary)
             )
         }
 
@@ -323,6 +339,11 @@ private fun TorrentSettingsDialogs(state: TorrentSettingsUiState) {
             errorFor = { text -> if (TorrentTrackerList.isValidUrl(text)) null else stringResource(R.string.torrent_list_url_invalid) },
             maxLines = LIST_URL_MAX_LINES,
             onConfirm = { state.saveTrackerListUrl(it); state.openDialog = null },
+            onDismiss = { state.openDialog = null }
+        )
+        TorrentSettingsDialog.FEED_INTERVAL -> TorrentFeedIntervalDialog(
+            current = state.feedInterval,
+            onConfirm = { state.feedInterval = it; state.openDialog = null },
             onDismiss = { state.openDialog = null }
         )
         TorrentSettingsDialog.SEED_LIMIT -> HomepageChoiceDialog(

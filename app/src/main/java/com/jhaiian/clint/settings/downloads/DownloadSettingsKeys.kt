@@ -87,5 +87,6 @@ object DownloadSettingsKeys {
         StringPref("torrent_list_url", "https://raw.githubusercontent.com/ngosang/trackerslist/refs/heads/master/trackers_all.txt")
     val TORRENT_LOADED_TRACKERS = StringPref("torrent_loaded_trackers", "")
     val TORRENT_LIST_UPDATED_AT = LongPref("torrent_list_updated_at", 0L)
+    val TORRENT_FEED_INTERVAL_MINUTES = IntPref("torrent_feed_interval_minutes", 60)
     val TORRENT_NOTICE_SHOWN = BoolPref("torrent_notice_shown", false)
 }

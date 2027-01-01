@@ -53,12 +53,32 @@ internal object LocalNetworkAccess {
         ask(activity, activity.getString(R.string.torrent_local_network_message), R.string.torrent_local_network_denied_message, showDialog, onGranted)
     }
 
-    fun askForProxy(activity: ClintActivity, host: String, showDialog: (ConfirmDialogConfig) -> Unit) {
-        if (!isBlocked(activity)) return
+    fun askForProxy(activity: ClintActivity, host: String, showDialog: (ConfirmDialogConfig) -> Unit) = askForHost(
+        activity, host, R.string.torrent_proxy_local_network_message, R.string.torrent_proxy_local_network_denied_message, showDialog, onGranted = {}
+    )
+
+    fun askForFeed(activity: ClintActivity, host: String, showDialog: (ConfirmDialogConfig) -> Unit, onGranted: () -> Unit) = askForHost(
+        activity, host, R.string.torrent_feed_local_network_message, R.string.torrent_feed_local_network_denied_message, showDialog, onGranted
+    )
+
+    private fun askForHost(
+        activity: ClintActivity,
+        host: String,
+        @StringRes message: Int,
+        @StringRes deniedMessage: Int,
+        showDialog: (ConfirmDialogConfig) -> Unit,
+        onGranted: () -> Unit
+    ) {
+        if (!isBlocked(activity)) {
+            onGranted()
+            return
+        }
         activity.lifecycleScope.launch {
-            if (!withContext(Dispatchers.IO) { isLocalHost(activity, host) }) return@launch
-            val message = activity.getString(R.string.torrent_proxy_local_network_message, host)
-            ask(activity, message, R.string.torrent_proxy_local_network_denied_message, showDialog, onGranted = {})
+            if (withContext(Dispatchers.IO) { isLocalHost(activity, host) }) {
+                ask(activity, activity.getString(message, host), deniedMessage, showDialog, onGranted)
+            } else {
+                onGranted()
+            }
         }
     }
 

@@ -15,7 +15,6 @@ import com.jhaiian.clint.downloads.DownloadItem
 import com.jhaiian.clint.downloads.DownloadPlacement
 import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
 import com.jhaiian.clint.util.get
-import com.jhaiian.clint.util.set
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -111,9 +110,7 @@ internal class TorrentAddState(
     }
 
     fun acceptNotice(vpnOnly: Boolean) {
-        prefs[DownloadSettingsKeys.TORRENT_VPN_ONLY] = vpnOnly
-        prefs[DownloadSettingsKeys.TORRENT_NOTICE_SHOWN] = true
-        TorrentNetwork.reconcile(activity)
+        TorrentNetwork.acceptNotice(activity, vpnOnly)
         noticeAccepted = true
     }
 

@@ -17,11 +17,13 @@ import androidx.compose.material.icons.filled.Numbers
 import androidx.compose.material.icons.filled.OndemandVideo
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Router
+import androidx.compose.material.icons.filled.RssFeed
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Update
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material.icons.filled.Wifi
@@ -45,6 +47,8 @@ object TorrentSettings {
     val TRACKER_LIST = SettingSpec(R.string.torrent_tracker_list_title, Icons.AutoMirrored.Filled.FormatListBulleted)
     val LOAD_LIST = SettingSpec(R.string.torrent_load_list_title, Icons.Filled.CloudDownload, R.string.torrent_load_list_summary)
     val LIST_URL = SettingSpec(R.string.torrent_list_url_title, Icons.Filled.Public)
+    val FEEDS = SettingSpec(R.string.torrent_feeds_title, Icons.Filled.RssFeed, R.string.torrent_feeds_summary)
+    val FEED_INTERVAL = SettingSpec(R.string.torrent_feed_interval_title, Icons.Filled.Update, R.string.torrent_feed_interval_summary)
     val CONCURRENT = SettingSpec(R.string.torrent_concurrent_title, Icons.Filled.HourglassBottom, R.string.torrent_concurrent_summary)
     val KEEP_SEEDING = SettingSpec(R.string.torrent_keep_seeding_title, Icons.Filled.Upload, R.string.torrent_keep_seeding_summary)
     val SEED_ON_MOBILE_DATA =
@@ -62,11 +66,12 @@ object TorrentSettings {
     val NETWORK = SettingsGroupSpec(R.string.download_section_network, UNMETERED_ONLY, VPN_ONLY, LOCAL_DISCOVERY, PORT, CONNECTION_LIMIT, ENCRYPTION)
     val PROXY = SettingsGroupSpec(R.string.torrent_section_proxy, USE_PROXY, PROXY_SERVER)
     val TRACKERS = SettingsGroupSpec(R.string.torrent_section_trackers, ADD_TRACKERS, TRACKER_LIST, LOAD_LIST, LIST_URL)
+    val FEEDS_SECTION = SettingsGroupSpec(R.string.torrent_section_feeds, FEEDS, FEED_INTERVAL)
     val CONCURRENT_SECTION = SettingsGroupSpec(R.string.download_section_concurrent, CONCURRENT)
     val UPLOADING = SettingsGroupSpec(
         R.string.torrent_section_uploading, KEEP_SEEDING, SEED_ON_MOBILE_DATA, SEED_WHILE_CHARGING, PAUSE_ON_LOW_BATTERY,
         SEED_LIMIT, SEED_TIME_LIMIT, SEED_SPEED_LIMIT, UPLOAD_LIMIT
     )
 
-    val groups = listOf(GENERAL, NETWORK, PROXY, TRACKERS, CONCURRENT_SECTION, UPLOADING)
+    val groups = listOf(GENERAL, FEEDS_SECTION, NETWORK, PROXY, TRACKERS, CONCURRENT_SECTION, UPLOADING)
 }

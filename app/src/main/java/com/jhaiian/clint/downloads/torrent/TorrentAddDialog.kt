@@ -96,7 +96,7 @@ internal fun TorrentAddDialog(
 }
 
 @Composable
-private fun TorrentNoticeDialog(onAccept: (vpnOnly: Boolean) -> Unit, onDismiss: () -> Unit) {
+internal fun TorrentNoticeDialog(onAccept: (vpnOnly: Boolean) -> Unit, onDismiss: () -> Unit) {
     val colors = LocalClintColors.current
     val context = LocalContext.current
     var vpnOnly by remember { mutableStateOf(TorrentNetwork.isVpnOnly(context)) }
