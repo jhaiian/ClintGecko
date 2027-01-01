@@ -7,11 +7,14 @@ internal object TorrentPaths {
     private const val MAX_NAME_BYTES = 240
     private const val MAX_EXTENSION_LENGTH = 12
     private val FORBIDDEN = Regex("[\\\\/:*?\"<>|\\x00-\\x1F\\x7F]")
+    private val DIRECTION_MARKS = Regex("[\u200E\u200F\u202A-\u202E]")
 
     fun rootName(metadata: TorrentMetadata): String = clean(metadata.files.first().path.substringBefore('/'))
 
     fun clean(name: String): String =
         shorten(name.replace(FORBIDDEN, "_").trim().trimEnd('.', ' ').ifEmpty { "_" })
+
+    fun torrentName(name: String): String = clean(name.replace(DIRECTION_MARKS, ""))
 
     fun numbered(name: String, number: Int, isFolder: Boolean): String {
         if (number == 0) return name

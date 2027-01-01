@@ -32,36 +32,44 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun TorrentInfoActions(download: DownloadItem, source: TorrentSource) {
+internal fun TorrentExportButtons(infoHash: String, name: String, modifier: Modifier = Modifier, more: @Composable () -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val shareLabel = stringResource(R.string.torrent_share_file)
-    var asksRecheck by rememberSaveable { mutableStateOf(false) }
 
     fun tell(@StringRes message: Int) = Toast.makeText(context, message, Toast.LENGTH_LONG).show()
 
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(TorrentLinks.MIME_TYPE)) { target ->
         if (target != null) scope.launch {
-            tell(if (TorrentFileExport.save(context, source.infoHash, target)) R.string.torrent_file_saved else R.string.torrent_file_export_failed)
+            tell(if (TorrentFileExport.save(context, infoHash, target)) R.string.torrent_file_saved else R.string.torrent_file_export_failed)
         }
     }
 
     fun share() {
         scope.launch {
-            if (!TorrentFileExport.share(context, source.infoHash, download.filename, shareLabel)) tell(R.string.torrent_file_export_failed)
+            if (!TorrentFileExport.share(context, infoHash, name, shareLabel)) tell(R.string.torrent_file_export_failed)
         }
     }
 
     FlowRow(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         PillButton(
             stringResource(R.string.torrent_save_file), Icons.Filled.Save, filled = false,
-            onClick = { saveLauncher.launch(TorrentFileExport.fileName(download.filename)) }
+            onClick = { saveLauncher.launch(TorrentFileExport.fileName(name)) }
         )
         PillButton(shareLabel, Icons.Filled.Share, filled = false, onClick = ::share)
+        more()
+    }
+}
+
+@Composable
+internal fun TorrentInfoActions(download: DownloadItem, source: TorrentSource) {
+    val context = LocalContext.current
+    var asksRecheck by rememberSaveable { mutableStateOf(false) }
+    TorrentExportButtons(source.infoHash, download.filename, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         if (download.canRecheck) {
             PillButton(stringResource(R.string.torrent_recheck), Icons.Filled.Sync, filled = false, onClick = { asksRecheck = true })
         }

@@ -18,7 +18,8 @@ internal data class TorrentSeedingNotice(
     private val status: String,
     private val details: String,
     private val isPaused: Boolean,
-    private val hasActions: Boolean
+    private val hasActions: Boolean,
+    private val isCreating: Boolean
 ) {
     fun build(context: Context, startedAt: Long): Notification {
         val builder = NotificationCompat.Builder(context, ClintDownloadManager.SEEDING_CHANNEL_ID)
@@ -32,7 +33,9 @@ internal data class TorrentSeedingNotice(
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .setContentIntent(DownloadNotificationHelper.downloadsListPendingIntent(context))
+            .setContentIntent(
+                if (isCreating) TorrentCreatorNotice.openIntent(context) else DownloadNotificationHelper.downloadsListPendingIntent(context)
+            )
         if (hasActions) {
             if (isPaused) {
                 builder.addAction(0, context.getString(R.string.downloads_resume_all), actionIntent(context, DownloadActionReceiver.ACTION_RESUME_SEEDING))
@@ -47,22 +50,26 @@ internal data class TorrentSeedingNotice(
     companion object {
         private const val MAX_LINES = 8
 
-        fun of(context: Context, items: List<DownloadItem>): TorrentSeedingNotice {
+        fun of(context: Context, items: List<DownloadItem>, creating: TorrentCreation.Working?): TorrentSeedingNotice {
             val appearance = DownloadNotificationHelper.appearance(context)
             val isPaused = TorrentSeeding.isPaused(context)
             val checking = items.firstOrNull { it.isChecking }
+            val creatingLabel = creating?.let { context.getString(R.string.torrent_create_progress, it.percent) }
             return TorrentSeedingNotice(
                 title = when {
+                    creatingLabel != null -> creatingLabel
                     checking != null -> label(context, checking, isPaused)
                     appearance.notifSpeed && !isPaused -> speeds(context, items)
                     else -> context.getString(R.string.torrent_notification_channel_name)
                 },
-                status = checking?.filename ?: status(context, items.count { it.isSeeding }, isPaused),
-                details = items.filter { it.torrent?.seeding == true || it.isChecking }
+                status = creating?.name ?: checking?.filename ?: status(context, items.count { it.isSeeding }, isPaused),
+                details = listOfNotNull(creating?.let { "$creatingLabel - ${it.name}" })
+                    .plus(items.filter { it.torrent?.seeding == true || it.isChecking }.map { "${label(context, it, isPaused)} - ${it.filename}" })
                     .take(MAX_LINES)
-                    .joinToString("\n") { "${label(context, it, isPaused)} - ${it.filename}" },
+                    .joinToString("\n"),
                 isPaused = isPaused,
-                hasActions = appearance.notifActions && items.any { it.torrent?.seeding == true }
+                hasActions = appearance.notifActions && items.any { it.torrent?.seeding == true },
+                isCreating = creating != null
             )
         }
 

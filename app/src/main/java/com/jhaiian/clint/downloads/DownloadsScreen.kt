@@ -58,7 +58,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
+import com.jhaiian.clint.downloads.torrent.TorrentCreateDialog
 import com.jhaiian.clint.downloads.torrent.TorrentDetailsDialog
+import com.jhaiian.clint.downloads.torrent.TorrentEngine
 import com.jhaiian.clint.ui.ClintCheckbox
 import com.jhaiian.clint.ui.ClintDialog
 import com.jhaiian.clint.ui.glass.GlassPage
@@ -355,6 +357,7 @@ fun DownloadsScreen(
     state.updateLinkItem?.let { item ->
         DownloadUpdateLinkDialog(item = item, onDismiss = { state.updateLinkItem = null })
     }
+    if (state.torrentCreatorOpen) TorrentCreateDialog(onClose = { state.torrentCreatorOpen = false })
     if (state.manualDownloadDialogOpen) {
         androidx.compose.runtime.key(state.manualDownloadPrefillUrl, state.manualDownloadSession) {
             DownloadManualDialog(
@@ -466,6 +469,7 @@ private fun DownloadsToolbar(
                     onSettings = onDownloadSettingsClick,
                     onGrabber = onGrabberClick,
                     onFeeds = onFeedsClick,
+                    onCreateTorrent = if (TorrentEngine.isSupported) { { state.torrentCreatorOpen = true } } else null,
                     onDownloadLog = if (DownloadLog.enabled || DownloadLog.hasLog(context, DownloadLog.GLOBAL_ID)) {
                         { state.logViewerId = DownloadLog.GLOBAL_ID }
                     } else null

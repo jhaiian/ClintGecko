@@ -729,7 +729,7 @@
             android:foregroundServiceType="dataSync|specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Uploads finished torrents to other people until the user stops seeding or the seeding limit is reached" />
+                android:value="Creates torrents from files the user picks and uploads finished torrents to other people until the user stops seeding or the seeding limit is reached" />
         </service>
 
         <service

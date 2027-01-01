@@ -16,9 +16,12 @@ import com.jhaiian.clint.downloads.DownloadItem
 import com.jhaiian.clint.util.LocaleHelper
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
@@ -26,13 +29,17 @@ import kotlinx.coroutines.launch
 
 class TorrentSeedingService : LifecycleService() {
 
-    private data class SeedingCount(val active: Int, val total: Int) {
-        companion object {
-            fun of(items: List<DownloadItem>) = SeedingCount(
-                active = items.count { it.isSeeding || it.isChecking },
-                total = items.count { it.torrent?.seeding == true || it.isChecking }
-            )
-        }
+    private data class SeedingCount(val active: Int, val total: Int)
+
+    private class Work(val items: List<DownloadItem>, val creating: TorrentCreation.Working?) {
+        val count: SeedingCount
+            get() {
+                val creations = if (creating != null) 1 else 0
+                return SeedingCount(
+                    active = creations + items.count { it.isSeeding || it.isChecking },
+                    total = creations + items.count { it.torrent?.seeding == true || it.isChecking }
+                )
+            }
     }
 
     companion object {
@@ -58,6 +65,9 @@ class TorrentSeedingService : LifecycleService() {
         }
     }
 
+    private val work: Flow<Work> = combine(ClintDownloadManager.downloadsFlow, TorrentCreator.state) { items, creation ->
+        Work(items, creation as? TorrentCreation.Working)
+    }.conflate()
     private val startedAt = System.currentTimeMillis()
     private lateinit var wakeLock: PowerManager.WakeLock
     private var followJob: Job? = null
@@ -98,16 +108,18 @@ class TorrentSeedingService : LifecycleService() {
     }
 
     private fun promote(): Boolean = runCatching {
-        val notice = TorrentSeedingNotice.of(this, ClintDownloadManager.downloadsFlow.value)
+        val creating = TorrentCreator.state.value as? TorrentCreation.Working
+        val notice = TorrentSeedingNotice.of(this, ClintDownloadManager.downloadsFlow.value, creating)
         ServiceCompat.startForeground(this, NOTIFICATION_ID, notice.build(this, startedAt), serviceType())
     }.isSuccess
 
     private suspend fun showChanges() {
         val manager = getSystemService(NotificationManager::class.java)
-        ClintDownloadManager.downloadsFlow
-            .filter { items -> items.any { it.torrent?.seeding == true || it.isChecking } }
-            .map { TorrentSeedingNotice.of(this, it) }
+        work
+            .filter { it.count.total > 0 }
+            .map { TorrentSeedingNotice.of(this, it.items, it.creating) }
             .distinctUntilChanged()
+            .conflate()
             .collect { notice ->
                 manager.notify(NOTIFICATION_ID, notice.build(this, startedAt))
                 delay(NOTIFY_INTERVAL_MS)
@@ -115,8 +127,8 @@ class TorrentSeedingService : LifecycleService() {
     }
 
     private suspend fun follow(startId: Int) {
-        ClintDownloadManager.downloadsFlow
-            .map { SeedingCount.of(it) }
+        work
+            .map { it.count }
             .distinctUntilChanged()
             .collectLatest { count ->
                 if (count.total == 0) {

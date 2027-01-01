@@ -59,7 +59,7 @@ internal object TorrentStorage {
         )
     }
 
-    private fun reserve(context: Context, directory: File, name: String, isFolder: Boolean): String =
+    fun reserve(context: Context, directory: File, name: String, isFolder: Boolean): String =
         generateSequence(0) { it + 1 }
             .map { TorrentPaths.numbered(name, it, isFolder) }
             .first { claim(context, File(directory, it), isFolder) }
@@ -81,8 +81,10 @@ internal object TorrentStorage {
         false
     }
 
-    fun requireSpace(context: Context, source: TorrentSource, needed: Long) {
-        val free = runCatching { StatFs(source.savePath).availableBytes }.getOrNull() ?: return
+    fun requireSpace(context: Context, source: TorrentSource, needed: Long) = requireSpace(context, File(source.savePath), needed)
+
+    fun requireSpace(context: Context, directory: File, needed: Long) {
+        val free = runCatching { StatFs(directory.path).availableBytes }.getOrNull() ?: return
         if (needed <= 0L || free >= needed + DownloadWorker.SPACE_MARGIN_BYTES) return
         throw TorrentException(
             context.getString(R.string.download_error_not_enough_space, formatFileSize(needed), formatFileSize(free))

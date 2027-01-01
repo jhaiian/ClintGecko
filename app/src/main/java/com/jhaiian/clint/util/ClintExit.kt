@@ -11,6 +11,7 @@ import android.os.Process
 import androidx.work.WorkManager
 import com.jhaiian.clint.downloads.DownloadForegroundService
 import com.jhaiian.clint.downloads.DownloadLifecycle
+import com.jhaiian.clint.downloads.torrent.TorrentCreator
 import com.jhaiian.clint.downloads.torrent.TorrentSeedingService
 import com.jhaiian.clint.media.MediaPlaybackService
 import com.jhaiian.clint.privacy.PrivacyGuard
@@ -22,6 +23,7 @@ object ClintExit {
     fun run(context: Context) {
         val app = context.applicationContext
         PrivacyGuard.markExitClearPending(app)
+        TorrentCreator.reset()
         DownloadLifecycle.suspendAll(app)
         WorkManager.getInstance(app).cancelAllWork()
         app.getSystemService(ActivityManager::class.java).appTasks.forEach { it.finishAndRemoveTask() }

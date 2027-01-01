@@ -21,6 +21,7 @@ class DownloadsUiState : SelectionState<Int>() {
     var expandedIds by mutableStateOf<Set<Int>>(emptySet())
     var sheetItemId by mutableStateOf<Int?>(null)
     var logViewerId by mutableStateOf<Int?>(null)
+    var torrentCreatorOpen by mutableStateOf(false)
     var torrentDetailsId by mutableStateOf<Int?>(null)
     var selectionSheetOpen by mutableStateOf(false)
 

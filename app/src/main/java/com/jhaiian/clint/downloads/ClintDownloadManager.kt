@@ -1084,6 +1084,17 @@ object ClintDownloadManager {
         }
     }
 
+    internal suspend fun addCreatedTorrent(context: Context, source: TorrentSource, totalBytes: Long) {
+        val now = System.currentTimeMillis()
+        val item = DownloadItem(
+            id = nextId(context), isIncognito = startedInIncognito(), profileId = startedInProfile(), url = source.magnet,
+            filename = source.rootName, userAgent = "", file = source.root, bytesDownloaded = totalBytes, totalBytes = totalBytes,
+            resumable = true, status = DownloadStatus.COMPLETE, startedAt = now, completedAt = now, torrent = source
+        )
+        addNew(item)
+        persistDownload(item)
+    }
+
     internal fun enqueueTorrent(
         context: Context,
         source: TorrentSource,

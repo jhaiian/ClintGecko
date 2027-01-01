@@ -76,6 +76,7 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
 
     companion object {
         const val EXTRA_OPEN_ID = "open_download_id"
+        const val ACTION_CREATE_TORRENT = "com.jhaiian.clint.downloads.CREATE_TORRENT"
 
         fun open(context: Context) {
             context.startActivity(
@@ -377,6 +378,11 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
     }
 
     private fun handleOpenIntent(intent: Intent?) {
+        if (intent != null && intent.action == ACTION_CREATE_TORRENT) {
+            intent.action = null
+            uiState.torrentCreatorOpen = true
+            return
+        }
         val id = intent?.getIntExtra(EXTRA_OPEN_ID, -1) ?: return
         if (id == -1) return
         val item = ClintDownloadManager.findItem(id) ?: return

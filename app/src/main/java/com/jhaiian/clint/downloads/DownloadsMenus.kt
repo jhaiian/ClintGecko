@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.UploadFile
 
 import com.jhaiian.clint.R
 
@@ -84,6 +85,7 @@ fun DownloadsOverflowMenu(
     onSettings: () -> Unit,
     onGrabber: () -> Unit,
     onFeeds: (() -> Unit)? = null,
+    onCreateTorrent: (() -> Unit)? = null,
     onDownloadLog: (() -> Unit)? = null
 ) {
     val colors = LocalClintColors.current
@@ -97,6 +99,9 @@ fun DownloadsOverflowMenu(
         ListMenuItem(Icons.Filled.TravelExplore, stringResource(R.string.menu_grabber), false) { onDismiss(); onGrabber() }
         if (onFeeds != null) {
             ListMenuItem(Icons.Filled.RssFeed, stringResource(R.string.torrent_feeds_title), false) { onDismiss(); onFeeds() }
+        }
+        if (onCreateTorrent != null) {
+            ListMenuItem(Icons.Filled.UploadFile, stringResource(R.string.torrent_create_title), false) { onDismiss(); onCreateTorrent() }
         }
         if (onDownloadLog != null) {
             ListMenuItem(Icons.Filled.BugReport, stringResource(R.string.download_log_title), false) { onDismiss(); onDownloadLog() }
