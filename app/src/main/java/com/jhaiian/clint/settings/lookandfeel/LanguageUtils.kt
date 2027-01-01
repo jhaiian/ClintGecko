@@ -10,6 +10,7 @@ val languageOptions = listOf(
     LanguageOption(LocaleHelper.LANGUAGE_ENGLISH, R.string.language_name_english),
     LanguageOption(LocaleHelper.LANGUAGE_ARABIC, R.string.language_name_arabic),
     LanguageOption(LocaleHelper.LANGUAGE_CHINESE_SIMPLIFIED, R.string.language_name_chinese_simplified),
+    LanguageOption(LocaleHelper.LANGUAGE_CHINESE_TRADITIONAL, R.string.language_name_chinese_traditional),
     LanguageOption(LocaleHelper.LANGUAGE_FILIPINO, R.string.language_name_filipino),
     LanguageOption(LocaleHelper.LANGUAGE_FRENCH, R.string.language_name_french),
     LanguageOption(LocaleHelper.LANGUAGE_GERMAN, R.string.language_name_german),

@@ -411,6 +411,7 @@
     <string name="language_name_english">English</string>
     <string name="language_name_arabic">العربية</string>
     <string name="language_name_chinese_simplified">简体中文</string>
+    <string name="language_name_chinese_traditional">正體中文</string>
     <string name="language_name_filipino">Filipino</string>
     <string name="language_name_french">Français</string>
     <string name="language_name_german">Deutsch</string>

@@ -12,6 +12,7 @@ object LocaleHelper {
     const val LANGUAGE_ENGLISH = "en"
     const val LANGUAGE_ARABIC = "ar"
     const val LANGUAGE_CHINESE_SIMPLIFIED = "zh-CN"
+    const val LANGUAGE_CHINESE_TRADITIONAL = "zh-TW"
     const val LANGUAGE_FRENCH = "fr"
     const val LANGUAGE_GERMAN = "de"
     const val LANGUAGE_FILIPINO = "fil"
@@ -27,6 +28,7 @@ object LocaleHelper {
         LANGUAGE_ENGLISH,
         LANGUAGE_ARABIC,
         LANGUAGE_CHINESE_SIMPLIFIED,
+        LANGUAGE_CHINESE_TRADITIONAL,
         LANGUAGE_FILIPINO,
         LANGUAGE_FRENCH,
         LANGUAGE_GERMAN,
@@ -59,7 +61,7 @@ object LocaleHelper {
             "tl" -> Locale.forLanguageTag(LANGUAGE_FILIPINO)
             "id" -> Locale.forLanguageTag(LANGUAGE_INDONESIAN)
             "pt" -> Locale.forLanguageTag(LANGUAGE_PORTUGUESE_BRAZIL)
-            "zh" -> Locale.forLanguageTag(if (isTraditionalChinese(system)) BASE_LANGUAGE_TAG else LANGUAGE_CHINESE_SIMPLIFIED)
+            "zh" -> Locale.forLanguageTag(if (isTraditionalChinese(system)) LANGUAGE_CHINESE_TRADITIONAL else LANGUAGE_CHINESE_SIMPLIFIED)
             in SUPPORTED_LANGUAGE_TAGS -> system
             else -> Locale.forLanguageTag(BASE_LANGUAGE_TAG)
         }
