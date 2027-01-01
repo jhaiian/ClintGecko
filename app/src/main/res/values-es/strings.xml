@@ -3157,6 +3157,12 @@
     <string name="torrent_encryption_preferred">Cuando sea posible</string>
     <string name="torrent_encryption_required">Siempre</string>
     <string name="torrent_encryption_off">Nunca</string>
+    <string name="torrent_section_watch">CARPETA VIGILADA</string>
+    <string name="torrent_watch_title">Vigilar una carpeta</string>
+    <string name="torrent_watch_summary">Descarga automáticamente el torrent de cualquier archivo .torrent que pongas en la carpeta. Los archivos que ya estaban se omiten.</string>
+    <string name="torrent_watch_folder_title">Carpeta</string>
+    <string name="torrent_watch_timing">Se revisa al momento con Clint abierto y cada 15 minutos aproximadamente con Clint cerrado.</string>
+    <string name="torrent_watch_unavailable">Clint no puede abrir esta carpeta. Toca para volver a elegirla.</string>
     <string name="torrent_section_proxy">PROXY</string>
     <string name="torrent_use_proxy_title">Usar un proxy SOCKS5</string>
     <string name="torrent_use_proxy_summary">Envía el tráfico de los torrents a través de un servidor proxy. Si el proxy deja de funcionar, los torrents esperan en lugar de usar tu propia conexión.</string>

@@ -2,15 +2,10 @@ package com.jhaiian.clint.downloads.torrent.feeds
 
 import android.content.Context
 import androidx.preference.PreferenceManager
-import com.jhaiian.clint.downloads.ClintDownloadManager
-import com.jhaiian.clint.downloads.DownloadCategories
-import com.jhaiian.clint.downloads.resolveSpeedLimitBytesPerSec
+import com.jhaiian.clint.downloads.torrent.TorrentAutoAdd
 import com.jhaiian.clint.downloads.torrent.TorrentMetadata
 import com.jhaiian.clint.downloads.torrent.TorrentNetwork
-import com.jhaiian.clint.downloads.torrent.TorrentPaths
-import com.jhaiian.clint.downloads.torrent.TorrentPieceOrder
 import com.jhaiian.clint.downloads.torrent.TorrentRequest
-import com.jhaiian.clint.downloads.torrent.TorrentSource
 import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
 import com.jhaiian.clint.util.get
 import kotlinx.coroutines.Dispatchers
@@ -79,55 +74,14 @@ internal object TorrentFeedChecker {
                 continue
             }
             val infoHash = request.source.infoHash
-            val isKnown = TorrentFeeds.wasAdded(context, infoHash, feed.profileId) ||
-                ClintDownloadManager.downloadsFlow.value.any { it.torrent?.infoHash == infoHash }
+            val isKnown = TorrentFeeds.wasAdded(context, infoHash, feed.profileId) || TorrentAutoAdd.isListed(infoHash)
             TorrentFeeds.markAdded(context, entry.id, infoHash)
-            if (!isKnown) enqueue(context, request, feed.profileId)
+            if (!isKnown) TorrentAutoAdd.enqueue(context, request, feed.profileId)
         }
     }
 
-    private fun requestFor(context: Context, file: TorrentFeedFile): TorrentRequest? {
-        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        val order = TorrentPieceOrder(
-            sequential = prefs[DownloadSettingsKeys.TORRENT_SEQUENTIAL],
-            edgesFirst = prefs[DownloadSettingsKeys.TORRENT_EDGES_FIRST]
-        )
-        return when (file) {
-            is TorrentFeedFile.Magnet -> TorrentRequest(
-                source = TorrentSource(infoHash = file.magnet.infoHash, magnet = file.magnet.link, order = order),
-                name = file.magnet.name,
-                totalBytes = -1L,
-                biggestFileBytes = -1L,
-                metadata = null
-            )
-            is TorrentFeedFile.Content -> TorrentMetadata.parse(file.bytes)?.let { metadata ->
-                TorrentRequest(
-                    source = metadata.source().copy(order = order),
-                    name = TorrentPaths.rootName(metadata),
-                    totalBytes = metadata.about.totalBytes,
-                    biggestFileBytes = metadata.files.maxOf { it.size },
-                    metadata = metadata
-                )
-            }
-        }
-    }
-
-    private fun enqueue(context: Context, request: TorrentRequest, profileId: String) {
-        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        val locationMode = prefs[DownloadSettingsKeys.DOWNLOAD_LOCATION_MODE]
-        ClintDownloadManager.enqueueTorrent(
-            context, request.source, request.name, request.totalBytes, request.metadata,
-            retryEnabled = prefs[DownloadSettingsKeys.RETRY_ENABLED],
-            unmeteredOnly = prefs[DownloadSettingsKeys.TORRENT_UNMETERED_ONLY],
-            speedLimitBytesPerSec = resolveSpeedLimitBytesPerSec(
-                context, prefs[DownloadSettingsKeys.SPEED_LIMIT_AMOUNT], prefs[DownloadSettingsKeys.SPEED_LIMIT_UNIT]
-            ),
-            locationMode = locationMode,
-            customLocationUri = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_CUSTOM_URI, null)
-                .takeIf { locationMode == DownloadSettingsKeys.MODE_CUSTOM },
-            categorizeEnabled = DownloadCategories.isEnabled(context),
-            isIncognito = false,
-            profileId = profileId
-        )
+    private fun requestFor(context: Context, file: TorrentFeedFile): TorrentRequest? = when (file) {
+        is TorrentFeedFile.Magnet -> TorrentAutoAdd.requestFor(context, file.magnet)
+        is TorrentFeedFile.Content -> TorrentMetadata.parse(file.bytes)?.let { TorrentAutoAdd.requestFor(context, it) }
     }
 }

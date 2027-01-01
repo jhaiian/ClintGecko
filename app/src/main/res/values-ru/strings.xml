@@ -3206,6 +3206,12 @@
     <string name="torrent_encryption_preferred">Когда возможно</string>
     <string name="torrent_encryption_required">Всегда</string>
     <string name="torrent_encryption_off">Никогда</string>
+    <string name="torrent_section_watch">ОТСЛЕЖИВАЕМАЯ ПАПКА</string>
+    <string name="torrent_watch_title">Следить за папкой</string>
+    <string name="torrent_watch_summary">Автоматически загружать торренты из файлов .torrent, которые вы кладёте в папку. Уже лежащие в ней файлы пропускаются.</string>
+    <string name="torrent_watch_folder_title">Папка</string>
+    <string name="torrent_watch_timing">Когда Clint открыт, проверка происходит сразу, когда закрыт, примерно раз в 15 минут.</string>
+    <string name="torrent_watch_unavailable">Clint не может открыть эту папку. Нажмите, чтобы выбрать её снова.</string>
     <string name="torrent_section_proxy">ПРОКСИ</string>
     <string name="torrent_use_proxy_title">Использовать прокси SOCKS5</string>
     <string name="torrent_use_proxy_summary">Трафик торрентов идёт через прокси-сервер. Если прокси перестанет работать, торренты будут ждать и не перейдут на ваше обычное соединение.</string>

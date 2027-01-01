@@ -1,5 +1,7 @@
 package com.jhaiian.clint.settings.downloads
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -12,10 +14,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import com.jhaiian.clint.R
 import com.jhaiian.clint.downloads.SPEED_LIMIT_UNIT_MB
 import com.jhaiian.clint.downloads.torrent.TorrentEncryption
+import com.jhaiian.clint.downloads.torrent.TorrentFolderWatcher
+import com.jhaiian.clint.downloads.torrent.TorrentNoticeDialog
 import com.jhaiian.clint.downloads.torrent.TorrentTrackerList
 import com.jhaiian.clint.downloads.torrent.feeds.TorrentFeedIntervalDialog
 import com.jhaiian.clint.downloads.torrent.feeds.TorrentFeedsActivity
 import com.jhaiian.clint.downloads.torrent.feeds.feedIntervalLabel
+import com.jhaiian.clint.downloads.uriToDisplayPath
 import com.jhaiian.clint.settings.OnResume
 import com.jhaiian.clint.settings.SettingsActivity
 import com.jhaiian.clint.settings.browser.HomepageChoiceDialog
@@ -47,8 +52,12 @@ fun TorrentSettingsPane(activity: SettingsActivity) {
         state.refreshFeedInterval()
     }
     LaunchedEffect(state.usesTrackerList) { state.refreshTrackerList() }
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { folder ->
+        if (folder != null) state.useWatchedFolder(folder)
+    }
+    val onPickFolder = { folderPicker.launch(state.watchedFolder) }
 
-    SettingsScreenScaffold(overlay = { TorrentSettingsDialogs(state) }) {
+    SettingsScreenScaffold(overlay = { TorrentSettingsDialogs(state, onPickFolder) }) {
         SettingsInfoCard(stringResource(R.string.torrent_privacy_ip) + "\n\n" + stringResource(R.string.torrent_privacy_dns))
 
         SettingsGroup(TorrentSettings.GENERAL) {
@@ -78,6 +87,20 @@ fun TorrentSettingsPane(activity: SettingsActivity) {
                 TorrentSettings.FEED_INTERVAL,
                 onClick = { state.openDialog = TorrentSettingsDialog.FEED_INTERVAL },
                 summary = feedIntervalLabel(state.feedInterval) + "\n" + stringResource(R.string.torrent_feed_interval_summary)
+            )
+        }
+
+        SettingsGroup(TorrentSettings.WATCHING) {
+            SettingsRow(
+                TorrentSettings.WATCH_FOLDER,
+                onClick = { state.toggleFolderWatch(onPickFolder) },
+                trailing = { ClintSwitch(checked = state.watchesFolder) }
+            )
+            RowDivider(colors.divider)
+            SettingsRow(
+                TorrentSettings.WATCHED_FOLDER,
+                onClick = { state.chooseWatchedFolder(onPickFolder) },
+                summary = watchedFolderSummary(state)
             )
         }
 
@@ -243,6 +266,15 @@ private fun UploadRows(state: TorrentSettingsUiState) {
 }
 
 @Composable
+private fun watchedFolderSummary(state: TorrentSettingsUiState): String {
+    val isUnavailable by TorrentFolderWatcher.isUnavailable.collectAsState()
+    val folder = state.watchedFolder ?: return stringResource(R.string.download_location_tap_to_choose)
+    val path = uriToDisplayPath(folder)
+    if (!state.watchesFolder) return path
+    return path + "\n" + stringResource(if (isUnavailable) R.string.torrent_watch_unavailable else R.string.torrent_watch_timing)
+}
+
+@Composable
 private fun connectionLimitLabel(limit: Int): String = pluralStringResource(R.plurals.torrent_connection_limit_value, limit, limit)
 
 @Composable
@@ -292,7 +324,7 @@ private fun trackerListStatus(state: TorrentSettingsUiState): String {
 }
 
 @Composable
-private fun TorrentSettingsDialogs(state: TorrentSettingsUiState) {
+private fun TorrentSettingsDialogs(state: TorrentSettingsUiState, onPickFolder: () -> Unit) {
     ConfirmDialogHost(state.permissionDialog, onDismiss = { state.permissionDialog = null })
     when (state.openDialog) {
         TorrentSettingsDialog.PORT -> AddressDialog(
@@ -344,6 +376,14 @@ private fun TorrentSettingsDialogs(state: TorrentSettingsUiState) {
         TorrentSettingsDialog.FEED_INTERVAL -> TorrentFeedIntervalDialog(
             current = state.feedInterval,
             onConfirm = { state.feedInterval = it; state.openDialog = null },
+            onDismiss = { state.openDialog = null }
+        )
+        TorrentSettingsDialog.WATCH_NOTICE -> TorrentNoticeDialog(
+            onAccept = { vpnOnly ->
+                state.acceptWatchNotice(vpnOnly)
+                state.openDialog = null
+                onPickFolder()
+            },
             onDismiss = { state.openDialog = null }
         )
         TorrentSettingsDialog.SEED_LIMIT -> HomepageChoiceDialog(

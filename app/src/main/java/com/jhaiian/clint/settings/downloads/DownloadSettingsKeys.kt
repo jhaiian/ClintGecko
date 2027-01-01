@@ -20,6 +20,7 @@ object DownloadSettingsKeys {
 
     const val PREF_DOWNLOAD_CUSTOM_URI = "download_custom_uri"
     const val PREF_DOWNLOAD_SAVED_LOCATIONS = "download_saved_locations"
+    const val PREF_TORRENT_WATCH_SEEN = "torrent_watch_seen"
     const val PREF_LIBRARY_VIEW_MODE = "download_library_view_mode"
     const val PREF_CUSTOM_DOWNLOAD_MANAGER_PACKAGE = "download_manager_custom_package"
 
@@ -88,5 +89,7 @@ object DownloadSettingsKeys {
     val TORRENT_LOADED_TRACKERS = StringPref("torrent_loaded_trackers", "")
     val TORRENT_LIST_UPDATED_AT = LongPref("torrent_list_updated_at", 0L)
     val TORRENT_FEED_INTERVAL_MINUTES = IntPref("torrent_feed_interval_minutes", 60)
+    val TORRENT_WATCH_ENABLED = BoolPref("torrent_watch_enabled", false)
+    val TORRENT_WATCH_FOLDER = StringPref("torrent_watch_folder", "")
     val TORRENT_NOTICE_SHOWN = BoolPref("torrent_notice_shown", false)
 }

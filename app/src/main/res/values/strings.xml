@@ -3153,6 +3153,12 @@
     <string name="torrent_encryption_preferred">When available</string>
     <string name="torrent_encryption_required">Always</string>
     <string name="torrent_encryption_off">Never</string>
+    <string name="torrent_section_watch">WATCHED FOLDER</string>
+    <string name="torrent_watch_title">Watch a folder</string>
+    <string name="torrent_watch_summary">Automatically download the torrent from any .torrent file you put in the folder. Files already there are skipped.</string>
+    <string name="torrent_watch_folder_title">Folder</string>
+    <string name="torrent_watch_timing">Checked right away while Clint is open, and about every 15 minutes while it\'s closed.</string>
+    <string name="torrent_watch_unavailable">Clint can\'t open this folder. Tap to choose it again.</string>
     <string name="torrent_section_proxy">PROXY</string>
     <string name="torrent_use_proxy_title">Use a SOCKS5 proxy</string>
     <string name="torrent_use_proxy_summary">Sends torrent traffic through a proxy server. If the proxy stops working, torrents wait instead of using your own connection.</string>

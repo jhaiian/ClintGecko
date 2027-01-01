@@ -3062,6 +3062,12 @@
     <string name="torrent_encryption_preferred">Si possible</string>
     <string name="torrent_encryption_required">Toujours</string>
     <string name="torrent_encryption_off">Jamais</string>
+    <string name="torrent_section_watch">DOSSIER SURVEILLÉ</string>
+    <string name="torrent_watch_title">Surveiller un dossier</string>
+    <string name="torrent_watch_summary">Télécharger automatiquement le torrent de tout fichier .torrent que vous placez dans le dossier. Les fichiers déjà présents sont ignorés.</string>
+    <string name="torrent_watch_folder_title">Dossier</string>
+    <string name="torrent_watch_timing">Vérifié immédiatement quand Clint est ouvert, et toutes les 15 minutes environ quand il est fermé.</string>
+    <string name="torrent_watch_unavailable">Clint ne peut pas ouvrir ce dossier. Appuyez pour le choisir à nouveau.</string>
     <string name="torrent_section_proxy">PROXY</string>
     <string name="torrent_use_proxy_title">Utiliser un proxy SOCKS5</string>
     <string name="torrent_use_proxy_summary">Fait passer le trafic des torrents par un serveur proxy. Si le proxy ne répond plus, les torrents attendent au lieu d\'utiliser votre propre connexion.</string>

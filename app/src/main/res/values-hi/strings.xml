@@ -3122,6 +3122,12 @@
     <string name="torrent_encryption_preferred">जब उपलब्ध हो</string>
     <string name="torrent_encryption_required">हमेशा</string>
     <string name="torrent_encryption_off">कभी नहीं</string>
+    <string name="torrent_section_watch">निगरानी वाला फ़ोल्डर</string>
+    <string name="torrent_watch_title">फ़ोल्डर पर नज़र रखें</string>
+    <string name="torrent_watch_summary">फ़ोल्डर में डाली गई हर नई .torrent फ़ाइल का टोरेंट अपने-आप डाउनलोड करें. पहले से मौजूद फ़ाइलें छोड़ दी जाती हैं.</string>
+    <string name="torrent_watch_folder_title">फ़ोल्डर</string>
+    <string name="torrent_watch_timing">Clint खुला होने पर तुरंत जांच होती है और बंद होने पर करीब हर 15 मिनट में.</string>
+    <string name="torrent_watch_unavailable">Clint यह फ़ोल्डर नहीं खोल पा रहा. इसे फिर से चुनने के लिए टैप करें.</string>
     <string name="torrent_section_proxy">प्रॉक्सी</string>
     <string name="torrent_use_proxy_title">SOCKS5 प्रॉक्सी इस्तेमाल करें</string>
     <string name="torrent_use_proxy_summary">टोरेंट का ट्रैफ़िक प्रॉक्सी सर्वर से होकर जाता है. प्रॉक्सी काम न करे, तो टोरेंट आपके अपने कनेक्शन पर जाने के बजाय इंतज़ार करते हैं.</string>

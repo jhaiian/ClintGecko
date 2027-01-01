@@ -3128,6 +3128,12 @@
     <string name="torrent_encryption_preferred">Quando possível</string>
     <string name="torrent_encryption_required">Sempre</string>
     <string name="torrent_encryption_off">Nunca</string>
+    <string name="torrent_section_watch">PASTA MONITORADA</string>
+    <string name="torrent_watch_title">Monitorar uma pasta</string>
+    <string name="torrent_watch_summary">Baixar automaticamente o torrent de qualquer arquivo .torrent que você colocar na pasta. Os arquivos que já estavam lá são ignorados.</string>
+    <string name="torrent_watch_folder_title">Pasta</string>
+    <string name="torrent_watch_timing">Verificada na hora com o Clint aberto e a cada 15 minutos, mais ou menos, com ele fechado.</string>
+    <string name="torrent_watch_unavailable">O Clint não consegue abrir esta pasta. Toque para escolhê-la de novo.</string>
     <string name="torrent_section_proxy">PROXY</string>
     <string name="torrent_use_proxy_title">Usar um proxy SOCKS5</string>
     <string name="torrent_use_proxy_summary">Envia o tráfego dos torrents por um servidor proxy. Se o proxy parar de funcionar, os torrents esperam em vez de usar a sua própria conexão.</string>

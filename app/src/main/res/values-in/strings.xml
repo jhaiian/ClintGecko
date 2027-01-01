@@ -3089,6 +3089,12 @@
     <string name="torrent_encryption_preferred">Jika tersedia</string>
     <string name="torrent_encryption_required">Selalu</string>
     <string name="torrent_encryption_off">Jangan pernah</string>
+    <string name="torrent_section_watch">FOLDER YANG DIPANTAU</string>
+    <string name="torrent_watch_title">Pantau folder</string>
+    <string name="torrent_watch_summary">Otomatis download torrent dari setiap file .torrent yang Anda taruh di folder. File yang sudah ada di sana dilewati.</string>
+    <string name="torrent_watch_folder_title">Folder</string>
+    <string name="torrent_watch_timing">Langsung diperiksa saat Clint terbuka, dan sekitar setiap 15 menit saat Clint ditutup.</string>
+    <string name="torrent_watch_unavailable">Clint tidak dapat membuka folder ini. Ketuk untuk memilihnya lagi.</string>
     <string name="torrent_section_proxy">PROXY</string>
     <string name="torrent_use_proxy_title">Gunakan proxy SOCKS5</string>
     <string name="torrent_use_proxy_summary">Mengirim lalu lintas torrent lewat server proxy. Jika proxy berhenti bekerja, torrent akan menunggu dan tidak memakai koneksi Anda sendiri.</string>

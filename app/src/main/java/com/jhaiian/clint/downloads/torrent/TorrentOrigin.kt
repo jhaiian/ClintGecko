@@ -49,6 +49,8 @@ internal object TorrentOriginReader {
             null
         } catch (_: SecurityException) {
             null
+        } catch (_: IllegalArgumentException) {
+            null
         }
     }
 

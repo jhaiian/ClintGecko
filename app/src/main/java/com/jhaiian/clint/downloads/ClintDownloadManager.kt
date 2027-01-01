@@ -14,6 +14,7 @@ import com.jhaiian.clint.R
 import com.jhaiian.clint.downloads.mega.MegaPaths
 import com.jhaiian.clint.downloads.mega.MegaSource
 import com.jhaiian.clint.downloads.torrent.TorrentDownloadJob
+import com.jhaiian.clint.downloads.torrent.TorrentFolderWatcher
 import com.jhaiian.clint.downloads.torrent.TorrentIntents
 import com.jhaiian.clint.downloads.torrent.TorrentMetadata
 import com.jhaiian.clint.downloads.torrent.TorrentNetwork
@@ -475,6 +476,7 @@ object ClintDownloadManager {
                 TorrentSeeding.resumeAll(appCtx)
                 TorrentIntents.syncAlias(appCtx)
                 TorrentFeedMonitor.schedule(appCtx)
+                TorrentFolderWatcher.start(appCtx)
             }
             initJob = job
             return job

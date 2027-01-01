@@ -1,5 +1,7 @@
 package com.jhaiian.clint.settings.downloads
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -7,6 +9,8 @@ import androidx.preference.PreferenceManager
 import com.jhaiian.clint.base.ClintActivity
 import com.jhaiian.clint.browser.webview.LocalNetworkAccess
 import com.jhaiian.clint.downloads.ClintDownloadManager
+import com.jhaiian.clint.downloads.DownloadFileHelper
+import com.jhaiian.clint.downloads.torrent.TorrentFolderWatcher
 import com.jhaiian.clint.downloads.torrent.TorrentIntents
 import com.jhaiian.clint.downloads.torrent.TorrentNetwork
 import com.jhaiian.clint.downloads.torrent.TorrentProxy
@@ -16,9 +20,10 @@ import com.jhaiian.clint.downloads.torrent.feeds.TorrentFeedMonitor
 import com.jhaiian.clint.settings.common.stored
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
 import com.jhaiian.clint.util.get
+import com.jhaiian.clint.util.ignoreErrors
 import com.jhaiian.clint.util.set
 
-enum class TorrentSettingsDialog { PORT, CONNECTION_LIMIT, ENCRYPTION, PROXY, TRACKERS, LIST_URL, FEED_INTERVAL, SEED_LIMIT, SEED_TIME_LIMIT, SEED_SPEED_LIMIT, UPLOAD_LIMIT }
+enum class TorrentSettingsDialog { PORT, CONNECTION_LIMIT, ENCRYPTION, PROXY, TRACKERS, LIST_URL, FEED_INTERVAL, WATCH_NOTICE, SEED_LIMIT, SEED_TIME_LIMIT, SEED_SPEED_LIMIT, UPLOAD_LIMIT }
 
 class TorrentSettingsUiState(private val activity: ClintActivity) {
     private val prefs = PreferenceManager.getDefaultSharedPreferences(activity)
@@ -54,6 +59,12 @@ class TorrentSettingsUiState(private val activity: ClintActivity) {
     internal var proxy by mutableStateOf(TorrentProxy.saved(activity))
         private set
 
+    var watchesFolder by mutableStateOf(prefs[DownloadSettingsKeys.TORRENT_WATCH_ENABLED])
+        private set
+
+    var watchedFolder by mutableStateOf(TorrentFolderWatcher.folder(activity))
+        private set
+
     var trackers by mutableStateOf(TorrentTrackers.list(activity))
         private set
 
@@ -85,6 +96,39 @@ class TorrentSettingsUiState(private val activity: ClintActivity) {
     fun saveTrackerListUrl(url: String) {
         TorrentTrackerList.useUrl(activity, url)
         trackerListUrl = prefs[DownloadSettingsKeys.TORRENT_LIST_URL]
+    }
+
+    fun toggleFolderWatch(onPickFolder: () -> Unit) {
+        val folder = watchedFolder
+        when {
+            watchesFolder -> {
+                watchesFolder = false
+                TorrentFolderWatcher.stop(activity)
+            }
+            folder == null || !prefs[DownloadSettingsKeys.TORRENT_NOTICE_SHOWN] -> chooseWatchedFolder(onPickFolder)
+            else -> watch(folder)
+        }
+    }
+
+    fun chooseWatchedFolder(onPickFolder: () -> Unit) {
+        if (prefs[DownloadSettingsKeys.TORRENT_NOTICE_SHOWN]) onPickFolder() else openDialog = TorrentSettingsDialog.WATCH_NOTICE
+    }
+
+    fun acceptWatchNotice(vpnOnly: Boolean) {
+        TorrentNetwork.acceptNotice(activity, vpnOnly)
+        this.vpnOnly = vpnOnly
+    }
+
+    fun useWatchedFolder(folder: Uri) {
+        ignoreErrors { activity.contentResolver.takePersistableUriPermission(folder, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        watch(folder)
+    }
+
+    private fun watch(folder: Uri) {
+        watchedFolder = folder
+        watchesFolder = true
+        TorrentFolderWatcher.watch(activity, folder)
+        if (DownloadFileHelper.needsLegacyStoragePermission(activity)) activity.requestLegacyStoragePermission {}
     }
 
     fun toggleProxy() {

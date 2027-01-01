@@ -3131,6 +3131,12 @@
     <string name="torrent_encryption_preferred">Kapag available</string>
     <string name="torrent_encryption_required">Palagi</string>
     <string name="torrent_encryption_off">Huwag kailanman</string>
+    <string name="torrent_section_watch">BINABANTAYANG FOLDER</string>
+    <string name="torrent_watch_title">Bantayan ang isang folder</string>
+    <string name="torrent_watch_summary">Awtomatikong i-download ang torrent mula sa anumang .torrent file na ilalagay mo sa folder. Hindi kasama ang mga file na naroon na.</string>
+    <string name="torrent_watch_folder_title">Folder</string>
+    <string name="torrent_watch_timing">Tinitingnan agad habang bukas ang Clint, at halos kada 15 minuto kapag nakasara ito.</string>
+    <string name="torrent_watch_unavailable">Hindi mabuksan ng Clint ang folder na ito. Pindutin para piliin ulit.</string>
     <string name="torrent_section_proxy">PROXY</string>
     <string name="torrent_use_proxy_title">Gumamit ng SOCKS5 proxy</string>
     <string name="torrent_use_proxy_summary">Pinapadaan ang mga torrent sa isang proxy server. Kapag hindi na gumana ang proxy, maghihintay ang mga torrent sa halip na gamitin ang sarili mong koneksyon.</string>

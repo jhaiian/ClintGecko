@@ -9,6 +9,8 @@ import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.DeviceHub
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.HourglassBottom
 import androidx.compose.material.icons.filled.Link
@@ -49,6 +51,8 @@ object TorrentSettings {
     val LIST_URL = SettingSpec(R.string.torrent_list_url_title, Icons.Filled.Public)
     val FEEDS = SettingSpec(R.string.torrent_feeds_title, Icons.Filled.RssFeed, R.string.torrent_feeds_summary)
     val FEED_INTERVAL = SettingSpec(R.string.torrent_feed_interval_title, Icons.Filled.Update, R.string.torrent_feed_interval_summary)
+    val WATCH_FOLDER = SettingSpec(R.string.torrent_watch_title, Icons.Filled.FolderOpen, R.string.torrent_watch_summary)
+    val WATCHED_FOLDER = SettingSpec(R.string.torrent_watch_folder_title, Icons.Filled.Folder)
     val CONCURRENT = SettingSpec(R.string.torrent_concurrent_title, Icons.Filled.HourglassBottom, R.string.torrent_concurrent_summary)
     val KEEP_SEEDING = SettingSpec(R.string.torrent_keep_seeding_title, Icons.Filled.Upload, R.string.torrent_keep_seeding_summary)
     val SEED_ON_MOBILE_DATA =
@@ -67,11 +71,12 @@ object TorrentSettings {
     val PROXY = SettingsGroupSpec(R.string.torrent_section_proxy, USE_PROXY, PROXY_SERVER)
     val TRACKERS = SettingsGroupSpec(R.string.torrent_section_trackers, ADD_TRACKERS, TRACKER_LIST, LOAD_LIST, LIST_URL)
     val FEEDS_SECTION = SettingsGroupSpec(R.string.torrent_section_feeds, FEEDS, FEED_INTERVAL)
+    val WATCHING = SettingsGroupSpec(R.string.torrent_section_watch, WATCH_FOLDER, WATCHED_FOLDER)
     val CONCURRENT_SECTION = SettingsGroupSpec(R.string.download_section_concurrent, CONCURRENT)
     val UPLOADING = SettingsGroupSpec(
         R.string.torrent_section_uploading, KEEP_SEEDING, SEED_ON_MOBILE_DATA, SEED_WHILE_CHARGING, PAUSE_ON_LOW_BATTERY,
         SEED_LIMIT, SEED_TIME_LIMIT, SEED_SPEED_LIMIT, UPLOAD_LIMIT
     )
 
-    val groups = listOf(GENERAL, FEEDS_SECTION, NETWORK, PROXY, TRACKERS, CONCURRENT_SECTION, UPLOADING)
+    val groups = listOf(GENERAL, FEEDS_SECTION, WATCHING, NETWORK, PROXY, TRACKERS, CONCURRENT_SECTION, UPLOADING)
 }

@@ -3026,6 +3026,12 @@
     <string name="torrent_encryption_preferred">Khi có thể</string>
     <string name="torrent_encryption_required">Luôn luôn</string>
     <string name="torrent_encryption_off">Không bao giờ</string>
+    <string name="torrent_section_watch">THƯ MỤC THEO DÕI</string>
+    <string name="torrent_watch_title">Theo dõi thư mục</string>
+    <string name="torrent_watch_summary">Tự động tải torrent từ mọi tệp .torrent bạn đặt vào thư mục. Các tệp đã có sẵn sẽ được bỏ qua.</string>
+    <string name="torrent_watch_folder_title">Thư mục</string>
+    <string name="torrent_watch_timing">Kiểm tra ngay khi Clint đang mở và khoảng 15 phút một lần khi đã đóng.</string>
+    <string name="torrent_watch_unavailable">Clint không thể mở thư mục này. Chạm để chọn lại.</string>
     <string name="torrent_section_proxy">PROXY</string>
     <string name="torrent_use_proxy_title">Dùng proxy SOCKS5</string>
     <string name="torrent_use_proxy_summary">Gửi lưu lượng torrent qua máy chủ proxy. Nếu proxy ngừng hoạt động, torrent sẽ chờ thay vì dùng kết nối của chính bạn.</string>

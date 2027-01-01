@@ -3059,6 +3059,12 @@
     <string name="torrent_encryption_preferred">Wenn möglich</string>
     <string name="torrent_encryption_required">Immer</string>
     <string name="torrent_encryption_off">Nie</string>
+    <string name="torrent_section_watch">ÜBERWACHTER ORDNER</string>
+    <string name="torrent_watch_title">Ordner überwachen</string>
+    <string name="torrent_watch_summary">Torrents automatisch herunterladen, sobald du eine .torrent-Datei in den Ordner legst. Bereits vorhandene Dateien werden übersprungen.</string>
+    <string name="torrent_watch_folder_title">Ordner</string>
+    <string name="torrent_watch_timing">Wird sofort geprüft, solange Clint geöffnet ist, sonst etwa alle 15 Minuten.</string>
+    <string name="torrent_watch_unavailable">Clint kann diesen Ordner nicht öffnen. Tippe, um ihn erneut auszuwählen.</string>
     <string name="torrent_section_proxy">PROXY</string>
     <string name="torrent_use_proxy_title">SOCKS5-Proxy verwenden</string>
     <string name="torrent_use_proxy_summary">Leitet den Torrent-Datenverkehr über einen Proxyserver. Fällt der Proxy aus, warten Torrents, statt deine eigene Verbindung zu nutzen.</string>

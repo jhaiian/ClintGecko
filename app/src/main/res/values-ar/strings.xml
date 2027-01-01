@@ -3191,6 +3191,12 @@
     <string name="torrent_encryption_preferred">عند توفره</string>
     <string name="torrent_encryption_required">دائمًا</string>
     <string name="torrent_encryption_off">أبدًا</string>
+    <string name="torrent_section_watch">المجلد المراقَب</string>
+    <string name="torrent_watch_title">مراقبة مجلد</string>
+    <string name="torrent_watch_summary">تنزيل التورنت تلقائيًا من أي ملف \u200E.torrent تضعه في المجلد. لا يشمل ذلك الملفات الموجودة فيه مسبقًا.</string>
+    <string name="torrent_watch_folder_title">المجلد</string>
+    <string name="torrent_watch_timing">يُفحص فورًا عندما يكون Clint مفتوحًا، وكل 15 دقيقة تقريبًا عندما يكون مغلقًا.</string>
+    <string name="torrent_watch_unavailable">يتعذّر على Clint فتح هذا المجلد. انقر لاختياره من جديد.</string>
     <string name="torrent_section_proxy">الوكيل</string>
     <string name="torrent_use_proxy_title">استخدام وكيل SOCKS5</string>
     <string name="torrent_use_proxy_summary">يمرّ اتصال التورنت عبر خادم وكيل. إذا توقف الوكيل عن العمل، ينتظر التورنت بدلًا من استخدام اتصالك المباشر.</string>

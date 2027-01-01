@@ -3026,6 +3026,12 @@
     <string name="torrent_encryption_preferred">可用时加密</string>
     <string name="torrent_encryption_required">始终</string>
     <string name="torrent_encryption_off">从不</string>
+    <string name="torrent_section_watch">自动添加</string>
+    <string name="torrent_watch_title">监视文件夹</string>
+    <string name="torrent_watch_summary">自动下载您放入该文件夹的 .torrent 文件所对应的内容。文件夹中已有的文件会被忽略。</string>
+    <string name="torrent_watch_folder_title">文件夹</string>
+    <string name="torrent_watch_timing">Clint 打开时会立即检查，关闭后大约每 15 分钟检查一次。</string>
+    <string name="torrent_watch_unavailable">Clint 无法打开此文件夹。点击重新选择。</string>
     <string name="torrent_section_proxy">代理</string>
     <string name="torrent_use_proxy_title">使用 SOCKS5 代理</string>
     <string name="torrent_use_proxy_summary">通过代理服务器传输 BT 流量。如果代理失效，BT 任务会等待，不会改用您自己的网络连接。</string>
