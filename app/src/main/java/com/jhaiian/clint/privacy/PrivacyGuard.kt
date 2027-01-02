@@ -52,6 +52,11 @@ object PrivacyGuard {
         shortcutsUnlocked = true
     }
 
+    fun lockOnNextLaunch() {
+        launches = 0
+        shortcutsUnlocked = false
+    }
+
     fun requireShortcutUnlock(activity: Activity, name: String) {
         if (shortcutsUnlocked || lockVisible) return
         lockVisible = true
