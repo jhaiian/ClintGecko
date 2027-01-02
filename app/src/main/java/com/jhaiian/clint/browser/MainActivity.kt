@@ -114,6 +114,7 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
         const val ACTION_NEW_INCOGNITO_TAB = "com.jhaiian.clint.action.NEW_INCOGNITO_TAB"
         const val ACTION_SEARCH = "com.jhaiian.clint.action.SEARCH"
         const val ACTION_VOICE_SEARCH = "com.jhaiian.clint.action.VOICE_SEARCH"
+        private const val WIDGET_ACTION_SCHEME = "glance-action"
     }
 
     internal open val webAppShortcutId: String? get() = null
@@ -233,6 +234,8 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
 
     private val closeIncognitoTabsHandler: () -> Unit = { closeAllIncognitoTabs() }
 
+    private val keyboardRestorer by lazy { KeyboardRestorer(window) }
+
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         when (key) {
             "javascript_enabled" -> applyJavaScript()
@@ -344,6 +347,7 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
         val refreshLinkTarget = RefreshLinkTarget.from(intent)
         val shortcutId = intent.getStringExtra(EXTRA_SHORTCUT_ID)
         val searchAction = searchActionFrom(intent)
+        val launchIntent = intent
         applyShortcutFrameless(shortcutId)
         if (refreshLinkTarget != null) {
             setIntent(Intent())
@@ -379,6 +383,7 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
             }
         }
         searchAction?.let(::runSearchAction)
+        if (savedInstanceState == null) ClintWebNotifications.open(this, launchIntent)
         setupBackPressedDispatcher()
     }
 
@@ -419,6 +424,7 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
         if (wasShortcutFrameless) {
             exitShortcutFramelessToNormal()
         }
+        if (ClintWebNotifications.open(this, intent)) return
         if (bookmarkTabs != null) {
             openBookmarkTabs(bookmarkTabs)
         } else if (newTabIncognito != null) {
@@ -491,6 +497,7 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+        keyboardRestorer.onFocusChanged(hasFocus)
         if (hasFocus) applySystemUiVisibility()
     }
 
@@ -505,6 +512,11 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
         tabManager.activeTab?.webView?.onResume()
     }
 
+    override fun onPause() {
+        keyboardRestorer.onLeaving()
+        super.onPause()
+    }
+
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         onVideoUserLeaveHint()
@@ -517,6 +529,7 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
 
     override fun onStop() {
         super.onStop()
+        keyboardRestorer.onStop()
         if (isInPictureInPictureMode || uiState.video.inPip) scheduleVideoPipDismissCheck()
         recordBrowsingMode()
         if (isFinishing && PrivacyPrefs.closesTabsOnExit(prefs)) {
@@ -842,7 +855,7 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
         if (intent == null) return null
         return when (intent.action) {
             Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)?.let { TorrentLinks.findMagnet(it)?.link ?: it }
-            else -> intent.data?.toString()
+            else -> intent.data?.takeUnless { it.scheme == WIDGET_ACTION_SCHEME }?.toString()
         }
     }
 }
