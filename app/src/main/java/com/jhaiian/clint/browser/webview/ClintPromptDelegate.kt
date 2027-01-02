@@ -92,6 +92,12 @@ internal class ClintPromptDelegate(private val view: ClintWebView) : GeckoSessio
     override fun onColorPrompt(session: GeckoSession, prompt: GeckoSession.PromptDelegate.ColorPrompt): GeckoResult<PromptResponse>? =
         view.colorPromptHandler?.let { colorPromptResult(prompt, it) }
 
+    override fun onSharePrompt(session: GeckoSession, prompt: GeckoSession.PromptDelegate.SharePrompt): GeckoResult<PromptResponse>? {
+        val opened = WebShare.open(view.context, prompt.title, prompt.text, prompt.uri)
+        val outcome = if (opened) GeckoSession.PromptDelegate.SharePrompt.Result.SUCCESS else GeckoSession.PromptDelegate.SharePrompt.Result.FAILURE
+        return GeckoResult.fromValue(prompt.confirm(outcome))
+    }
+
     override fun onFilePrompt(session: GeckoSession, prompt: GeckoSession.PromptDelegate.FilePrompt): GeckoResult<PromptResponse>? {
         val result = GeckoResult<PromptResponse>()
         val client = view.webChromeClient
