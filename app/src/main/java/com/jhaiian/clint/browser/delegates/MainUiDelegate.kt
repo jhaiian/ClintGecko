@@ -385,7 +385,7 @@ internal fun MainActivity.loadUrl(input: String) {
     val url = formatUrl(input)
     val wv = tabManager.activeTab?.webView ?: return
     tabManager.activeTab?.url = url
-    uiState.isHomePage = isClintHomeUrl(url)
+    setHomePageShown(isClintHomeUrl(url))
     wv.loadUrl(url)
     hideKeyboardOnly()
 }
@@ -405,9 +405,15 @@ internal fun MainActivity.formatUrl(input: String): String {
     }
 }
 
+internal fun MainActivity.setHomePageShown(shown: Boolean) {
+    val returnedHome = shown && !uiState.isHomePage
+    uiState.isHomePage = shown
+    if (returnedHome) showBars(animated = true)
+}
+
 internal fun MainActivity.updateAddressBar(url: String) {
     val isHome = isClintHomeUrl(url)
-    uiState.isHomePage = isHome
+    setHomePageShown(isHome)
     if (uiState.searchOverlayOpen) return
     val shown = if (isHome) "" else url
     val secure = isSecureAddress(shown)

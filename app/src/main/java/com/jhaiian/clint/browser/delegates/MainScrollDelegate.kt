@@ -189,7 +189,7 @@ internal fun MainActivity.attachScrollListener(webView: ClintWebView) {
     var lastDirection = 0
 
     fun activePlan(): BarHidePlan? =
-        barHidePlan()?.takeIf { !uiState.isFullscreen && webView === tabManager.activeTab?.webView }
+        barHidePlan()?.takeIf { !uiState.isFullscreen && !uiState.isHomePage && webView === tabManager.activeTab?.webView }
 
     fun handleScroll(atTop: Boolean, delta: Int) {
         val plan = activePlan() ?: return

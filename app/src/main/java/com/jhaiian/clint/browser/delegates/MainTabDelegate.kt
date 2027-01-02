@@ -473,7 +473,7 @@ internal fun MainActivity.returnHomeOnBack(tab: BrowserTab): Boolean {
     val home = getHomepageUrl(tab.isIncognito)
     if (homepageKey(current) == homepageKey(home)) return false
     tab.url = home
-    if (tabManager.activeTab?.id == tab.id) uiState.isHomePage = isClintHomeUrl(home)
+    if (tabManager.activeTab?.id == tab.id) setHomePageShown(isClintHomeUrl(home))
     tab.returnedHomeOnBack = true
     webView.loadUrlReplacingHistory(home)
     return true
