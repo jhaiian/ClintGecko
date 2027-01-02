@@ -56,6 +56,8 @@ internal object DownloadWorker {
     private const val RESUMABLE_STALL_MS = 30_000L
     private const val MAX_NON_RESUMABLE_STALL_MS = 120_000L
     private const val IDLE_SPEED_RESET_MS = 3000L
+    private const val HTML_TYPE = "text/html"
+    private val REFUSED_CODES = setOf(401, 403)
     private val ERROR_PAGE_TYPES = setOf("text/html", "text/plain", "application/json")
 
     private val rangeRetryIds: MutableSet<Int> = ConcurrentHashMap.newKeySet()
@@ -177,6 +179,31 @@ internal object DownloadWorker {
         if (contentType !in ERROR_PAGE_TYPES) return false
         val extension = item.filename.substringAfterLast('.', "").lowercase()
         return MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension) != contentType
+    }
+
+    private fun sentPageInstead(item: DownloadItem, response: Response): Boolean {
+        if (!response.isSuccessful) return false
+        val contentType = response.header("Content-Type")?.substringBefore(';')?.trim()?.lowercase()
+        if (contentType != HTML_TYPE) return false
+        val extension = item.filename.substringAfterLast('.', "").lowercase()
+        val expected = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension) ?: return false
+        return expected != HTML_TYPE
+    }
+
+    private suspend fun fetchThroughBrowser(item: DownloadItem, call: Call): Response? = try {
+        val response = withContext(DownloadDispatchers.network) {
+            runInterruptible { call.execute() }
+        }
+        if (response.isSuccessful && !sentPageInstead(item, response)) {
+            response
+        } else {
+            DownloadLog.w(item.id, "HTTP") { "The browser got ${response.code} ${response.header("Content-Type").orEmpty()} as well" }
+            response.close()
+            null
+        }
+    } catch (e: IOException) {
+        DownloadLog.w(item.id, "HTTP") { "The browser could not fetch the file: ${e.message}" }
+        null
     }
 
     private fun contentRangeMatches(header: String?, start: Long, totalBytes: Long): Boolean {
@@ -339,6 +366,18 @@ internal object DownloadWorker {
                     runInterruptible { call.execute() }
                 }
             }
+            var throughBrowser = false
+            if (source is DownloadSource.Http && BrowserDownloads.isAvailable && (response.code in REFUSED_CODES || sentPageInstead(item, response))) {
+                DownloadLog.w(item.id, "HTTP") { "The site answered ${response.code} ${response.header("Content-Type").orEmpty()} instead of the file; asking again through the browser" }
+                val browserCall = BrowserDownloads.newCall(item, request)
+                fetchThroughBrowser(item, browserCall)?.let {
+                    response.close()
+                    call = browserCall
+                    response = it
+                    item = item.copy(splitParts = 1)
+                    throughBrowser = true
+                }
+            }
             DownloadLog.i(item.id, "HTTP") {
                 buildString {
                     append("Response ${response.code} ${response.message} \u00B7 ${response.protocol.displayName} \u00B7 ${System.currentTimeMillis() - requestStartedAt} ms")
@@ -382,7 +421,7 @@ internal object DownloadWorker {
                 return
             }
 
-            item = item.copy(protocol = response.protocol.displayName)
+            item = item.copy(protocol = if (throughBrowser) "" else response.protocol.displayName)
             val serverAcceptedRange = isResumingFile && source.acceptedResume(response, item.bytesDownloaded, item.totalBytes)
             val changedOnServer = isResumingFile && source.changedOnServer(response, item)
 
@@ -448,7 +487,7 @@ internal object DownloadWorker {
                 val beforeProbe = item
                 val probedRange = ContentRangeInfo.parse(response.header("Content-Range"))?.takeIf { response.code == 206 && it.start == 0L }
                 val contentLength = response.header("Content-Length")?.toLongOrNull()
-                val checkedRange = if (probedRange == null && source is DownloadSource.Http && response.code == 200) {
+                val checkedRange = if (probedRange == null && source is DownloadSource.Http && response.code == 200 && !throughBrowser) {
                     servesByteRanges(item, response.request.url.toString(), contentLength)
                 } else null
                 val advertised = response.header("Accept-Ranges") == "bytes"

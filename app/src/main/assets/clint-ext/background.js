@@ -249,12 +249,24 @@
     });
   }
 
+  function ownPartition(c, host) {
+    var site = c.partitionKey && c.partitionKey.topLevelSite;
+    if (!site) return true;
+    try {
+      var own = new URL(site).hostname;
+      return host === own || host.endsWith("." + own);
+    } catch (e) {
+      return false;
+    }
+  }
+
   async function cookiesFor(m) {
     var out = "";
     try {
-      var q = { url: m.url };
-      if (m.storeId) q.storeId = m.storeId;
-      var list = await browser.cookies.getAll(q);
+      var host = new URL(m.url).hostname;
+      var list = (await ckGetAll(m.url, m.storeId)).filter(function (c) {
+        return ownPartition(c, host);
+      });
       out = list.map(function (c) { return c.name + "=" + c.value; }).join("; ");
     } catch (e) {}
     port.postMessage({ k: "cookiesRes", id: m.id, cookie: out });
