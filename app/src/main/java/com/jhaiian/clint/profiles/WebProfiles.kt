@@ -4,6 +4,7 @@ import android.content.Context
 import com.jhaiian.clint.browser.webview.ClintGecko
 import com.jhaiian.clint.browser.webview.ClintWebView
 import com.jhaiian.clint.util.ignoreErrors
+import java.math.BigInteger
 import java.util.concurrent.ConcurrentHashMap
 
 enum class ProfileDeleteResult { DELETED, IN_USE }
@@ -35,6 +36,12 @@ object WebProfiles {
     }
 
     fun profileOfTab(tabId: String): String = tabProfiles[tabId] ?: DEFAULT_ID
+
+    fun ownsOrigin(profileId: String, origin: String): Boolean =
+        profileId != DEFAULT_ID && "geckoViewSessionContextId=gvctx${BigInteger(profileId.toByteArray()).toString(16)}" in origin
+
+    fun profileOfOrigin(context: Context, origin: String): String =
+        ProfileRepository.all(context).firstOrNull { ownsOrigin(it.id, origin) }?.id ?: DEFAULT_ID
 
     private fun storeProfile(profileId: String?): String? =
         if (profileId.isNullOrEmpty() || profileId == DEFAULT_ID) null else profileId

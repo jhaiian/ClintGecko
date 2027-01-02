@@ -32,6 +32,7 @@ import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import com.jhaiian.clint.ui.theme.AppearancePrefs
 import com.jhaiian.clint.util.get
+import com.jhaiian.clint.util.registeredDomain
 import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
 import android.graphics.Color
@@ -48,6 +49,8 @@ import com.jhaiian.clint.devtools.GeckoNetworkCapture
 import com.jhaiian.clint.extensions.ClintExtensions
 import com.jhaiian.clint.privacy.PrivacyGuard
 import com.jhaiian.clint.privacy.PrivacyPrefs
+import com.jhaiian.clint.profiles.WebProfiles
+import com.jhaiian.clint.push.WebPush
 import com.jhaiian.clint.settings.accessibility.AccessibilityPrefs
 import com.jhaiian.clint.settings.datasaver.DataSaverSiteException
 import com.jhaiian.clint.translation.ClintTranslations
@@ -81,7 +84,7 @@ object ClintGecko {
     const val DEFAULT_WEBSITE_ISOLATION = false
 
     private lateinit var appContext: Context
-    private var runtimeRef: GeckoRuntime? = null
+    @Volatile private var runtimeRef: GeckoRuntime? = null
     val runtime: GeckoRuntime get() = runtimeRef!!
 
     val main = Handler(Looper.getMainLooper())
@@ -201,6 +204,7 @@ object ClintGecko {
         PrivacyPrefs.applyGeckoPrefs(appContext)
         PerformancePrefs.applyGeckoPrefs(appContext)
         applyTrackingProtection(appContext)
+        WebPush.install(appContext, runtime)
         PrivacyGuard.onRuntimeReady(appContext)
         ClintWebNotifications.install(appContext, runtime)
         runtime.webExtensionController.setExtensionProcessDelegate(extensionProcessDelegate)
@@ -373,6 +377,7 @@ object ClintGecko {
         main.removeCallbacks(backgroundImageTrim)
         if (foregroundRespawns > MAX_FOREGROUND_RESPAWNS) foregroundRespawns = MAX_FOREGROUND_RESPAWNS
         scheduleExtensionRespawn()
+        WebPush.connect()
     }
 
     fun onAppBackground() {
@@ -780,6 +785,7 @@ object ClintGecko {
     }
 
     fun clearData(flags: Long, onDone: () -> Unit) {
+        if (flags and StorageController.ClearFlags.DOM_STORAGES != 0L) WebPush.forget { true }
         val started = runCatching {
             runtime.storageController.clearData(flags).accept({ onDone() }, { onDone() })
         }
@@ -787,6 +793,9 @@ object ClintGecko {
     }
 
     fun clearDataFromBaseDomain(baseDomain: String, flags: Long, onDone: () -> Unit) {
+        if (flags and StorageController.ClearFlags.DOM_STORAGES != 0L) {
+            WebPush.forget { registeredDomain(it) == baseDomain }
+        }
         val started = runCatching {
             runtime.storageController.clearDataFromBaseDomain(baseDomain, flags).accept({ onDone() }, { onDone() })
         }
@@ -798,6 +807,7 @@ object ClintGecko {
     }
 
     fun clearContextData(contextId: String) {
+        WebPush.forget { WebProfiles.ownsOrigin(contextId, it) }
         runtime.storageController.clearDataForSessionContext(contextId)
     }
 

@@ -10,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import com.jhaiian.clint.R
+import com.jhaiian.clint.browser.BrowserHosts
 import com.jhaiian.clint.browser.home.CLINT_HOME_URL
 import com.jhaiian.clint.browser.home.isClintHomeUrl
 import com.jhaiian.clint.browser.longshot.LongShot
@@ -1037,6 +1038,10 @@ class ClintWebView(
     }
 
     private val contentDelegate = object : GeckoSession.ContentDelegate {
+        override fun onFocusRequest(session: GeckoSession) {
+            if (ClintWebNotifications.wasJustOpened()) BrowserHosts.focus(this@ClintWebView)
+        }
+
         override fun onFirstComposite(session: GeckoSession) {
             surfaceComposited = true
         }
