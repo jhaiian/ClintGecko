@@ -258,7 +258,7 @@ internal fun MainActivity.applyActiveProfile(profileId: String) {
     val resolved = WebProfiles.resolve(this, profileId)
     tabManager.activeProfileId = resolved
     ActiveProfile.set(this, resolved)
-    ClintExtensions.applyProfile(resolved)
+    ClintExtensions.applyProfile()
     uiState.profileRevision++
 }
 

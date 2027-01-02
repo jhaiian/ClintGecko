@@ -221,7 +221,8 @@ object ClintExtensions {
         loaded = true
         if (!profileApplied) {
             profileApplied = true
-            applyProfile(activeProfileId())
+            ProfileExtensions.adoptNew(appContext, activeProfileId(), visible.filterNot(::isTurnedOff).map { it.id }.toSet())
+            applyProfile()
         }
         scheduleAutoUpdate()
     }
@@ -459,6 +460,7 @@ object ClintExtensions {
             return
         }
         UnsignedExtensionStore.remember(appContext, id, staged)
+        ProfileExtensions.set(appContext, activeProfileId(), id, true, liveEnabledIds())
         toastOnce("installed:$id", R.string.ext_toast_installed, res?.optString("name")?.ifBlank { id } ?: id)
         refresh()
     }
@@ -551,13 +553,35 @@ object ClintExtensions {
 
     private fun liveEnabledIds(): Set<String> = extensions.filter { it.enabled }.map { it.id }.toSet()
 
+    private fun isTurnedOff(ext: WebExtension): Boolean =
+        ext.metaData.disabledFlags and WebExtension.DisabledFlags.USER != 0
+
+    private val enabledByClint = HashSet<String>()
+
+    private fun enable(c: WebExtensionController, ext: WebExtension, source: Int): GeckoResult<WebExtension> {
+        if (source == WebExtensionController.EnableSource.USER || !isTurnedOff(ext)) enabledByClint.add(ext.id)
+        return c.enable(ext, source)
+    }
+
+    private fun keepNewlyInstalled(ext: WebExtension) {
+        val profileId = activeProfileId()
+        if (!isTurnedOff(ext)) ProfileExtensions.adoptNew(appContext, profileId, setOf(ext.id))
+        if (ext.id !in ProfileExtensions.read(appContext, profileId).orEmpty()) applyProfile()
+    }
+
     private var profileApplied = false
 
-    fun applyProfile(profileId: String) {
+    private fun onProfileChangeDone(profileId: String) {
+        refresh()
+        if (profileId != activeProfileId()) applyProfile()
+    }
+
+    fun applyProfile() {
         val c = controller ?: return
         if (parentalControlsActive()) return
         c.list().accept(
             { list ->
+                val profileId = activeProfileId()
                 val users = list.orEmpty().filter { !isBuiltIn(it) }
                 val live = users.filter { it.metaData.enabled || ExtensionInfo.isOnlyAppDisabled(it.metaData.disabledFlags) }.map { it.id }.toSet()
                 ProfileExtensions.snapshotDefault(appContext, live)
@@ -570,13 +594,13 @@ object ClintExtensions {
                     if (want != info.enabled) {
                         changed = true
                         val result = if (want) {
-                            c.enable(ext, WebExtensionController.EnableSource.USER)
+                            enable(c, ext, WebExtensionController.EnableSource.USER)
                         } else {
                             c.disable(ext, WebExtensionController.EnableSource.USER)
                         }
                         result.accept(
-                            { updated -> updated?.let { register(it) }; refresh() },
-                            { refresh() }
+                            { updated -> updated?.let { register(it) }; onProfileChangeDone(profileId) },
+                            { onProfileChangeDone(profileId) }
                         )
                     }
                 }
@@ -606,7 +630,7 @@ object ClintExtensions {
                     val result = if (want) {
                         c.disable(ext, WebExtensionController.EnableSource.APP)
                     } else {
-                        c.enable(ext, WebExtensionController.EnableSource.APP)
+                        enable(c, ext, WebExtensionController.EnableSource.APP)
                     }
                     result.accept(
                         { updated -> updated?.let { register(it) }; refresh() },
@@ -623,7 +647,7 @@ object ClintExtensions {
         ProfileExtensions.set(appContext, activeProfileId(), info.id, enabled, liveEnabledIds())
         setBusy(info.id, true)
         val result = if (enabled) {
-            c.enable(info.raw, WebExtensionController.EnableSource.USER)
+            enable(c, info.raw, WebExtensionController.EnableSource.USER)
         } else {
             c.disable(info.raw, WebExtensionController.EnableSource.USER)
         }
@@ -917,6 +941,7 @@ object ClintExtensions {
             if (!alreadyInstalled) {
                 toastOnce("installed:${extension.id}", R.string.ext_toast_installed, extension.metaData.name ?: extension.id)
             }
+            keepNewlyInstalled(extension)
             refresh()
         }
 
@@ -927,7 +952,11 @@ object ClintExtensions {
         }
 
         override fun onEnabled(extension: WebExtension) {
-            if (!isBuiltIn(extension)) refresh()
+            if (isBuiltIn(extension)) return
+            if (!enabledByClint.remove(extension.id)) {
+                ProfileExtensions.set(appContext, activeProfileId(), extension.id, true, liveEnabledIds())
+            }
+            refresh()
         }
 
         override fun onDisabled(extension: WebExtension) {
