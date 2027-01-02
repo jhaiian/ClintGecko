@@ -8,6 +8,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -19,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.jhaiian.clint.R
+import com.jhaiian.clint.browser.webview.DontAskAgainRow
 import com.jhaiian.clint.ui.ClintDialog
 import com.jhaiian.clint.ui.glass.insideGlass
 import com.jhaiian.clint.ui.theme.LocalClintColors
@@ -28,22 +33,24 @@ import android.widget.TextView
 data class PopupAlertRequest(
     val sourceHost: String,
     val newUrl: String,
-    val onAllow: () -> Unit,
-    val onDeny: () -> Unit = {}
+    val showRemember: Boolean,
+    val onAllow: (remember: Boolean) -> Unit,
+    val onDeny: (remember: Boolean) -> Unit
 )
 
 @Composable
 internal fun PopupAlertDialog(request: PopupAlertRequest, onDismiss: () -> Unit) {
     val colors = LocalClintColors.current
     val context = LocalContext.current
+    var dontAsk by remember(request) { mutableStateOf(false) }
 
     ClintDialog(
         title = stringResource(R.string.popup_alert_title),
-        onDismiss = { onDismiss(); request.onDeny() },
+        onDismiss = { onDismiss(); request.onDeny(false) },
         footer = {
             ClintDialogFooter {
-                ClintDialogButton(stringResource(R.string.action_no)) { onDismiss(); request.onDeny() }
-                ClintDialogButton(stringResource(R.string.action_yes)) { onDismiss(); request.onAllow() }
+                ClintDialogButton(stringResource(R.string.action_no)) { onDismiss(); request.onDeny(dontAsk) }
+                ClintDialogButton(stringResource(R.string.action_yes)) { onDismiss(); request.onAllow(dontAsk) }
             }
         }
     ) {
@@ -83,6 +90,7 @@ internal fun PopupAlertDialog(request: PopupAlertRequest, onDismiss: () -> Unit)
                     modifier = Modifier.padding(14.dp)
                 )
             }
+            if (request.showRemember) DontAskAgainRow(dontAsk) { dontAsk = it }
         }
     }
 }

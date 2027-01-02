@@ -36,6 +36,11 @@ object SitePermissionManager {
         return getState(context, host, SitePermissionDatabase.TYPE_POPUPS) == SitePermissionDatabase.STATE_ALLOW
     }
 
+    fun isPopupsBlocked(context: Context, url: String?): Boolean {
+        val host = url?.let { Uri.parse(it).host } ?: return false
+        return getState(context, host, SitePermissionDatabase.TYPE_POPUPS) == SitePermissionDatabase.STATE_DENY
+    }
+
     @Volatile private var db: SitePermissionDatabase? = null
 
     private fun db(context: Context): SitePermissionDatabase {

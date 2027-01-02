@@ -5,6 +5,7 @@ import com.jhaiian.clint.browser.MainActivity
 import com.jhaiian.clint.browser.dialogs.PopupAlertRequest
 import com.jhaiian.clint.browser.webview.ClintPopupWindow
 import com.jhaiian.clint.browser.webview.isSameOriginUrl
+import com.jhaiian.clint.settings.sitepermissions.SitePermissionDatabase
 import com.jhaiian.clint.settings.sitepermissions.SitePermissionManager
 import com.jhaiian.clint.ui.showClintDestinationSnackbar
 import android.net.Uri
@@ -23,10 +24,9 @@ internal fun MainActivity.showPopupAlertDialog(popup: ClintPopupWindow, isIncogn
 
     val onAllow: () -> Unit = {
         val uri = Uri.parse(newUrl)
-        val scheme = uri.scheme?.lowercase()
         val activeWebView = tabManager.activeTab?.webView
         val client = activeWebView?.webViewClient
-        if ((scheme == "http" || scheme == "https") && client != null && client.tryOpenInApp(activeWebView, uri)) {
+        if (client != null && client.openPopupInApp(activeWebView, uri)) {
             popup.decline()
         } else {
             openNewTab(isIncognito = isIncognito, url = newUrl, openerTabId = sourceTabId, popupWindow = popup)
@@ -40,7 +40,12 @@ internal fun MainActivity.showPopupAlertDialog(popup: ClintPopupWindow, isIncogn
         return
     }
 
-    uiState.popupAlertRequest?.let { previous -> previous.onDeny() }
+    if (sourceTab?.isIncognito == false && SitePermissionManager.isPopupsBlocked(this, sourceUrl)) {
+        popup.decline()
+        return
+    }
+
+    uiState.popupAlertRequest?.let { previous -> previous.onDeny(false) }
     if (prefs.getString("popup_alert_style", "dialog") == "snackbar") {
         uiState.popupAlertRequest = null
         showClintDestinationSnackbar(
@@ -53,10 +58,22 @@ internal fun MainActivity.showPopupAlertDialog(popup: ClintPopupWindow, isIncogn
         return
     }
 
+    val rememberedHost = sourceUrl?.takeIf { sourceTab?.isIncognito == false }
+        ?.let { Uri.parse(it).host }
+        ?.takeIf { it.isNotEmpty() }
     uiState.popupAlertRequest = PopupAlertRequest(
         sourceHost = sourceHost,
         newUrl = newUrl,
-        onAllow = onAllow,
-        onDeny = { popup.decline() }
+        showRemember = rememberedHost != null,
+        onAllow = { remember ->
+            if (remember && rememberedHost != null) setSiteInfoPopupsAllowed(rememberedHost, true)
+            onAllow()
+        },
+        onDeny = { remember ->
+            if (remember && rememberedHost != null) {
+                SitePermissionManager.setState(this, rememberedHost, SitePermissionDatabase.TYPE_POPUPS, SitePermissionDatabase.STATE_DENY)
+            }
+            popup.decline()
+        }
     )
 }

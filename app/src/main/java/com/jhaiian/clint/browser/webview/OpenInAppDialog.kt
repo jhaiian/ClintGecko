@@ -94,7 +94,7 @@ internal fun OpenInAppDialog(request: OpenInAppRequest, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun DontAskAgainRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+internal fun DontAskAgainRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     val colors = LocalClintColors.current
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clickable { onCheckedChange(!checked) },

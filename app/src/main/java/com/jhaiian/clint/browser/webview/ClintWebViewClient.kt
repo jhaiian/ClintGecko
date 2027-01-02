@@ -32,6 +32,7 @@ import java.util.concurrent.ConcurrentHashMap
 import org.json.JSONObject
 import com.jhaiian.clint.mediacapture.MediaCapturePrefs
 import com.jhaiian.clint.util.get
+import com.jhaiian.clint.util.ignoreErrors
 
 class ClintWebViewClient(
     private val prefs: SharedPreferences,
@@ -202,7 +203,7 @@ class ClintWebViewClient(
         sourceHost: String,
         pageHost: String?
     ) {
-        val open: () -> Unit = { try { activity.startActivity(intent) } catch (_: ActivityNotFoundException) {} }
+        val open: () -> Unit = { ignoreErrors { activity.startActivity(intent) } }
         when (resolveOpenInAppMode(activity, pageHost)) {
             SitePermissionDatabase.STATE_OPEN -> activity.runOnUiThread { open() }
             SitePermissionDatabase.STATE_STAY -> Unit
@@ -233,9 +234,22 @@ class ClintWebViewClient(
         }
     }
 
+    fun openPopupInApp(view: ClintWebView, uri: Uri): Boolean {
+        val scheme = uri.scheme?.lowercase() ?: return false
+        return when {
+            scheme == "http" || scheme == "https" -> tryOpenInApp(view, uri)
+            scheme == "intent" -> handleIntentScheme(view, uri.toString())
+            scheme in internalSchemes || TorrentLinks.isMagnet(uri.toString()) -> false
+            else -> handleCustomScheme(view, uri)
+        }
+    }
+
     private fun handleIntentScheme(view: ClintWebView, uriString: String): Boolean {
         return try {
             val intent = Intent.parseUri(uriString, Intent.URI_INTENT_SCHEME).apply {
+                addCategory(Intent.CATEGORY_BROWSABLE)
+                component = null
+                selector = null
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             val pm = view.context.packageManager
