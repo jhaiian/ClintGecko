@@ -118,6 +118,10 @@ object MediaCaptureStore {
         return added
     }
 
+    fun replace(tabId: String, media: DetectedMedia) {
+        tabs[tabId]?.items?.update { current -> current.map { if (it.id == media.id) media else it } }
+    }
+
     private fun isDirectHlsPlaylist(media: DetectedMedia): Boolean =
         media.kind == MediaKind.VIDEO &&
             media.format.equals("HLS", ignoreCase = true) &&

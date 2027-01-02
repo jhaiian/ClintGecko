@@ -8,11 +8,14 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import com.jhaiian.clint.mediacapture.download.HlsPlaylistFetcher
+import com.jhaiian.clint.mediacapture.download.ResolvedTrack
 import com.jhaiian.clint.mediacapture.download.TrackKind
 import okhttp3.Request
 import com.jhaiian.clint.profiles.WebProfiles
@@ -494,7 +497,7 @@ object MediaCaptureDetector {
             val prepared = entries.map {
                 it.copy(pageUrl = pageUrl, detectedAtMillis = now, requestHeaders = sanitized)
             }
-            val ready = if (type == ManifestType.HLS) enrichHlsEntries(prepared, pageUrl) else prepared
+            val ready = if (type == ManifestType.HLS) withSharedDuration(prepared, pageUrl) else prepared
             if (MediaCaptureStore.generation(tabId) != generation) return@launch
             ready.forEach { MediaCaptureStore.add(tabId, it) }
         }
@@ -551,27 +554,42 @@ object MediaCaptureDetector {
         }
     }
 
-    private suspend fun enrichHlsEntries(entries: List<DetectedMedia>, pageUrl: String): List<DetectedMedia> {
-        val jobs = entries.map { entry ->
-            ClintDownloadManager.applicationScope.async(Dispatchers.IO) {
-                enrichmentPermits.withPermit { enrichHlsEntry(entry, pageUrl) }
+    private suspend fun withSharedDuration(entries: List<DetectedMedia>, pageUrl: String): List<DetectedMedia> {
+        val sample = entries.firstOrNull {
+            it.kind == MediaKind.VIDEO && !it.isLive && it.durationSeconds == null && it.url != it.groupUrl
+        } ?: return entries
+        val seconds = enrichmentPermits.withPermit { fetchHlsTrack(sample, pageUrl) }?.durationSeconds?.takeIf { it > 0.0 } ?: return entries
+        return entries.map {
+            if (it.kind == MediaKind.SUBTITLE || it.durationSeconds != null) it else it.copy(durationSeconds = seconds)
+        }
+    }
+
+    suspend fun completeHlsDetails(tabId: String) {
+        val requested = HashSet<String>()
+        coroutineScope {
+            MediaCaptureStore.observe(tabId).collect { items ->
+                items.filter { (needsSegmentEstimate(it) || needsResolutionProbe(it)) && requested.add(it.id) }.forEach { media ->
+                    launch(Dispatchers.IO) {
+                        val detailed = enrichmentPermits.withPermit {
+                            withTimeoutOrNull(ENRICHMENT_TIMEOUT_MILLIS) { runInterruptible { enrichHlsEntry(media, media.pageUrl) } }
+                        }
+                        if (detailed != null) MediaCaptureStore.replace(tabId, detailed)
+                    }
+                }
             }
         }
-        val deadlineNanos = System.nanoTime() + ENRICHMENT_TIMEOUT_MILLIS * 1_000_000L
-        return entries.mapIndexed { index, entry ->
-            val remainingMillis = ((deadlineNanos - System.nanoTime()) / 1_000_000L).coerceAtLeast(1L)
-            withTimeoutOrNull(remainingMillis) { jobs[index].await() } ?: entry
-        }
+    }
+
+    private fun fetchHlsTrack(entry: DetectedMedia, pageUrl: String): ResolvedTrack? {
+        val kind = if (entry.kind == MediaKind.AUDIO) TrackKind.AUDIO else TrackKind.VIDEO
+        return runCatching { HlsPlaylistFetcher.fetch(entry.url, pageUrl, "", "", kind, entry.requestHeaders) }.getOrNull()
     }
 
     private fun enrichHlsEntry(entry: DetectedMedia, pageUrl: String): DetectedMedia {
         val wantsEstimate = needsSegmentEstimate(entry)
         val wantsResolution = needsResolutionProbe(entry)
         if (!wantsEstimate && !wantsResolution) return entry
-        val kind = if (entry.kind == MediaKind.AUDIO) TrackKind.AUDIO else TrackKind.VIDEO
-        val track = runCatching {
-            HlsPlaylistFetcher.fetch(entry.url, pageUrl, "", "", kind, entry.requestHeaders)
-        }.getOrNull() ?: return entry
+        val track = fetchHlsTrack(entry, pageUrl) ?: return entry
         var result = entry
         if (entry.durationSeconds == null) {
             track.durationSeconds?.takeIf { it > 0.0 }?.let { result = result.copy(durationSeconds = it) }

@@ -414,7 +414,8 @@ private fun MainActivity.captureVideoGroup(): List<DetectedMedia> {
         val seconds = media.durationSeconds
         media.kind == MediaKind.VIDEO && (seconds == null || seconds <= 0.0 || pageSeconds <= 0.0 || kotlin.math.abs(seconds - pageSeconds) < 3.0)
     }
-    return videos.groupBy { it.groupUrl.orEmpty() }.values.maxByOrNull { it.size }.orEmpty()
+    return videos.groupBy { it.groupUrl.orEmpty() }.values
+        .maxWithOrNull(compareBy({ group -> group.any { (it.durationSeconds ?: 0.0) > 0.0 } }, { it.size })).orEmpty()
         .sortedWith(compareByDescending<DetectedMedia> { it.height ?: 0 }.thenByDescending { it.bandwidthBitsPerSec ?: 0L })
 }
 

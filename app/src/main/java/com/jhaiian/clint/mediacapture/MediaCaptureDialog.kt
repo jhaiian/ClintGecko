@@ -73,6 +73,7 @@ fun MediaCaptureDialog(
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val detectedItems by MediaCaptureStore.observe(tabId).collectAsState()
+    LaunchedEffect(tabId) { MediaCaptureDetector.completeHlsDetails(tabId) }
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
     var convertTsToMp4 by remember { mutableStateOf(prefs[MediaCapturePrefs.CONVERT_TS_TO_MP4]) }
     var sizeFilter by remember { mutableStateOf(readMediaCaptureSizeFilter(prefs)) }
